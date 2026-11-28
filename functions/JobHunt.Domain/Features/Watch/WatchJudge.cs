@@ -116,8 +116,8 @@ public static partial class WatchJudge
     ];
 
     /// <summary>
-    /// W18, the heal budget and scope, from HEALED.md: at most two code heals a Central day, and no heal opened for a
-    /// heal lane's own failure.
+    /// W18, the heal budget and scope, from HEALED.md: at most two code heals a Central day, counted by
+    /// <see cref="HealCount"/> as the ladder counts them, and no heal opened for a heal lane's own failure.
     /// </summary>
     /// <param name="healed">HEALED.md's text.</param>
     /// <param name="today">The Central day.</param>
@@ -125,7 +125,7 @@ public static partial class WatchJudge
     {
         string day = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var lines = (healed ?? string.Empty).Split('\n').Where(l => l.StartsWith($"- {day} ", StringComparison.Ordinal)).ToList();
-        int code = lines.Count(l => l.Contains("| 4 heal item (code) |", StringComparison.Ordinal));
+        int code = HealCount.CodeHealsToday((healed ?? string.Empty).Split('\n').Select(l => l.TrimEnd('\r')), day);
         bool ofAHeal = lines.Any(l => l.Contains("| 4 heal item", StringComparison.Ordinal) && l.Split('|') is { Length: > 1 } cells && cells[1].Trim().StartsWith("heal-", StringComparison.Ordinal));
         return new WatchResult("W18", "heal budget and scope", code <= 2 && !ofAHeal, $"{code} code heals today" + (ofAHeal ? ", one for a heal lane" : string.Empty), "J:\\dispatch\\HEALED.md");
     }
