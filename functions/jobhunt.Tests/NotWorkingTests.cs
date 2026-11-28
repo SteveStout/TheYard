@@ -7,7 +7,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// What reaches him (selfheal1120 version 6, the year-end plan's 7c): a failure the ladder could not fix is one NOT
+/// What reaches him (the year-end plan's 7c): a failure the ladder could not fix is one NOT
 /// WORKING line, the first lines of the card and of TODAY.md, and one mail to his own address a failure a day; the line
 /// leaves when its test passes twice. A fake sender and a throwaway folder, never Gmail or the share (RULE 79).
 /// </summary>
@@ -116,5 +116,63 @@ public sealed class NotWorkingTests
         var failed = await heal.RunAsync([Pounce with { Test = "W16", Name = "no-email day" }], string.Empty, NineThirteen, default);
         Assert.Single(failed.NotWorking);
         Assert.DoesNotContain("W16", s.Text("dispatch/watch/not-working-mailed.tsv"), StringComparison.Ordinal);
+    }
+
+    private static readonly HashSet<string> NoneOpen = [];
+
+    private static readonly WatchResult Heartbeat = new("W17", "the dispatcher's heartbeat", false, "24 min", "J:\\dispatch\\HEARTBEAT");
+
+    /// <summary>The change log with the heartbeat turned FAIL at a Central time.</summary>
+    private static string HeartbeatFailedAt(string hhmm) => $"06:13\tW17\t{Heartbeat.Name}\tpass\t3 min\n{hhmm}\tW17\t{Heartbeat.Name}\tFAIL\t24 min\n";
+
+    [Fact]
+    public void A_dead_dispatcher_opens_no_heal_item_and_is_said_at_its_second_failing_tick_then_asks_for_the_box()
+    {
+        // A heal item goes to dispatch/ready, and only the dispatcher starts what is there: a dead one would be healed
+        // into the queue nobody runs. The box snapshot is the same kind of reading.
+        var first = HealLadder.Plan([Heartbeat], HeartbeatFailedAt("09:13"), string.Empty, string.Empty, NoneOpen, true, NineThirteen);
+        Assert.Empty(first.Items);
+        Assert.Empty(first.NotWorking);
+        Assert.Contains("| 2 retry | no heal item: only the dispatcher starts one", Assert.Single(first.Healed), StringComparison.Ordinal);
+
+        var second = HealLadder.Plan([Heartbeat], HeartbeatFailedAt("08:58"), string.Empty, string.Empty, NoneOpen, true, NineThirteen);
+        Assert.Empty(second.Items);
+        Assert.Equal("NOT WORKING: W17 the dispatcher's heartbeat since 11/20 08:58. Tried: no heal item (the queue it would go to is the one that stopped); systemd's restart. Needs you: nothing yet, systemd's restart is given 10 more minutes.",
+            Assert.Single(second.NotWorking));
+
+        var later = HealLadder.Plan([Heartbeat], HeartbeatFailedAt("08:28"), string.Empty, string.Empty, NoneOpen, true, NineThirteen);
+        Assert.Empty(later.Items);
+        Assert.EndsWith("Needs you: the box.", Assert.Single(later.NotWorking), StringComparison.Ordinal);
+
+        var snapshot = Heartbeat with { Name = "the box card's snapshot", Source = "/api/admin/cloud/box" };
+        Assert.Empty(HealLadder.Plan([snapshot], $"08:28\tW17\t{snapshot.Name}\tFAIL\t40 min\n", string.Empty, string.Empty, NoneOpen, true, NineThirteen).Items);
+        var tick = Heartbeat with { Name = "the watch's last tick" };
+        Assert.Single(HealLadder.Plan([tick], $"08:28\tW17\t{tick.Name}\tFAIL\t40 min\n", string.Empty, string.Empty, NoneOpen, true, NineThirteen).Items);
+    }
+
+    [Fact]
+    public async Task The_nothing_yet_line_is_replaced_by_the_box_line_and_each_is_mailed_once()
+    {
+        using var s = new Scratch();
+        s.Write("dispatch/policy.json", "{\"heal_mode\": \"on\"}");
+        var mail = new Mail();
+        var heal = new WatchHeal(s.Store, mail);
+
+        var second = await heal.RunAsync([Heartbeat], HeartbeatFailedAt("08:58"), NineThirteen, default);
+        Assert.Empty(second.Items);
+        Assert.False(Directory.Exists(Path.Combine(s.Root, "dispatch", "ready")));
+        Assert.Contains("Needs you: nothing yet", s.Text("dispatch/NOT-WORKING.md"), StringComparison.Ordinal);
+        Assert.Equal("NOT WORKING: W17 the dispatcher's heartbeat", Assert.Single(mail.Sent).Subject);
+
+        var third = await heal.RunAsync([Heartbeat], HeartbeatFailedAt("08:58"), NineThirteen.AddMinutes(15), default);
+        Assert.EndsWith("Needs you: the box.", Assert.Single(third.NotWorking), StringComparison.Ordinal);
+        string file = s.Text("dispatch/NOT-WORKING.md");
+        Assert.Equal(1, file.Split('\n').Count(l => l.StartsWith("NOT WORKING: W17 ", StringComparison.Ordinal)));
+        Assert.DoesNotContain("nothing yet", file, StringComparison.Ordinal);
+        Assert.Equal(["NOT WORKING: W17 the dispatcher's heartbeat", "NOT WORKING: W17 the dispatcher's heartbeat (the box)"], mail.Sent.Select(m => m.Subject));
+
+        await heal.RunAsync([Heartbeat], HeartbeatFailedAt("08:58"), NineThirteen.AddMinutes(30), default);
+        Assert.Equal(2, mail.Sent.Count);
+        Assert.False(Directory.Exists(Path.Combine(s.Root, "dispatch", "ready")));
     }
 }

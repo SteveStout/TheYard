@@ -144,7 +144,7 @@ public sealed partial class TemplateTests
         Assert.DoesNotContain("appsettings", bicep, StringComparison.OrdinalIgnoreCase);
     }
 
-    // selfheal1120 version 6 (the year-end plan's 7c): a failed or blocked run, the silent campaign and the silent
+    // The year-end plan's 7c: a failed or blocked run, the silent campaign and the silent
     // network pass are the watch's W12 readings, which heal or write one NOT WORKING line; none of them mails him.
     // The share's transactions alert is money and stays.
     [Fact]

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace JobHunt.Domain.Features.Card;
 
 /// <summary>
-/// How long a reply has been in front of him (autohunt1109-4 follow-on 3): the replies run oldest first, each with one
+/// How long a reply has been in front of him, so an old one is not read as new: the replies run oldest first, each with one
 /// line of history. The first day is the earliest of four reads: the queue's <c>Note: since: </c> line, the last card's
 /// own "On the card since M/D" for the same person, the last card's date when it named the person under Replies with
 /// no such words, and the item's own "M/D queue" dates (a carried item names the queue it came from). With none, the

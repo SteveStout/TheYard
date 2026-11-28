@@ -1,7 +1,7 @@
 namespace JobHunt.Server.Tests;
 
 /// <summary>
-/// BLACKLIST.md in the 6 AM program (fitgate1110-f3 Part A): the day's reads take the file, and a company or a person
+/// BLACKLIST.md in the 6 AM program: the day's reads take the file, and a company or a person
 /// it blocks is left out of the feed, the invites, the messages and the network log's threads, the reason on the
 /// Dropped row with the row's date. A job row blocks no person and no company. The rows are BLACKLIST.md's own, read
 /// 11/12, cut to their shapes: the people the rows name besides the one person row are left out, and so are the

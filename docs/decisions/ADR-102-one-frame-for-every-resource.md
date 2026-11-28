@@ -456,3 +456,7 @@ In plain words: on 20 November Steve looked at the Cloud infrastructure rail and
 - **Nothing else moved.** Insights' "Is anything dropped?" stays as it was: a capped hour loses data and is red. No other card's line changed.
 
 `CostGradeTests` holds every line from both sides; `NightlyCardTests`, `CardToneRulesTests` hold the two cards; `CardFrameTests` holds the legend on every card, word for word.
+
+## Addendum, 2026-11-28 (1.0.5.183): the free grant dial is never green past the grant
+
+What stopped being true: that the Nightly Function's "Free grant used" dial may read green past 100 percent. It read good at 130 percent with its own red line drawn at 100, so the dial and its chart disagreed. From this version the dial is amber above 100 percent (`NightlyCard.PastTheGrant`); red is still decided only by the cost grade of the addendum of 1.0.5.138, and being past the grant is still information, not a reason to research. The NightlyCard tests hold it.

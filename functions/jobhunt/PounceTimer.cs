@@ -9,7 +9,7 @@ namespace JobHunt.Functions;
 // #region summary
 /// <summary>
 /// Judges every new posting in code within minutes of the fresh pass finding it, and starts the clock on every role
-/// that passes (pounce1110 step 2b): one PounceTick a quarter hour, five minutes behind the fresh pass, its row in
+/// that passes, because minutes from posting to first message are what the pounce is measured on: one PounceTick a quarter hour, five minutes behind the fresh pass, its row in
 /// jobhunt.PounceRoles for each posting judged, its run line process:Pounce, one line on the share's nightly/pounce.log,
 /// for each role that passed a hand-off and a dispatcher item that start the box's program for that one role
 /// (PounceHandoff) and a second item that builds its 90-day page in shadow (PouncePage), and, when asked, the seven process:PounceDay lines the Admin tab's card reads

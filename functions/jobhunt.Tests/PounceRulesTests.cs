@@ -3,7 +3,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// The pounce's rules (pounce1110 step 2b), ported from the reference cases of pounce_rules.py: the seat lists from his
+/// The pounce's rules, ported from the reference cases of pounce_rules.py: the seat lists from his
 /// targeting file, the two remote fixes JobsGates gained for both paths on two real postings, the leader seat as the
 /// tracker writes it, the named address, the live instant, a day's line and the year-end budget flag. The people in
 /// the leader and address cases are stand-ins with the shape of the real rows; this repository is public.
@@ -69,7 +69,7 @@ public sealed class PounceRulesTests
     [InlineData("Implementation Engineer")]
     public void The_twenty_four_the_seat_rule_drops_are_not_seats(string title) => Assert.False(PounceRules.IsSeat(title), title);
 
-    // jhcode1112 1a: real titles from jobhunt.Postings read 11:15 CST 11/12. A bare "engineer" passed every one of these,
+    // Real titles from jobhunt.Postings read 11:15 CST 11/12. A bare "engineer" passed every one of these,
     // so the 11/12 card's hiring signal counted 884 seats at Anduril and put Langan's civil engineers beside them.
     [Theory]
     [InlineData("Entry-Level Civil Engineer")]

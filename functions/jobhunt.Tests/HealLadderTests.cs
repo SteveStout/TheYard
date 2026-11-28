@@ -5,7 +5,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// The heal ladder for the watch's failures (selfheal1120 version 5, the year-end plan's 7b): its steps by the failing
+/// The heal ladder for the watch's failures (the year-end plan's 7b): its steps by the failing
 /// tick, its budget, the outside list, and the item in the dispatcher's fixed text. The ladder is pure; the writer runs
 /// on a share born and thrown away with the test (RULE 79).
 /// </summary>

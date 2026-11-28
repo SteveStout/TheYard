@@ -346,7 +346,7 @@ public sealed class WorklistTests
     [Fact]
     public async Task Miadad_Rashid_of_the_11_20_queue_is_on_the_messages_worklist_until_a_tracker_row_shows_his_message()
     {
-        // Steve's named case (audit1124b F5c): the 11/20 4 AM queue drafted Miadad Rashid's follow-up and held Ben Olsen.
+        // Steve's named case (11/24): the 11/20 4 AM queue drafted Miadad Rashid's follow-up and held Ben Olsen.
         // With no hold file the builder takes Miadad to the gates; once Count 3882 (his 11/24 message) is on the tracker,
         // RULE 25 holds him. Trimmed copies of the queue, the draft and the tracker rows (Fixtures, RULE 79).
         var day = new DateOnly(2026, 11, 20);

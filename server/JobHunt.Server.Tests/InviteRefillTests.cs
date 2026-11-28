@@ -1,7 +1,7 @@
 namespace JobHunt.Server.Tests;
 
 /// <summary>
-/// The invites worklist refills (audit1124b F3): a block whose person the tracker shows invited is closed in its queue file
+/// The invites worklist refills, so the 6 AM run is not left with people already invited: a block whose person the tracker shows invited is closed in its queue file
 /// the morning it is skipped, so it is never offered twice, and the feed's blocks for the hiring-signal companies give the
 /// lane new people through every gate it had (BLACKLIST.md, RULE 25, the day's room). Made-up people on the Morning's
 /// fake share (RULE 79).

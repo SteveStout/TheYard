@@ -100,7 +100,7 @@ public sealed class AtsSweepTimer(IMergeStore store, IHttpClientFactory http, Ti
         string campaignLine = campaign == CampaignMode.Off || string.IsNullOrWhiteSpace(campaignSql)
             ? "off"
             : await PartAsync("campaign", token => CampaignAsync(inbox, campaignSql, token), ct);
-        // The finder is its own part (zeroresult1112), after the campaign's import, so a later failure in the
+        // The finder is its own part, after the campaign's import, so a later failure in the
         // campaign's reads cannot take the finder's numbers with it: on 11/12 at 09:20 21 calls were spent and the
         // line said only "campaign: FAILED".
         var hunter = HunterFinder.FromSetting(Environment.GetEnvironmentVariable(HunterFinder.Setting), http);
@@ -143,7 +143,7 @@ public sealed class AtsSweepTimer(IMergeStore store, IHttpClientFactory http, Ti
 
     /// <summary>
     /// The pass's counts and what it came to, from its parts' lines: numbers only, never their words. A failed
-    /// campaign or finder part fails the run as the other four do (zeroresult1112); before, a pass whose campaign
+    /// campaign or finder part fails the run as the other four do, so an empty part is never a success; before, a pass whose campaign
     /// part failed on 403 at every :20 from 10/27 still came to success.
     /// </summary>
     public static RunLine Fold(RunLine run, string atsLine, string leadsLine, string triageLine, string humanLine, string campaignLine, string finderLine, bool refused, bool acted)

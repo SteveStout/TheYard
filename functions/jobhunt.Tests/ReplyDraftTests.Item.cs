@@ -3,7 +3,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// The reply-draft item's steps (audit1124b F5): the three CONVENTIONS fragments, no contractions, the tracker rows and
+/// The reply-draft item's steps, which keep a draft in Steve's voice and off questions already answered: the three CONVENTIONS fragments, no contractions, the tracker rows and
 /// the thread before a draft (none when Steve's own send is newer), no question the thread answered, the intro asked for
 /// now, and check_draft.py before the card names it, in that order; a LinkedIn item holds chrome and linkedin and reads
 /// the live thread first, an email item opens no browser. Made-up people; the item is text, nothing is read or written.

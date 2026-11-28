@@ -53,7 +53,7 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
                 mode = CampaignMode.Shadow;
                 log.LogWarning("campaign held in shadow: {SwitchLog} says two bounces in a day", BounceTrip.SwitchLog);
             }
-            // Every real send passes the no-email-day gate (selfheal1120 version 2): on a listed day the pass sends nothing,
+            // Every real send passes the no-email-day gate, so a day Steve listed as no-email is kept by code: the pass sends nothing,
             // writes no_email_day on its run line, counts nothing against the day's cap, and the next open day sends.
             IMailSender sender = mode == CampaignMode.On
                 ? GoogleCredentials.FromEnvironment() is { } google
@@ -65,7 +65,10 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
             const string scan = "scanned 01:00";
             // Track A first in the hour: the week's applications with a named person become leads before the send ranks them.
             string trackA = await new TrackAFeed(store, new SqlTrackABook(sql), new DohMxCheck(http), time).RunAsync(ct);
-            var result = await new CampaignSend(database, database, sender, store, time).RunAsync(mode, ct);
+            // Gmail's Sent settles a send that was recorded and then not known to have gone (CampaignSend.SettleAsync);
+            // it is a read, so it is given whenever the Google settings are there, in shadow too.
+            ISentSearch? sentBox = GoogleCredentials.FromEnvironment() is { } reader ? new GmailSender(http, reader) : null;
+            var result = await new CampaignSend(database, database, sender, store, time) { SentBox = sentBox }.RunAsync(mode, ct);
             var local = CentralClock.Local(time.GetUtcNow());
             await store.EnsureFolderAsync("campaign", ct);
             await store.AppendAsync(CampaignSend.PassLog, TrackerCsvText.Encode($"{local:yyyy-MM-dd HH:mm:ss} scan: {scan} | {trackA} | {result.Line}\r\n"), ct);

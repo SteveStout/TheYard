@@ -146,13 +146,13 @@ public sealed class TodayCardDayTests
         string card = TodayCard.Render(Day());
         string left = card[card.IndexOf("## Left for you", StringComparison.Ordinal)..card.IndexOf("## One decision", StringComparison.Ordinal)];
 
-        // B was asked by autohunt1109-L, again by autohunt1109-7 and autohunt1109-L-f1, and closed by autohunt1109-L-f3's
+        // B was asked on four cards by the lanes this fixture names, and closed by the last one's
         // note: four cards, no answer in ANSWERED.md, so it is closed as its default, on one line. A is answered.
         Assert.Contains("- Closed as its default after 4 cards with no answer: **B. One email after an unanswered LinkedIn invite** (default: no).\n", left, StringComparison.Ordinal);
         Assert.Equal(1, Count(left.ToUpperInvariant(), "ONE EMAIL AFTER AN UNANSWERED LINKEDIN INVITE"));
         Assert.DoesNotContain("### autohunt1109-L-f1", left, StringComparison.Ordinal);
         Assert.DoesNotContain("so that line again", left, StringComparison.Ordinal);
-        // autohunt1109-L-f3's one bullet is an optional "queue it", a road the plan's 7c closed, so its lane prints nothing.
+        // The last lane's one bullet is an optional "queue it", a road the plan's 7c closed, so its lane prints nothing.
         Assert.DoesNotContain("### autohunt1109-L-f3", left, StringComparison.Ordinal);
         Assert.DoesNotContain("a 60-word check in the send", left, StringComparison.Ordinal);
         Assert.Contains("### newapp1111, closed Wed 11/11 17:11", left, StringComparison.Ordinal);

@@ -81,6 +81,9 @@ check tsc npx tsc -b
 # The catch list (ADR-098, the addendum on the catch list): the gate's own em dash scan and ratchet, the version's
 # size against its band, the og card and the specs the change touches, under a printed two-minute cap.
 check catch bash scripts/catch_list.sh
+# A comment stands on its own (Steve's rule of 9/30): no lane name as the reason, in functions/, server/ and
+# scripts/box-agent. The checker's own test runs first, so a broken checker is never read as a clean tree.
+check comments sh -c 'python3 scripts/test_check_comments.py > /dev/null 2>&1 || { python3 scripts/test_check_comments.py; exit 1; }; python3 scripts/check_comments.py'
 # #endregion the-checks
 
 # #region the-workflow-line

@@ -148,8 +148,8 @@ public interface ILeadStore
     Task SaveAsync(int companyId, SpoolLead lead, bool? mx, int strength, string inputsHash, string? blocked, string run, DateTimeOffset at, CancellationToken ct);
 }
 
-/// <summary>Every campaign email, sent or written in shadow.</summary>
-public interface IEmailLog
+/// <summary>Every campaign email, sent or written in shadow; the record-first order's three writes are <see cref="ISendRecords"/>.</summary>
+public interface IEmailLog : ISendRecords
 {
     /// <summary>The sends from a Central day on, real and shadow, for the 30-day rule.</summary>
     Task<IReadOnlyList<LoggedEmail>> SinceAsync(DateOnly centralDay, CancellationToken ct);

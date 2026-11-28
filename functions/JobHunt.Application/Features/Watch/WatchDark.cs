@@ -8,7 +8,7 @@ namespace JobHunt.Application.Features.Watch;
 /// The dark-lane alarm's write for one tick, in shadow and on alike (it tells, it heals nothing): reads what
 /// <see cref="DarkLanes"/> judges, then rewrites NOT-WORKING.md whole (a temp file replaced) with today's DARK lines at
 /// the top, under its title, and every other line as it was. A NOT WORKING line for a dark lane loses its "Needs you:
-/// nothing.", which read as routine while the lane sent nothing (audit1124b F2), and says what is fixing it instead.
+/// nothing.", which read as routine while the lane sent nothing for days (11/24), and says what is fixing it instead.
 /// Nothing is written when the file would not change.
 /// </summary>
 /// <param name="store">The share.</param>

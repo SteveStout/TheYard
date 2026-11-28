@@ -5,13 +5,13 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// noemailcard1127: the health route answers whether today is a no-email day and the day of the next campaign send the
+/// The health route answers whether today is a no-email day and the day of the next campaign send the
 /// file does not hold, read by the gate's own reader from the gate's own file, and null for both when the file does not
 /// read, so the site's campaign card can hold on a listed day without a copy of the list. Fakes of the port only (RULE 79).
 /// </summary>
 public sealed class MergerWatchMailDaysTests
 {
-    /// <summary>J:\dispatch\NO-EMAIL-DAYS.txt as read 20:40 CST 11/27 (yearend1120's dates), its comment lines cut short.</summary>
+    /// <summary>J:\dispatch\NO-EMAIL-DAYS.txt as read 20:40 CST 11/27 (the dates written 11/19), its comment lines cut short.</summary>
     private const string File = "# RULES FIRST: read systemRules.md\n# NO-EMAIL-DAYS.txt: written 2026-11-19 by yearend1120.\n"
         + "2026-11-26\n2026-11-27\n2026-12-24\n2026-12-25\n2026-12-26\n2026-12-27\n2026-12-28\n2026-12-29\n2026-12-30\n2026-12-31\n2027-01-01\n";
 

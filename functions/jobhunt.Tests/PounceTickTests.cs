@@ -5,7 +5,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// One pounce tick over hand-written fakes (pounce1110 step 2b): a fresh role that passes gets its row and its clock, one
+/// One pounce tick over hand-written fakes: a fresh role that passes gets its row and its clock, one
 /// that fails gets its row and no clock, a posting judged once is not judged again, a touch before the live instant, at
 /// another company, to a recruiter or to a shared mailbox is no touch, the first of two touches wins, a quiet tick reads
 /// no tracker, and the day lines. Then the statements' columns against the SQL project and the timer's log line.

@@ -4,7 +4,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// selfheal1120 version 2: on a day J:\dispatch\NO-EMAIL-DAYS.txt lists, the Function's one sender lets through only
+/// On a day J:\dispatch\NO-EMAIL-DAYS.txt lists, the Function's one sender lets through only
 /// mail to Steve's own address. Fakes of the ports only (RULE 79): no share, no Gmail.
 /// </summary>
 public sealed class NoEmailDayGateTests
@@ -12,7 +12,7 @@ public sealed class NoEmailDayGateTests
     /// <summary>Thanksgiving, 08:00 Central (14:00 UTC): the campaign's hour on a listed day.</summary>
     private static readonly DateTimeOffset Thanksgiving = new(2026, 11, 26, 14, 0, 5, TimeSpan.Zero);
 
-    /// <summary>The file as yearend1120 wrote it on 11/19 (read 14:3x CST), with a range and a typo added.</summary>
+    /// <summary>The file as the year-end plan's lane wrote it on 11/19 (read 14:3x CST), with a range and a typo added.</summary>
     private const string File = "# RULES FIRST: read systemRules.md\n# NO-EMAIL-DAYS.txt: one Central date a line\n2026-11-26\n2026-11-27  # the Friday\n"
         + "2026-12-24..2027-01-01\n2026-13-40\n\n";
 

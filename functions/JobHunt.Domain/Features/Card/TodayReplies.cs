@@ -12,7 +12,7 @@ namespace JobHunt.Domain.Features.Card;
 public sealed record TodayGate(string? RedFlag, string? Fit, string? Unanswered, string First);
 
 /// <summary>
-/// The card's replies (fitgate1110 fix 2): every reply, drafted or held, opens with its red flag verdict and then its
+/// The card's replies: every reply, drafted or held, opens with its red flag verdict and then its
 /// fit line, so a sender the scan marked RED never reaches him as a plain send. The verdict comes from the gate file
 /// beside the draft, or beside the draft a held item keeps, else from a held reason that opens with it; the fit line
 /// from the queue's <c>Note: fit: </c>, else the gate's, else it says FIT: NOT CHECKED. A RED email draft is never a

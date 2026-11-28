@@ -10,7 +10,7 @@ namespace JobHunt.Application.Features.Merge;
 /// A file whose tag is already in either file has merged before and is only filed away.
 /// A row that repeats a header ("Stamp,Lane,Person,Company,...") or carries no Person, Company,
 /// Communication or Date is never a tracker row: it is dropped, and a file left with none goes to
-/// rejected-logged/ with its README row. Two such rows became Counts 3789 and 3795, from two replies1119 spool files.
+/// rejected-logged/ with its README row. Two such rows became Counts 3789 and 3795, from two reply-lane spool files of 11/19.
 /// </summary>
 public sealed class RowMerge(MergeContext context)
 {

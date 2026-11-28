@@ -36,7 +36,7 @@ public sealed partial class TrackATests
         Assert.Empty(Tells.Find(email.Subject + "\n" + email.Text));
     }
 
-    // HUNTER1119: 11/18's "16 applications in 7 days" were 4 submissions; the other 12 were invites, InMails and interview
+    // Read 11/19: 11/18's "16 applications in 7 days" were 4 submissions; the other 12 were invites, InMails and interview
     // reminders whose notes say "applied" somewhere. Track A follows a row whose opening says it was submitted or applied.
     [Theory]
     [InlineData("SUBMITTED (unblock1116) 10:11 CST 11/16 from the Laptop's Chrome; Ashby page read 'Your application was successfully submitted'", true)]

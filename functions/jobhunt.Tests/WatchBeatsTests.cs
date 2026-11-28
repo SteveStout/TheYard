@@ -5,7 +5,7 @@ using Xunit;
 
 namespace JobHunt.Functions.Tests;
 
-/// <summary>W9 and W12 (selfheal1120 version 4) over the shapes the site's card routes and GitHub answered on 11/19, through a fake web port (RULE 79).</summary>
+/// <summary>W9 and W12 over the shapes the site's card routes and GitHub answered on 11/19, through a fake web port (RULE 79).</summary>
 public sealed class WatchBeatsTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 20, 15, 13, 0, TimeSpan.Zero);
@@ -115,6 +115,38 @@ public sealed class WatchBeatsTests
         Assert.False(other.Pass);
         Assert.EndsWith("CI running", other.Number, StringComparison.Ordinal);
         Assert.True((await Site("""{"workflow_runs": [{"name": "CI", "status": "completed", "conclusion": "success"}]}""")).Pass);
+    }
+
+    /// <summary>
+    /// The box agent watches every timer the box's publish script enables, so the watch's W12 reads each one on the box
+    /// card: jobhunt-archive.timer was enabled there and missing from the agent, so a stopped archive was never seen.
+    /// </summary>
+    [Fact]
+    public void W12_the_box_agent_watches_every_timer_the_publish_script_enables()
+    {
+        string repo = Repo();
+        string agent = File.ReadAllText(Path.Combine(repo, "scripts", "box-agent", "theyard_box_agent.py"));
+        string units = agent[agent.IndexOf("USER_UNITS = [", StringComparison.Ordinal)..];
+        units = units[..units.IndexOf(']', StringComparison.Ordinal)];
+        string publish = File.ReadAllText(Path.Combine(repo, "server", "publish-to-wickedawsome.sh"));
+        string enable = publish.Split('\n').Single(l => l.StartsWith("systemctl --user enable --now ", StringComparison.Ordinal));
+        var timers = enable.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.EndsWith(".timer", StringComparison.Ordinal)).ToList();
+        Assert.Contains("jobhunt-archive.timer", timers);
+        Assert.All(timers, timer => Assert.Contains($"\"{timer}\"", units, StringComparison.Ordinal));
+        Assert.True(WatchBeats.Unit("jobhunt-archive.timer (user)", "active, waiting").Pass);
+        Assert.False(WatchBeats.Unit("jobhunt-archive.timer (user)", "inactive, dead").Pass);
+    }
+
+    private static string Repo()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (Directory.Exists(Path.Combine(dir.FullName, "scripts", "box-agent")))
+            {
+                return dir.FullName;
+            }
+        }
+        throw new InvalidOperationException("scripts/box-agent not found above " + AppContext.BaseDirectory);
     }
 
     private sealed class At(DateTimeOffset now) : TimeProvider

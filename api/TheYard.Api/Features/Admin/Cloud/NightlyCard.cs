@@ -40,6 +40,16 @@ public static class NightlyCard
     public static readonly (double Amber, double Red) Misses = CloudThresholds.NightlyMisses;
 
     /// <summary>
+    /// The grant dial's tone once the month has used more than the whole free grant: at least amber. Why: the dial is drawn
+    /// against its own red line at 100 per cent (the chart's dashed line, where the free grant ends), and on 11/28 it read
+    /// green at 130 per cent because the dollars past the grant were still under their line. Under 100 per cent the cost
+    /// grade alone decides; red stays the cost grade's own call.
+    /// </summary>
+    /// <param name="tone">The cost grade's tone (GrantGrade).</param>
+    /// <param name="share">The grant used this month, in per cent; null when not read.</param>
+    public static string PastTheGrant(string tone, double? share) => share > 100 && tone == "good" ? "warning" : tone;
+
+    /// <summary>
     /// The grant dial's grade: the month's GB-s projected at the last day's rate, past the free grant, in dollars, and the
     /// last day against the seven before it (CostGrade); null figures when the Function is not read.
     /// </summary>
@@ -144,7 +154,7 @@ public static class NightlyCard
                 roleMissing ? noRole : tally.Due == 0 ? "no slot kept yet" : $"{tally.OnTime} of {tally.Due} slots", 100 - Misses.Amber, 100 - Misses.Red, null, null, CloudTones.Of(missTone)),
             new CloudDial("Free grant used, this month", grantShare, PlanView.Percent(grantShare),
                 roleMissing ? noRole : gbSeconds is { } gb ? $"{gb.ToString("N0", CultureInfo.InvariantCulture)} of {CloudThresholds.FreeGrantGbSeconds:N0} GB-s · {MonthPace.Words(grantPace, "{0:0} %", rated: GbSecondsLastDay(inputs) is not null)}" : NightlyRows.NoMinutes(inputs), null, null, null, null,
-                gbSeconds is null ? "info" : grade.Item1),
+                gbSeconds is null ? "info" : PastTheGrant(grade.Item1, grantShare)),
         };
         var next = NightlySlots.Next(inputs.Now);
         string? lastFired = ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("last_fired");

@@ -6,7 +6,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// The dark-lane alarm (audit1124b F2): a sending lane with no verified send for three days, and a hold on it or work
+/// The dark-lane alarm, because a quiet lane read as routine on 11/24: a sending lane with no verified send for three days, and a hold on it or work
 /// due, is one DARK line, first on NOT-WORKING.md and first on the 07:30 card, never "Needs you: nothing". The judge is
 /// pure; the writer runs on a share born and thrown away with the test, and the 11/12 to 11/24 rows are a copy in
 /// Fixtures/dark (RULE 79).
@@ -139,7 +139,7 @@ public sealed class DarkLaneTests
     [Fact]
     public void A_lane_whose_fix_landed_and_waits_on_its_proof_run_is_not_dark_until_that_run_reads_empty()
     {
-        // holdfix1127: NOT-WORKING.md read 11:30 CST 11/27 carried "DARK: LinkedIn invites (6 AM): ... Fix: not yet found." an
+        // NOT-WORKING.md read 11:30 CST 11/27 carried "DARK: LinkedIn invites (6 AM): ... Fix: not yet found." an
         // hour after heal-w8 landed as 1.0.5.173; check_empty_runs.py moves a landed fix's line to NOT-WORKING-waiting.md.
         var reads = Reads(Fixture(), [MessagesHold], "EMPTY RUN: server6am invites, 7 runs, since 11/19. Top reasons: already invited (35), over the day's room, stays queued (19)\n");
         Assert.NotNull(DarkLanes.Line(DarkLanes.Lanes[1], reads, Tuesday));

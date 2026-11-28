@@ -18,6 +18,11 @@ namespace JobHunt.Server.Application.Shared.Config;
 /// line runs twice: a read run with the feed's reading tools, and, live and only when the roll picked any, an edit run
 /// whose one acting tool is `computer`, for the real clicks and keys of LinkedIn's own Edit; no form tool, so nothing can
 /// replace a comment's text wholesale. Its scope, Steve's own comments and one line under each, is the lane doc's.
+/// The invites canary is the one dry run that may click: it gets `computer` and no form tool, and its prompt opens
+/// LinkedIn's "Add a note" dialog on its one row, takes one screenshot of it and closes it, typing nothing and sending
+/// nothing. Why: a canary that only read a profile passed at 05:15 on 11/28 and the 06:00 run then froze twice on that
+/// dialog (Page.captureScreenshot timed out), so the canary has to reach the step that breaks. Every other dry run,
+/// the morning's own dry run of invites among them, keeps its reading list.
 /// </summary>
 public static class ClaudeArguments
 {
@@ -49,11 +54,12 @@ public static class ClaudeArguments
     /// <param name="runFolder">The run folder's real path.</param>
     /// <param name="dry">True for a dry run.</param>
     /// <param name="role">The caught role a slot run's feed works, or null.</param>
-    public static IReadOnlyList<string> For(LaneConfig config, Lane lane, string share, string runFolder, bool dry, RoleHandoff? role = null)
+    /// <param name="canary">True for the canary's run (its own slot); it changes only the invites canary, see <see cref="DialogCanary"/>.</param>
+    public static IReadOnlyList<string> For(LaneConfig config, Lane lane, string share, string runFolder, bool dry, RoleHandoff? role = null, bool canary = false)
     {
         var arguments = new List<string>
         {
-            "-p", Prompt(lane, share, runFolder, dry, role),
+            "-p", Prompt(lane, share, runFolder, dry, role, canary),
             "--model", config.Model,
             "--effort", config.Effort,
             "--max-turns", config.MaxTurns.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -65,7 +71,7 @@ public static class ClaudeArguments
             "--add-dir", share,
             "--allowedTools",
         };
-        arguments.AddRange(Allowed(lane, share, runFolder, dry, role));
+        arguments.AddRange(Allowed(lane, share, runFolder, dry, role, canary));
         arguments.Add("--disallowedTools");
         arguments.AddRange(Refused);
         if (lane == Lane.Apply)
@@ -128,7 +134,8 @@ public static class ClaudeArguments
     /// <param name="runFolder">The run folder's real path.</param>
     /// <param name="dry">True for a dry run.</param>
     /// <param name="role">The caught role a slot run's feed works, whose hand-off it may read, or null.</param>
-    public static IReadOnlyList<string> Allowed(Lane lane, string share, string runFolder, bool dry, RoleHandoff? role = null)
+    /// <param name="canary">True for the canary's run; the invites canary alone gains `computer`, never a form tool.</param>
+    public static IReadOnlyList<string> Allowed(Lane lane, string share, string runFolder, bool dry, RoleHandoff? role = null, bool canary = false)
     {
         var tools = new List<string>
         {
@@ -156,7 +163,11 @@ public static class ClaudeArguments
             }
         }
         tools.AddRange(Reading.Select(tool => Chrome + tool));
-        if (!dry && lane is Lane.Feed or Lane.Network or Lane.Commentline)
+        if (DialogCanary(lane, dry, canary))
+        {
+            tools.Add(Chrome + "computer");
+        }
+        else if (!dry && lane is Lane.Feed or Lane.Network or Lane.Commentline)
         {
             tools.Add(Chrome + "computer");
         }
@@ -177,7 +188,8 @@ public static class ClaudeArguments
     /// <param name="runFolder">The run folder's real path.</param>
     /// <param name="dry">True for a dry run.</param>
     /// <param name="role">The caught role a slot run's feed works, or null.</param>
-    public static string Prompt(Lane lane, string share, string runFolder, bool dry, RoleHandoff? role = null) =>
+    /// <param name="canary">True for the canary's run; the invites canary's dry line is <see cref="DialogCheck"/>.</param>
+    public static string Prompt(Lane lane, string share, string runFolder, bool dry, RoleHandoff? role = null, bool canary = false) =>
         $"Read {share}/nightly/{RunSlot.Doc(lane)} and follow it. JOBHUNT={share}. RUN_DIR={runFolder}. "
         + (lane switch
         {
@@ -189,7 +201,30 @@ public static class ClaudeArguments
             _ => $"Worklist at {runFolder}/worklist.tsv.",
         })
         + $" DRY_RUN={dry.ToString().ToLowerInvariant()}."
-        + (dry ? " Dry run: read pages only, no click, no fill, no send; your tool list holds no click." : string.Empty);
+        + (DialogCanary(lane, dry, canary) ? DialogCheck
+            : dry ? " Dry run: read pages only, no click, no fill, no send; your tool list holds no click." : string.Empty);
+
+    /// <summary>True for the one run that opens the note dialog: the invites lane's canary, which is always dry.</summary>
+    /// <param name="lane">The lane.</param>
+    /// <param name="dry">True for a dry run.</param>
+    /// <param name="canary">True for the canary's run.</param>
+    public static bool DialogCanary(Lane lane, bool dry, bool canary) => canary && dry && lane == Lane.Invites;
+
+    /// <summary>
+    /// What the invites canary is told in place of the dry run's read-only line: the steps of the lane doc's send up to the
+    /// open note box and no further, one screenshot of it, the dialog closed, and how each outcome is reported so a freeze
+    /// fails the canary (a failed row, and browser_down when the page stops answering). It overrides the lane doc's Dry run
+    /// section, which says the tool list holds no click.
+    /// </summary>
+    public const string DialogCheck =
+        " Canary: this one row is the note dialog check, and it overrides the lane doc's Dry run section. Your tool list holds `computer` for this alone."
+        + " Open the row's profile; click Connect (under More when it is not on the page); in the dialog that opens click Add a note; take one `computer` screenshot of the open note box;"
+        + " then press Escape, or click the dialog's Dismiss (X), until no dialog is open, and read the profile once more."
+        + " Never type a character, never click Send or Send without a note, and click nothing else on the page."
+        + " Report the row `skipped`, reason \"canary: Add a note opened and closed, nothing typed\", when the screenshot came back and the dialog closed;"
+        + " `skipped`, reason \"canary: no Connect on the profile\", when the profile shows no Connect anywhere (Pending or Message), opening nothing;"
+        + " and `failed`, with what happened, when Connect or Add a note did not open, a screenshot or read timed out, or the dialog would not close."
+        + " A page that stops answering is stop_condition browser_down. Nothing is ever `sent` here; evidence stays null.";
 
     /// <summary>
     /// What a slot run tells the feed: the one role, read from its hand-off, in place of the ranked inputs; one person at

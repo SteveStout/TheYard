@@ -68,7 +68,7 @@ public sealed class TrackerMergerTests
         Assert.Contains("| 20261022-150200Z-lane-c.csv |", s.Text("tracker-inbox/rejected-logged/README.md"));
     }
 
-    /// <summary>The two replies1119 spool files of 11/19 (inbox/tracker-inbox/merged/, read 14:2x CST): their header lines became Counts 3789 and 3795.</summary>
+    /// <summary>The two reply-lane spool files of 11/19 (inbox/tracker-inbox/merged/, read 14:2x CST): their header lines became Counts 3789 and 3795.</summary>
     private const string Closes = "Stamp,Lane,Person,Company,Channel,Subject,RefCode,Verified\r\n"
         + "20261119-142524Z,replies1119,Rahul Chauhan,Pyramid Consulting,Email,RTR- Senior/Manager .NET Cloud Lead-EYJP,17oax8,SENT verified in Gmail Sent 14:25:24Z\r\n";
 

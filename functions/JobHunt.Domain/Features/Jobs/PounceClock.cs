@@ -22,13 +22,13 @@ public sealed record EmailTouch(string Company, string To, string ContactName, D
 /// <param name="OldestWaitMin">The longest wait among the untouched, at the moment of the line.</param>
 public sealed record PounceDay(DateOnly Day, long Caught, long Touched, long MedianMin, long WorstMin, long Waiting, long OldestWaitMin)
 {
-    /// <summary>The counts under the names the run line carries them by; pounce1110-s3's card reads these names.</summary>
+    /// <summary>The counts under the names the run line carries them by, which the pounce card reads.</summary>
     public IReadOnlyList<(string Name, long Value)> Named =>
         [("caught", Caught), ("touched", Touched), ("median_min", MedianMin), ("worst_min", WorstMin), ("waiting", Waiting), ("oldest_wait_min", OldestWaitMin)];
 }
 
 /// <summary>
-/// The pounce's clock (pounce1110 step 2b, Steve's measure): minutes from a posting going live to the first message
+/// The pounce's clock (Steve's measure): minutes from a posting going live to the first message
 /// reaching a hiring manager or VP. The live instant is the board's when it gives one no later than the first
 /// sighting, else the sighting. A touch is a tracker row at the same company, written at or after the live instant and
 /// dated no earlier than its Central day, that reached a person (TrackerRows.Channel) and names a leader seat; or a

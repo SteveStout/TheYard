@@ -27,7 +27,8 @@ public sealed record HealPlan(IReadOnlyList<string> Healed, IReadOnlyList<string
 /// the PLAYBOOK.md row whose pattern the reading names, or step 2, a retry at the next tick; the third failing tick in
 /// a row (45 minutes, past Gmail's 30-minute backoff) opens step 4, the heal item. Step 3, the breaker, stays with the
 /// runs it stops (check_empty_runs.py, canary.py, the 6 AM program's hold read): a hold on a Function process stops
-/// nothing. A failure whose fix is outside self-heal is refused and named, never built; so is a heal lane's own.
+/// nothing. A failure whose fix is outside self-heal is refused and named, never built; so is a heal lane's own. A
+/// reading only the box can answer (<see cref="BoxReadings"/>) opens no heal item at all.
 /// </summary>
 public static partial class HealLadder
 {
@@ -43,8 +44,6 @@ public static partial class HealLadder
     /// <summary>The failing ticks in a row before a heal opens.</summary>
     public const int TicksBeforeHeal = 3;
 
-    private const string Fixed = "# HEAL (fixed text, written by code; a model never writes or edits this item)";
-    private const string RulesLine = "> RULES FIRST: read systemRules.md before acting on this file (MASTER RULE: if stuck or a tech glitch happens, retry, then reread the .md rules).";
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     /// <summary>The ladder for one tick in mode on.</summary>
@@ -82,6 +81,18 @@ public static partial class HealLadder
                 }
                 continue;
             }
+            if (BoxReadings.OnlyTheBox(r))
+            {
+                if (!Today("2 retry"))
+                {
+                    lines.Add(Line(local, task, reason, "2 retry", $"{BoxReadings.Step}; sig={sig}"));
+                }
+                if (BoxReadings.Needs(Ticks(changeLog, r, local), local - Since(changeLog, r, local)) is { } needs)
+                {
+                    notWorking.Add(NotWorking(task, since, BoxReadings.Tried, needs));
+                }
+                continue;
+            }
             if (!Today("1 playbook") && !Today("2 retry"))
             {
                 lines.Add(Playbook(playbook, r) is { } row
@@ -109,7 +120,7 @@ public static partial class HealLadder
                     lines.Add(Line(local, task, reason, "4 refused", $"{refused}; sig={sig}"));
                     if (refused != HealWaits.ProductReading)
                     {
-                        notWorking.Add(NotWorking(task, since, refused, "nothing"));  // a product reading is not a failure: HEALED.md only (holdfix1127)
+                        notWorking.Add(NotWorking(task, since, refused, "nothing"));  // a product reading is not a failure, so nothing is broken to list: HEALED.md only
                     }
                 }
                 continue;
@@ -117,7 +128,7 @@ public static partial class HealLadder
             code += kind == "code" && !HealWaits.RedMain(r) ? 1 : 0;
             var item = new HealItem(live ? "dispatch/ready" : "dispatch/heal-shadow", name, string.Empty,
                 string.Create(Inv, $"Watch reading {local:yyyy-MM-dd HH:mm} Central, failing {Ticks(changeLog, r, local)} ticks in a row since {since}:\n| {r.Test} | {r.Name} | {r.Word} | {r.Number} | {r.Source} |\n"));
-            items.Add(item with { Text = Text(task, now, sig, kind, reason, $"J:\\{item.Fixture.Replace('/', '\\')}", r.Test is "W9" or "W11" ? "theyard" : "jobhunt") });
+            items.Add(item with { Text = HealItemText.Of(task, now, sig, kind, reason, $"J:\\{item.Fixture.Replace('/', '\\')}", r.Test is "W9" or "W11" ? "theyard" : "jobhunt") });
             lines.Add(Line(local, task, reason, $"4 heal item ({kind}{(HealWaits.RedMain(r) ? ", red main" : string.Empty)})", $"{(live ? "ready" : "heal-shadow (heal_mode shadow)")}\\{name}; sig={sig}"));
         }
         lines.InsertRange(0, HealWaits.Steps(results, before, local));
@@ -224,63 +235,6 @@ public static partial class HealLadder
         $"- {local.ToString("yyyy-MM-dd HH:mm", Inv)} CST | {task} | {reason.Replace('|', '/')} | {step} | {result}";
 
     private static string NotWorking(string what, string since, string tried, string needs) => $"NOT WORKING: {what} since {since}. Tried: {tried}. Needs you: {needs}.";
-
-    private static string Text(string task, DateTimeOffset now, string sig, string kind, string reason, string fixture, string scope)
-    {
-        DateTime local = CentralClock.Local(now);
-        string lane = $"heal-{Key(task)}-{local.ToString("yyyyMMdd", Inv)}";
-        string ship = kind == "code"
-            ? $"Ship it as one version through the cop (CLAUDE.md, Shipping; RULE 80): one commit on the origin/main you just fetched, push ready/{lane}-<sha8>, tests red first and mocks only (RULE 79). Add the fix's row to J:\\dispatch\\PLAYBOOK.md in the same change, so the next time it fixes itself at step 1."
-            : "This is a data or lane-file heal: change only data or the lane's own file, with a backup beside it (_backup_<name>_pre-<lane>.<ext>), read back. Add the fix's row to J:\\dispatch\\PLAYBOOK.md.";
-        (string, string)[] header =
-        [
-            ("Lane", lane), ("Heal", "true"), ("Now", "true"), ("Kind", kind), ("Signature", sig), ("Heal_for", Key(task)), ("Scope", scope),
-            ("Model", kind == "code" ? "claude-opus-5-5" : "claude-sonnet-5-5"), ("Effort", "high"), ("Holds", "none"), ("Needs", "jdrive"),
-            ("Stall_minutes", "45"), ("Max_hours", "2"), ("Fixture", fixture), ("Entered_by", $"watch {now.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", Inv)}"),
-            ("Approved_by", Approved), ("Done_note", $"J:\\dispatch\\done\\{lane}-DONE.md"),
-        ];
-        return string.Concat(header.Select(h => $"{h.Item1}: {h.Item2}\n")) + $"""
-
-            {Fixed}
-
-            {RulesLine}
-
-            # Heal {task}: {reason}
-
-            Approved by Steve's standing words for heals of scheduled tasks, 12:50 CST 11/19: "This should apply to all scheduled task
-            and it should run without any questions from me". Nobody is asked anything: this lane fixes, or writes why it could not.
-
-            ## What failed
-            - Task: {task}
-            - Signature: {sig}
-            - The failing run, as the test fixture: {fixture}
-
-            ## What ships
-            1. Read the fixture and the DONE notes it names; take the failure to its cause.
-            2. Write a test that reproduces the fixture and fails before the fix.
-            3. Fix the cause. {ship}
-            4. The DONE note says what was fixed, the test, the PLAYBOOK.md row and one line `Waiting on: <Ddd MM/DD HH:MM> CST`, the
-               task's next real run; or, when the fix is outside self-heal, which letter below it falls under, and nothing is built.
-
-            ## Outside self-heal (plan 7b; never built, logged in HEALED.md as outside self-heal, counted as one attempt):
-            (a) a new or wider send: a new channel, recipient class or template, changed words under Steve's name, a raised ceiling or
-                cap (the LinkedIn ceilings, RULE 25, RULE 50's 3 in 60 days, the campaign's cap and ramp, one email a company a month,
-                the Hunter cap);
-            (b) a change to one of his rule files: systemRules.md, targeting-criteria.md, FIT-NUMBERS.md, standard-answers.md,
-                authorization.md, outreach-limits.md, BLACKLIST.md, and the ceilings in CONVENTIONS.md (the dispatcher puts back any
-                of these this lane changes);
-            (c) money: a purchase, a plan or tier, a new paid key or service, a new Azure resource or size;
-            (d) his red line: a code, a sign-in, a password, a new account, a CAPTCHA, terms, a covenant, arbitration or a release,
-                and any expired sign-in or token;
-            (e) a send switch moved toward sending, except setting a wiped switch back to the value SWITCHES.md records;
-            (f) a deletion: a heal moves and never deletes;
-            (g) a gate made easier: a lowered ratchet, floor or ceiling, a deleted or skipped test; a heal branch that touches a path
-                in data/heal-outside.json goes red in the gate.
-
-            Done when: the test is green, the fix is live, and the task's next run does real work or gives a reason PLAYBOOK.md accepts.
-
-            """;
-    }
 
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex Slug();

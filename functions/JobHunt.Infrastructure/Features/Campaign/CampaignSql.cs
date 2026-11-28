@@ -58,6 +58,26 @@ internal static class CampaignSql
             @sent, @day, @touch, @shadow, @ref, @message, @thread, @rfc, 0)
         """;
 
+    // A real send is recorded before it is made, with no Gmail ids, and stamped once Gmail answers. A row still without
+    // ids is a send whose outcome is not known yet; only recent ones are read, so a row from before this order is never
+    // judged by it.
+    internal const string Unstamped = """
+        SELECT e.[Id], e.[LeadId], e.[To], e.[Subject], e.[SentAt] FROM [campaign].[EmailsSent] e
+        WHERE e.[Shadow] = 0 AND e.[GmailMessageId] IS NULL AND e.[SentAt] >= @since
+        """;
+
+    internal const string Stamp = """
+        UPDATE [campaign].[EmailsSent] SET [GmailMessageId] = @message, [GmailThreadId] = @thread, [RfcMessageId] = @rfc
+        WHERE [Id] = @id AND [GmailMessageId] IS NULL
+        """;
+
+    // A recorded send that never went is kept, with its reason, as Shadow = 1: every count of real sends, the 30 days
+    // and the unique index on (LeadId, Touch, To) read Shadow = 0 only, so the lead is free again and nothing is deleted.
+    internal const string NotSent = """
+        UPDATE [campaign].[EmailsSent] SET [Shadow] = 1, [BounceReason] = @reason
+        WHERE [Id] = @id AND [Shadow] = 0 AND [GmailMessageId] IS NULL
+        """;
+
     internal const string Threads = """
         SELECT e.[Id], e.[LeadId], e.[Key], e.[To], e.[GmailThreadId], e.[CentralDay], e.[Bounced], e.[ReplyReceivedAt] FROM [campaign].[EmailsSent] e
         WHERE e.[CentralDay] >= @day AND e.[Shadow] = 0 AND e.[GmailThreadId] IS NOT NULL

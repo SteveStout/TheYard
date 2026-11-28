@@ -1,0 +1,131 @@
+using System.Text;
+
+namespace JobHunt.Application.Features.Ats;
+
+/// <summary>
+/// The second half of a reply pass (ReplyDrafts): the drafts the items have written go into their threads, from the
+/// queued rows while the rows decide and from a listing of the folder while the files do, and a first pass gives every
+/// open marker its row. Nothing here sends: the writer has one write, a draft.
+/// </summary>
+/// <param name="store">The job-hunt share.</param>
+/// <param name="inbox">The inbox, read only, to read a thread again right before its draft is placed.</param>
+/// <param name="rows">The rows, or null while they are off.</param>
+/// <param name="ensureFolder">Makes the reply-drafts folder before the first write of the pass.</param>
+public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, ReplyDraftLedger? rows, Func<CancellationToken, Task> ensureFolder)
+{
+    /// <summary>
+    /// Writes a queued row for every marker with no placed, stale or skipped file and no row, from one listing of the
+    /// folder; answers the names it listed, so placing in the same pass lists nothing again.
+    /// </summary>
+    public async Task<IReadOnlySet<string>> BackfillAsync(DateTimeOffset now, CancellationToken ct)
+    {
+        var names = (await store.ListFilesAsync(ReplyDraft.Folder, ct)).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
+        var open = names.Where(n => n.EndsWith(".md", StringComparison.Ordinal) && !n.EndsWith(".draft.md", StringComparison.Ordinal) && !n.StartsWith('.'))
+            .Select(n => n[..^".md".Length]).Where(id => ReplyDraftRow.FromFiles(id, names) == ReplyDraftRow.Queued).ToList();
+        if (open.Count == 0 || rows is null)
+        {
+            return names;
+        }
+        var found = await rows.FindAsync(open, ct);
+        foreach (string id in open.Where(id => found is not null && !found.ContainsKey(id)))
+        {
+            await NoteAsync(new ReplyDraftRow(id, null, ReplyDraftRow.Queued), now, ct);
+        }
+        return names;
+    }
+
+    /// <summary>
+    /// Places the drafts of the queued rows, the only ones that can still be placed: no queued row asks the share nothing,
+    /// and any number of them asks for one listing of the folder (none when the backfill listed it this pass), then reads
+    /// only the drafts the items have written. A queued row whose files say placed or stale is moved to match, and counted.
+    /// </summary>
+    public async Task<int> FromRowsAsync(IReplyDraftWriter writer, StringBuilder log, IReadOnlySet<string>? listed, DateTimeOffset now, CancellationToken ct)
+    {
+        var queued = await rows!.QueuedAsync(ct);
+        if (queued is null)
+        {
+            return await FromFilesAsync(writer, log, now, ct);
+        }
+        if (queued.Count == 0)
+        {
+            return 0;
+        }
+        var names = listed ?? (await store.ListFilesAsync(ReplyDraft.Folder, ct)).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
+        int placed = 0;
+        foreach (var row in queued.OrderBy(r => r.MessageId, StringComparer.Ordinal))
+        {
+            string id = row.MessageId;
+            if (ReplyDraftRow.FromFiles(id, names) is { } files && files != ReplyDraftRow.Queued)
+            {
+                rows.Mismatched();
+                await NoteAsync(row with { Status = files }, now, ct);
+                continue;
+            }
+            if (!names.Contains($"{id}.draft.md") || !names.Contains($"{id}.md"))
+            {
+                continue;  // the item has not written its draft yet, or never will; its row stays queued
+            }
+            if (await PlaceOneAsync(writer, id, log, now, ct))
+            {
+                placed++;
+            }
+        }
+        return placed;
+    }
+
+    /// <summary>
+    /// Each written draft with no placed file goes into its thread once; its placed file holds the draft's id. This is
+    /// the files deciding: the pass's way with the rows off, or after a SQL error.
+    /// </summary>
+    public async Task<int> FromFilesAsync(IReplyDraftWriter writer, StringBuilder log, DateTimeOffset now, CancellationToken ct)
+    {
+        int placed = 0;
+        foreach (MergeEntry file in (await store.ListFilesAsync(ReplyDraft.Folder, ct)).Where(f => f.Name.EndsWith(".draft.md", StringComparison.Ordinal)).OrderBy(f => f.Name, StringComparer.Ordinal))
+        {
+            string id = file.Name[..^".draft.md".Length];
+            if (await store.ExistsAsync(ReplyDraft.PlacedPath(id), ct) || await store.ExistsAsync(ReplyDraft.StalePath(id), ct) || !await store.ExistsAsync(ReplyDraft.Marker(id), ct))
+            {
+                continue;
+            }
+            if (await PlaceOneAsync(writer, id, log, now, ct))
+            {
+                placed++;
+            }
+        }
+        return placed;
+    }
+
+    /// <summary>
+    /// One written draft into its thread, after the thread is read again: a thread Steve has answered or that holds
+    /// another draft since is marked stale instead. Answers whether the draft was placed.
+    /// </summary>
+    private async Task<bool> PlaceOneAsync(IReplyDraftWriter writer, string id, StringBuilder log, DateTimeOffset now, CancellationToken ct)
+    {
+        if (ReplyDraft.ReadMarker(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct))) is not { } to
+            || ReplyDraft.Body(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.DraftPath(id), ct))) is not { } body)
+        {
+            return false;
+        }
+        await ensureFolder(ct);
+        if (await StaleAsync(to.Thread, ct) is { } why)
+        {
+            await store.WriteAsync(ReplyDraft.StalePath(id), TrackerCsvText.Encode($"{why} {now:O}\n"), ct);
+            await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Stale, why), now, ct);
+            log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} not placed the draft for {id}: {why}\n");
+            return false;
+        }
+        string draftId = await writer.CreateDraftAsync(to, body, ct);
+        await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"{draftId} {now:O}\n"), ct);
+        await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Placed, DraftId: draftId), now, ct);
+        log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} placed the draft for {id} in its thread, not sent\n");
+        return true;
+    }
+    /// <summary>Why a written draft is no longer wanted, read from the thread right before it would be placed, or null.</summary>
+    private async Task<string?> StaleAsync(string thread, CancellationToken ct) =>
+        await inbox.ThreadHasDraftAsync(thread, ct) ? "another draft is in the thread"
+        : await inbox.ThreadNewestSenderAsync(thread, ct) is { } newest && Mail.Address(newest) == HumanMail.Steve ? "Steve has answered the thread"
+        : null;
+
+    /// <summary>Writes a decision's row when the rows are on; the file it sits beside is already written.</summary>
+    private Task NoteAsync(ReplyDraftRow row, DateTimeOffset now, CancellationToken ct) => rows?.NoteAsync(row, now, ct) ?? Task.CompletedTask;
+}

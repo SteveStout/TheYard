@@ -3,9 +3,9 @@ using JobHunt.Server.Infrastructure.Shared.Site;
 namespace JobHunt.Server.Tests;
 
 /// <summary>
-/// invites-joblink1112: Steve's 11/12 08:08 rule, "always if possible include the job link". The queued notes are the
+/// Steve's 11/12 08:08 rule, "always if possible include the job link". The queued notes are the
 /// 06:00 invites lane's own texts of 11/12 (nightly/2026-11-12/0600-invites-sonnet-5-5/texts); Charley Frazier's and
-/// Jeffrey Sweeney's notes as chat1112 sent them at 296 and 261 on LinkedIn's counter come out of the builder exactly.
+/// Jeffrey Sweeney's notes as the 11/12 chat sent them at 296 and 261 on LinkedIn's counter come out of the builder exactly.
 /// </summary>
 public sealed class JobLinkNoteTests
 {
@@ -50,7 +50,7 @@ public sealed class JobLinkNoteTests
         Assert.Empty(TextCheck.Problems(note, invite: true));
     }
 
-    // Emily Old's note went out at 270 with a hook chat1112 shortened by hand; the program never rewrites a hook, and
+    // Emily Old's note went out at 270 with a hook the 11/12 chat shortened by hand; the program never rewrites a hook, and
     // her queued hook with the long role title does not fit even without the proof and "Thanks,", so it keeps today's note.
     [Fact]
     public void A_note_that_cannot_fit_keeps_today_s_text()

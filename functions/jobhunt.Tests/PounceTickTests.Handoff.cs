@@ -3,7 +3,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// The hand-off (pounce1111 step 4): each role a tick passed gets one JSON file under nightly/pounce/ and one dispatcher
+/// The hand-off: each role a tick passed gets one JSON file under nightly/pounce/ and one dispatcher
 /// item in dispatch/ready/ that starts the 6 AM program once for that role, a dry run unless POUNCE_RUN says live, and
 /// the switch "off" writes neither. The item is a wrapper that holds nothing, and the rows the dispatcher builds from
 /// its header never name the browser or the network, so it cannot hold the program it starts.

@@ -35,7 +35,7 @@ public sealed record ArchiveOptions(bool Dry, string? Unit)
 /// The archive job (ADR: Old folders are zipped, not kept): each unit old enough is zipped, the zip reopened and every
 /// entry's length and CRC-32 held to a second read of its source, one line written to ARCHIVE-LOG.tsv, and only then
 /// the originals moved by one rename under _to_delete/datamove1123. A zip that does not verify is renamed aside and the
-/// source stays where it is. Nothing is deleted. It does nothing while a cost1123 row is open on state.md, because that
+/// source stays where it is. Nothing is deleted. It does nothing while a cost1123 row is open on state.md (lane-name-ok: the name it matches), because that
 /// lane's diagnostic log is reading the share. It refuses a nightly day with an unsettled run or one a live document
 /// names, and its last line names each of those and any folder it moved that has come back.
 /// </summary>

@@ -1,7 +1,7 @@
 namespace JobHunt.Server.Tests;
 
 /// <summary>
-/// Item 2 of jhfix1119: the apply list refills from the picker's passed rows of the last three days; and pouncetitle1120:
+/// The apply list refills from the picker's passed rows of the last three days, so a quiet night leaves it full; and
 /// the one title test (RoleTitle) holds both that refill and every READY row, so no people, product, sales or business
 /// development seat reaches the list or APPLY-BLOCKERS.
 /// </summary>
