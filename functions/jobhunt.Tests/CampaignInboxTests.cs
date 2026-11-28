@@ -209,6 +209,12 @@ public sealed class CampaignInboxTests
 
         public Task<long> WriteAsync(EmailRecord email, CancellationToken ct) => Task.FromResult(0L);
 
+        public Task<IReadOnlyList<UnstampedEmail>> UnstampedAsync(DateTimeOffset since, CancellationToken ct) => Task.FromResult<IReadOnlyList<UnstampedEmail>>([]);
+
+        public Task StampAsync(long emailId, SentMail sent, CancellationToken ct) => Task.CompletedTask;
+
+        public Task MarkNotSentAsync(long emailId, string reason, CancellationToken ct) => Task.CompletedTask;
+
         public Task<IReadOnlyList<LeadRecord>> OpenAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<LeadRecord>>([]);
 
         public Task BlockAsync(long leadId, string reason, CancellationToken ct) => Task.CompletedTask;

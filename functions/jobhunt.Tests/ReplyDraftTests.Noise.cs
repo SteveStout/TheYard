@@ -3,7 +3,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// Mail on a job thread that needs no reply (AUDIT1124 follow-ups 3): the Terac paid-interview blast of 11/24 from
+/// Mail on a job thread that needs no reply, so no draft is written for it: the Terac paid-interview blast of 11/24 from
 /// crossinghurdles.com, a domain the tracker holds only for its recruiter blasts, and the out-of-office answer to Steve's own
 /// RTR reply of 11/25. Their subjects are copied as they came; the senders and the rows are trimmed made-up copies.
 /// </summary>

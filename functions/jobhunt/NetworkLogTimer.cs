@@ -93,7 +93,7 @@ public sealed class NetworkLogTimer(IMergeStore store, IHttpClientFactory http, 
             IDraftWriter drafts = mode == NetworkMode.On ? new GmailDrafts(http, google) : new NoDraftWriter();
             var threads = new GmailThreads(http, google, time);
             var sender = send == SendMode.On ? new GmailSender(http, google, time) : null;
-            // The reconnect's sends pass the no-email-day gate (selfheal1120 version 2); Sent is still read from Gmail itself.
+            // The reconnect's sends pass the no-email-day gate like every send of the Function; Sent is still read from Gmail itself.
             NoEmailDayGate? gated = sender is null ? null : new NoEmailDayGate(sender, await NoEmailDayGate.ReadAsync(store, ct), time, TodayMail.To);
             var reconnect = new Reconnects(database, threads, drafts, store, time) { Mode = send, Mail = gated, SentBox = sender };
             IAddressFinder? finder = HunterFinder.FromSetting(Environment.GetEnvironmentVariable(HunterFinder.Setting), http) is { } hunter ? new WalledFinder(hunter, store, time, HunterFinder.Control) : null;

@@ -3,7 +3,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// The one title test (pouncetitle1120): an engineering role word passes a title, another function's word fails it
+/// The one title test, so the pounce and the apply list judge a title the same way: an engineering role word passes a title, another function's word fails it
 /// first, and "Technology", "AI" and "Product" alone carry nothing. The failing evidence is the 11/19 pounce on Delinea
 /// (tracker Count 3803, receipt 3804), and the 11/25 cases are the titles the 2 AM pick passed to the 6 AM apply lane
 /// (jobs-candidates-2026-11-25.tsv). Both the pick and the pounce refuse them.

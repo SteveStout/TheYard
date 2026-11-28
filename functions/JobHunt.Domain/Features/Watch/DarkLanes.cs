@@ -76,7 +76,7 @@ public static partial class DarkLanes
 
     /// <summary>
     /// The DARK lines for today: an expired claude sign-in first, as its own cause (every model lane stops on it, and no
-    /// lane's own failure explains it, audit1124 follow-ups 1), then one a dark lane, in <see cref="Lanes"/> order.
+    /// lane's own failure explains it, as on 11/24 and 11/25), then one a dark lane, in <see cref="Lanes"/> order.
     /// </summary>
     /// <param name="reads">What the share holds.</param>
     /// <param name="today">The Central day.</param>
@@ -100,7 +100,7 @@ public static partial class DarkLanes
     /// <summary>
     /// Remote Control's own claude.ai sign-in (dispatch.py reads it hourly into SIGN-IN.md's "Remote Control:" line), when it
     /// reads "expired since ...", else null (signed in, unknown or never read). The lanes run on the token, so this never
-    /// holds or stops a lane: it is one line, dispatchauth1125.
+    /// holds or stops a lane: it is one line, for the login Remote Control runs on.
     /// </summary>
     /// <param name="signIn">SIGN-IN.md's text, or empty.</param>
     public static string? RemoteControlLine(string signIn)
@@ -122,7 +122,7 @@ public static partial class DarkLanes
     {
         if (Waits(lane, reads.Waiting))
         {
-            return null;  // holdfix1127: its fix landed and waits on its proof run; check_empty_runs.py brings it back if that run is empty
+            return null;  // its fix landed and waits on its proof run; check_empty_runs.py brings it back if that run is empty
         }
         var runs = lane.Key == "campaign" ? Campaign(reads, today) : Runs(reads.State, reads.Notes, today).Where(r => r.Lane == lane.Key).ToList();
         string? hold = reads.Holds.FirstOrDefault(h => Field(h, "Lane") == lane.Key);
@@ -130,7 +130,7 @@ public static partial class DarkLanes
         {
             return null;
         }
-        // A held day (a listed no-email day, noemailcard1127) is skipped: it is not a run, and not a day without a send.
+        // A held day (a listed no-email day) is skipped: it is not a run, and not a day without a send.
         var held = runs.Where(r => r.Verdict == HeldVerdict).Select(r => r.Day).ToHashSet();
         runs = [.. runs.Where(r => r.Verdict != HeldVerdict)];
         DateOnly? sent = runs.Where(r => r.Verdict == "done").Select(r => (DateOnly?)r.Day).Max();

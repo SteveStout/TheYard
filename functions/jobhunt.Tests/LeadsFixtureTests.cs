@@ -8,7 +8,7 @@ namespace JobHunt.Functions.Tests;
 /// share at 13:20 CST on 11/5), every row the Function wrote re-filtered: the old remote rule (the word remote in the
 /// location or the title) against the new one (that word, or a location that is the country alone), both with an
 /// empty tracker so only the remote rule and the band move. The numbers asserted here are the before and after the
-/// nightjobs1105 DONE note quotes. The rows the digest header shifted are counted too: the file shows them with the
+/// 11/05 jobs lane's DONE note quotes. The rows the digest header shifted are counted too: the file shows them with the
 /// header in the Title column, and the parser now skips that line.
 /// </summary>
 public sealed partial class LeadsFixtureTests

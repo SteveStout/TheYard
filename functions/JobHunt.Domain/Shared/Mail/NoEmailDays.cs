@@ -3,9 +3,9 @@ using System.Globalization;
 namespace JobHunt.Domain.Shared.Mail;
 
 /// <summary>
-/// The Central days no email goes out under Steve's name except to his own address (selfheal1120 version 2; the
+/// The Central days no email goes out under Steve's name except to his own address (the
 /// year-end plan's Thanksgiving and holiday hold). J:\dispatch\NO-EMAIL-DAYS.txt holds one date (`2026-11-26`) or one
-/// range (`2026-12-24..2027-01-01`) a line, and # starts a comment; yearend1120 writes the dates. A line that reads as
+/// range (`2026-12-24..2027-01-01`) a line, and # starts a comment; the year-end plan's lane writes the dates. A line that reads as
 /// neither is kept in <see cref="Bad"/> and lists nothing, so a typo never holds a day nobody named.
 /// </summary>
 /// <param name="Spans">The listed days, each a first and a last day.</param>

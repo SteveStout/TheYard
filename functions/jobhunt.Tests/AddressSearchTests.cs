@@ -143,7 +143,7 @@ public sealed class AddressSearchTests
         }
     }
 
-    // HUNTER1119: on the paid plan the cap is a setting, and each pass also stops at what the plan reports left.
+    // Since the paid plan of 11/19: on the paid plan the cap is a setting, and each pass also stops at what the plan reports left.
     [Fact]
     public async Task The_pass_stops_at_the_lower_of_the_cap_and_the_searches_the_plan_has_left()
     {

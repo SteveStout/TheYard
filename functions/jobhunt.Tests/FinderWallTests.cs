@@ -9,7 +9,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// jhcode1112 1b: Hunter's refusals are a wall, not "no address found". HunterFinder answered null on any
+/// Hunter's refusals are a wall, not "no address found". HunterFinder answered null on any
 /// non-success, so 21 calls on 11/12 met HTTP 429 restricted_account and read as 21 people with no public address.
 /// </summary>
 public sealed class FinderWallTests

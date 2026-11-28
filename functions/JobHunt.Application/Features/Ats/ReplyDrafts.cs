@@ -20,7 +20,7 @@ public interface IReplyDraftWriter
 /// <param name="Placed">Drafts the items wrote that this pass put into Gmail.</param>
 /// <param name="Skipped">Messages this pass found on a thread the tracker does not know, which get no item and no draft.</param>
 /// <param name="Rows">With the rows on, the window's ids that have a row in jobhunt.ReplyDrafts.</param>
-/// <param name="Mismatch">Of those rows, the ones whose status is not what the files say.</param>
+/// <param name="Mismatch">Queued rows the files contradicted (placed or stale on the share), each moved to match.</param>
 /// <param name="SqlError">SQL calls that failed; the pass went on on its files.</param>
 public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Already, int Placed, int Skipped = 0, int Rows = 0, int Mismatch = 0, int SqlError = 0);
 
@@ -33,8 +33,9 @@ public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Alrea
 /// and one log line, once. Then each draft an item has written is put into its thread's Gmail drafts, with the reply
 /// headers that keep it there, by a writer that cannot send, once, and only when live, after the thread is read again:
 /// a thread Steve has answered or that holds another draft since gets no draft, and the written one is marked stale. A
-/// dry pass leaves the draft on the share. With <see cref="Rows"/> set, every decision is also written as a row, and
-/// the files still decide (ReplyDraftLedger).
+/// dry pass leaves the draft on the share. With <see cref="Rows"/> set, the rows decide: an id with a row costs the share
+/// nothing, a draft is looked for only while its row is queued, and the files decide only for an id with no row, or
+/// for the whole pass after a SQL error (ReplyDraftLedger).
 /// </summary>
 /// <param name="store">The job-hunt share.</param>
 /// <param name="inbox">The inbox, read only.</param>
@@ -59,37 +60,71 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
     public static MailSearch SearchAt(DateTimeOffset now) =>
         new([], [], InboxOnly: true, NotFromMe: true, After: now - ReplyDraft.Window, NotFrom: NotFrom);
 
+    /// <summary>
+    /// With the rows on, a first pass in this process also gives every open marker its row (one listing of the folder):
+    /// a marker queued before the rows were written has none, and with the rows deciding it would never be placed.
+    /// </summary>
+    public bool Backfill { get; init; }
+
     /// <summary>One pass: queue an item for each waiting message, then place the drafts the items wrote.</summary>
     public async Task<ReplyDraftPass> RunAsync(CancellationToken ct)
     {
         DateTimeOffset now = time.GetUtcNow();
-        await store.EnsureFolderAsync(ReplyDraft.Folder, ct);
         var log = new StringBuilder();
         int read = 0, waiting = 0, queued = 0, already = 0, skipped = 0;
         KnownContacts? known = null;
         var threads = new HashSet<string>(StringComparer.Ordinal);
         var window = await inbox.FindInThreadsAsync(SearchAt(now), Most, ct);
+        var placer = new ReplyDraftPlacer(store, inbox, Rows, EnsureFolderAsync);
+        IReadOnlySet<string>? names = Rows is not null && Backfill ? await placer.BackfillAsync(now, ct) : null;
+        // The rows of the window's ids, one query; null with the rows off or after a SQL error, and then the files decide.
+        var settled = Rows is null ? null : await Rows.FindAsync([.. window.Select(w => w.Id).Distinct(StringComparer.Ordinal)], ct);
+        var withRow = new HashSet<string>(settled?.Keys ?? [], StringComparer.Ordinal);
+        if (Rows is null || settled is null)
+        {
+            await EnsureFolderAsync(ct);  // the files decide, as they did before the rows: the folder is made first
+        }
         foreach (var (id, thread) in window)
         {
+            // A message with a row is settled by it and costs the share nothing. A skipped one holds no thread; one queued,
+            // placed or stale holds its thread, so an older message in that thread is not queued beside it. A queued row is
+            // written after its item's rename, so it never has an item left to finish.
+            if (settled is not null && settled.TryGetValue(id, out var row))
+            {
+                if (row.Status != ReplyDraftRow.Skipped && (thread is null || threads.Add(thread)))
+                {
+                    already++;
+                }
+                continue;
+            }
             // A message an earlier pass skipped or marked is settled by its file, so it is not read again: rereading the
             // same fifty in full every five minutes is what ran the user's Gmail quota out. It still holds its thread, as
-            // it did when it was read, so an older message in that thread is not queued beside it.
-            bool skippedBefore = await store.ExistsAsync(ReplyDraft.SkippedPath(id), ct);
-            if (skippedBefore || await store.ExistsAsync(ReplyDraft.Marker(id), ct))
+            // it did when it was read, so an older message in that thread is not queued beside it. With the rows deciding,
+            // the files of an id with no row are read from one listing of the folder a pass, not two calls an id.
+            if (settled is not null)
+            {
+                names ??= (await store.ListFilesAsync(ReplyDraft.Folder, ct)).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
+            }
+            bool skippedBefore = names is not null && settled is not null ? names.Contains($"{id}.skipped") : await store.ExistsAsync(ReplyDraft.SkippedPath(id), ct);
+            if (skippedBefore || (names is not null && settled is not null ? names.Contains($"{id}.md") : await store.ExistsAsync(ReplyDraft.Marker(id), ct)))
             {
                 bool first = thread is null || threads.Add(thread);
+                string files = names is not null ? ReplyDraftRow.FromFiles(id, names) ?? ReplyDraftRow.Queued : skippedBefore ? ReplyDraftRow.Skipped : ReplyDraftRow.Queued;
                 if (skippedBefore || !first)
                 {
+                    await ReadThroughAsync(id, thread, files, withRow, now, ct);
                     continue;
                 }
                 if (await store.ExistsAsync(ReplyDraft.TempPath(id), ct))
                 {
                     await store.ReplaceAsync(ReplyDraft.TempPath(id), ReplyDraft.ReadyPath(id), ct);
                     await NoteAsync(new ReplyDraftRow(id, thread, ReplyDraftRow.Queued), now, ct);
+                    withRow.Add(id);
                     queued++;
                     log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} queued {ReplyDraft.ReadyPath(id)}, finishing a pass that stopped before it\n");
                     continue;
                 }
+                await ReadThroughAsync(id, thread, files, withRow, now, ct);
                 already++;
                 continue;
             }
@@ -106,8 +141,10 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             }
             if (ReplyDraft.Noise(message.Subject, message.Text) is { } noise)
             {
+                await EnsureFolderAsync(ct);
                 await store.WriteAsync(ReplyDraft.SkippedPath(message.Id), TrackerCsvText.Encode($"{now:O}\n"), ct);
                 await NoteAsync(new ReplyDraftRow(message.Id, message.ThreadId, ReplyDraftRow.Skipped, noise), now, ct);
+                withRow.Add(message.Id);
                 log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} skipped {message.Id}: {noise}, no reply is drafted\n");
                 skipped++;
                 continue;
@@ -115,8 +152,10 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             known ??= await KnownAsync(ct);
             if (!ReplyDraft.IsJobThread(message.Address, known))
             {
+                await EnsureFolderAsync(ct);
                 await store.WriteAsync(ReplyDraft.SkippedPath(message.Id), TrackerCsvText.Encode($"{now:O}\n"), ct);
                 await NoteAsync(new ReplyDraftRow(message.Id, message.ThreadId, ReplyDraftRow.Skipped, "not a job thread"), now, ct);
+                withRow.Add(message.Id);
                 log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} skipped {message.Id}: not a job thread, no tracker row holds the writer's address or work domain\n");
                 skipped++;
                 continue;
@@ -125,69 +164,62 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             var reply = new WaitingReply(message.Id, message.ThreadId, message.Address, message.Name, message.Subject, message.At, message.Text, message.MessageId, message.References);
             // The item first, under a name the dispatcher does not read, then the marker, written aside and renamed over its
             // name in one step, then the item's rename: a pass that stops before the marker is in place starts over, and one
-            // that stops after it finds the item waiting and renames it, once.
+            // that stops after it finds the item waiting and renames it, once. The row comes last, so a queued row always
+            // means the item is in the queue.
+            await EnsureFolderAsync(ct);
             await store.EnsureFolderAsync(ReplyDraft.Ready, ct);
             await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now)), ct);
             await store.WriteAsync(ReplyDraft.MarkerTempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.MarkerText(reply, now)), ct);
             await store.ReplaceAsync(ReplyDraft.MarkerTempPath(reply.Id), ReplyDraft.Marker(reply.Id), ct);
             await store.ReplaceAsync(ReplyDraft.TempPath(reply.Id), ReplyDraft.ReadyPath(reply.Id), ct);
             await NoteAsync(new ReplyDraftRow(reply.Id, reply.ThreadId, ReplyDraftRow.Queued), now, ct);
+            withRow.Add(reply.Id);
             queued++;
             log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} queued {ReplyDraft.ReadyPath(reply.Id)} ({(drafts is null ? "dry" : "live")})\n");
         }
-        int placed = drafts is null ? 0 : await PlaceAsync(drafts, log, now, ct);
+        int placed = drafts is null ? 0
+            : Rows is { Broken: false } && settled is not null ? await placer.FromRowsAsync(drafts, log, names, now, ct)
+            : await placer.FromFilesAsync(drafts, log, now, ct);
         if (log.Length > 0)
         {
+            await EnsureFolderAsync(ct);
             await store.AppendAsync(ReplyDraft.Log, TrackerCsvText.Encode(log.ToString()), ct);
         }
         if (Rows is null)
         {
             return new ReplyDraftPass(read, waiting, queued, already, placed, skipped);
         }
-        var names = (await store.ListFilesAsync(ReplyDraft.Folder, ct)).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
-        await Rows.CompareAsync(window, names, now, ct);
+        Rows.Settle(window.Select(w => w.Id).Distinct(StringComparer.Ordinal).Count(withRow.Contains));
         return new ReplyDraftPass(read, waiting, queued, already, placed, skipped, Rows.Rows, Rows.Mismatch, Rows.SqlErrors);
+    }
+
+    private bool folderMade;
+
+    /// <summary>Makes the reply-drafts folder once a pass, and only when the pass writes into it: a pass the rows settle writes nothing.</summary>
+    private async Task EnsureFolderAsync(CancellationToken ct)
+    {
+        if (!folderMade)
+        {
+            await store.EnsureFolderAsync(ReplyDraft.Folder, ct);
+            folderMade = true;
+        }
+    }
+
+    /// <summary>An id its files settled that has no row yet gets one, so the next pass settles it from the row.</summary>
+    private async Task ReadThroughAsync(string id, string? thread, string status, HashSet<string> withRow, DateTimeOffset now, CancellationToken ct)
+    {
+        if (Rows is not null && !withRow.Contains(id))
+        {
+            await NoteAsync(new ReplyDraftRow(id, thread, status), now, ct);
+            withRow.Add(id);
+        }
     }
 
     /// <summary>Writes a decision's row when the rows are on; the file it sits beside is already written.</summary>
     private Task NoteAsync(ReplyDraftRow row, DateTimeOffset now, CancellationToken ct) => Rows?.NoteAsync(row, now, ct) ?? Task.CompletedTask;
 
-    /// <summary>Why a written draft is no longer wanted, read from the thread right before it would be placed, or null.</summary>
-    private async Task<string?> StaleAsync(string thread, CancellationToken ct) =>
-        await inbox.ThreadHasDraftAsync(thread, ct) ? "another draft is in the thread"
-        : await inbox.ThreadNewestSenderAsync(thread, ct) is { } newest && Mail.Address(newest) == HumanMail.Steve ? "Steve has answered the thread"
-        : null;
-
     /// <summary>The addresses and work domains the tracker holds; an absent tracker knows no one, so nothing is a job thread.</summary>
     private async Task<KnownContacts> KnownAsync(CancellationToken ct) =>
         ReplyDraft.Known(await store.ExistsAsync(MergePaths.Master, ct) ? TrackerCsvText.Parse(TrackerCsvText.Decode(await store.ReadAsync(MergePaths.Master, ct))) : []);
 
-    /// <summary>Each written draft with no placed file goes into its thread once; its placed file holds the draft's id.</summary>
-    private async Task<int> PlaceAsync(IReplyDraftWriter writer, StringBuilder log, DateTimeOffset now, CancellationToken ct)
-    {
-        int placed = 0;
-        foreach (MergeEntry file in (await store.ListFilesAsync(ReplyDraft.Folder, ct)).Where(f => f.Name.EndsWith(".draft.md", StringComparison.Ordinal)).OrderBy(f => f.Name, StringComparer.Ordinal))
-        {
-            string id = file.Name[..^".draft.md".Length];
-            if (await store.ExistsAsync(ReplyDraft.PlacedPath(id), ct) || await store.ExistsAsync(ReplyDraft.StalePath(id), ct) || !await store.ExistsAsync(ReplyDraft.Marker(id), ct)
-                || ReplyDraft.ReadMarker(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct))) is not { } to
-                || ReplyDraft.Body(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.DraftPath(id), ct))) is not { } body)
-            {
-                continue;
-            }
-            if (await StaleAsync(to.Thread, ct) is { } why)
-            {
-                await store.WriteAsync(ReplyDraft.StalePath(id), TrackerCsvText.Encode($"{why} {now:O}\n"), ct);
-                await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Stale, why), now, ct);
-                log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} not placed the draft for {id}: {why}\n");
-                continue;
-            }
-            string draftId = await writer.CreateDraftAsync(to, body, ct);
-            await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"{draftId} {now:O}\n"), ct);
-            await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Placed, DraftId: draftId), now, ct);
-            log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} placed the draft for {id} in its thread, not sent\n");
-            placed++;
-        }
-        return placed;
-    }
 }

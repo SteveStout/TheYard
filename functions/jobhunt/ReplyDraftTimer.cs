@@ -17,13 +17,17 @@ namespace JobHunt.Functions;
 /// POUNCE_RUN picks the mode: "off" reads and writes nothing, "live" places the drafts in Gmail, anything else, unset
 /// included, queues items whose draft stays on the share and in the DONE note. It needs the Gmail client settings the
 /// ATS sweep uses; without them the pass is blocked and says so. No model runs here. Once jobhunt.ReplyDrafts exists on
-/// the campaign's database (CAMPAIGN_SQL) every decision is also written as a row, and the run line gains rows,
-/// mismatch and sql_error; until then the pass runs on its files alone, as it did.
+/// the campaign's database (CAMPAIGN_SQL) the rows decide and the run line gains rows, mismatch and sql_error; until
+/// then, and for a pass whose SQL fails, the files decide. Every run line says share_calls, the calls the pass made to
+/// the share, so a pass that starts asking it for every file again is seen on the next line.
 /// </remarks>
 public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, TimeProvider time, ILogger<ReplyDraftTimer> log)
 {
     /// <summary>Whether the table is there, asked once a process and once an hour while it is not.</summary>
     private static readonly ReplyDraftSwitch Table = new(TimeSpan.FromHours(1));
+
+    /// <summary>Set once a pass with the rows on has given every open marker its row; that listing is needed once a process.</summary>
+    private static bool backfilled;
 
     /// <summary>One firing: with the switch not off, one reply pass and its run line.</summary>
     [Function("ReplyDraft")]
@@ -45,8 +49,10 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             }
             IReplyDraftWriter? drafts = mode == PounceHandoff.Live ? new ThreadDrafts(new GmailDrafts(http, google, time)) : null;
             var (rows, probeError) = await RowsAsync(ct);
-            var pass = await new ReplyDrafts(store, new GmailInbox(http, google, time), drafts, time) { Rows = rows }.RunAsync(ct);
-            run.Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped);
+            var share = new CountingStore(store);
+            var pass = await new ReplyDrafts(share, new GmailInbox(http, google, time), drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled }.RunAsync(ct);
+            backfilled |= rows is { Broken: false };
+            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped);
             if (rows is not null || probeError > 0)
             {
                 run.Count("rows", pass.Rows).Count("mismatch", pass.Mismatch).Count("sql_error", pass.SqlError + probeError);

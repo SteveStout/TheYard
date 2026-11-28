@@ -34,3 +34,4 @@ dotnet-output.txt
 reports/
 .stryker-tmp/
 StrykerOutput/
+__pycache__/

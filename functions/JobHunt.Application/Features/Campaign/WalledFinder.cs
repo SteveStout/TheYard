@@ -7,7 +7,7 @@ using JobHunt.Domain.Shared.Walls;
 namespace JobHunt.Application.Features.Campaign;
 
 /// <summary>
-/// A finder behind its wall (jhcode1112 1b). When the finder refuses (a restricted account, a key it does not
+/// A finder behind its wall, so a refusal is never read as "no address found" (21 calls met one on 11/12). When the finder refuses (a restricted account, a key it does not
 /// accept), one bullet goes on dispatch/WALLS.md saying what, the one control, and since when, and every lookup
 /// through this wrapper stops for 24 hours after the last refusal without a call, so nothing more is spent on a
 /// wall only Steve can clear. After 24 hours one call tries again; an address found takes the bullet away. Both the

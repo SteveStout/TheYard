@@ -4,7 +4,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// noemailcard1127: an 8 o'clock pass the no-email-day gate held (no_email_day on its held list, nothing sent) is a held
+/// An 8 o'clock pass the no-email-day gate held (no_email_day on its held list, nothing sent) is a held
 /// run, not an empty one. A held day neither breaks a dark streak nor lengthens it: it is skipped. Over the nine listed
 /// days from 12/24 the campaign writes no DARK line; three unlisted empty mornings still write one. Strings only (RULE 79).
 /// </summary>

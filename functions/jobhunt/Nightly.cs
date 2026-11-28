@@ -76,7 +76,7 @@ public sealed class Nightly(ShareSnapshot snapshot, Bookend bookend, Dispatch di
     /// <summary>
     /// What a dispatch came to on the run line: success with the slot when GitHub took it (204), blocked with
     /// dispatch_refused when it did not, through Dispatch.Delivered on all three of the clock's lines
-    /// (zeroresult1112: a dispatch that was not delivered recorded dispatched=0 and still came to success).
+    /// (before, a dispatch that was not delivered recorded dispatched=0 and still came to success).
     /// A dispatch whose switch is off is unchanged, as every switched-off process is.
     /// </summary>
     public static RunLine Dispatched(RunLine run, string dispatchLine, string slot) =>

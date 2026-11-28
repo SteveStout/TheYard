@@ -18,6 +18,29 @@ public interface IMailSender
 {
     /// <summary>Sends the message and answers its ids.</summary>
     Task<SentMail> SendAsync(OutgoingMail mail, CancellationToken ct);
+
+    /// <summary>
+    /// Why this sender would refuse the mail right now without sending it (a no-email day), or null. A caller that
+    /// records a send before making it asks this first, so a held day writes no record it would then have to undo.
+    /// </summary>
+    string? HeldReason(OutgoingMail mail) => null;
+}
+
+/// <summary>A message in Gmail's Sent, with the subject it went under.</summary>
+/// <param name="Mail">Its ids.</param>
+/// <param name="Subject">Its Subject header as Gmail shows it.</param>
+/// <param name="At">When Gmail recorded it.</param>
+public sealed record SentCopy(SentMail Mail, string Subject, DateTimeOffset At);
+
+/// <summary>
+/// Gmail's Sent, searched by recipient. A send is recorded before it is made, so a record with no Gmail ids is a send
+/// whose outcome is not known yet (the call threw, or the process stopped); this is how a later pass learns whether it
+/// went.
+/// </summary>
+public interface ISentSearch
+{
+    /// <summary>The messages in Sent to this address since the given time, newest first.</summary>
+    Task<IReadOnlyList<SentCopy>> SentToAsync(string to, DateTimeOffset after, CancellationToken ct);
 }
 
 /// <summary>A send the no-email-day gate held: nothing was sent, and the caller tries again the next open day.</summary>

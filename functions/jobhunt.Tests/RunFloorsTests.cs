@@ -5,7 +5,7 @@ using Xunit;
 
 namespace JobHunt.Functions.Tests;
 
-/// <summary>zeroresult1112 rung 2: every process has a floor or the words for why empty is normal, and an empty run says so.</summary>
+/// <summary>An empty run is a failed run unless it says why (ADR-135): every process has a floor or the words for why empty is normal, and an empty run says so.</summary>
 public sealed class RunFloorsTests
 {
     private static readonly DateTimeOffset Slot = new(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);

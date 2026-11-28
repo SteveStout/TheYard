@@ -3,7 +3,7 @@ namespace JobHunt.Server.Tests;
 /// <summary>
 /// The archive job against the share in memory and an archiver that records what it is asked: what is old enough,
 /// at most five of a kind oldest first, a nightly day refused while a run in it is unsettled or a live document names
-/// it, nothing touched while a cost1123 row is open, a zip that does not verify set aside with its source left where it
+/// it, nothing touched while a cost1123 row is open (lane-name-ok: the name the archive matches), a zip that does not verify set aside with its source left where it
 /// was, the log line before the move, the note where mentor/logs was, and the daily line naming what it could not do.
 /// </summary>
 public sealed class ArchiveTests

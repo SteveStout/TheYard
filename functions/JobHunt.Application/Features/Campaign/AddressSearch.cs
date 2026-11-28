@@ -46,7 +46,7 @@ public sealed class AddressSearch(IAddressBook book, IAddressFinder finder, IMxC
     public static string AskedPath(string finderName, DateTimeOffset local) =>
         $"campaign/finder/{finderName}-{local.ToString("yyyy-MM", CultureInfo.InvariantCulture)}-asked.txt";
 
-    /// <summary>The floor (zeroresult1112): this many asked in the month with none found stops the asking.</summary>
+    /// <summary>The floor, so a finder that finds nobody is not paid to go on: this many asked in the month with none found stops the asking.</summary>
     public const int FloorAsked = 10;
 
     /// <summary>How long the asking stops once the floor is met, and after a refusal (WalledFinder.Stop).</summary>

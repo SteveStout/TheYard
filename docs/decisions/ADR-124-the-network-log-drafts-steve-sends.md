@@ -121,3 +121,7 @@ What stopped being true: the title. On 17 November Steve rewrote a reconnect him
 - **Not campaign.EmailsSent.** That table's rows each belong to a campaign lead (a foreign key), and the campaign's daily cap and 30-day company rule count every row in it, so a reconnect written there would spend the campaign's day. The row, the spool and the sent file hold what it would have.
 
 `ReconnectTemplateTests` and `ReconnectSendTests` hold it; `NetworkSqlTests`' rule that nothing in the network log can send became the rule that only its reconnects send, through the shared mail port.
+
+## Addendum, @DATE@ (@VER@): a reconnect is marked before it is sent
+
+What stopped being true: that a reconnect is sent and then marked. A send whose mark failed would leave the row Open and the next pass would send it again. From this version the row's DraftId is set to `sent:pending` before the send and stamped after it (`PendingReconnects`). At the next `on` run a pending row whose thread holds one of Steve's messages since it was marked is stamped; one with no such message after 30 minutes goes back to Open with no draft. The words and the people do not change. `ReconnectSendTests` holds it.

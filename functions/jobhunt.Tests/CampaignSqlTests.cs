@@ -232,7 +232,7 @@ public sealed partial class CampaignSqlTests
     public void The_finder_asks_never_emailed_leads_first_then_those_only_a_shared_box_heard_from()
     {
         // 14:21 CST 11/16 the free plan's last 22 calls went to leads already emailed; v3 asked only the never-emailed.
-        // HUNTER1119: on the paid plan a lead whose only send went to a shared box is asked too (that send never reached
+        // Since the paid plan of 11/19, a lead whose only send went to a shared box is asked too (that send never reached
         // the person, Steve 11/18), after every never-emailed lead and Track A first; a lead a person already heard from is never asked.
         string sql = Statements().Single(s => s.Name == "WaitingLeads").Sql;
         Assert.Contains(PersonSend, sql, StringComparison.Ordinal);
@@ -242,7 +242,7 @@ public sealed partial class CampaignSqlTests
     [Fact]
     public void A_touch_is_a_send_the_person_could_read()
     {
-        // HUNTER1119 (Steve 11/18 and 11/19): a send to a shared box is not a touch to the person whose own address the lead
+        // Steve 11/18 and 11/19: a send to a shared box is not a touch to the person whose own address the lead
         // now carries. It still counts while the lead's address is that same box, so a box is never sent the same note twice.
         string sql = Statements().Single(s => s.Name == "OpenLeads").Sql;
         Assert.Contains("AND (e.[To] = l.[ContactEmail] OR NOT (" + SharedTo + "))) AS [Touches]", sql, StringComparison.Ordinal);

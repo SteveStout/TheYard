@@ -12,6 +12,8 @@ namespace JobHunt.Infrastructure.Features.Campaign;
 /// </summary>
 public sealed class SqlCampaignStore(string connectionString) : ICompanyBook, ILeadStore, IEmailLog, IAddressBook
 {
+    private readonly SqlSendRecords records = new(connectionString);
+
     /// <summary>The names column's separator, the lead run writes it the same way.</summary>
     public const string NameSeparator = " | ";
 
@@ -164,6 +166,15 @@ public sealed class SqlCampaignStore(string connectionString) : ICompanyBook, IL
         }
         return threads;
     }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<UnstampedEmail>> UnstampedAsync(DateTimeOffset since, CancellationToken ct) => records.UnstampedAsync(since, ct);
+
+    /// <inheritdoc />
+    public Task StampAsync(long emailId, SentMail sent, CancellationToken ct) => records.StampAsync(emailId, sent, ct);
+
+    /// <inheritdoc />
+    public Task MarkNotSentAsync(long emailId, string reason, CancellationToken ct) => records.MarkNotSentAsync(emailId, reason, ct);
 
     /// <inheritdoc />
     public Task MarkBouncedAsync(long emailId, string reason, CancellationToken ct) => ExecuteAsync(CampaignSql.Bounce, ct, ("@id", emailId), ("@reason", Clip(reason, 400)));

@@ -1,6 +1,6 @@
 namespace JobHunt.Infrastructure.Features.Ats;
 
-/// <summary>The reply pass's statements over jobhunt.ReplyDrafts, every column held to the SQL project by ReplyDraftRowsTests; the last is its only write.</summary>
+/// <summary>The reply pass's statements over jobhunt.ReplyDrafts, every column held to the SQL project by ReplyDraftRowsTests; Upsert is its only write. Queued reads through the table's filtered index on queued rows.</summary>
 internal static class ReplyDraftSql
 {
     internal const string Ready = """
@@ -10,6 +10,11 @@ internal static class ReplyDraftSql
     internal const string Find = """
         SELECT r.[MessageId], r.[ThreadId], r.[Status], r.[Reason], r.[DraftId] FROM [jobhunt].[ReplyDrafts] r
         WHERE r.[MessageId] IN (SELECT [value] FROM STRING_SPLIT(@ids, ','))
+        """;
+
+    internal const string Queued = """
+        SELECT r.[MessageId], r.[ThreadId], r.[Status], r.[Reason], r.[DraftId] FROM [jobhunt].[ReplyDrafts] r
+        WHERE r.[Status] = 'queued'
         """;
 
     internal const string Upsert = """

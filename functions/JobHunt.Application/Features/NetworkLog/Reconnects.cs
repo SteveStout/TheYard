@@ -34,6 +34,12 @@ public sealed class Reconnects(IConversationStore rows, IThreadReader gmail, IDr
     /// <summary>The prefix a sent reconnect's DraftId carries, before the Gmail message id.</summary>
     public const string SentPrefix = "sent:";
 
+    /// <summary>
+    /// The DraftId a reconnect carries from just before its send until Gmail answers. It starts with the sent prefix, so
+    /// while the outcome is unknown the row counts as sent: no second email goes to the person or the company.
+    /// </summary>
+    public const string Pending = SentPrefix + "pending";
+
     /// <summary>NETWORK_SEND's mode.</summary>
     public SendMode Mode { get; init; } = SendMode.Shadow;
 
@@ -54,6 +60,10 @@ public sealed class Reconnects(IConversationStore rows, IThreadReader gmail, IDr
     {
         var held = new Dictionary<string, int>(StringComparer.Ordinal);
         var failed = new List<string>();
+        if (Mode == SendMode.On)
+        {
+            await new PendingReconnects(rows, gmail).SettleAsync(all, now, ct);  // first, so a row freed here counts as free and one stamped counts as sent
+        }
         if (due.Count == 0)
         {
             return new ReconnectResult(0, 0, held, failed);
@@ -176,10 +186,28 @@ public sealed class Reconnects(IConversationStore rows, IThreadReader gmail, IDr
         {
             throw new InvalidOperationException("NETWORK_SEND on was given no mail port");
         }
-        var result = await sender.SendAsync(new OutgoingMail(row.Email!, mail.Subject, mail.Text, mail.Html) { ThreadId = row.ThreadIds[0], InReplyTo = newest }, ct);
+        var outgoing = new OutgoingMail(row.Email!, mail.Subject, mail.Text, mail.Html) { ThreadId = row.ThreadIds[0], InReplyTo = newest };
+        if (sender.HeldReason(outgoing) is { } held)
+        {
+            throw new MailHeldException(held);  // nothing is recorded on a held day, so there is nothing to undo
+        }
+        // The row is marked pending before the send and stamped after, the campaign's order: a send that throws, or a
+        // process that stops between the two, leaves a row that counts as sent and that the next run settles from its
+        // thread (SettleAsync), never an email with no record of it.
+        await rows.SetDraftAsync(row.Id, Pending, Channel.Email, time.GetUtcNow(), ct);
+        SentMail result;
+        try
+        {
+            result = await sender.SendAsync(outgoing, ct);
+        }
+        catch (MailHeldException)
+        {
+            await rows.UpsertAsync(row, time.GetUtcNow(), ct);  // the gate refuses before it sends: the row goes back as it was
+            throw;
+        }
         if (!await box.InSentAsync(result.MessageId, ct))
         {
-            return false;
+            return false;  // left pending: the next run looks for it in its thread
         }
         var at = time.GetUtcNow();
         await rows.SetDraftAsync(row.Id, SentPrefix + result.MessageId, Channel.Email, at, ct);

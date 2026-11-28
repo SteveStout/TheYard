@@ -5,7 +5,7 @@ namespace JobHunt.Server.Infrastructure.Shared.Site;
 /// <summary>
 /// Asks a posting's own board, through its public API, whether the posting is still up and what it is called:
 /// Greenhouse's job, Ashby's job board list, Lever's posting. Anything that does not answer with the posting, in time,
-/// is "not live", and the invite keeps its note without the link (invites-joblink1112).
+/// is "not live", and the invite keeps its note without the link, because a dead link costs more than none.
 /// </summary>
 /// <param name="http">The client.</param>
 public sealed class BoardPostings(HttpClient http) : IPostingCheck

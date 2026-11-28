@@ -212,7 +212,7 @@ public static class TodayCard
         var head = new StringBuilder();
         head.Append(RulesFirst).Append("\n\n");
         head.Append(CultureInfo.InvariantCulture, $"# TODAY, {inputs.At:dddd M/d}\n\n");
-        // audit1124b F2: a lane that sent nothing for three days with work due or a hold on it is the first thing he reads.
+        // A lane that sent nothing for three days with work due or a hold on it is the first thing he reads.
         foreach (string dark in inputs.Dark)
         {
             head.Append(dark).Append('\n');

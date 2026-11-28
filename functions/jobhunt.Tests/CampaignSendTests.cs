@@ -337,7 +337,7 @@ public sealed class CampaignSendTests
         Shadow = shadow,
     };
 
-    // HUNTER1119 (Steve 11/19): the 10 leaders Hunter found had their first email at info@ or press@, which never reached
+    // Steve 11/19: the 10 leaders Hunter found had their first email at info@ or press@, which never reached
     // them. That send starts no 30 days and is no touch (the SQL counts it out), so B v1 goes to the person's own address;
     // a send a person could read still holds the company for 30 days.
     [Fact]
@@ -441,6 +441,175 @@ public sealed class CampaignSendTests
         Assert.Throws<ArgumentException>(() => GmailSender.Mime(new OutgoingMail("a@b.com, c@d.com", "s", "t", "h"), "b"));
     }
 
+    // From 11/21 to 11/25 the write after each 8 AM send threw on the unique index: five emails went with no row, and the
+    // 30 days would have mailed the same people again. The row is now written first, with its Gmail ids empty, and
+    // stamped after the send; a send whose outcome is not known is settled from Gmail's Sent by the next pass.
+    private static (CampaignSend Send, MemoryCampaign Db) PassWith(IEnumerable<LeadRecord> leads, IMailSender mail, ISentSearch? box, DateTimeOffset now, MemoryCampaign? db = null)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "campaign-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, MergePaths.Master), "\"Count\",Person,Company,Communication,Date,Phone/Email,Notes\r\n");
+        db ??= new MemoryCampaign([.. leads]);
+        return (new CampaignSend(db, db, mail, new FolderMergeStore(root), new FixedTime(now)) { Spacing = TimeSpan.Zero, SentBox = box }, db);
+    }
+
+    [Fact]
+    public async Task The_row_is_written_before_the_email_is_sent_and_stamped_after()
+    {
+        MemoryCampaign? seen = null;
+        var mail = new WatchingSender(() => seen!);
+        var (send, db) = PassWith([Lead(company: "Acme Dental", key: "acmedental.com")], mail, null, Eight);
+        seen = db;
+
+        var result = await send.RunAsync(CampaignMode.On, CancellationToken.None);
+
+        Assert.Equal(1, result.Written);
+        // At the moment of the send the row was already there, with no Gmail ids.
+        Assert.Equal([("pat@acmedental.com", (string?)null)], mail.RowsAtSend);
+        var row = Assert.Single(db.Emails);
+        Assert.Equal(("g-1", "t-g1", "<g1@mail.gmail.com>"), (row.GmailMessageId, row.GmailThreadId, row.RfcMessageId));
+    }
+
+    [Fact]
+    public async Task A_write_the_unique_index_refuses_sends_nothing()
+    {
+        var lead = Lead(company: "Acme Dental", key: "acmedental.com");
+        var mail = new CountingSender();
+        var (send, db) = PassWith([lead], mail, null, Eight);
+        // The same lead's first touch to the same address, long enough ago that the 30 days do not hold it: only the index does.
+        db.Emails.Add(Logged(90, shadow: false) with { LeadId = lead.Id, To = "pat@acmedental.com", Touch = 1 });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => send.RunAsync(CampaignMode.On, CancellationToken.None));
+
+        Assert.Equal(0, mail.Calls);
+    }
+
+    [Fact]
+    public async Task A_send_that_throws_leaves_its_row_and_the_next_pass_stamps_it_from_Sent()
+    {
+        var lead = Lead(company: "Acme Dental", key: "acmedental.com");
+        var (first, db) = PassWith([lead], new ThrowingSender(), null, Eight);
+        await Assert.ThrowsAsync<HttpRequestException>(() => first.RunAsync(CampaignMode.On, CancellationToken.None));
+        var row = Assert.Single(db.Emails);
+        Assert.Null(row.GmailMessageId);
+
+        var box = new SentCopies { Copies = { new SentCopy(new SentMail("g-9", "t-9", "<g9@mail.gmail.com>"), " " + row.Subject.ToUpperInvariant() + " ", Eight.AddSeconds(2)) } };
+        var mail = new CountingSender();
+        var (next, _) = PassWith([lead], mail, box, Eight.AddMinutes(10), db);
+        var result = await next.RunAsync(CampaignMode.On, CancellationToken.None);
+
+        Assert.Equal(("g-9", "t-9"), (db.Emails[0].GmailMessageId, db.Emails[0].GmailThreadId));
+        Assert.False(db.Emails[0].Shadow);
+        Assert.Equal([("pat@acmedental.com", Eight.AddMinutes(-1))], box.Asked);
+        Assert.Contains("settled: 1 found in Sent, 0 not sent, 0 left", result.Line, StringComparison.Ordinal);
+        Assert.Equal(0, mail.Calls);  // the stamped row is the lead's touch: nobody is mailed twice
+    }
+
+    [Fact]
+    public async Task A_row_none_in_Sent_after_thirty_minutes_is_not_sent_and_its_lead_is_free_again()
+    {
+        var lead = Lead(company: "Acme Dental", key: "acmedental.com");
+        var (first, db) = PassWith([lead], new ThrowingSender(), null, Eight);
+        await Assert.ThrowsAsync<HttpRequestException>(() => first.RunAsync(CampaignMode.On, CancellationToken.None));
+
+        // Twenty-nine minutes on, nothing in Sent yet: the row is left, counted as sent, and nothing goes.
+        var early = new CountingSender();
+        var (soon, _) = PassWith([lead], early, new SentCopies(), Eight.AddMinutes(29), db);
+        var wait = await soon.RunAsync(CampaignMode.On, CancellationToken.None);
+        Assert.Contains("settled: 0 found in Sent, 0 not sent, 1 left", wait.Line, StringComparison.Ordinal);
+        Assert.Equal(0, early.Calls);
+        Assert.False(db.Emails[0].Shadow);
+
+        var mail = new CountingSender();
+        var (late, _) = PassWith([lead], mail, new SentCopies(), Eight.AddMinutes(31), db);
+        var result = await late.RunAsync(CampaignMode.On, CancellationToken.None);
+
+        Assert.True(db.Emails[0].Shadow);
+        Assert.Equal(UnstampedSends.NotSentReason, db.NotSent[1]);
+        Assert.Contains("settled: 0 found in Sent, 1 not sent, 0 left", result.Line, StringComparison.Ordinal);
+        Assert.Equal((1, 1), (mail.Calls, result.Written));  // the lead is free: its email goes now, once
+        Assert.Equal("m-" + lead.Id, db.Emails[1].GmailMessageId);
+    }
+
+    [Fact]
+    public async Task A_row_Sent_shows_under_another_subject_or_a_search_that_fails_is_never_freed()
+    {
+        var lead = Lead(company: "Acme Dental", key: "acmedental.com");
+        var (first, db) = PassWith([lead], new ThrowingSender(), null, Eight);
+        await Assert.ThrowsAsync<HttpRequestException>(() => first.RunAsync(CampaignMode.On, CancellationToken.None));
+
+        var other = new SentCopies { Copies = { new SentCopy(new SentMail("g-5", "t-5", null), "Lunch on Friday?", Eight.AddMinutes(1)) } };
+        var mail = new CountingSender();
+        await PassWith([lead], mail, other, Eight.AddHours(2), db).Send.RunAsync(CampaignMode.On, CancellationToken.None);
+        await PassWith([lead], mail, new SentCopies { Fail = true }, Eight.AddHours(3), db).Send.RunAsync(CampaignMode.On, CancellationToken.None);
+
+        Assert.False(db.Emails[0].Shadow);
+        Assert.Null(db.Emails[0].GmailMessageId);
+        Assert.Equal(0, mail.Calls);
+    }
+
+    [Fact]
+    public async Task A_held_day_writes_no_row_and_sends_nothing()
+    {
+        var mail = new HeldSender();
+        var (send, db) = PassWith([Lead(company: "Acme Dental", key: "acmedental.com")], mail, null, Eight);
+
+        var result = await send.RunAsync(CampaignMode.On, CancellationToken.None);
+
+        Assert.Empty(db.Emails);
+        Assert.Equal(0, mail.Calls);
+        Assert.Equal(1, result.Held["no_email_day"]);
+    }
+
+    /// <summary>A sender that notes, at each send, the rows the log already holds for that address and their Gmail ids.</summary>
+    private sealed class WatchingSender(Func<MemoryCampaign> db) : IMailSender
+    {
+        public List<(string To, string? MessageId)> RowsAtSend { get; } = [];
+
+        public Task<SentMail> SendAsync(OutgoingMail mail, CancellationToken ct)
+        {
+            RowsAtSend.AddRange(db().Emails.Where(e => e.To == mail.To).Select(e => (e.To, e.GmailMessageId)));
+            int n = RowsAtSend.Count;
+            return Task.FromResult(new SentMail($"g-{n}", $"t-g{n}", $"<g{n}@mail.gmail.com>"));
+        }
+    }
+
+    /// <summary>A send whose outcome is not known: the call throws as a lost connection would.</summary>
+    private sealed class ThrowingSender : IMailSender
+    {
+        public Task<SentMail> SendAsync(OutgoingMail mail, CancellationToken ct) => throw new HttpRequestException("the connection closed");
+    }
+
+    /// <summary>A sender on a no-email day: it says so before anything is sent.</summary>
+    private sealed class HeldSender : IMailSender
+    {
+        public int Calls { get; private set; }
+
+        public string? HeldReason(OutgoingMail mail) => "no_email_day";
+
+        public Task<SentMail> SendAsync(OutgoingMail mail, CancellationToken ct)
+        {
+            Calls++;
+            throw new MailHeldException("no_email_day");
+        }
+    }
+
+    /// <summary>Gmail's Sent in memory; Fail makes the search throw, as an unanswered call would.</summary>
+    private sealed class SentCopies : ISentSearch
+    {
+        public List<SentCopy> Copies { get; } = [];
+
+        public List<(string To, DateTimeOffset After)> Asked { get; } = [];
+
+        public bool Fail { get; init; }
+
+        public Task<IReadOnlyList<SentCopy>> SentToAsync(string to, DateTimeOffset after, CancellationToken ct)
+        {
+            Asked.Add((to, after));
+            return Fail ? throw new HttpRequestException("Gmail did not answer") : Task.FromResult<IReadOnlyList<SentCopy>>([.. Copies.Where(c => c.At >= after)]);
+        }
+    }
+
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
@@ -513,7 +682,41 @@ public sealed class CampaignSendTests
                 throw new InvalidOperationException($"Cannot insert duplicate key row in object 'campaign.EmailsSent' with unique index 'IX_EmailsSent_Lead_Touch_Sent' ({string.Join(", ", SentKey)}).");
             }
             Emails.Add(email.GmailMessageId is null ? email : email with { GmailMessageId = "m-" + email.LeadId });
+            Writes.Add(Emails.Count);
             return Task.FromResult((long)Emails.Count);
+        }
+
+        /// <summary>The id of each write, in order; a row's id is its place in <see cref="Emails"/> plus one.</summary>
+        public List<long> Writes { get; } = [];
+
+        /// <summary>Why a recorded send was marked not sent, by id.</summary>
+        public Dictionary<long, string> NotSent { get; } = [];
+
+        public Task<IReadOnlyList<UnstampedEmail>> UnstampedAsync(DateTimeOffset since, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<UnstampedEmail>>([.. Emails.Select((e, i) => (e, Id: (long)i + 1))
+                .Where(x => !x.e.Shadow && x.e.GmailMessageId is null && x.e.SentAt >= since)
+                .Select(x => new UnstampedEmail(x.Id, x.e.LeadId, x.e.To, x.e.Subject, x.e.SentAt))]);
+
+        public Task StampAsync(long emailId, SentMail sent, CancellationToken ct)
+        {
+            var row = Emails[(int)emailId - 1];
+            if (row.GmailMessageId is null)
+            {
+                // The same id the write gave a sent row before the order changed, so the older tests read as they did.
+                Emails[(int)emailId - 1] = row with { GmailMessageId = sent.MessageId == "pending" ? "m-" + row.LeadId : sent.MessageId, GmailThreadId = sent.ThreadId, RfcMessageId = sent.RfcMessageId };
+            }
+            return Task.CompletedTask;
+        }
+
+        public Task MarkNotSentAsync(long emailId, string reason, CancellationToken ct)
+        {
+            var row = Emails[(int)emailId - 1];
+            if (!row.Shadow && row.GmailMessageId is null)
+            {
+                Emails[(int)emailId - 1] = row with { Shadow = true };
+                NotSent[emailId] = reason;
+            }
+            return Task.CompletedTask;
         }
 
         public Task<IReadOnlyList<SentThread>> SentThreadsAsync(DateOnly centralDay, CancellationToken ct) => Task.FromResult<IReadOnlyList<SentThread>>([]);

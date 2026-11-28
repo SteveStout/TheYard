@@ -55,9 +55,14 @@ public static class CanaryRun
         : reports.Count == 1 && (reports[0] is { Held: null, Rows.Count: 0 } || SignIn.Out(reports[0]) || reports[0].Held?.StartsWith("a hold on LinkedIn or Chrome by", StringComparison.Ordinal) == true) ? NotRun
         : Failed;
 
-    /// <summary>Whether the canary's one lane ran and answered: not held, an answer, not cut short, and no defect line.</summary>
+    /// <summary>
+    /// Whether the canary's one lane ran and answered: not held, an answer, not cut short, and no defect line. The invites
+    /// canary also needs its note dialog to have opened and closed: a failed row or a browser_down stop is the freeze the
+    /// 06:00 run met on 11/28, so it fails here and canary.py holds the lane before the morning run starts.
+    /// </summary>
     /// <param name="reports">The run's lane reports.</param>
     public static bool Reached(IReadOnlyList<LaneReport> reports) =>
         reports.Count == 1 && reports[0] is { Held: null, Answer: not null, CutShort: false } report
-        && !report.Lines.Any(line => line.StartsWith("DEFECT", StringComparison.Ordinal));
+        && !report.Lines.Any(line => line.StartsWith("DEFECT", StringComparison.Ordinal))
+        && !(report.Lane == Lane.Invites && (report.Answer.StopCondition == "browser_down" || report.Answer.Rows.Any(row => row.Outcome == "failed")));
 }

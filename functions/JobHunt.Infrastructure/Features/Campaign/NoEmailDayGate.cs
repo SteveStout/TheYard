@@ -7,7 +7,7 @@ using JobHunt.Domain.Shared.Tracker;
 namespace JobHunt.Infrastructure.Features.Campaign;
 
 /// <summary>
-/// The one gate on the Function's mail sender for no-email days (selfheal1120 version 2): on a Central day
+/// The one gate on the Function's mail sender for no-email days, so no path can send around it: on a Central day
 /// <see cref="NoEmailDays"/> lists, it lets through only mail whose every recipient is Steve's own address (the 07:30
 /// card, a NOT WORKING mail) and throws <see cref="MailHeldException"/> for anything else, before the inner sender is
 /// called. The caller writes no_email_day on its run line, counts nothing against a cap, and tries again the next
@@ -27,7 +27,10 @@ public sealed class NoEmailDayGate(IMailSender inner, NoEmailDays days, TimeProv
 
     /// <inheritdoc />
     public Task<SentMail> SendAsync(OutgoingMail mail, CancellationToken ct) =>
-        HeldToday && !OwnOnly(mail.To, own) ? throw new MailHeldException(Reason) : inner.SendAsync(mail, ct);
+        HeldReason(mail) is { } held ? throw new MailHeldException(held) : inner.SendAsync(mail, ct);
+
+    /// <inheritdoc />
+    public string? HeldReason(OutgoingMail mail) => HeldToday && !OwnOnly(mail.To, own) ? Reason : null;
 
     /// <summary>Whether every address in a To line is the given one (case and spaces aside); an empty line is not.</summary>
     public static bool OwnOnly(string to, string own)

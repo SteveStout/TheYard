@@ -5,7 +5,7 @@ namespace JobHunt.Infrastructure.Features.Ats;
 
 /// <summary>
 /// The reply pass's rows in jobhunt.ReplyDrafts over the connection string the campaign uses (managed identity, no
-/// secret). One statement reads the rows of a window's ids, one writes a row or moves it; nothing here deletes.
+/// secret). One statement reads the rows of a window's ids, one the queued rows, one writes a row or moves it; nothing here deletes.
 /// </summary>
 public sealed class SqlReplyDraftRows(string connectionString) : IReplyDraftRows
 {
@@ -26,6 +26,19 @@ public sealed class SqlReplyDraftRows(string connectionString) : IReplyDraftRows
         }
         await using var connection = await ConnectAsync(ct);
         await using var command = SqlCommands.Build(connection, ReplyDraftSql.Find, ("@ids", string.Join(',', ids)));
+        return await ReadRowsAsync(command, ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ReplyDraftRow>> QueuedAsync(CancellationToken ct)
+    {
+        await using var connection = await ConnectAsync(ct);
+        await using var command = SqlCommands.Build(connection, ReplyDraftSql.Queued);
+        return await ReadRowsAsync(command, ct);
+    }
+
+    private static async Task<IReadOnlyList<ReplyDraftRow>> ReadRowsAsync(SqlCommand command, CancellationToken ct)
+    {
         await using var reader = await command.ExecuteReaderAsync(ct);
         var rows = new List<ReplyDraftRow>();
         while (await reader.ReadAsync(ct))

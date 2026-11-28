@@ -84,3 +84,11 @@ The other roads close. The card's lanes print the proposals as one count that as
 The dark-lane alarm's DARK lines (1.0.5.153), which share the file, stay above the NOT WORKING section, under the card's title; the watch writes its heal lines first and the alarm after, in the same tick.
 
 Held by `NotWorkingTests` (the card's first lines, the clearing after two passing ticks, the line under TODAY.md's title once, one mail a failure a day and a failed send that fails nothing), `TodayPartsTests` and `TodayCardDayTests` (one count, no queue-it line, W14 passes the lanes) and `TemplateTests` (three resources, none of the removed queries).
+
+## Addendum, @DATE@ (@VER@): a dead dispatcher is said at once, and the canary reaches the step that broke
+
+What stopped being true, in three places.
+
+- **W17's heartbeat and the box snapshot opened a heal.** After three failing ticks the ladder wrote a heal item to `dispatch/ready`, which only the dispatcher starts, so a dead dispatcher was healed into the queue it had stopped. From this version those two readings never become a heal item (`BoxReadings`): at the second failing tick `dispatch/NOT-WORKING.md` gets the line with "Needs you: nothing yet" while systemd's own restart (Restart=always) is given ten more minutes, then "Needs you: the box", and the one existing NOT WORKING mail goes once for each wording. The dispatcher itself now exits after twenty failed ticks in a row so systemd starts it fresh, and a meta.json, ledger.json or paused.json that does not parse is set aside instead of failing every tick (J:\dispatch\dispatch.py). `NotWorkingTests` holds it.
+- **jobhunt-archive.timer was not watched.** It is now in the box agent's watched units, so the box card lists it and W12 reads it with the rest.
+- **The invites canary read one profile and passed** at 05:15 on 28 November; the 06:00 run then froze twice on LinkedIn's "Add a note" dialog (Page.captureScreenshot timed out). From this version the invites canary, and only it, opens that dialog on its one row, takes one screenshot of it and closes it, typing nothing and sending nothing, with `computer` and no form tool (`ClaudeArguments.DialogCanary`); a failed row or a browser_down stop fails it, so canary.py holds the lane before the morning run. Every other dry run keeps its reading list. `CanaryTests` holds both halves.

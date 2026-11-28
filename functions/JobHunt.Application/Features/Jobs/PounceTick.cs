@@ -1,7 +1,7 @@
 namespace JobHunt.Application.Features.Jobs;
 
 /// <summary>
-/// One tick of the pounce (pounce1110 step 2b), five minutes behind each fresh pass: every posting first seen in the
+/// One tick of the pounce, five minutes behind each fresh pass: every posting first seen in the
 /// last two hours that has no PounceRoles row is judged by JobsGates with its text and then by the pounce gate, and
 /// gets its row, passed or not, with the instant it went live; every passed role still untouched inside the 14-day
 /// watch is looked for a first touch in the tracker rows and campaign emails since the oldest of them went live; and on

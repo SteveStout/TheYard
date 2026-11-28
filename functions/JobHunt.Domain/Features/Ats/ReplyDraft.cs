@@ -117,7 +117,7 @@ public static partial class ReplyDraft
     /// <summary>
     /// Why a message from a person on a job thread still needs no reply, or null: an automatic reply (an out-of-office
     /// to Steve's own send), or a paid-interview or survey blast ("Earn $85 | ... Interview", "$85 one-time"), the ATS
-    /// noise Terac sent through crossinghurdles.com on 11/24 (AUDIT1124 follow-ups 3).
+    /// noise Terac sent through crossinghurdles.com on 11/24, which would otherwise have reached Steve as a reply to draft.
     /// </summary>
     /// <param name="subject">The message's subject.</param>
     /// <param name="text">The message's text.</param>

@@ -20,7 +20,7 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// </code>
 /// The hook is the queued note's first sentence and the proof is the rest of its paragraph. To stay within LinkedIn's
 /// 300 (under it, as TextCheck holds every note), "Thanks," goes first, then the proof sentence, then both; a note that still does not fit keeps today's text.
-/// The count is LinkedIn's: the text with trailing whitespace stripped (failure-log 7336, R-chat1112 invites).
+/// The count is LinkedIn's: the text with trailing whitespace stripped (failure-log 7336, the 11/12 invites).
 /// </summary>
 public static partial class JobLinkNote
 {

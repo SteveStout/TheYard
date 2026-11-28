@@ -4,14 +4,14 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// The watch's judgments (selfheal1120 version 4, the year-end plan's 7a), each with the failing fixture it exists for
+/// The watch's judgments (the year-end plan's 7a), each with the failing fixture it exists for
 /// and the reading that passes. Pure: the tick's ports are not here (RULE 79).
 /// </summary>
 public sealed class WatchTests
 {
     private static readonly DateOnly Today = new(2026, 11, 20);
 
-    /// <summary>SWITCHES.md's shape as selfheal1120 and golive1119 wrote it on 11/19.</summary>
+    /// <summary>SWITCHES.md's shape as two lanes wrote it on 11/19.</summary>
     private const string Switches = """
         ## Switches
 

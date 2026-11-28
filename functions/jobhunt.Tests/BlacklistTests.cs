@@ -3,7 +3,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// BLACKLIST.md read as rules (fitgate1110-f3 Part A): a company row blocks the company and the names it says it
+/// BLACKLIST.md read as rules: a company row blocks the company and the names it says it
 /// includes, a job row blocks that one posting and leaves the company open, and a person row blocks the person and not
 /// the person's company. The night's picker and the leads filter fail a hit as "blacklisted: &lt;row date&gt;" ahead of every
 /// other gate. The rows are BLACKLIST.md's own, read 11/12, cut to their shapes: the people the rows name besides the

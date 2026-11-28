@@ -62,7 +62,7 @@ public sealed class HealWaitsTests
         var tick = HealLadder.Plan([review], FailedAt("00:13", review), string.Empty, string.Empty, None, true, Central(27, 0, 43));
         Assert.Empty(tick.Items);
         Assert.Contains(tick.Healed, l => l.EndsWith("| 4 refused | a product reading, not a fault: product item, January; sig=watch:w11-review-route-conversion", StringComparison.Ordinal));
-        // holdfix1127: a product reading is not a failure, so it is never listed on NOT-WORKING.md; HEALED.md keeps the refusal.
+        // A product reading is not a failure, so it is never listed on NOT-WORKING.md; HEALED.md keeps the refusal.
         Assert.Empty(tick.NotWorking);
         Assert.Empty(HealLadder.Plan([review], FailedAt("00:13", review), string.Join("\n", tick.Healed), string.Empty, None, true, Central(27, 0, 58)).Healed);
 

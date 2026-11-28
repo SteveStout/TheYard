@@ -66,14 +66,30 @@ public sealed class WatchHeal(IMergeStore store, IMailSender? mail = null)
             held = string.Concat(held.Split('\n').Where(l => !cleared.Contains(l.TrimEnd('\r'))).Select(l => l + "\n"))[..^1];
             await WholeAsync(NotWorking, held, ct);
         }
-        var fresh = plan.NotWorking.Where(line => !held.Contains(line[..(line.IndexOf(" since ", StringComparison.Ordinal) + 7)], StringComparison.Ordinal)).Distinct().ToList();
+        // A box reading's line first says "nothing yet" while systemd's restart has time, then "the box": the held line is
+        // replaced by the new one, so the file keeps one line a failure and the second tells him it now needs him.
+        var raised = plan.NotWorking.Where(line => line.EndsWith($"Needs you: {BoxReadings.TheBox}.", StringComparison.Ordinal) && !held.Contains(line, StringComparison.Ordinal)).Distinct().ToList();
+        var replaced = raised.Select(line => (line, old: held.Split('\n').Select(l => l.TrimEnd('\r')).FirstOrDefault(l => l.StartsWith(Prefix(line), StringComparison.Ordinal)))).Where(p => p.old is not null).ToList();
+        if (replaced.Count > 0)
+        {
+            foreach (var (line, old) in replaced)
+            {
+                held = held.Replace(old!, line, StringComparison.Ordinal);
+            }
+            await WholeAsync(NotWorking, held, ct);
+            await TellAsync([.. replaced.Select(p => p.line)], local, ct);
+        }
+        var fresh = plan.NotWorking.Where(line => !held.Contains(Prefix(line), StringComparison.Ordinal)).Distinct().ToList();
         if (fresh.Count > 0)
         {
             await AppendAsync(NotWorking, "NOT WORKING: one line a failure the heal ladder could not fix (the source of the card's first lines)", fresh, ct);
             await TellAsync(fresh, local, ct);
         }
-        return plan with { NotWorking = fresh };
+        return plan with { NotWorking = [.. replaced.Select(p => p.line), .. fresh] };
     }
+
+    /// <summary>"NOT WORKING: &lt;what&gt; since ": the part that names one failure, whatever it says it needs.</summary>
+    private static string Prefix(string line) => line[..(line.IndexOf(" since ", StringComparison.Ordinal) + 7)];
 
     /// <summary>A new line under TODAY.md's title, and one mail a failure a day to his own address.</summary>
     private async Task TellAsync(IReadOnlyList<string> fresh, DateTime local, CancellationToken ct)
@@ -90,7 +106,8 @@ public sealed class WatchHeal(IMergeStore store, IMailSender? mail = null)
         string mailed = await TextAsync(Mailed, ct);
         foreach (string line in fresh)
         {
-            string what = line[..line.IndexOf(" since ", StringComparison.Ordinal)];
+            // A line raised to "the box" is its own mail: the first one said nothing was needed yet.
+            string what = line[..line.IndexOf(" since ", StringComparison.Ordinal)] + (line.EndsWith($"Needs you: {BoxReadings.TheBox}.", StringComparison.Ordinal) ? $" ({BoxReadings.TheBox})" : string.Empty);
             if (mailed.Contains($"{day}\t{what}\n", StringComparison.Ordinal))
             {
                 continue;

@@ -73,7 +73,7 @@ public sealed class RunLineTests
         Assert.Contains("outcome=planned", AtsSweepTimer.Fold(new RunLine("AtsSweep", Slot), "SHADOW found 0: ", "off", "off", "off", "off", "off", refused: false, acted: false).Text(Slot), StringComparison.Ordinal);
     }
 
-    // zeroresult1112: the campaign part failed on 403 at every :20 pass from 10/27 and the run still came to success.
+    // The campaign part failed on 403 at every :20 pass from 10/27 and the run still came to success.
     [Fact]
     public void A_failed_campaign_or_finder_part_fails_the_run_and_the_finder_counts_reach_the_run_line()
     {

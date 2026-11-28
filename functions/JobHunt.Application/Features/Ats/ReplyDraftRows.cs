@@ -43,6 +43,9 @@ public interface IReplyDraftRows
     /// <summary>The rows of these ids; an id with no row is left out.</summary>
     Task<IReadOnlyList<ReplyDraftRow>> FindAsync(IReadOnlyCollection<string> ids, CancellationToken ct);
 
+    /// <summary>Every row still queued: its item is in the dispatcher's queue and its draft is not placed or stale yet.</summary>
+    Task<IReadOnlyList<ReplyDraftRow>> QueuedAsync(CancellationToken ct);
+
     /// <summary>Writes the id's row, or moves it to this status, keeping a thread or draft id this row leaves null.</summary>
     Task UpsertAsync(ReplyDraftRow row, DateTimeOffset at, CancellationToken ct);
 }
@@ -78,59 +81,57 @@ public sealed class ReplyDraftSwitch(TimeSpan again)
 }
 
 /// <summary>
-/// The reply pass's rows beside its files (datamove1123 version A1, the dual write): every decision the files make is
-/// written as a row too, and at the end of a pass the rows of the window's ids are read back against the files. The
-/// files still decide. An id the files settled that has no row gets one there, so the table fills by reading through
-/// and no import runs. A SQL error never fails the pass: it is counted, and the rest of the pass writes no more rows.
+/// The reply pass's rows, which decide: an id with a row is settled by it and costs the share nothing, a draft is looked
+/// for only while its row is queued, and an id with no row is decided from its files as before and then given its row
+/// (read through). Why: deciding from the files asked the share once or twice for each of up to fifty ids and two or
+/// three times for every draft ever written, every five minutes, an estimated 29,000 to 72,000 property reads a day
+/// (11/28 audit), where the rows answer the same question from one query. The rows ran beside the files for 1,407
+/// ticks from 16:15 UTC 11/23 to 07:45 CST 11/28 with every tick clean (mismatch=0, sql_error=0) before they were
+/// let decide. A SQL error never fails the pass: it is counted, the rest of the pass asks SQL nothing more, and the
+/// pass falls back to its files.
 /// </summary>
 /// <param name="rows">The rows.</param>
 public sealed class ReplyDraftLedger(IReplyDraftRows rows)
 {
     private bool broken;
 
-    /// <summary>The window's ids that have a row, after the read-through.</summary>
+    /// <summary>The window's ids that have a row at the end of the pass, or 0 after a SQL error.</summary>
     public int Rows { get; private set; }
 
-    /// <summary>Of those rows, the ones whose status is not what the files say.</summary>
+    /// <summary>Rows the files contradicted where the pass read both: a queued row whose draft the files say is placed or stale.</summary>
     public int Mismatch { get; private set; }
 
     /// <summary>SQL calls that failed; after the first the pass asks SQL nothing more.</summary>
     public int SqlErrors { get; private set; }
 
+    /// <summary>True once a SQL call failed: the pass then decides from its files alone.</summary>
+    public bool Broken => broken;
+
     /// <summary>Writes one decision's row.</summary>
     public Task NoteAsync(ReplyDraftRow row, DateTimeOffset at, CancellationToken ct) =>
         GuardAsync(token => rows.UpsertAsync(row, at, token), ct);
 
-    /// <summary>Reads the window's rows against the folder's names, writing the row a file-settled id is missing.</summary>
-    /// <param name="window">The ids and threads the inbox search listed this pass.</param>
-    /// <param name="names">The names the reply-drafts folder holds after the pass.</param>
-    /// <param name="at">Now.</param>
-    /// <param name="ct">Cancellation.</param>
-    public async Task CompareAsync(IReadOnlyList<(string Id, string? Thread)> window, IReadOnlySet<string> names, DateTimeOffset at, CancellationToken ct)
+    /// <summary>The rows of these ids by id, or null when SQL failed.</summary>
+    public async Task<IReadOnlyDictionary<string, ReplyDraftRow>?> FindAsync(IReadOnlyCollection<string> ids, CancellationToken ct)
     {
-        var ids = window.DistinctBy(w => w.Id).ToList();
         IReadOnlyList<ReplyDraftRow>? found = null;
-        await GuardAsync(async token => found = await rows.FindAsync([.. ids.Select(w => w.Id)], token), ct);
-        if (found is null)
-        {
-            return;
-        }
-        var byId = found.ToDictionary(r => r.MessageId, StringComparer.Ordinal);
-        foreach (var (id, thread) in ids)
-        {
-            string? files = ReplyDraftRow.FromFiles(id, names);
-            if (byId.TryGetValue(id, out var row))
-            {
-                Rows++;
-                Mismatch += row.Status == files ? 0 : 1;
-            }
-            else if (files is not null)
-            {
-                await NoteAsync(new ReplyDraftRow(id, thread, files), at, ct);
-                Rows += broken ? 0 : 1;
-            }
-        }
+        await GuardAsync(async token => found = await rows.FindAsync(ids, token), ct);
+        return found?.ToDictionary(r => r.MessageId, StringComparer.Ordinal);
     }
+
+    /// <summary>The queued rows, or null when SQL failed.</summary>
+    public async Task<IReadOnlyList<ReplyDraftRow>?> QueuedAsync(CancellationToken ct)
+    {
+        IReadOnlyList<ReplyDraftRow>? found = null;
+        await GuardAsync(async token => found = await rows.QueuedAsync(token), ct);
+        return found;
+    }
+
+    /// <summary>Counts a row the files contradicted.</summary>
+    public void Mismatched() => Mismatch++;
+
+    /// <summary>Sets how many of the window's ids end the pass with a row.</summary>
+    public void Settle(int withRow) => Rows = broken ? 0 : withRow;
 
     private async Task GuardAsync(Func<CancellationToken, Task> call, CancellationToken ct)
     {

@@ -27,8 +27,19 @@ public sealed class ReconnectSendTests : IDisposable
 
         public HashSet<string> NotInSent { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>Called at each send, before it answers: what the test reads of the rows at that moment.</summary>
+        public Action<OutgoingMail>? AtSend { get; set; }
+
+        /// <summary>When set, every send throws as a lost connection would, its outcome unknown.</summary>
+        public bool Throws { get; set; }
+
         public Task<SentMail> SendAsync(OutgoingMail mail, CancellationToken ct)
         {
+            AtSend?.Invoke(mail);
+            if (Throws)
+            {
+                throw new HttpRequestException("the connection closed");
+            }
             Sent.Add(mail);
             return Task.FromResult(new SentMail($"s-{Sent.Count}", mail.ThreadId ?? "new", $"<s{Sent.Count}@gmail.com>"));
         }
@@ -129,7 +140,7 @@ public sealed class ReconnectSendTests : IDisposable
     }
 
     [Fact]
-    public async Task A_send_Gmail_does_not_show_under_Sent_counts_as_failed()
+    public async Task A_send_Gmail_does_not_show_under_Sent_counts_as_failed_and_stays_pending_for_the_next_run()
     {
         var (build, rows, _, mail, _) = Build(SendMode.On);
         mail.NotInSent.Add("s-1");
@@ -139,8 +150,60 @@ public sealed class ReconnectSendTests : IDisposable
 
         Assert.Equal(0, result.Sent);
         Assert.Equal(["pat@acme.com: not in Sent"], result.Failed);
-        Assert.Equal(ConversationState.Open, rows.Store["pat@acme.com"].State);
+        // The row was marked before the send, so it stays pending (counted as sent) until a later run reads its thread.
+        Assert.Equal((ConversationState.Drafted, Reconnects.Pending), (rows.Store["pat@acme.com"].State, rows.Store["pat@acme.com"].DraftId));
         Assert.Empty(Files("inbox/link-tokens"));
+    }
+
+    // A reconnect is marked pending before it is sent and stamped after, the campaign's order, so no email goes out with
+    // no record of it (from 11/21 to 11/25 five campaign emails did, when the write after the send threw).
+    [Fact]
+    public async Task The_row_is_marked_pending_before_the_send_and_stamped_after()
+    {
+        var (build, rows, _, mail, _) = Build(SendMode.On);
+        string? atSend = null;
+        mail.AtSend = _ => atSend = rows.Store["pat@acme.com"].DraftId;
+        await rows.UpsertAsync(Due(), Monday, CancellationToken.None);
+
+        var result = await build.RunAsync(NetworkMode.On, Day, await rows.OpenAsync(CancellationToken.None), Monday, CancellationToken.None);
+
+        Assert.Equal(1, result.Sent);
+        Assert.Equal(Reconnects.Pending, atSend);
+        Assert.Equal("sent:s-1", rows.Store["pat@acme.com"].DraftId);
+    }
+
+    [Fact]
+    public async Task A_send_that_throws_stays_pending_and_the_next_run_stamps_it_from_its_thread()
+    {
+        var (build, rows, _, mail, gmail) = Build(SendMode.On);
+        mail.Throws = true;
+        await rows.UpsertAsync(Due(), Monday, CancellationToken.None);
+        await Assert.ThrowsAsync<HttpRequestException>(() => build.RunAsync(NetworkMode.On, Day, rows.Store.Values.ToList(), Monday, CancellationToken.None));
+        Assert.Equal(Reconnects.Pending, rows.Store["pat@acme.com"].DraftId);
+
+        // The email had gone: it is in the thread, from Steve, after the row was marked.
+        gmail.Threads["t-1"] = gmail.Threads["t-1"] with { Messages = [.. gmail.Threads["t-1"].Messages, new ThreadMessage("Steven Stout <stevenstout11@gmail.com>", Monday.AddSeconds(3), true, false, "", "pat@acme.com", "<s9@gmail.com>")] };
+        mail.Throws = false;
+        await build.RunAsync(NetworkMode.On, Day, await rows.OpenAsync(CancellationToken.None), Monday.AddMinutes(10), CancellationToken.None);
+
+        Assert.Equal(("sent:<s9@gmail.com>", Monday.AddSeconds(3)), (rows.Store["pat@acme.com"].DraftId, rows.Store["pat@acme.com"].DraftedAt));
+        Assert.Empty(mail.Sent);  // the person is not mailed a second time
+    }
+
+    [Fact]
+    public async Task A_pending_row_none_in_its_thread_after_thirty_minutes_is_open_again_and_younger_is_left()
+    {
+        var (build, rows, _, mail, _) = Build(SendMode.On);
+        await rows.UpsertAsync(Due() with { State = ConversationState.Drafted, DraftId = Reconnects.Pending, DraftedAt = Monday.AddMinutes(-20) }, Monday, CancellationToken.None);
+        await rows.UpsertAsync(Due("lee@other.com", 2) with { CompanyKey = "other.com", Company = "Other", State = ConversationState.Drafted, DraftId = Reconnects.Pending, DraftedAt = Monday.AddMinutes(-40) }, Monday, CancellationToken.None);
+
+        await build.RunAsync(NetworkMode.On, Day, await rows.OpenAsync(CancellationToken.None), Monday, CancellationToken.None);
+
+        Assert.Equal(Reconnects.Pending, rows.Store["pat@acme.com"].DraftId);
+        var freed = rows.Store["lee@other.com"];
+        Assert.DoesNotContain(mail.Sent, m => m.To == "pat@acme.com");
+        // Freed, it is open with no draft, so the next Monday's run finds it due again.
+        Assert.Equal((ConversationState.Open, (string?)null, (DateTimeOffset?)null), (freed.State, freed.DraftId, freed.DraftedAt));
     }
 
     [Fact]

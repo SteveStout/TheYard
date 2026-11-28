@@ -1,7 +1,7 @@
 namespace JobHunt.Server.Tests;
 
 /// <summary>
-/// The breaker's hold before each lane and the canary (selfheal1120 version 3): a held lane is skipped with its reason
+/// The breaker's hold before each lane and the canary: a held lane is skipped with its reason
 /// and the rest of the morning runs; a canary is a dry run of one lane on one row, four minutes at most, that answers
 /// whether the lane reached its target and never starts from 05:28.
 /// </summary>
@@ -107,6 +107,93 @@ public sealed class CanaryTests
         (int exit, _) = await morning.Lanes().ExecuteAsync(RunOptions.Parse(["run", "--canary", "--lane", "messages"])!, default);
 
         Assert.Equal(CanaryRun.NotRun, exit);
+    }
+
+    private static Func<ClaudeRequest, ClaudeRun> Row(string outcome, string stop = "none") => request =>
+        request.Arguments[1].Contains("section Recount", StringComparison.Ordinal) ? Answered(request)
+        : new(0, false, ResultLine.With($$"""{"rows":[{"row":1,"outcome":"{{outcome}}","reason":"canary","person":null,"title":null,"profile_url":null,"evidence":null}],"live_invite_count":null,"stop_condition":"{{stop}}","stop_detail":null,"stop_screenshot":null}"""));
+
+    private static async Task<(int Exit, Morning Morning)> InvitesCanary(Func<ClaudeRequest, ClaudeRun> answer)
+    {
+        var morning = new Morning(answer);
+        morning.Time.Now = Morning.At.AddHours(4);
+        CanaryRun.Fit(morning.Config, Lane.Invites);
+        (int exit, _) = await morning.Lanes().ExecuteAsync(RunOptions.Parse(["run", "--canary", "--lane", "invites"])!, default);
+        return (exit, morning);
+    }
+
+    private static ClaudeRequest LaneRequest(Morning morning) =>
+        morning.Claude.Requests.Single(request => IsLane(request, Lane.Invites) && !request.Arguments[1].Contains("section Recount", StringComparison.Ordinal));
+
+    // 11/28: the 05:15 canary read one profile and passed, and the 06:00 run froze twice on Add a note. The canary now opens
+    // that dialog and closes it, so the freeze holds the lane at 05:15 instead.
+    [Fact]
+    public async Task The_invites_canary_opens_add_a_note_with_computer_and_no_form_tool_and_passes_when_it_closed()
+    {
+        (int exit, Morning morning) = await InvitesCanary(Row("skipped"));
+
+        Assert.Equal(CanaryRun.Passed, exit);
+        var arguments = LaneRequest(morning).Arguments;
+        Assert.Contains("mcp__claude-in-chrome__computer", arguments);
+        Assert.DoesNotContain("mcp__claude-in-chrome__form_input", arguments);
+        Assert.Contains("click Add a note", arguments[1], StringComparison.Ordinal);
+        Assert.Contains("Never type a character, never click Send", arguments[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("your tool list holds no click", arguments[1], StringComparison.Ordinal);
+        Assert.Empty(morning.TrackerRows());
+    }
+
+    [Theory]
+    [InlineData("failed", "none")]
+    [InlineData("skipped", "browser_down")]
+    [InlineData("failed", "browser_down")]
+    public async Task An_invites_canary_whose_note_dialog_froze_or_did_not_open_fails(string outcome, string stop)
+    {
+        (int exit, _) = await InvitesCanary(Row(outcome, stop));
+
+        Assert.Equal(CanaryRun.Failed, exit);
+    }
+
+    [Fact]
+    public async Task An_invites_canary_that_reports_a_send_fails_on_its_defect_line()
+    {
+        (int exit, _) = await InvitesCanary(Row("sent"));
+
+        Assert.Equal(CanaryRun.Failed, exit);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Only_the_invites_canary_gains_a_click_and_every_other_run_is_as_it_was(bool dry)
+    {
+        foreach (Lane lane in new[] { Lane.Invites, Lane.Messages, Lane.Apply, Lane.Feed, Lane.Network, Lane.Commentline })
+        {
+            var before = ClaudeArguments.For(new LaneConfig(), lane, "/mnt/j", "/mnt/j/run", dry);
+            var canary = ClaudeArguments.For(new LaneConfig(), lane, "/mnt/j", "/mnt/j/run", dry, canary: true);
+            if (ClaudeArguments.DialogCanary(lane, dry, canary: true))
+            {
+                Assert.Equal(before.Count + 1, canary.Count);
+                continue;
+            }
+            Assert.Equal(before, canary);
+        }
+        Assert.True(ClaudeArguments.DialogCanary(Lane.Invites, dry: true, canary: true));
+        Assert.False(ClaudeArguments.DialogCanary(Lane.Invites, dry: false, canary: true));
+        Assert.False(ClaudeArguments.DialogCanary(Lane.Invites, dry: true, canary: false));
+    }
+
+    [Fact]
+    public async Task The_mornings_own_dry_run_of_invites_keeps_its_reading_list_and_no_click()
+    {
+        var morning = new Morning(Answered);
+        morning.Config.DryRun = true;
+
+        await morning.Lanes().ExecuteAsync(new RunOptions(true, Lane.Invites), default);
+
+        var arguments = LaneRequest(morning).Arguments;
+        Assert.DoesNotContain("mcp__claude-in-chrome__computer", arguments);
+        Assert.Contains("your tool list holds no click", arguments[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("Add a note", arguments[1], StringComparison.Ordinal);
     }
 
     [Fact]

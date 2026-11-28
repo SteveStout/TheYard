@@ -52,6 +52,9 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
     /// <summary>The wait between two real sends; the tests set it to nothing.</summary>
     public TimeSpan Spacing { get; init; } = CampaignRules.Spacing;
 
+    /// <summary>Gmail's Sent, which settles a recorded send whose outcome is not known; with none, such a row is left as sent.</summary>
+    public ISentSearch? SentBox { get; init; }
+
     /// <summary>Runs one pass in a mode.</summary>
     public async Task<CampaignPassResult> RunAsync(CampaignMode mode, CancellationToken ct)
     {
@@ -63,6 +66,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         var now = time.GetUtcNow();
         var today = DateOnly.FromDateTime(CentralClock.Local(now));
         bool shadow = mode == CampaignMode.Shadow;
+        string settled = SentBox is { } box ? await new UnstampedSends(log, box).SettleAsync(now, ct) : string.Empty;
         var logged = (await log.SinceAsync(today.AddDays(-(ThirtyDayRule.WindowDays + 1)), ct)).Where(e => e.Shadow == shadow).ToList();
         int already = logged.Count(e => e.CentralDay == today);
         int? dayOfOn = shadow ? null : (await log.OnDaysAsync(ct)).Count(day => day < today) + 1;
@@ -70,7 +74,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         var open = await leads.OpenAsync(ct);
         if (left == 0)
         {
-            return new CampaignPassResult("unchanged", open.Count, 0, 0, empty, $"{Word(mode)}: {already} already today, cap {CampaignRules.CapFor(dayOfOn)}");
+            return new CampaignPassResult("unchanged", open.Count, 0, 0, empty, $"{Word(mode)}: {already} already today, cap {CampaignRules.CapFor(dayOfOn)}{settled}");
         }
 
         var master = TrackerCsvText.Parse(TrackerCsvText.Decode(await store.ReadAsync(MergePaths.Master, ct)))
@@ -122,19 +126,17 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             {
                 await Task.Delay(Spacing, time, ct);
             }
-            SentMail? sent;
-            try
+            var outgoing = new OutgoingMail(lead.ContactEmail!, email.Subject!, email.Text!, email.Html!);
+            if (!shadow && mail.HeldReason(outgoing) is { } heldToday)
             {
-                sent = shadow ? null : await mail.SendAsync(new OutgoingMail(lead.ContactEmail!, email.Subject!, email.Text!, email.Html!), ct);
-            }
-            catch (MailHeldException stopped)
-            {
-                // A no-email day (NoEmailDayGate): nothing went, nothing is written or counted, and the next open day sends.
-                held[stopped.Reason] = held.GetValueOrDefault(stopped.Reason) + 1;
+                // A no-email day (NoEmailDayGate): nothing goes, nothing is written or counted, and the next open day sends.
+                held[heldToday] = held.GetValueOrDefault(heldToday) + 1;
                 break;
             }
             var template = CampaignTemplate.For(lead);
-            await log.WriteAsync(new EmailRecord
+            // The row first, ids empty, stamped after the send: from 11/21 to 11/25 a write after the send threw and five emails
+            // went with no row. Now a refused write sends nothing, and a send that throws leaves a row SettleAsync settles.
+            long id = await log.WriteAsync(new EmailRecord
             {
                 LeadId = lead.Id,
                 Key = lead.Company.Key,
@@ -151,10 +153,13 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
                 Touch = 1,
                 Shadow = shadow,
                 RefCode = lead.RefCode,
-                GmailMessageId = sent?.MessageId,
-                GmailThreadId = sent?.ThreadId,
-                RfcMessageId = sent?.RfcMessageId,
             }, ct);
+            var (sent, refused) = shadow ? (null, null) : await UnstampedSends.SendAsync(log, mail, id, outgoing, ct);
+            if (refused is not null)
+            {
+                held[refused] = held.GetValueOrDefault(refused) + 1;
+                break;
+            }
             chosenCompanies.Add(new PastSend(lead.Company.Key, lead.Company.ParentKey, lead.CompanyName, today));
             emails.Add((lead, email));
             if (sent is not null)
@@ -165,7 +170,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         }
 
         string heldWords = held.Count == 0 ? "none" : string.Join(", ", held.OrderByDescending(h => h.Value).ThenBy(h => h.Key, StringComparer.Ordinal).Select(h => $"{h.Value} {h.Key}"));
-        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}";
+        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}{settled}";
         string came = written > 0 ? (shadow ? "planned" : "success") : "unchanged";
         var sources = open.Where(l => l.ContactEmail is not null && l.EmailSource is not null)
             .GroupBy(l => CampaignReport.SourceKind(l.EmailSource!, l.Company.Key)).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);

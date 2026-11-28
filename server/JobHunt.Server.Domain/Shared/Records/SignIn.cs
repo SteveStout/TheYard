@@ -2,7 +2,7 @@ namespace JobHunt.Server.Domain.Shared.Records;
 
 /// <summary>
 /// The claude CLI's sign-in on WickedAwsome. A model step that answers "Failed to authenticate" never ran, so it is not
-/// run, sign-in expired: never a lane failing, never an empty run, never a heal (audit1124 follow-ups 1 and 2). The card
+/// run, sign-in expired: never a lane failing, never an empty run, never a heal, because no code fixes a sign-in (11/24 and 11/25). The card
 /// says so in these words, and check_empty_runs.py and canary.py read them as not run.
 /// </summary>
 public static class SignIn

@@ -14,7 +14,7 @@ namespace JobHunt.Infrastructure.Features.Campaign;
 /// <param name="http">The client factory.</param>
 /// <param name="google">The lane's credentials.</param>
 /// <param name="time">The clock a rate answer is waited out on; the system's when none is given.</param>
-public sealed class GmailSender(IHttpClientFactory http, GoogleCredentials google, TimeProvider? time = null) : IMailSender, ISentReader
+public sealed class GmailSender(IHttpClientFactory http, GoogleCredentials google, TimeProvider? time = null) : IMailSender, ISentReader, ISentSearch
 {
     private const string Api = GmailHttp.Api;
 
@@ -37,6 +37,35 @@ public sealed class GmailSender(IHttpClientFactory http, GoogleCredentials googl
     {
         using var json = await _gmail.GetAsync($"{Api}/messages/{messageId}?format=minimal", ct);
         return json.RootElement.TryGetProperty("labelIds", out var labels) && labels.EnumerateArray().Any(l => l.GetString() == "SENT");
+    }
+
+    /// <summary>
+    /// users.messages.list over Sent with "to:" and "after:" (seconds), at most ten, then each one's Subject and
+    /// Message-Id headers and Gmail's own time. The subject is compared by the caller, not by Gmail's word search, which
+    /// matches words rather than the whole line.
+    /// </summary>
+    public async Task<IReadOnlyList<SentCopy>> SentToAsync(string to, DateTimeOffset after, CancellationToken ct)
+    {
+        string q = Uri.EscapeDataString($"in:sent to:{to} after:{after.ToUnixTimeSeconds()}");
+        using var list = await _gmail.GetAsync($"{Api}/messages?q={q}&maxResults=10", ct);
+        var found = new List<SentCopy>();
+        if (!list.RootElement.TryGetProperty("messages", out var messages))
+        {
+            return found;
+        }
+        foreach (var item in messages.EnumerateArray())
+        {
+            string id = item.GetProperty("id").GetString()!;
+            using var json = await _gmail.GetAsync($"{Api}/messages/{id}?format=metadata&metadataHeaders=Subject&metadataHeaders=Message-Id", ct);
+            var root = json.RootElement;
+            string? Header(string name) => root.TryGetProperty("payload", out var payload) && payload.TryGetProperty("headers", out var headers)
+                ? headers.EnumerateArray().Where(h => string.Equals(h.GetProperty("name").GetString(), name, StringComparison.OrdinalIgnoreCase)).Select(h => h.GetProperty("value").GetString()).FirstOrDefault()
+                : null;
+            var at = root.TryGetProperty("internalDate", out var ms) && long.TryParse(ms.GetString(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long millis)
+                ? DateTimeOffset.FromUnixTimeMilliseconds(millis) : after;
+            found.Add(new SentCopy(new SentMail(id, root.GetProperty("threadId").GetString()!, Header("Message-Id")), Header("Subject") ?? "", at));
+        }
+        return [.. found.OrderByDescending(f => f.At)];
     }
 
     /// <summary>The sent message's Message-Id header, or null when it cannot be read: the message went either way.</summary>

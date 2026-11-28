@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace JobHunt.Domain.Features.Jobs;
 
 /// <summary>
-/// The pounce gate (pounce1110 step 2b), stricter than the night's picker because no lane reads a role after it: a
+/// The pounce gate, stricter than the night's picker because no lane reads a role after it: a
 /// posting passes when JobsGates passes it read with its text, its remote read is exactly remote, its title is a seat
 /// his targeting file names, its company is not on BLACKLIST.md, and no role that passed in the last 30 days has the
 /// same company, base title and level. The seat lists are his targeting file's: software engineering, architecture
@@ -34,7 +34,7 @@ public static partial class PounceRules
     /// A software engineering, architecture or engineering management seat, and none of the functions ruled out. An
     /// engineer, engineering or architect title counts only when it is bare (every other word a level word, "Staff
     /// Engineer") or carries a software word ("Platform Engineer"), because a bare "engineer" also passed civil,
-    /// manufacturing and systems engineers and filled the hiring signal with them (jhcode1112 1a, 11/12 card). RoleTitle
+    /// manufacturing and systems engineers and filled the hiring signal with them (the 11/12 card). RoleTitle
     /// is read first, and a bare "AI" is no seat word: it passed Delinea's people partner on 11/19.
     /// </summary>
     public static bool IsSeat(string title) =>
