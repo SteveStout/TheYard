@@ -62,13 +62,15 @@ export type DataTableProps<Row> = Rows<Row> & {
   empty?: ReactNode;
   /** A line across the table after the rows, a note on all of them. */
   note?: { content: ReactNode; testId?: string };
+  /** A mockup's hook: data-mock on the table, and the same with "-row" on each row of the body. */
+  mock?: string;
 };
 
 const joined = (...names: (string | false | undefined)[]) =>
   names.filter((name) => typeof name === 'string' && name !== '').join(' ') || undefined;
 
 export function DataTable<Row>(props: DataTableProps<Row>) {
-  const { label, columns, rowKey, testId, rowProps, empty, note } = props;
+  const { label, columns, rowKey, testId, rowProps, empty, note, mock } = props;
   const across = columns.length;
   const narrow = columns.filter((column) => column.num === true || column.short === true).length;
   // The box is measured before paint and on every resize, so the first frame a
@@ -92,6 +94,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
         key={rowKey(entry, index)}
         className={own?.className}
         data-testid={own?.testId}
+        data-mock={mock === undefined ? undefined : `${mock}-row`}
       >
         {columns.map((column, at) => {
           const className = joined(
@@ -145,6 +148,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
         role="table"
         className={joined(styles.table, stacks && styles.stack)}
         data-testid={testId}
+        data-mock={mock}
       >
         <thead role="rowgroup">
           <tr role="row">

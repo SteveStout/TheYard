@@ -36,6 +36,7 @@ public sealed class EfBlogStore(Func<IDbContextFactory<YardDbContext>?> factory)
         {
             using var db = await contexts.CreateDbContextAsync(cancellation);
             // Every table a read touches, so a schema published in part reads as not published, never as a failed list.
+            // The tags and synonyms are not among them: a database without blog.Tag yet serves the starter in its place.
             await db.Posts.AsNoTracking().Take(1).ToListAsync(cancellation);
             await db.PostImages.AsNoTracking().Take(1).ToListAsync(cancellation);
             await db.PostTags.AsNoTracking().Take(1).ToListAsync(cancellation);
@@ -43,7 +44,6 @@ public sealed class EfBlogStore(Func<IDbContextFactory<YardDbContext>?> factory)
             await db.PostEvents.AsNoTracking().Take(1).ToListAsync(cancellation);
             await db.Set<PostWordRow>().AsNoTracking().Take(1).ToListAsync(cancellation);
             await db.Set<PostKeywordRow>().AsNoTracking().Take(1).ToListAsync(cancellation);
-            await db.Set<SearchSynonymRow>().AsNoTracking().Take(1).ToListAsync(cancellation);
             return _availability = new BlogAvailability(true, db.Database.IsSqlite() ? "kept in SQLite" : "kept in Azure SQL Database, the blog schema");
         }
         catch (Exception ex) when (!cancellation.IsCancellationRequested && ex is not OperationCanceledException)
@@ -63,13 +63,11 @@ public sealed class EfBlogStore(Func<IDbContextFactory<YardDbContext>?> factory)
 
     /// <summary>One page of the list, filtered, ordered and paged in SQL (EfBlogList).</summary>
     /// <param name="filter">What the list is asked for.</param>
+    /// <param name="vocabulary">The tags' labels and kinds and the synonyms.</param>
     /// <param name="now">The moment the week's reads are counted back from.</param>
     /// <param name="cancellation">The caller's cancellation.</param>
-    public async Task<BlogListPage> ListAsync(BlogFilter filter, DateTimeOffset now, CancellationToken cancellation)
-    {
-        using var db = await Contexts().CreateDbContextAsync(cancellation);
-        return await EfBlogList.PageAsync(db, filter, now, cancellation);
-    }
+    public Task<BlogListPage> ListAsync(BlogFilter filter, BlogVocabulary vocabulary, DateTimeOffset now, CancellationToken cancellation) =>
+        WithAsync(db => EfBlogList.PageAsync(db, filter, vocabulary, now, cancellation), cancellation);
 
     /// <summary>One published post by its address, with its parts, or null when no published post answers at that address.</summary>
     /// <param name="slug">The post's address on the site.</param>
@@ -139,13 +137,14 @@ public sealed class EfBlogStore(Func<IDbContextFactory<YardDbContext>?> factory)
 
     /// <summary>One published post as its page shows it (EfBlogList), or null when no published post has the slug.</summary>
     /// <param name="slug">The post's address.</param>
+    /// <param name="vocabulary">The tags' labels and kinds.</param>
     /// <param name="now">The moment the week's reads are counted back from.</param>
     /// <param name="cancellation">The caller's cancellation.</param>
-    public async Task<BlogPostPage?> PostPageAsync(string slug, DateTimeOffset now, CancellationToken cancellation)
+    public async Task<BlogPostPage?> PostPageAsync(string slug, BlogVocabulary vocabulary, DateTimeOffset now, CancellationToken cancellation)
     {
         using var db = await Contexts().CreateDbContextAsync(cancellation);
         var row = await db.Posts.AsNoTracking().FirstOrDefaultAsync(p => p.Slug == slug && p.IsPublished, cancellation);
-        return row is null ? null : await EfBlogList.PostPageAsync(db, (await WithPartsAsync(db, [row], cancellation))[0], now, cancellation);
+        return row is null ? null : await EfBlogList.PostPageAsync(db, (await WithPartsAsync(db, [row], cancellation))[0], vocabulary, now, cancellation);
     }
 
     /// <summary>Keeps a post's derived parts, and its topics when they are given (EfBlogIndex).</summary>
@@ -159,14 +158,29 @@ public sealed class EfBlogStore(Func<IDbContextFactory<YardDbContext>?> factory)
         await EfBlogIndex.KeepAsync(db, postId, derived, topics, cancellation);
     }
 
-    /// <summary>Replaces blog.SearchSynonym's rows whole (EfBlogIndex).</summary>
-    /// <param name="rows">Each typed word with each term it widens to.</param>
-    /// <param name="cancellation">The caller's cancellation.</param>
-    public async Task KeepSynonymsAsync(IReadOnlyList<(string Word, string Term)> rows, CancellationToken cancellation)
-    {
-        using var db = await Contexts().CreateDbContextAsync(cancellation);
-        await EfBlogIndex.KeepSynonymsAsync(db, rows, cancellation);
-    }
+    /// <summary>blog.Tag and blog.SearchSynonym as a vocabulary, or null before they are published or filled (EfBlogVocabulary).</summary>
+    public Task<BlogVocabulary?> VocabularyAsync(CancellationToken cancellation) => WithAsync(db => EfBlogVocabulary.ReadAsync(db, cancellation), cancellation);
+
+    /// <summary>Each tag's published posts, saved or found, and the published posts (EfBlogVocabulary).</summary>
+    public Task<(IReadOnlyDictionary<string, int> PerTag, int Posts)> TagCountsAsync(CancellationToken cancellation) => WithAsync(db => EfBlogVocabulary.CountsAsync(db, cancellation), cancellation);
+
+    /// <summary>The starter's missing rows added and the old synonym copy dropped (EfBlogVocabulary).</summary>
+    public Task<int?> SeedAsync(BlogVocabulary starter, CancellationToken cancellation) => WithAsync(db => EfBlogVocabulary.SeedAsync(db, starter, cancellation), cancellation);
+
+    /// <summary>Each tag added or replaced (EfBlogVocabulary).</summary>
+    public Task KeepTagsAsync(IReadOnlyList<BlogTag> tags, CancellationToken cancellation) => WithAsync(db => EfBlogVocabulary.KeepTagsAsync(db, tags, cancellation), cancellation);
+
+    /// <summary>A tag removed with its posts' rows (EfBlogVocabulary).</summary>
+    public Task<bool> RemoveTagAsync(string key, CancellationToken cancellation) => WithAsync(db => EfBlogVocabulary.RemoveTagAsync(db, key, cancellation), cancellation);
+
+    /// <summary>A synonym word added or its rows replaced (EfBlogVocabulary).</summary>
+    public Task KeepSynonymAsync(BlogSynonym synonym, CancellationToken cancellation) => WithAsync(db => EfBlogVocabulary.KeepSynonymAsync(db, synonym, cancellation), cancellation);
+
+    /// <summary>A synonym word's rows removed (EfBlogVocabulary).</summary>
+    public Task<bool> RemoveSynonymAsync(string word, CancellationToken cancellation) => WithAsync(db => EfBlogVocabulary.RemoveSynonymAsync(db, word, cancellation), cancellation);
+
+    /// <summary>Every derived post marked stale (EfBlogVocabulary).</summary>
+    public Task MarkStaleAsync(CancellationToken cancellation) => WithAsync(db => EfBlogVocabulary.MarkStaleAsync(db, cancellation), cancellation);
 
     /// <summary>
     /// Appends one read to the log, bots included: a read thrown away could never be counted another way,
@@ -205,40 +219,27 @@ public sealed class EfBlogStore(Func<IDbContextFactory<YardDbContext>?> factory)
         await db.SaveChangesAsync(cancellation);
     }
 
-    /// <summary>
-    /// Each published post's numbers over a window, bots left out. The window and the bots are cut in SQL, through
-    /// the filtered window indexes, and the funnel's arithmetic stays in BlogNumbers, the one place it lives: the
-    /// rows a window holds are the reads and events of thirty days at most, never the whole of either log.
-    /// </summary>
-    /// <param name="now">The moment the seven-day count is measured back from, handed in so the store keeps no clock of its own.</param>
-    /// <param name="since">The start of the window.</param>
-    /// <param name="cancellation">The caller's cancellation.</param>
-    public async Task<IReadOnlyList<BlogStat>> StatsAsync(DateTimeOffset now, DateTimeOffset since, CancellationToken cancellation)
+    /// <summary>Each published post's numbers over a window, bots left out (EfBlogStats).</summary>
+    public Task<IReadOnlyList<BlogStat>> StatsAsync(DateTimeOffset now, DateTimeOffset since, CancellationToken cancellation) =>
+        WithAsync(db => EfBlogStats.StatsAsync(db, now, since, WithPartsAsync, cancellation), cancellation);
+
+    /// <summary>Reads by source since a moment, bots left out (EfBlogStats).</summary>
+    public Task<IReadOnlyList<BlogSourceCount>> SourcesAsync(DateTimeOffset since, CancellationToken cancellation) =>
+        WithAsync(db => EfBlogStats.SourcesAsync(db, since, cancellation), cancellation);
+
+    private async Task<T> WithAsync<T>(Func<YardDbContext, Task<T>> work, CancellationToken cancellation)
     {
         using var db = await Contexts().CreateDbContextAsync(cancellation);
-        var posts = await db.Posts.AsNoTracking().Where(p => p.IsPublished).OrderByDescending(p => p.PublishedAt).ThenByDescending(p => p.Id).ToListAsync(cancellation);
-        var reads = (await db.PostViews.AsNoTracking().Where(v => !v.IsBot && v.ViewedAt >= since).ToListAsync(cancellation)).Select(Read).ToLookup(r => r.PostId);
-        var events = (await db.PostEvents.AsNoTracking().Where(e => !e.IsBot && e.At >= since).ToListAsync(cancellation))
-            .Select(e => new BlogEvent(e.PostId, e.SessionHash, e.At, e.Type, e.Value, e.IsBot)).ToLookup(e => e.PostId);
-        var parts = await WithPartsAsync(db, posts, cancellation);
-        return [.. parts.Select(p => BlogNumbers.Of(p, reads[p.Id], events[p.Id], now))];
+        return await work(db);
     }
 
-    /// <summary>Reads of the blog by where they came from since a moment, most read first, bots left out, counted in SQL.</summary>
-    /// <param name="since">The start of the window.</param>
-    /// <param name="cancellation">The caller's cancellation.</param>
-    public async Task<IReadOnlyList<BlogSourceCount>> SourcesAsync(DateTimeOffset since, CancellationToken cancellation)
+    private async Task WithAsync(Func<YardDbContext, Task> work, CancellationToken cancellation)
     {
         using var db = await Contexts().CreateDbContextAsync(cancellation);
-        var counts = await db.PostViews.AsNoTracking().Where(v => !v.IsBot && v.ViewedAt >= since)
-            .GroupBy(v => v.Source).Select(g => new { Source = g.Key, Reads = g.Count() }).ToListAsync(cancellation);
-        return [.. counts.OrderByDescending(c => c.Reads).ThenBy(c => c.Source, StringComparer.Ordinal).Select(c => new BlogSourceCount(c.Source, c.Reads))];
+        await work(db);
     }
 
     private IDbContextFactory<YardDbContext> Contexts() => factory() ?? throw new InvalidOperationException("the relational store is not attached");
-
-    private static BlogRead Read(PostViewRow v) =>
-        new(v.PostId, v.ViewedAt, v.Source, v.RefCode, v.ReferrerHost, v.UtmSource, v.UtmMedium, v.UtmCampaign, v.Device, v.Country, v.SessionHash, v.IsBot);
 
     private static async Task<IReadOnlyList<BlogPost>> WithPartsAsync(YardDbContext db, List<PostRow> posts, CancellationToken cancellation)
     {

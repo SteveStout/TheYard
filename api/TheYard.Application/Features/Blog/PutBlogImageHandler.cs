@@ -28,8 +28,11 @@ public sealed record PutBlogImageResult(BlogImage? Kept, int? Status, string? Wr
 /// <param name="store">Where the posts are kept.</param>
 /// <param name="images">Where the pictures are kept.</param>
 /// <param name="clock">The clock the post's row is stamped with.</param>
-public sealed class PutBlogImageHandler(IBlogStore store, IBlogImageWriter images, TimeProvider clock) : ICommandHandler<PutBlogImageCommand, PutBlogImageResult>
+/// <param name="vocabularies">The kept tags and synonyms the post's keywords are worked out with; a copy of its own when none is handed in.</param>
+public sealed class PutBlogImageHandler(IBlogStore store, IBlogImageWriter images, TimeProvider clock, BlogVocabularyCache? vocabularies = null) : ICommandHandler<PutBlogImageCommand, PutBlogImageResult>
 {
+    private readonly BlogVocabularyCache _vocabularies = vocabularies ?? new(store, clock);
+
     /// <summary>The row kept, or why not.</summary>
     /// <param name="command">The picture and its post.</param>
     /// <param name="cancellation">The request's cancellation.</param>
@@ -64,7 +67,7 @@ public sealed class PutBlogImageHandler(IBlogStore store, IBlogImageWriter image
         {
             await images.PutAsync(BlogImageNames.ThumbOf(row.Url)["/blog/images/".Length..], new BlogImageFile(small, BlogImageNames.Kinds["webp"]), cancellation);
         }
-        await store.SaveAsync(post with { Images = [.. post.Images.Where(i => i.Position != command.Position).Append(row).OrderBy(i => i.Position)] }, PostDerivation.Of(post.Title, post.Summary, post.Body), clock.GetUtcNow(), cancellation);
+        await store.SaveAsync(post with { Images = [.. post.Images.Where(i => i.Position != command.Position).Append(row).OrderBy(i => i.Position)] }, PostDerivation.Of(await _vocabularies.GetAsync(cancellation), post.Title, post.Summary, post.Body), clock.GetUtcNow(), cancellation);
         return new(row, null, null);
     }
 

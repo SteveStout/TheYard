@@ -45,12 +45,12 @@ public sealed class BlogListTests : IDisposable
             }
             store = new EfBlogStore(() => new SqliteContexts(Context));
         }
-        await store.KeepSynonymsAsync(KeywordRules.SynonymRows(), CancellationToken.None);
+        await store.SeedAsync(KeywordRules.Starter(), CancellationToken.None);
         var ids = new Dictionary<string, int>();
         foreach (var entry in BlogFixture.Posts.Reverse())
         {
             var post = entry.Post;
-            ids[post.Slug] = await store.SaveAsync(post with { Id = 0 }, PostDerivation.Of(post.Title, post.Summary, post.Body), Now, CancellationToken.None);
+            ids[post.Slug] = await store.SaveAsync(post with { Id = 0 }, PostDerivation.Of(TestVocabulary.Starter, post.Title, post.Summary, post.Body), Now, CancellationToken.None);
         }
         for (int i = 0; i < BlogFixture.Posts.Count; i++)
         {
@@ -117,14 +117,14 @@ public sealed class BlogListTests : IDisposable
         var want = slugs.Length == 0 ? [] : slugs.Split(' ');
         var filter = Parse(asked);
         var got = new List<string>();
-        var page = await store.ListAsync(filter, Now, CancellationToken.None);
+        var page = await store.ListAsync(filter, TestVocabulary.Starter, Now, CancellationToken.None);
         Assert.Equal(want.Length, page.Total);
         got.AddRange(page.Cards.Select(c => c.Slug));
         int pages = 1;
         while (page.Next is { } next)
         {
             Assert.Equal(10, page.Cards.Count);
-            page = await store.ListAsync(filter with { After = next }, Now, CancellationToken.None);
+            page = await store.ListAsync(filter with { After = next }, TestVocabulary.Starter, Now, CancellationToken.None);
             got.AddRange(page.Cards.Select(c => c.Slug));
             pages++;
         }
@@ -139,7 +139,7 @@ public sealed class BlogListTests : IDisposable
     public async Task A_card_carries_no_body_and_its_cover_slides_minutes_topics_keywords_and_reads(string kind)
     {
         var store = await SeededAsync(kind);
-        var page = await store.ListAsync(Filter(), Now, CancellationToken.None);
+        var page = await store.ListAsync(Filter(), TestVocabulary.Starter, Now, CancellationToken.None);
         for (int i = 0; i < page.Cards.Count; i++)
         {
             var card = page.Cards[i];
@@ -161,10 +161,10 @@ public sealed class BlogListTests : IDisposable
     public async Task A_search_says_where_each_post_matched(string kind)
     {
         var store = await SeededAsync(kind);
-        var card = Assert.Single((await store.ListAsync(Filter(q: "copilot"), Now, CancellationToken.None)).Cards);
+        var card = Assert.Single((await store.ListAsync(Filter(q: "copilot"), TestVocabulary.Starter, Now, CancellationToken.None)).Cards);
         Assert.Equal("Microsoft Copilot", card.Matched[0]);
         Assert.Matches(@"^\d+ mentions in the text$", card.Matched[^1]);
-        var title = (await store.ListAsync(Filter(q: "onion"), Now, CancellationToken.None)).Cards[0];
+        var title = (await store.ListAsync(Filter(q: "onion"), TestVocabulary.Starter, Now, CancellationToken.None)).Cards[0];
         Assert.Equal(["title", "Onion architecture"], title.Matched.Take(2));
     }
 
@@ -174,7 +174,7 @@ public sealed class BlogListTests : IDisposable
     public async Task Each_chip_counts_the_posts_the_other_filters_leave(string kind)
     {
         var store = await SeededAsync(kind);
-        var page = await store.ListAsync(Filter(topic: "architecture", month: "2026-11"), Now, CancellationToken.None);
+        var page = await store.ListAsync(Filter(topic: "architecture", month: "2026-11"), TestVocabulary.Starter, Now, CancellationToken.None);
         var november = Fixture.Where(e => e.Post.PublishedAt.UtcDateTime.ToString("yyyy-MM") == "2026-11").ToList();
         var architecture = Fixture.Where(e => e.Topics.Contains("architecture")).ToList();
         // Topics: counted over November's posts, the topic itself set aside.
@@ -193,13 +193,13 @@ public sealed class BlogListTests : IDisposable
     {
         var store = new MemoryBlogStore("kept in memory");
         var post = BlogFixture.Posts[0].Post;
-        int id = await store.SaveAsync(post with { Id = 0 }, PostDerivation.Of(post.Title, post.Summary, post.Body), Now, CancellationToken.None);
-        string empty = System.Text.Json.JsonSerializer.Serialize(await store.ListAsync(Filter(), Now, CancellationToken.None));
+        int id = await store.SaveAsync(post with { Id = 0 }, PostDerivation.Of(TestVocabulary.Starter, post.Title, post.Summary, post.Body), Now, CancellationToken.None);
+        string empty = System.Text.Json.JsonSerializer.Serialize(await store.ListAsync(Filter(), TestVocabulary.Starter, Now, CancellationToken.None));
         for (int i = 0; i < MemoryBlogStore.MaxRows; i++)
         {
             await store.KeepReadAsync(new BlogRead(id, Now.AddMinutes(-i), "direct", null, null, null, null, null, "desk", null, Session(i), i % 10 == 0), CancellationToken.None);
         }
-        var full = await store.ListAsync(Filter(), Now, CancellationToken.None);
+        var full = await store.ListAsync(Filter(), TestVocabulary.Starter, Now, CancellationToken.None);
         Assert.Equal(MemoryBlogStore.MaxRows * 9 / 10, full.Cards[0].Reads);
         // The answer grows by the digits of two counts and nothing else: no read rides along with the list.
         Assert.InRange(System.Text.Json.JsonSerializer.Serialize(full).Length - empty.Length, 0, 12);
@@ -220,7 +220,7 @@ public sealed class BlogListTests : IDisposable
         var watched = new EfBlogStore(() => new SqliteContexts(() => new YardDbContext(new DbContextOptionsBuilder<YardDbContext>(new YardConnection(YardProvider.Sqlite, $"Data Source={_file};Pooling=False").Options()).AddInterceptors(seen).Options)));
         foreach (var filter in new[] { Filter(), Filter(sort: "read"), Filter(q: "copilot"), Filter(topic: "ai") })
         {
-            await watched.ListAsync(filter, Now, CancellationToken.None);
+            await watched.ListAsync(filter, TestVocabulary.Starter, Now, CancellationToken.None);
         }
         var logs = seen.Statements.Where(sql => sql.Contains("\"PostView\"", StringComparison.Ordinal) || sql.Contains("\"PostEvent\"", StringComparison.Ordinal)).ToList();
         Assert.NotEmpty(logs);

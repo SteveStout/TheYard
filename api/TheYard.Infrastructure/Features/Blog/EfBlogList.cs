@@ -1,8 +1,10 @@
 // The list in SQL (ADR: Every LinkedIn post is also a blog post, the addendum on the read model). The filter is a
 // WHERE on the published posts, newest first is an ORDER BY on IX_Post_Published with a keyset for the page, most
 // read first orders by a correlated COUNT over IX_PostView_Reads, and the total and every chip's count are COUNTs
-// and GROUP BYs. A search asks blog.SearchSynonym what each typed word widens to and blog.PostWord how often each
-// term is in each post, a seek on the word's start, and SearchRules turns those counts into the score. No body is
+// and GROUP BYs. A search widens each typed word through the vocabulary (blog.SearchSynonym's words, kept a minute)
+// and asks blog.PostWord how often each term is in each post, a seek on the word's start, and SearchRules turns
+// those counts into the score. A post's tags are its saved ones (blog.PostTag) and its found ones (blog.PostKeyword)
+// together, read as topics or keywords by the vocabulary's kinds, so a tag is shown once and filters either way. No body is
 // read, and no row of either log: a card's reads are one GROUP BY over the page's posts.
 using Microsoft.EntityFrameworkCore;
 using TheYard.Application.Features.Blog;
@@ -14,11 +16,11 @@ namespace TheYard.Infrastructure.Features.Blog;
 internal static class EfBlogList
 {
     /// <summary>The page the filter asks for, with its total, its chips and the next cursor.</summary>
-    internal static async Task<BlogListPage> PageAsync(YardDbContext db, BlogFilter filter, DateTimeOffset now, CancellationToken cancellation)
+    internal static async Task<BlogListPage> PageAsync(YardDbContext db, BlogFilter filter, BlogVocabulary vocabulary, DateTimeOffset now, CancellationToken cancellation)
     {
         var published = db.Posts.AsNoTracking().Where(p => p.IsPublished);
         var words = KeywordRules.QueryWords(filter.Q);
-        var scores = words.Count == 0 ? null : await ScoresAsync(db, published, words, cancellation);
+        var scores = words.Count == 0 ? null : await ScoresAsync(db, published, words, vocabulary, cancellation);
         var ids = scores?.Keys.ToList();
         var month = BlogListRules.MonthRange(filter.Month);
         var year = BlogListRules.YearRange(filter.Year);
@@ -27,11 +29,11 @@ internal static class EfBlogList
             var rows = published;
             if (except != "topic" && filter.Topic is { } topic)
             {
-                rows = rows.Where(p => db.PostTags.Any(t => t.PostId == p.Id && t.Tag == topic));
+                rows = rows.Where(p => db.PostTags.Any(t => t.PostId == p.Id && t.Tag == topic) || db.Set<PostKeywordRow>().Any(k => k.PostId == p.Id && k.Keyword == topic));
             }
             if (except != "keyword" && filter.Keyword is { } keyword)
             {
-                rows = rows.Where(p => db.Set<PostKeywordRow>().Any(k => k.PostId == p.Id && k.Keyword == keyword));
+                rows = rows.Where(p => db.Set<PostKeywordRow>().Any(k => k.PostId == p.Id && k.Keyword == keyword) || db.PostTags.Any(t => t.PostId == p.Id && t.Tag == keyword));
             }
             if (except != "month" && month is { } m)
             {
@@ -56,27 +58,29 @@ internal static class EfBlogList
                 (await Matching(null).Select(p => new { p.Id, p.PublishedAt }).ToListAsync(cancellation)).Select(p => BlogListRules.Place('s', scores![p.Id].Tenths, p.PublishedAt, p.Id)),
                 after),
         };
-        var cards = await CardsAsync(db, [.. page.Select(p => p.Id)], now, scores, cancellation);
+        var cards = await CardsAsync(db, [.. page.Select(p => p.Id)], vocabulary, now, scores, cancellation);
 
-        var forTopics = Matching("topic").Select(p => p.Id);
-        var forKeywords = Matching("keyword").Select(p => p.Id);
-        var topics = await db.PostTags.Where(t => forTopics.Contains(t.PostId))
-            .GroupBy(t => t.Tag).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, cancellation);
-        var publishedIds = published.Select(p => p.Id);
-        var having = await db.Set<PostKeywordRow>().Where(k => publishedIds.Contains(k.PostId))
-            .GroupBy(k => k.Keyword).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, cancellation);
-        var keywords = await db.Set<PostKeywordRow>().Where(k => forKeywords.Contains(k.PostId))
-            .GroupBy(k => k.Keyword).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, cancellation);
+        var topics = await PostsPerTagAsync(db, Matching("topic").Select(p => p.Id), cancellation);
+        var having = await PostsPerTagAsync(db, published.Select(p => p.Id), cancellation);
+        var keywords = await PostsPerTagAsync(db, Matching("keyword").Select(p => p.Id), cancellation);
         var allDates = await published.Select(p => p.PublishedAt).ToListAsync(cancellation);
         var monthDates = await Matching("month").Select(p => p.PublishedAt).ToListAsync(cancellation);
-        return new BlogListPage(cards, total, BlogListShape.Topics(topics), BlogListShape.Keywords(having, keywords), BlogListShape.Months(allDates, monthDates), next);
+        return new BlogListPage(cards, total, BlogListShape.Topics(vocabulary, topics), BlogListShape.Keywords(vocabulary, having, keywords), BlogListShape.Months(allDates, monthDates), next);
+    }
+
+    /// <summary>How many of the posts have each tag, saved or found, each post once: two GROUP BYs' rows, joined in BlogListShape.</summary>
+    private static async Task<Dictionary<string, int>> PostsPerTagAsync(YardDbContext db, IQueryable<int> ids, CancellationToken cancellation)
+    {
+        var saved = await db.PostTags.Where(t => ids.Contains(t.PostId)).Select(t => new { t.PostId, Key = t.Tag }).ToListAsync(cancellation);
+        var found = await db.Set<PostKeywordRow>().Where(k => ids.Contains(k.PostId)).Select(k => new { k.PostId, Key = k.Keyword }).ToListAsync(cancellation);
+        return BlogListShape.PostsPerTag(saved.Concat(found).Select(p => (p.PostId, p.Key)));
     }
 
     /// <summary>
     /// One post's page: the post with its drawn body and counts, the posts either side of it in the newest-first
     /// order, each one row read off the published index, and up to three that share a topic with it, newest first.
     /// </summary>
-    internal static async Task<BlogPostPage?> PostPageAsync(YardDbContext db, BlogPost post, DateTimeOffset now, CancellationToken cancellation)
+    internal static async Task<BlogPostPage?> PostPageAsync(YardDbContext db, BlogPost post, BlogVocabulary vocabulary, DateTimeOffset now, CancellationToken cancellation)
     {
         var published = db.Posts.AsNoTracking().Where(p => p.IsPublished);
         var row = await published.Where(p => p.Id == post.Id).Select(p => new { p.BodyHtml, p.PublishedAt }).FirstAsync(cancellation);
@@ -85,11 +89,12 @@ internal static class EfBlogList
             .OrderByDescending(p => p.PublishedAt).ThenByDescending(p => p.Id).Select(p => (int?)p.Id).FirstOrDefaultAsync(cancellation);
         int? newer = await published.Where(p => p.PublishedAt > at || (p.PublishedAt == at && p.Id > post.Id))
             .OrderBy(p => p.PublishedAt).ThenBy(p => p.Id).Select(p => (int?)p.Id).FirstOrDefaultAsync(cancellation);
-        var topics = BlogListShape.TopicsOf(post.Tags);
+        var found = await db.Set<PostKeywordRow>().AsNoTracking().Where(k => k.PostId == post.Id).Select(k => k.Keyword).ToListAsync(cancellation);
+        var topics = vocabulary.TopicsAmong(post.Tags.Concat(found));
         string[] shared = [.. topics];
-        var related = await published.Where(p => p.Id != post.Id && db.PostTags.Any(t => t.PostId == p.Id && shared.Contains(t.Tag)))
+        var related = await published.Where(p => p.Id != post.Id && (db.PostTags.Any(t => t.PostId == p.Id && shared.Contains(t.Tag)) || db.Set<PostKeywordRow>().Any(k => k.PostId == p.Id && shared.Contains(k.Keyword))))
             .OrderByDescending(p => p.PublishedAt).ThenByDescending(p => p.Id).Take(BlogListRules.Related).Select(p => p.Id).ToListAsync(cancellation);
-        var cards = (await CardsAsync(db, [post.Id, .. related, .. new[] { older, newer }.OfType<int>()], now, null, cancellation)).ToDictionary(c => c.Id);
+        var cards = (await CardsAsync(db, [post.Id, .. related, .. new[] { older, newer }.OfType<int>()], vocabulary, now, null, cancellation)).ToDictionary(c => c.Id);
         var self = cards[post.Id];
         return new BlogPostPage(post, row.BodyHtml ?? "", self.ReadingMinutes, topics, self.Keywords, self.Reads, self.Reads7d,
             older is { } o ? cards[o] : null, newer is { } n ? cards[n] : null, [.. related.Select(id => cards[id])]);
@@ -123,18 +128,16 @@ internal static class EfBlogList
     }
 
     /// <summary>
-    /// Each published post's score for the typed words: the widening read from blog.SearchSynonym, every widened term's
+    /// Each published post's score for the typed words: the widening read from the vocabulary, every widened term's
     /// counts read from blog.PostWord by a seek on the word's start, the posts' topics and keywords beside them.
     /// </summary>
-    private static async Task<Dictionary<int, SearchScore>> ScoresAsync(YardDbContext db, IQueryable<PostRow> published, IReadOnlyList<string> words, CancellationToken cancellation)
+    private static async Task<Dictionary<int, SearchScore>> ScoresAsync(YardDbContext db, IQueryable<PostRow> published, IReadOnlyList<string> words, BlogVocabulary vocabulary, CancellationToken cancellation)
     {
-        var synonyms = (await db.Set<SearchSynonymRow>().AsNoTracking().Where(s => words.Contains(s.Word)).ToListAsync(cancellation)).ToLookup(s => s.Word, s => s.Term, StringComparer.Ordinal);
-        IReadOnlyList<string> Expand(string word) => synonyms.Contains(word) ? [.. synonyms[word]] : [word];
         bool local = db.Database.IsSqlite();
         // One statement for every widened term, a UNION ALL of seeks; a row two terms both start (test, tests) comes
         // back twice and is kept once, so each term's count reads it once.
         IQueryable<PostWordRow>? seeks = null;
-        foreach (string term in words.SelectMany(Expand).Distinct(StringComparer.Ordinal))
+        foreach (string term in words.SelectMany(vocabulary.Expand).Distinct(StringComparer.Ordinal))
         {
             var seek = Starting(db, term, local);
             seeks = seeks is null ? seek : seeks.Concat(seek);
@@ -149,7 +152,8 @@ internal static class EfBlogList
         {
             var mine = byPost[id].ToList();
             int Mentions(string term, byte field) => BlogText.Mentions(mine.Where(w => w.Field == field).Select(w => (w.Word, w.Mentions)), term);
-            if (SearchRules.Score(words, BlogListShape.TopicsOf(tags[id]), BlogListShape.KeywordsOf(keys[id]), Mentions, Expand) is { } score)
+            var all = tags[id].Concat(keys[id]).ToList();
+            if (SearchRules.Score(words, vocabulary.TopicsAmong(all), vocabulary.KeywordsAmong(all), Mentions, vocabulary) is { } score)
             {
                 scores[id] = score;
             }
@@ -172,7 +176,7 @@ internal static class EfBlogList
     }
 
     /// <summary>The page's cards: the posts' own columns, their slides, topics and keywords, and their reads in one GROUP BY.</summary>
-    private static async Task<IReadOnlyList<BlogCard>> CardsAsync(YardDbContext db, IReadOnlyList<int> asked, DateTimeOffset now, Dictionary<int, SearchScore>? scores, CancellationToken cancellation)
+    private static async Task<IReadOnlyList<BlogCard>> CardsAsync(YardDbContext db, IReadOnlyList<int> asked, BlogVocabulary vocabulary, DateTimeOffset now, Dictionary<int, SearchScore>? scores, CancellationToken cancellation)
     {
         var ids = asked.Distinct().ToList();
         var posts = await db.Posts.AsNoTracking().Where(p => ids.Contains(p.Id))
@@ -187,10 +191,11 @@ internal static class EfBlogList
         {
             var p = posts[id];
             var cover = images[id].OrderBy(i => i.Position).FirstOrDefault();
+            var all = tags[id].Concat(keys[id]).ToList();
             var counted = reads.GetValueOrDefault(id);
             return new BlogCard(p.Id, p.Slug, p.Title, p.Summary, p.PublishedAt,
                 cover is null ? null : new BlogImage(cover.Position, cover.Url, cover.AltText, cover.Width, cover.Height),
-                images[id].Count(), p.ReadingMinutes ?? 1, BlogListShape.TopicsOf(tags[id]), BlogListShape.KeywordsOf(keys[id]),
+                images[id].Count(), p.ReadingMinutes ?? 1, vocabulary.TopicsAmong(all), vocabulary.KeywordsAmong(all),
                 counted?.Reads ?? 0, counted?.Week ?? 0, scores?.GetValueOrDefault(id)?.Why ?? []);
         })];
     }

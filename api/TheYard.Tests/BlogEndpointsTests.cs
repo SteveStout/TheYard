@@ -57,7 +57,8 @@ public sealed class BlogEndpointsTests(BlogEndpointsTests.KeyedHost host) : ICla
     [InlineData("Job-Search", "job-search")]
     [InlineData("cLaUdE", "claude")]
     [InlineData("not a key", null)]
-    [InlineData("dotnet10", null)]
+    [InlineData("dotnet10", "dotnet10")]
+    [InlineData("Windows-11", "windows-11")]
     public void A_topic_or_keyword_is_read_whatever_its_case(string typed, string? read)
     {
         // Found by the exploratory pass of findable1120: ?topic=AI typed by hand was dropped and the whole blog shown.
@@ -151,6 +152,30 @@ public sealed class BlogUnkeptTests(BlogUnkeptTests.UnkeptHost host) : IClassFix
         await Problem.Is(await client.SendAsync(request), HttpStatusCode.ServiceUnavailable);
     }
 
+    [Fact]
+    [Covers("POST", "/api/admin/blog/tags", 503)]
+    [Covers("DELETE", "/api/admin/blog/tags/{key}", 503)]
+    [Covers("POST", "/api/admin/blog/synonyms", 503)]
+    [Covers("DELETE", "/api/admin/blog/synonyms/{word}", 503)]
+    public async Task A_store_that_cannot_keep_refuses_every_tag_and_synonym_write_with_503_and_the_card_says_why()
+    {
+        var client = host.CreateClient();
+        async Task<HttpResponseMessage> Send(HttpMethod method, string path, object? body)
+        {
+            using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) };
+            request.Headers.Add(AdminKey.HeaderName, BlogEndpointsTests.KeyedHost.Key);
+            return await client.SendAsync(request);
+        }
+        await Problem.Is(await Send(HttpMethod.Post, "/api/admin/blog/tags", new { label = "DevOps", kind = "topic" }), HttpStatusCode.ServiceUnavailable);
+        await Problem.Is(await Send(HttpMethod.Delete, "/api/admin/blog/tags/ai", null), HttpStatusCode.ServiceUnavailable);
+        await Problem.Is(await Send(HttpMethod.Post, "/api/admin/blog/synonyms", new { word = "win11", terms = new[] { "windows 11" } }), HttpStatusCode.ServiceUnavailable);
+        await Problem.Is(await Send(HttpMethod.Delete, "/api/admin/blog/synonyms/ms", null), HttpStatusCode.ServiceUnavailable);
+        using var card = JsonDocument.Parse(await client.GetStringAsync("/api/admin/blog/tags"));
+        Assert.False(card.RootElement.GetProperty("available").GetBoolean());
+        Assert.Contains("not published here", card.RootElement.GetProperty("kept").GetString(), StringComparison.Ordinal);
+        Assert.Empty(card.RootElement.GetProperty("tags").EnumerateArray());
+    }
+
     private sealed class Unkept : IBlogStore
     {
         public Task<BlogAvailability> AvailabilityAsync(CancellationToken cancellation) => Task.FromResult(new BlogAvailability(false, "the blog schema is not published here, for the test"));
@@ -163,13 +188,27 @@ public sealed class BlogUnkeptTests(BlogUnkeptTests.UnkeptHost host) : IClassFix
 
         public Task<IReadOnlyList<(BlogPost Post, bool Never)>> StaleAsync(int version, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
 
-        public Task<BlogPostPage?> PostPageAsync(string slug, DateTimeOffset now, CancellationToken cancellation) => Task.FromResult<BlogPostPage?>(null);
+        public Task<BlogPostPage?> PostPageAsync(string slug, BlogVocabulary vocabulary, DateTimeOffset now, CancellationToken cancellation) => Task.FromResult<BlogPostPage?>(null);
 
         public Task KeepDerivedAsync(int postId, BlogDerived derived, IReadOnlyList<string>? topics, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
 
-        public Task KeepSynonymsAsync(IReadOnlyList<(string Word, string Term)> rows, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
+        public Task<BlogListPage> ListAsync(BlogFilter filter, BlogVocabulary vocabulary, DateTimeOffset now, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
 
-        public Task<BlogListPage> ListAsync(BlogFilter filter, DateTimeOffset now, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
+        public Task<BlogVocabulary?> VocabularyAsync(CancellationToken cancellation) => Task.FromResult<BlogVocabulary?>(null);
+
+        public Task<(IReadOnlyDictionary<string, int> PerTag, int Posts)> TagCountsAsync(CancellationToken cancellation) => throw new InvalidOperationException("not kept");
+
+        public Task<int?> SeedAsync(BlogVocabulary starter, CancellationToken cancellation) => Task.FromResult<int?>(null);
+
+        public Task KeepTagsAsync(IReadOnlyList<BlogTag> tags, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
+
+        public Task<bool> RemoveTagAsync(string key, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
+
+        public Task KeepSynonymAsync(BlogSynonym synonym, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
+
+        public Task<bool> RemoveSynonymAsync(string word, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
+
+        public Task MarkStaleAsync(CancellationToken cancellation) => throw new InvalidOperationException("not kept");
 
         public Task KeepReadAsync(BlogRead read, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
 

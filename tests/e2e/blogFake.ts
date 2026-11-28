@@ -38,6 +38,8 @@ const KEYWORDS: Record<string, string> = {
   microsoft: 'Microsoft',
   claude: 'Claude',
   cqrs: 'CQRS',
+  // A key made from a label holds digits (ADR: Tags and synonyms are data): the filter reads it as any other.
+  'windows-11': 'Windows 11',
 };
 
 /** The words the tests type, and what each widens to, the way the API's synonyms do for them. */
