@@ -3,6 +3,7 @@ import {
   type BlogTagRow,
   EMPTY_SYNONYM,
   EMPTY_TAG,
+  removeSynonym,
   removeTag,
   saveSynonym,
   saveTag,
@@ -109,6 +110,20 @@ describe('the Blog tags card (ADR: Tags and synonyms are data)', () => {
       terms: ['windows 11'],
       stand_in_only: true,
     });
+  });
+
+  it('removes a synonym by its word, lower case, with no body, and answers a refusal with no sentence by its status', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response('not json', { status: 404 }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await removeSynonym('k', ' Win11 ')).toEqual({
+      ok: false,
+      refused: 'The change was not kept (404).',
+    });
+    const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain('/api/admin/blog/synonyms/win11');
+    expect(init.method).toBe('DELETE');
+    expect(init.body).toBeUndefined();
+    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined();
   });
 
   it('says the server could not be reached when the request throws', async () => {
