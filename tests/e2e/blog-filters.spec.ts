@@ -83,6 +83,28 @@ test('a keyword chip narrows the list to the posts that really talk about it', a
   await expect.poll(() => slugs(page)).toEqual(['Microsoft Ignite: all in on AI']);
 });
 
+// A tag added as data takes its key from its label, so a key can hold digits (ADR: Tags and synonyms are data): the
+// chip filters, the address carries windows-11, and a reload of that address keeps the filter.
+test('a keyword whose key holds digits filters and survives a reload', async ({ page }) => {
+  await answerBlog(page, [
+    made('my-dads-pc', "My dad's PC went three years without a patch", 1, {
+      topics: ['security'],
+      keywords: ['microsoft', 'windows-11'],
+    }),
+    made('onion-for-beginners', 'Onion architecture for beginners', 2, { keywords: ['cqrs'] }),
+  ]);
+  await openTheYard(page, '/?view=blog');
+  await showKeywords(page);
+  await page
+    .getByTestId('blog-filters')
+    .getByRole('button', { name: /^Windows 11/ })
+    .click();
+  await expect(page).toHaveURL(/keyword=windows-11/);
+  await expect.poll(() => slugs(page)).toEqual(["My dad's PC went three years without a patch"]);
+  await page.reload();
+  await expect.poll(() => slugs(page)).toEqual(["My dad's PC went three years without a patch"]);
+});
+
 for (const [typed, found] of [
   ['copilot', ['Microsoft Ignite: all in on AI']],
   ['ms', ['Microsoft Ignite: all in on AI']],

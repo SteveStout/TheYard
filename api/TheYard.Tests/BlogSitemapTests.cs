@@ -40,7 +40,7 @@ public sealed class BlogSitemapTests(BlogSitemapTests.PostsHost host) : IClassFi
                 var store = new MemoryBlogStore("in memory, for the test");
                 foreach (var post in Three)
                 {
-                    store.SaveAsync(post, PostDerivation.Of(post.Title, post.Summary, post.Body), post.PublishedAt, CancellationToken.None).GetAwaiter().GetResult();
+                    store.SaveAsync(post, PostDerivation.Of(TestVocabulary.Starter, post.Title, post.Summary, post.Body), post.PublishedAt, CancellationToken.None).GetAwaiter().GetResult();
                 }
                 services.AddSingleton<IBlogStore>(store);
             });

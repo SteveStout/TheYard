@@ -92,8 +92,9 @@ public static class BlogListRules
         MonthRange(month) is { } range ? $"{MonthNames[range.From.Month - 1]} {range.From.Year.ToString(CultureInfo.InvariantCulture)}" : month;
 
     /// <summary>The keyword chips' order: the keywords some post has, most posts first, then by label.</summary>
+    /// <param name="vocabulary">The tags.</param>
     /// <param name="postsHaving">How many published posts have each keyword's key.</param>
-    public static IEnumerable<BlogKeyword> KeywordChips(IReadOnlyDictionary<string, int> postsHaving) =>
-        KeywordRules.Keywords.Where(k => postsHaving.GetValueOrDefault(k.Key) > 0)
+    public static IEnumerable<BlogTag> KeywordChips(BlogVocabulary vocabulary, IReadOnlyDictionary<string, int> postsHaving) =>
+        vocabulary.Keywords.Where(k => postsHaving.GetValueOrDefault(k.Key) > 0)
             .OrderByDescending(k => postsHaving[k.Key]).ThenBy(k => k.Label, StringComparer.Ordinal);
 }

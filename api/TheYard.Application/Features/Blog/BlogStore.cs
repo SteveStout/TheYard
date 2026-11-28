@@ -28,10 +28,19 @@ public interface IBlogReader
     /// the filter matches in its order, how many match in all, the chips' counts, and the next page's cursor. A card
     /// carries no body, and its reads are counted, never read row by row.
     /// </summary>
-    Task<BlogListPage> ListAsync(BlogFilter filter, DateTimeOffset now, CancellationToken cancellation);
+    Task<BlogListPage> ListAsync(BlogFilter filter, BlogVocabulary vocabulary, DateTimeOffset now, CancellationToken cancellation);
 
     /// <summary>One published post as its page shows it, with its older, newer and related posts; null when no published post has the slug.</summary>
-    Task<BlogPostPage?> PostPageAsync(string slug, DateTimeOffset now, CancellationToken cancellation);
+    Task<BlogPostPage?> PostPageAsync(string slug, BlogVocabulary vocabulary, DateTimeOffset now, CancellationToken cancellation);
+
+    /// <summary>
+    /// The tags and synonyms the store holds (ADR: Tags and synonyms are data); null while it holds none, or while its
+    /// tables are not published yet, when the blog reads the starter in their place.
+    /// </summary>
+    Task<BlogVocabulary?> VocabularyAsync(CancellationToken cancellation);
+
+    /// <summary>How many published posts have each tag, saved or found, each post once; and how many published posts there are.</summary>
+    Task<(IReadOnlyDictionary<string, int> PerTag, int Posts)> TagCountsAsync(CancellationToken cancellation);
 
     /// <summary>Each published post's numbers over the reads and events since an instant, bots left out, newest post first.</summary>
     Task<IReadOnlyList<BlogStat>> StatsAsync(DateTimeOffset now, DateTimeOffset since, CancellationToken cancellation);
@@ -54,8 +63,27 @@ public interface IBlogStore : IBlogReader
     /// <summary>Keeps a post's derived parts, and its topics too when they are given.</summary>
     Task KeepDerivedAsync(int postId, BlogDerived derived, IReadOnlyList<string>? topics, CancellationToken cancellation);
 
-    /// <summary>Replaces the synonyms the search widens a typed word through.</summary>
-    Task KeepSynonymsAsync(IReadOnlyList<(string Word, string Term)> rows, CancellationToken cancellation);
+    /// <summary>
+    /// Adds each starter tag and synonym word the store has no row for, never changing a row it has, and drops the
+    /// synonym rows the search kept before they were data; returns how many rows it changed, or null when the tables
+    /// are not published yet.
+    /// </summary>
+    Task<int?> SeedAsync(BlogVocabulary starter, CancellationToken cancellation);
+
+    /// <summary>Adds each tag, or replaces the one with its key.</summary>
+    Task KeepTagsAsync(IReadOnlyList<BlogTag> tags, CancellationToken cancellation);
+
+    /// <summary>Removes a tag and every post's row of it, saved or found; false when no tag has the key.</summary>
+    Task<bool> RemoveTagAsync(string key, CancellationToken cancellation);
+
+    /// <summary>Adds a synonym word, or replaces the rows of the word.</summary>
+    Task KeepSynonymAsync(BlogSynonym synonym, CancellationToken cancellation);
+
+    /// <summary>Removes a synonym word's rows; false when it has none.</summary>
+    Task<bool> RemoveSynonymAsync(string word, CancellationToken cancellation);
+
+    /// <summary>Marks every derived post to be worked out again, keeping that it was derived once (so the topics backfill is never read again).</summary>
+    Task MarkStaleAsync(CancellationToken cancellation);
 
     /// <summary>Keeps one read.</summary>
     Task KeepReadAsync(BlogRead read, CancellationToken cancellation);

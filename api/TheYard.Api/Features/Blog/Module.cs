@@ -23,20 +23,28 @@ public sealed class Module : IModule
             var held = provider.GetRequiredService<RelationalContexts>();
             return new EfBlogStore(() => held.Contexts);
         });
-        services.AddScoped(provider => new ListPostsHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System));
-        services.AddScoped(provider => new ReadPostHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System));
+        // The host's minute-long copy of the tags and synonyms, read by every handler that names a tag or widens a word
+        // and dropped by every write to them (ADR: Tags and synonyms are data).
+        services.AddSingleton(provider => new BlogVocabularyCache(provider.GetRequiredService<IBlogStore>(), TimeProvider.System));
+        services.AddScoped(provider => new ListPostsHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System, provider.GetRequiredService<BlogVocabularyCache>()));
+        services.AddScoped(provider => new ReadPostHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System, provider.GetRequiredService<BlogVocabularyCache>()));
         services.AddScoped(provider => new ReadFeedHandler(provider.GetRequiredService<IBlogStore>()));
         services.AddScoped(provider => new RecordReadHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System));
         services.AddScoped(provider => new RecordEventHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System));
         services.AddScoped(provider => new ReadBlogStatsHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System, provider.GetRequiredService<IBlogImageReader>()));
-        services.AddScoped(provider => new SavePostHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System));
+        services.AddScoped(provider => new SavePostHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System, provider.GetRequiredService<BlogVocabularyCache>()));
+        services.AddScoped(provider => new ReadBlogTagsHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<BlogVocabularyCache>()));
+        services.AddScoped(provider => new KeepTagHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<BlogVocabularyCache>()));
+        services.AddScoped(provider => new RemoveTagHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<BlogVocabularyCache>()));
+        services.AddScoped(provider => new KeepSynonymHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<BlogVocabularyCache>()));
+        services.AddScoped(provider => new RemoveSynonymHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<BlogVocabularyCache>()));
         // The host's minute-long copy of the list and the posts, dropped on every save, and the pass that derives
         // the posts again after a roll that brought new rules.
         services.AddSingleton<BlogAnswers>();
         // The origin the blog's sitemap and llms.txt write each post's canonical address against.
         services.AddSingleton(CanonicalSite.From(configuration));
         services.AddHostedService(provider => new BlogDerivationPass(
-            new DerivePostsHandler(provider.GetRequiredService<IBlogStore>()),
+            new DerivePostsHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<BlogVocabularyCache>()),
             provider.GetRequiredService<HostPaths>(),
             provider.GetRequiredService<BlogAnswers>(),
             provider.GetRequiredService<ILogger<BlogDerivationPass>>()));
@@ -59,12 +67,12 @@ public sealed class Module : IModule
                 : provider.GetRequiredService<MemoryBlogImageStore>();
         });
         services.AddSingleton<MemoryBlogImageStore>();
-        services.AddScoped(provider => new PutBlogImageHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<IBlogImageWriter>(), TimeProvider.System));
+        services.AddScoped(provider => new PutBlogImageHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<IBlogImageWriter>(), TimeProvider.System, provider.GetRequiredService<BlogVocabularyCache>()));
         services.AddScoped(provider => new ReadBlogImageHandler(provider.GetRequiredService<IBlogImageReader>()));
         // #endregion blog-wiring
     }
 
     /// <summary>Maps the blog's routes.</summary>
     /// <param name="app">The built host's routes.</param>
-    public void Map(IEndpointRouteBuilder app) => app.MapBlogEndpoints().MapBlogFeed().MapBlogSitemap().MapLlmsText().MapBlogImages();
+    public void Map(IEndpointRouteBuilder app) => app.MapBlogEndpoints().MapBlogTags().MapBlogFeed().MapBlogSitemap().MapLlmsText().MapBlogImages();
 }

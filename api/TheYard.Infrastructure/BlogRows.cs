@@ -175,12 +175,46 @@ public sealed class PostKeywordRow
     public int Mentions { get; set; }
 }
 
-/// <summary>A row of blog.SearchSynonym: one thing a typed word is matched as.</summary>
+/// <summary>A row of blog.SearchSynonym: one thing a typed word also finds (ADR: Tags and synonyms are data).</summary>
 public sealed class SearchSynonymRow
 {
     /// <summary>What the reader typed, in lower case. First in the key, because a search asks for one typed word's terms at a time.</summary>
     public required string Word { get; set; }
 
-    /// <summary>One term it is widened to. The other half of the key: a word has as many rows as it has terms.</summary>
+    /// <summary>One term it also finds. The other half of the key: a word has as many rows as it has terms.</summary>
     public required string Term { get; set; }
+
+    /// <summary>Whether the word finds its terms and is never matched as itself (ms finds Microsoft, never "39 ms"). The same on every row of a word.</summary>
+    public bool StandInOnly { get; set; }
+
+    /// <summary>starter when the code's starter list added the word, data when the operator did; null on a row the search kept before the synonyms were data, which the starter pass drops.</summary>
+    public string? Source { get; set; }
+}
+
+/// <summary>A row of blog.Tag: one tag the blog knows, the authority for its label, kind, order and mentions (ADR: Tags and synonyms are data).</summary>
+public sealed class TagRow
+{
+    /// <summary>The key the address carries, lower-case words joined by dashes. The table's key, and what blog.PostTag and blog.PostKeyword hold.</summary>
+    public required string Key { get; set; }
+
+    /// <summary>What the chip shows, kept as typed ("DevOps", "Windows 11"). Kept apart from the key so a label can change and no address does.</summary>
+    public required string Label { get; set; }
+
+    /// <summary>topic or keyword: which row of chips it is in.</summary>
+    public required string Kind { get; set; }
+
+    /// <summary>Its place among the tags: the topic chips' order and the card's.</summary>
+    public int SortOrder { get; set; }
+
+    /// <summary>The words or two-word phrases that count as a mention, comma apart, lower case; null when it is never found from the words.</summary>
+    public string? Aliases { get; set; }
+
+    /// <summary>The mentions the text needs when the title does not name it; null for 3.</summary>
+    public int? Minimum { get; set; }
+
+    /// <summary>Whether only the capitals count (SOLID, and not "a solid plan").</summary>
+    public bool CaseMatters { get; set; }
+
+    /// <summary>starter when the code's starter list added it, data when a save or the operator did.</summary>
+    public required string Source { get; set; }
 }

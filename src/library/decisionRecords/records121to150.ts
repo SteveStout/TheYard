@@ -178,4 +178,11 @@ export const RECORDS_121_TO_150 = {
     kind: 'adr',
     number: '144',
   },
+  adrTagsAndSynonymsAreData: {
+    title: 'ADR: Tags and synonyms are data',
+    menuLabel: 'ADR: Tags and synonyms are data',
+    url: '/api/docs/adr-tags-and-synonyms-are-data',
+    kind: 'adr',
+    number: '@ADR@',
+  },
 } as const satisfies Record<string, RecordEntry>;

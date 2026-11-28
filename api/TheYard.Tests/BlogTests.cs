@@ -22,7 +22,7 @@ public sealed class BlogTests : IDisposable
 
     private static byte[] Session(byte b) => Enumerable.Repeat(b, 32).ToArray();
 
-    private static readonly BlogDerived Derived = PostDerivation.Of("A post", "Two lines about it.", "The text.");
+    private static readonly BlogDerived Derived = PostDerivation.Of(TestVocabulary.Starter, "A post", "Two lines about it.", "The text.");
 
     // #region blog-rules
     [Theory]
