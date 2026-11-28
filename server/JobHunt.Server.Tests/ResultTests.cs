@@ -235,6 +235,26 @@ public sealed class ResultTests
     }
 
     [Fact]
+    public void An_invite_read_as_pending_with_its_note_read_back_stands_with_no_screenshot()
+    {
+        Assert.Empty(EvidenceCheck.Missing(WorkAction.Invite, Note, Sent(new RowEvidence(true, null, Note, null, null))));
+    }
+
+    [Fact]
+    public void An_invite_with_no_screenshot_still_needs_both_texts()
+    {
+        Assert.Equal(["no screenshot", "note read back differs from the worklist text"], EvidenceCheck.Missing(WorkAction.Invite, Note, Sent(new RowEvidence(true, null, Note + " extra", null, null))));
+        Assert.Equal(["no screenshot", "button not read as Pending"], EvidenceCheck.Missing(WorkAction.Invite, Note, Sent(new RowEvidence(false, null, Note, null, null))));
+    }
+
+    [Fact]
+    public void A_message_and_an_application_still_need_their_screenshot()
+    {
+        Assert.Equal(["no screenshot"], EvidenceCheck.Missing(WorkAction.Message, Note, Sent(new RowEvidence(true, null, Note, null, null))));
+        Assert.Equal(["no screenshot"], EvidenceCheck.Missing(WorkAction.Apply, string.Empty, Sent(new RowEvidence(true, null, null, "Thanks for applying", null))));
+    }
+
+    [Fact]
     public void A_message_must_come_back_with_its_blank_lines()
     {
         Assert.Empty(EvidenceCheck.Missing(WorkAction.Message, Note, Sent(new RowEvidence(null, null, Note, null, "/tmp/x.jpg"))));

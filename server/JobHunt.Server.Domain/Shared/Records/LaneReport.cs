@@ -50,10 +50,27 @@ public sealed record LaneReport(
     /// <summary>
     /// True when the LinkedIn work of the day must end: a stop condition, a row the model called blocked, a send on a row the
     /// worklist never held, a browser that stopped answering, or rows it was given and no result. Failing closed is the point: a run that ended with no answer
-    /// may have ended on a checkpoint.
+    /// may have ended on a checkpoint. One case is softened by the runner and not here: a <see cref="IsFreeze"/> report closes
+    /// only the lane that froze when a browser check after it passes, because a page that stopped answering sent LinkedIn
+    /// nothing and is not a stop LinkedIn put on the account.
     /// </summary>
     public bool ClosesLinkedIn =>
         CutShort || Answer is null ? Rows.Count > 0 : Answer.StopCondition != "none" || Answer.Rows.Any(row => row.Outcome == "blocked" || OffTheList(row)) || Answer.Rows.Count < Rows.Count;
+
+    /// <summary>
+    /// True when the lane read the page and reported that the browser stopped answering, and nothing else: the stop is
+    /// browser_down, the model gave a full result with one entry for every worklist row, no row is blocked, no send lands on
+    /// a row the worklist never held, and the run was not cut short. That is a renderer that stopped answering, not an
+    /// account stop: a checkpoint, a CAPTCHA, a sign-in, a restriction or the weekly limit is reported by its own name and
+    /// still closes the day. A result that lists fewer rows than the worklist is not a freeze, because it may hide what the
+    /// missing rows met.
+    /// </summary>
+    public bool IsFreeze =>
+        Answer is { StopCondition: "browser_down" } answer && !CutShort && answer.Rows.Count >= Rows.Count
+        && !answer.Rows.Any(row => row.Outcome == "blocked" || OffTheList(row));
+
+    /// <summary>The card's note when the lane froze and a passing browser check let the next LinkedIn lanes run; null otherwise.</summary>
+    public string? Recovery { get; init; }
 
     private bool OffTheList(RowResult row) => row.Outcome == "sent" && Rows.All(listed => listed.Row != row.Row);
 
@@ -133,7 +150,7 @@ public static class DoneNote
         SendRecord? send = report.Sends.FirstOrDefault(s => s.Row.Row == row.Row);
         string outcome = send is { Missing.Count: > 0 } ? "sent UNVERIFIED" : result?.Outcome ?? "no result";
         string detail = send is not null
-            ? send.Missing.Count == 0 ? $"verified, screenshot {send.Screenshot}" : string.Join("; ", send.Missing)
+            ? send.Missing.Count == 0 ? send.Screenshot.Length > 0 ? $"verified, screenshot {send.Screenshot}" : "verified by Pending and the note read back, no screenshot" : string.Join("; ", send.Missing)
             : result?.Reason ?? string.Empty;
         string person = result?.Person is { Length: > 0 } found ? found : row.Person;
         return $"| {row.Row} | {Cell(person)} | {Cell(row.Company)} | {outcome} | {Cell(detail)} |";

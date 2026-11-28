@@ -93,6 +93,17 @@ public interface IDesktop
     Task<string?> EnsureChromeAsync(CancellationToken ct);
 }
 
+/// <summary>
+/// Asks whether the browser path answers again after a lane reported that the page stopped answering. It goes nowhere
+/// near LinkedIn: a pass means Chrome runs and the extension drives a tab of its own, so the next LinkedIn lane may start.
+/// </summary>
+public interface IBrowserCheck
+{
+    /// <summary>Ok with the time it passed, or not ok with the probe's own line saying why.</summary>
+    /// <param name="ct">Stops the check.</param>
+    Task<(bool Ok, string Line)> CheckAsync(CancellationToken ct);
+}
+
 /// <summary>One headless model run.</summary>
 /// <param name="Arguments">The CLI's arguments.</param>
 /// <param name="WorkingFolder">Where it runs.</param>

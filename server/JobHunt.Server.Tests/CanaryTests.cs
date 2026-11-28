@@ -142,6 +142,45 @@ public sealed class CanaryTests
         Assert.Empty(morning.TrackerRows());
     }
 
+    [Fact]
+    public async Task The_invites_canary_finds_and_clicks_by_reference_and_takes_its_screenshot_only_after_the_dialog_closed()
+    {
+        (_, Morning morning) = await InvitesCanary(Row("skipped"));
+
+        string prompt = LaneRequest(morning).Arguments[1];
+        Assert.Contains("Find Connect with `find`", prompt, StringComparison.Ordinal);
+        Assert.Contains("click it by its reference", prompt, StringComparison.Ordinal);
+        Assert.Contains("call `read_page` once", prompt, StringComparison.Ordinal);
+        Assert.Contains("Take no screenshot while a menu or a dialog is open.", prompt, StringComparison.Ordinal);
+        int closed = prompt.IndexOf("until `find` sees no dialog", StringComparison.Ordinal);
+        Assert.True(closed > 0);
+        int ruleAt = prompt.IndexOf("Take no screenshot while", StringComparison.Ordinal);
+        for (int at = prompt.IndexOf("screenshot", StringComparison.Ordinal); at >= 0; at = prompt.IndexOf("screenshot", at + 1, StringComparison.Ordinal))
+        {
+            Assert.True(at == ruleAt + "Take no ".Length || at > closed, $"a screenshot is named before the dialog closed, at {at}");
+        }
+        Assert.Contains("canary: SENT WITHOUT A NOTE to", prompt, StringComparison.Ordinal);
+        Assert.Contains("both missed", prompt, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void No_lane_s_tool_list_holds_a_page_script_or_a_batch(bool dry)
+    {
+        foreach (Lane lane in new[] { Lane.Invites, Lane.Messages, Lane.Apply, Lane.Feed, Lane.Network, Lane.Commentline })
+        {
+            var allowed = ClaudeArguments.Allowed(lane, "/mnt/j", "/mnt/j/run", dry, canary: true);
+            Assert.DoesNotContain("mcp__claude-in-chrome__javascript_tool", allowed);
+            Assert.DoesNotContain("mcp__claude-in-chrome__browser_batch", allowed);
+        }
+        var canary = ClaudeArguments.Allowed(Lane.Invites, "/mnt/j", "/mnt/j/run", dry: true, canary: true);
+        Assert.Contains("mcp__claude-in-chrome__find", canary);
+        Assert.Contains("mcp__claude-in-chrome__read_page", canary);
+        Assert.Contains("mcp__claude-in-chrome__computer", canary);
+        Assert.DoesNotContain("mcp__claude-in-chrome__form_input", canary);
+    }
+
     [Theory]
     [InlineData("failed", "none")]
     [InlineData("skipped", "browser_down")]

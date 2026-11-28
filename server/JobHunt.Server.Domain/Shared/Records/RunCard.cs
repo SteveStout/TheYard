@@ -89,7 +89,8 @@ public static class RunCard
         {
             line.Append(", cut short, read DONE.md");
         }
-        return line.Append($", {report.Dropped.Count} left out").ToString();
+        line.Append($", {report.Dropped.Count} left out");
+        return report.Recovery is { } recovery ? line.Append($". {recovery}").ToString() : line.ToString();
     }
 }
 

@@ -9,7 +9,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// nothing: it waits on the day's LinkedIn stop file, never on another driver, and only a hard stop it met on the page
 /// (a checkpoint, a CAPTCHA, a sign-in, a restriction, the weekly limit) closes LinkedIn for the day. LinkedIn fails
 /// closed: a stop condition, a blocked row, a run that gave no result, or another lane LIVE ends the LinkedIn work of the
-/// day, and that includes the apply lane's rows on linkedin.com, because they are a drive too. The registry is read
+/// day, and that includes the apply lane's rows on linkedin.com, because they are a drive too; only a freeze behind a
+/// passing browser check closes no more than its own lane (<see cref="LaneStops"/>). The registry is read
 /// again before each lane. A LinkedIn stop is a file for the day, so a hard stop for the day stays one through any later
 /// run. The invite room is cut from the live count in code, so the pause at 90 is the program's and
 /// not only the model's. A stop from the service holds what has not started, and everything after it still closes.
@@ -95,6 +96,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
         DayReads? reads = null;
         Ceilings? ceilings = null;
         string? closed = null;
+        var stops = new LaneStops(guards.Browser);
         try
         {
             reads = await work.Reader.ReadAsync(day, ct);
@@ -159,12 +161,9 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
             }
             DayReads worked = run.Role is null ? reads! : reads! with { Queues = await RoleQueueAsync(reads!, run, ct), Slot = run.Slot, Role = run.Role };
             Worklist list = await WorklistAsync(lane, worked, ceilings!, before!, reports, invitesRoom, linkedIn, dry, ct);
-            LaneReport report = await work.Runner.RunAsync(start, list, ct);
+            (LaneReport report, string? ended) = await stops.AfterAsync(lane, await work.Runner.RunAsync(start, list, ct), dry, ct);
             reports.Add(report);
-            if ((RunSlot.OnLinkedIn(lane) && report.ClosesLinkedIn) || report.Answer?.StopsLinkedIn == true)
-            {
-                linkedInStop ??= await CloseLinkedInAsync(day, $"{RunSlot.Word(lane)} lane did not finish clean, read its DONE note", dry, CancellationToken.None);
-            }
+            linkedInStop ??= ended is null ? null : await CloseLinkedInAsync(day, ended, dry, CancellationToken.None);
         }
     }
 
