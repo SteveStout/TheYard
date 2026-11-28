@@ -100,6 +100,25 @@ public sealed partial class ReplyDraftTests
     }
 
     [Fact]
+    public async Task The_backfill_takes_no_DONE_note_for_a_marker_so_the_firing_keeps_its_rows()
+    {
+        // 15:07 UTC 11/28, the first firing on the rows: the items' DONE notes beside the markers were read as markers,
+        // their names overran the table's key, and the firing fell back to its files with sql_error=1.
+        using var scratch = new Scratch();
+        scratch.Master(Tracker);
+        scratch.Write("inbox-pass/reply-drafts/a1b2c3d4e5f60718.md", "id=a1b2c3d4e5f60718\n");
+        scratch.Write("inbox-pass/reply-drafts/20261112-194700Z-a1b2c3d4e5f60718-DONE.md", "# DONE\n");
+        var rows = new Rows();
+
+        var pass = await new ReplyDrafts(scratch.Store, new Inbox(), null, new Fixed(Now)) { Rows = new ReplyDraftLedger(rows), Backfill = true }.RunAsync(CancellationToken.None);
+
+        Assert.Equal(0, pass.SqlError);
+        Assert.Equal(["a1b2c3d4e5f60718"], rows.Kept.Keys);
+        Assert.Equal(ReplyDraftRow.Queued, rows.Kept["a1b2c3d4e5f60718"].Status);
+        Assert.False(ReplyDraftRow.IsMessageId("20261112-194700Z-a1b2c3d4e5f60718-DONE"));
+    }
+
+    [Fact]
     public async Task A_queued_row_whose_files_say_placed_is_moved_to_match_and_counted()
     {
         using var scratch = new Scratch();
@@ -169,6 +188,7 @@ public sealed partial class ReplyDraftTests
         var declared = TableColumn().Matches(table).Select(m => m.Groups[1].Value).ToList();
         Assert.Equal(["MessageId", "ThreadId", "Status", "Reason", "DraftId", "CreatedAt", "UpdatedAt"], declared);
         Assert.Contains("CHECK ([Status] IN ('skipped', 'queued', 'placed', 'stale'))", table, StringComparison.Ordinal);
+        Assert.Contains($"[MessageId] varchar({ReplyDraftRow.IdWidth})", table, StringComparison.Ordinal);
         Assert.Contains("CREATE INDEX [IX_ReplyDrafts_Queued] ON [jobhunt].[ReplyDrafts] ([Status]) WHERE [Status] = 'queued';", table, StringComparison.Ordinal);
         Assert.Equal(["placed", "queued", "skipped", "stale"],
             typeof(ReplyDraftRow).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!).Order(StringComparer.Ordinal));
@@ -229,6 +249,10 @@ public sealed partial class ReplyDraftTests
         public Task UpsertAsync(ReplyDraftRow row, DateTimeOffset at, CancellationToken ct)
         {
             Called();
+            if (row.MessageId.Length > ReplyDraftRow.IdWidth)
+            {
+                throw new InvalidOperationException("String or binary data would be truncated in table 'jobhunt.ReplyDrafts', column 'MessageId'");
+            }
             Kept[row.MessageId] = Kept.TryGetValue(row.MessageId, out var old)
                 ? row with { ThreadId = row.ThreadId ?? old.ThreadId, DraftId = row.DraftId ?? old.DraftId }
                 : row;

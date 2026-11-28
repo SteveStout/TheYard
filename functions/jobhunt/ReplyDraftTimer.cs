@@ -52,6 +52,10 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             var share = new CountingStore(store);
             var pass = await new ReplyDrafts(share, new GmailInbox(http, google, time), drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled }.RunAsync(ct);
             backfilled |= rows is { Broken: false };
+            if (rows?.FirstError is { } failed)
+            {
+                log.LogWarning(failed, "reply drafts: a SQL call failed, so this firing decided from its files");
+            }
             run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped);
             if (rows is not null || probeError > 0)
             {

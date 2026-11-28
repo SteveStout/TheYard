@@ -20,8 +20,10 @@ public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, Repl
     public async Task<IReadOnlySet<string>> BackfillAsync(DateTimeOffset now, CancellationToken ct)
     {
         var names = (await store.ListFilesAsync(ReplyDraft.Folder, ct)).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
-        var open = names.Where(n => n.EndsWith(".md", StringComparison.Ordinal) && !n.EndsWith(".draft.md", StringComparison.Ordinal) && !n.StartsWith('.'))
-            .Select(n => n[..^".md".Length]).Where(id => ReplyDraftRow.FromFiles(id, names) == ReplyDraftRow.Queued).ToList();
+        // Only a name shaped like a Gmail message id is a marker: the items' DONE notes (<stamp>-<id>-DONE.md) sit in the
+        // same folder, and taken for markers they are ids wider than the table's key, which failed every firing's SQL.
+        var open = names.Where(n => n.EndsWith(".md", StringComparison.Ordinal) && !n.EndsWith(".draft.md", StringComparison.Ordinal))
+            .Select(n => n[..^".md".Length]).Where(id => ReplyDraftRow.IsMessageId(id) && ReplyDraftRow.FromFiles(id, names) == ReplyDraftRow.Queued).ToList();
         if (open.Count == 0 || rows is null)
         {
             return names;
