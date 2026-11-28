@@ -74,8 +74,9 @@ public static class BlogEndpoints
     {
         static string? Part(IQueryCollection query, string name, int longest) =>
             query[name].ToString().Trim() is { Length: > 0 } value && value.Length <= longest ? value : null;
-        // A topic or keyword is read without regard to case, so ?topic=AI typed by hand asks for the AI chip's list.
-        static string? Key(string? value) => value?.ToLowerInvariant() is { } key && key.All(c => c is (>= 'a' and <= 'z') or '-') ? key : null;
+        // A topic or keyword is read without regard to case, so ?topic=AI typed by hand asks for the AI chip's list; a key
+        // made from a label holds digits too (windows-11).
+        static string? Key(string? value) => value?.ToLowerInvariant() is { } key && key.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-') ? key : null;
         string? month = Part(query, "month", 7);
         return new BlogFilter(
             Part(query, "q", 100),

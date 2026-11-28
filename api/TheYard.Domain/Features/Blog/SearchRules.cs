@@ -1,5 +1,5 @@
 // How a search ranks a post (ADR: Every LinkedIn post is also a blog post, the addendum on the read model): each
-// typed word is widened (KeywordRules.Expand), and for each word the best place any of its terms lands is what it
+// typed word is widened (BlogVocabulary.Expand), and for each word the best place any of its terms lands is what it
 // scores, title 6, a keyword 5, a topic 4, the summary 3, and the body 0.6 a mention up to five mentions plus 0.4.
 // Every typed word has to land somewhere, or the post does not match. The scores are kept in tenths, so two posts
 // with the same score are equal exactly and the tie goes to the newer one. The store hands in the counts; this
@@ -39,10 +39,9 @@ public static class SearchRules
     /// <param name="topics">The post's topics' keys.</param>
     /// <param name="keywords">The post's keywords' keys.</param>
     /// <param name="mentions">How many times a term is in one of the post's fields.</param>
-    /// <param name="expand">What a typed word is widened to: KeywordRules.Expand, or the store's copy of it in blog.SearchSynonym.</param>
-    public static SearchScore? Score(IReadOnlyList<string> words, IReadOnlyList<string> topics, IReadOnlyList<string> keywords, Func<string, byte, int> mentions, Func<string, IReadOnlyList<string>>? expand = null)
+    /// <param name="vocabulary">The tags' labels and what a typed word is widened to.</param>
+    public static SearchScore? Score(IReadOnlyList<string> words, IReadOnlyList<string> topics, IReadOnlyList<string> keywords, Func<string, byte, int> mentions, BlogVocabulary vocabulary)
     {
-        expand ??= KeywordRules.Expand;
         if (words.Count == 0)
         {
             return null;
@@ -56,12 +55,12 @@ public static class SearchRules
             }
         }
         int total = 0, inText = 0;
-        var keywordLabels = KeywordRules.Keywords.Where(k => keywords.Contains(k.Key)).Select(k => k.Label).ToList();
-        var topicLabels = KeywordRules.Topics.Where(t => topics.Contains(t.Key)).Select(t => t.Label).ToList();
+        var keywordLabels = vocabulary.Keywords.Where(k => keywords.Contains(k.Key)).Select(k => k.Label).ToList();
+        var topicLabels = vocabulary.Topics.Where(t => topics.Contains(t.Key)).Select(t => t.Label).ToList();
         foreach (string word in words)
         {
             int best = 0;
-            foreach (string term in expand(word))
+            foreach (string term in vocabulary.Expand(word))
             {
                 if (mentions(term, BlogText.Title) > 0)
                 {

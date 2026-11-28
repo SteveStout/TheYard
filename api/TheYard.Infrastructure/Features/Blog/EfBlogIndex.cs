@@ -1,14 +1,13 @@
 // What a save keeps beside a post in the relational store: the drawn body, the minutes and the rules' version on the
 // post's row, its words in blog.PostWord and its keywords in blog.PostKeyword, each set replaced whole, because the
-// rules' answer for the post as it is now is the authority and a half-matched set would be neither answer. And the
-// synonyms the search widens through, replaced whole the same way. Its own type beside EfBlogStore, because these
+// rules' answer for the post as it is now is the authority and a half-matched set would be neither answer. Its own type beside EfBlogStore, because these
 // writes change when the rules change and the posts' own columns do not.
 using Microsoft.EntityFrameworkCore;
 using TheYard.Domain.Features.Blog;
 
 namespace TheYard.Infrastructure.Features.Blog;
 
-/// <summary>Keeps a post's derived parts and the synonyms.</summary>
+/// <summary>Keeps a post's derived parts.</summary>
 internal static class EfBlogIndex
 {
     /// <summary>
@@ -51,20 +50,5 @@ internal static class EfBlogIndex
             db.PostTags.AddRange(topics.Distinct(StringComparer.Ordinal).Select(t => new PostTagRow { PostId = postId, Tag = t }));
         }
         await db.SaveChangesAsync(cancellation);
-    }
-
-    /// <summary>Replaces blog.SearchSynonym whole, in one transaction, so a search never reads half the list.</summary>
-    internal static async Task KeepSynonymsAsync(YardDbContext db, IReadOnlyList<(string Word, string Term)> rows, CancellationToken cancellation)
-    {
-        var strategy = db.Database.CreateExecutionStrategy();
-        await strategy.ExecuteAsync(async () =>
-        {
-            db.ChangeTracker.Clear();
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
-            await db.Set<SearchSynonymRow>().ExecuteDeleteAsync(cancellation);
-            db.Set<SearchSynonymRow>().AddRange(rows.Distinct().Select(r => new SearchSynonymRow { Word = r.Word, Term = r.Term }));
-            await db.SaveChangesAsync(cancellation);
-            await transaction.CommitAsync(cancellation);
-        });
     }
 }

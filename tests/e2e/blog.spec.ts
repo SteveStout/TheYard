@@ -270,10 +270,11 @@ test('the blog route answers from the store behind it', async ({ request }) => {
   const searched = await request.get('http://localhost:5210/api/blog/posts?q=copilot&topic=ai');
   expect([200, 503]).toContain(searched.status());
   if (searched.status() === 200) {
+    // In ordinal order since the synonyms are data (ADR: Tags and synonyms are data).
     expect(((await searched.json()) as { terms: string[] }).terms).toEqual([
       'copilot',
-      'microsoft copilot',
       'github copilot',
+      'microsoft copilot',
     ]);
     expect(searched.headers()['cache-control']).toBe(
       'public, max-age=60, stale-while-revalidate=600'

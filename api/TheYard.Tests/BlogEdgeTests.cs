@@ -85,9 +85,9 @@ public sealed class BlogEdgeTests : IDisposable
         var page = await new ReadPostHandler(store, new Clock(Now)).HandleAsync(new ReadPostQuery("an-old-post"), CancellationToken.None);
         Assert.Equal("<h3>A heading</h3>\n<p>A line.</p>\n", page!.BodyHtml);
         Assert.Null(await new ReadPostHandler(store, new Clock(Now)).HandleAsync(new ReadPostQuery("Not A Slug"), CancellationToken.None));
-        Assert.Null(await store.PostPageAsync("no-such-post", Now, CancellationToken.None));
+        Assert.Null(await store.PostPageAsync("no-such-post", TestVocabulary.Starter, Now, CancellationToken.None));
         Assert.Null(await store.PostAsync("no-such-post", CancellationToken.None));
-        var card = Assert.Single((await store.ListAsync(new BlogFilter(null, null, null, null, null, "new", null), Now, CancellationToken.None)).Cards);
+        var card = Assert.Single((await store.ListAsync(new BlogFilter(null, null, null, null, null, "new", null), TestVocabulary.Starter, Now, CancellationToken.None)).Cards);
         Assert.Null(card.Cover);
         Assert.Equal(1, card.ReadingMinutes);
     }
@@ -115,7 +115,6 @@ public sealed class BlogEdgeTests : IDisposable
     [InlineData("DROP TABLE \"PostTag\"")]
     [InlineData("DROP TABLE \"PostWord\"")]
     [InlineData("DROP TABLE \"PostKeyword\"")]
-    [InlineData("DROP TABLE \"SearchSynonym\"")]
     public async Task A_relational_file_missing_any_blog_table_says_so_and_does_not_throw(string drop)
     {
         using (var db = new YardDbContext(new YardConnection(YardProvider.Sqlite, $"Data Source={_file};Pooling=False").Options()))
@@ -172,7 +171,7 @@ public sealed class BlogRouteEdgeTests(BlogEndpointsTests.KeyedHost host) : ICla
     {
         var store = host.Services.GetRequiredService<IBlogStore>();
         var post = new BlogPost(0, "an-edge-post", "An edge post", "Two lines.", "Text.", DateTimeOffset.UtcNow, "https://www.linkedin.com/posts/edge", null, [], []);
-        await store.SaveAsync(post, PostDerivation.Of(post.Title, post.Summary, post.Body), DateTimeOffset.UtcNow, CancellationToken.None);
+        await store.SaveAsync(post, PostDerivation.Of(TestVocabulary.Starter, post.Title, post.Summary, post.Body), DateTimeOffset.UtcNow, CancellationToken.None);
         var client = host.CreateClient();
         using var tagged = new HttpRequestMessage(HttpMethod.Post, "/api/blog/reads") { Content = JsonContent.Create(new { slug = "an-edge-post", @ref = "AB12CD", referrer = "ftp://files.example/x" }) };
         tagged.Headers.Add("X-Country", "us");

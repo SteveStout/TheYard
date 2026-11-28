@@ -1,11 +1,11 @@
-// The model for the blog's eight tables (ADR: Every LinkedIn post is also a blog post). Its own type, called from
+// The model for the blog's nine tables (ADR: Every LinkedIn post is also a blog post). Its own type, called from
 // YardDbContext.OnModelCreating, so the blog's tables change here and nowhere else. On SQL Server they sit in the blog schema the SQL
 // project declares; SQLite has no schemas, so there they are plain tables of the same names.
 using Microsoft.EntityFrameworkCore;
 
 namespace TheYard.Infrastructure.Shared.Stores;
 
-/// <summary>The blog's eight tables' part of the relational model.</summary>
+/// <summary>The blog's nine tables' part of the relational model.</summary>
 public static class BlogModel
 {
     // #region blog-model
@@ -102,7 +102,7 @@ public static class BlogModel
     private static void UtcTicks(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<DateTimeOffset> instant) =>
         instant.HasConversion(value => value.UtcTicks, ticks => new DateTimeOffset(ticks, TimeSpan.Zero));
 
-    /// <summary>The three tables the search and the keyword chips read: a post's words, its keywords, and the synonyms.</summary>
+    /// <summary>The four tables the search and the chips read: a post's words, its keywords, the synonyms and the tags.</summary>
     private static void ConfigureSearch(ModelBuilder model, string? schema)
     {
         model.Entity<PostWordRow>(word =>
@@ -127,6 +127,17 @@ public static class BlogModel
             synonym.HasKey(row => new { row.Word, row.Term });
             synonym.Property(row => row.Word).HasMaxLength(40);
             synonym.Property(row => row.Term).HasMaxLength(80);
+            synonym.Property(row => row.Source).HasMaxLength(8).IsUnicode(false);
+        });
+        model.Entity<TagRow>(tag =>
+        {
+            tag.ToTable("Tag", schema);
+            tag.HasKey(row => row.Key);
+            tag.Property(row => row.Key).HasMaxLength(40).IsUnicode(false);
+            tag.Property(row => row.Label).HasMaxLength(60);
+            tag.Property(row => row.Kind).HasMaxLength(8).IsUnicode(false);
+            tag.Property(row => row.Aliases).HasMaxLength(800);
+            tag.Property(row => row.Source).HasMaxLength(8).IsUnicode(false);
         });
     }
     // #endregion blog-model

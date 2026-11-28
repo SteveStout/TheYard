@@ -25,11 +25,11 @@ public sealed class BlogApiTests(BlogApiTests.SeededHost host) : IClassFixture<B
         private static MemoryBlogStore Seeded()
         {
             var store = new MemoryBlogStore("in memory, for the test");
-            store.KeepSynonymsAsync(KeywordRules.SynonymRows(), CancellationToken.None).GetAwaiter().GetResult();
+            store.SeedAsync(KeywordRules.Starter(), CancellationToken.None).GetAwaiter().GetResult();
             foreach (var entry in BlogFixture.Posts.Reverse())
             {
                 var post = entry.Post with { Id = 0, Tags = entry.Topics };
-                store.SaveAsync(post, PostDerivation.Of(post.Title, post.Summary, post.Body), DateTimeOffset.UtcNow, CancellationToken.None).GetAwaiter().GetResult();
+                store.SaveAsync(post, PostDerivation.Of(TestVocabulary.Starter, post.Title, post.Summary, post.Body), DateTimeOffset.UtcNow, CancellationToken.None).GetAwaiter().GetResult();
             }
             return store;
         }
@@ -90,7 +90,7 @@ public sealed class BlogApiTests(BlogApiTests.SeededHost host) : IClassFixture<B
         Assert.Equal(5, (await Json("/api/blog/posts?month=2026-10")).GetProperty("total").GetInt32());
         Assert.Equal(15, (await Json("/api/blog/posts?year=2026&sort=read")).GetProperty("total").GetInt32());
         // The widened terms ride along, so the page can mark them without a copy of the synonyms of its own.
-        Assert.Equal(["copilot", "microsoft copilot", "github copilot"], (await Json("/api/blog/posts?q=copilot")).GetProperty("terms").EnumerateArray().Select(t => t.GetString()));
+        Assert.Equal(["copilot", "github copilot", "microsoft copilot"], (await Json("/api/blog/posts?q=copilot")).GetProperty("terms").EnumerateArray().Select(t => t.GetString()));
         Assert.Equal(["microsoft"], (await Json("/api/blog/posts?q=ms")).GetProperty("terms").EnumerateArray().Select(t => t.GetString()));
         Assert.Empty((await Json("/api/blog/posts")).GetProperty("terms").EnumerateArray());
         // A part the list does not know is ignored, never refused: a link shared with a stray part still opens.
@@ -149,7 +149,7 @@ public sealed class BlogApiTests(BlogApiTests.SeededHost host) : IClassFixture<B
         Assert.Equal(["lee-markum-told-me-to-blog"], Slugs(await Read(path)));
         // Written to the store behind the route's back: the host still answers what it kept.
         var hidden = new BlogPost(0, "a-career-post-written-around-the-route", "Around the route", "Two lines.", "The text.", new DateTimeOffset(2026, 11, 13, 9, 0, 0, TimeSpan.Zero), "https://www.linkedin.com/posts/around", null, [], ["career"]);
-        await own.Store.SaveAsync(hidden, PostDerivation.Of(hidden.Title, hidden.Summary, hidden.Body), DateTimeOffset.UtcNow, CancellationToken.None);
+        await own.Store.SaveAsync(hidden, PostDerivation.Of(TestVocabulary.Starter, hidden.Title, hidden.Summary, hidden.Body), DateTimeOffset.UtcNow, CancellationToken.None);
         Assert.Equal(["lee-markum-told-me-to-blog"], Slugs(await Read(path)));
         // Saved through the operator's route: the kept answers go, and the next read is the store's.
         using var save = new HttpRequestMessage(HttpMethod.Post, "/api/admin/blog/posts")

@@ -33,7 +33,7 @@ export const NO_FILTER: BlogFilter = {
 /** The address's parts that are the filter, in the one order they are written. */
 export const FILTER_PARTS = ['topic', 'keyword', 'q', 'month', 'year', 'sort'] as const;
 
-const KEY = /^[a-z-]{1,40}$/;
+const KEY = /^[a-z0-9-]{1,40}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /**
