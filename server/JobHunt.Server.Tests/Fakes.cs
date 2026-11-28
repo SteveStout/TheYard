@@ -205,6 +205,18 @@ internal sealed class FakeDesktop(string? answer = null) : IDesktop
     public Task<string?> EnsureChromeAsync(CancellationToken ct) => Task.FromResult(answer);
 }
 
+/// <summary>A browser check with a fixed answer that counts how often it was asked.</summary>
+internal sealed class FakeBrowserCheck(bool ok, string line) : IBrowserCheck
+{
+    public int Calls { get; private set; }
+
+    public Task<(bool Ok, string Line)> CheckAsync(CancellationToken ct)
+    {
+        Calls++;
+        return Task.FromResult((ok, line));
+    }
+}
+
 /// <summary>Everything a whole run stands on, over the fixtures.</summary>
 internal sealed class Morning
 {
@@ -259,11 +271,11 @@ internal sealed class Morning
         },
     };
 
-    public RunLanes Lanes(IMount? mount = null, IRunLock? runLock = null, IDesktop? desktop = null)
+    public RunLanes Lanes(IMount? mount = null, IRunLock? runLock = null, IDesktop? desktop = null, IBrowserCheck? browser = null)
     {
         return new(
             Share,
-            new RunGuards(mount ?? new FakeMount(), runLock ?? new FakeLock(), desktop ?? new FakeDesktop(), Time),
+            new RunGuards(mount ?? new FakeMount(), runLock ?? new FakeLock(), desktop ?? new FakeDesktop(), Time, browser),
             new LaneWork(new DayReader(Share), new WorklistBuilder(Share, Minter, new FakeProse(), Resumes, Config), new LaneRunner(Share, new EssayDesk(Share, Prose, Claude), Usage, Config, Time), new InviteRecount(Share, Claude, Config), new FeedLane(Share, new FeedTools(Claude, Prose, new UsageReport(Share, Usage, Config, Time)), Config, Time), new NetworkLane(Share, new NetworkTools(Claude, new UsageReport(Share, Usage, Config, Time)), Config, Time), null, new CommentLine(Share, new CommentTools(Claude, Minter, Prose, new UsageReport(Share, Usage, Config, Time), Roll), Config, Time)),
             Config);
     }

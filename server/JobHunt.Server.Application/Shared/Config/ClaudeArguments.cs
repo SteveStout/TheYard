@@ -19,10 +19,12 @@ namespace JobHunt.Server.Application.Shared.Config;
 /// whose one acting tool is `computer`, for the real clicks and keys of LinkedIn's own Edit; no form tool, so nothing can
 /// replace a comment's text wholesale. Its scope, Steve's own comments and one line under each, is the lane doc's.
 /// The invites canary is the one dry run that may click: it gets `computer` and no form tool, and its prompt opens
-/// LinkedIn's "Add a note" dialog on its one row, takes one screenshot of it and closes it, typing nothing and sending
-/// nothing. Why: a canary that only read a profile passed at 05:15 on 11/28 and the 06:00 run then froze twice on that
-/// dialog (Page.captureScreenshot timed out), so the canary has to reach the step that breaks. Every other dry run,
-/// the morning's own dry run of invites among them, keeps its reading list.
+/// LinkedIn's "Add a note" dialog on its one row by reference (`find`, then a click on the reference it returned), records
+/// which of the dialog's controls `find` or `read_page` saw, closes it, and only then takes its one screenshot, typing
+/// nothing and sending nothing. Why: the canary has to reach the step the morning's send goes through, and the captures
+/// that froze the morning's sends were each taken while one of LinkedIn's menus or dialogs was open, so the canary proves
+/// the dialog can be read with no capture at all and takes its screenshot only once every overlay is closed. Every other
+/// dry run, the morning's own dry run of invites among them, keeps its reading list.
 /// </summary>
 public static class ClaudeArguments
 {
@@ -212,18 +214,27 @@ public static class ClaudeArguments
 
     /// <summary>
     /// What the invites canary is told in place of the dry run's read-only line: the steps of the lane doc's send up to the
-    /// open note box and no further, one screenshot of it, the dialog closed, and how each outcome is reported so a freeze
-    /// fails the canary (a failed row, and browser_down when the page stops answering). It overrides the lane doc's Dry run
-    /// section, which says the tool list holds no click.
+    /// open note box and no further, every click on a reference `find` returned and no screenshot while a menu or a dialog
+    /// is open, a report of which controls `find` and `read_page` saw, the dialog closed, one screenshot after that, and how
+    /// each outcome is reported. A freeze, a click that opened nothing, or a note box or Send neither reader can see fails
+    /// the canary, because the morning's send would then fall back to the capture that freezes. A Connect click that sent
+    /// an invitation with no note is reported by fixed words, so the program can say it to a person. It overrides the lane
+    /// doc's Dry run section, which says the tool list holds no click.
     /// </summary>
     public const string DialogCheck =
         " Canary: this one row is the note dialog check, and it overrides the lane doc's Dry run section. Your tool list holds `computer` for this alone."
-        + " Open the row's profile; click Connect (under More when it is not on the page); in the dialog that opens click Add a note; take one `computer` screenshot of the open note box;"
-        + " then press Escape, or click the dialog's Dismiss (X), until no dialog is open, and read the profile once more."
+        + " Open the row's profile. Find Connect with `find`; when it is not on the page, find the profile's More button, click it by its reference, then find Connect in the open menu and click it by its reference."
+        + " In the dialog that opens, find Add a note with `find`, then click Add a note by its reference."
+        + " Take no screenshot while a menu or a dialog is open."
+        + " With `find`, look for four things in the open dialog: the note box, LinkedIn's character counter, Send, and the dialog's Dismiss (X). For any of the four `find` does not return, call `read_page` once and look there; say for each control which of the two saw it."
+        + " Then press Escape, or click Dismiss by its reference, until `find` sees no dialog; then take one `computer` screenshot at scale 0.5 and read the profile once more."
+        + " That screenshot is best effort: when it times out, say so in the reason and report the row as below all the same."
         + " Never type a character, never click Send or Send without a note, and click nothing else on the page."
-        + " Report the row `skipped`, reason \"canary: Add a note opened and closed, nothing typed\", when the screenshot came back and the dialog closed;"
+        + " If the Connect click opened no dialog, read the profile once with `get_page_text`: when it now reads Pending, the click sent an invitation with no note, so report the row `failed` with a reason that starts exactly \"canary: SENT WITHOUT A NOTE to <the person's name>\", click nothing else, and close the tab."
+        + " Report the row `skipped`, reason \"canary: Add a note opened and closed, nothing typed; find saw <the four, or the ones it missed, and what read_page saw of those>\", when the dialog closed;"
         + " `skipped`, reason \"canary: no Connect on the profile\", when the profile shows no Connect anywhere (Pending or Message), opening nothing;"
-        + " and `failed`, with what happened, when Connect or Add a note did not open, a screenshot or read timed out, or the dialog would not close."
+        + " `failed`, reason \"canary: find and read_page both missed <the note box | Send>\", when neither tool can see the note box or neither can see Send (a counter or a Dismiss neither tool sees is said in the reason and fails nothing);"
+        + " and `failed`, with what happened, when a click by reference opened no menu or dialog, Connect or Add a note did not open, a `find` or `read_page` call timed out with the menu or the dialog open, or the dialog would not close."
         + " A page that stops answering is stop_condition browser_down. Nothing is ever `sent` here; evidence stays null.";
 
     /// <summary>

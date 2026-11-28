@@ -68,12 +68,13 @@ public sealed record RunOptions(bool Dry, Lane? Only, string Slot = RunSlot.Hour
     }
 }
 
-/// <summary>The checks that stand between the timer and a browser: the mount, the lock, the desktop and the clock.</summary>
+/// <summary>The checks that stand between the timer and a browser: the mount, the lock, the desktop, the clock and the browser check.</summary>
 /// <param name="Mount">The share's mount.</param>
 /// <param name="Lock">The run lock.</param>
 /// <param name="Desktop">The desktop.</param>
 /// <param name="Time">The clock.</param>
-public sealed record RunGuards(IMount Mount, IRunLock Lock, IDesktop Desktop, TimeProvider Time);
+/// <param name="Browser">The browser check run after a lane froze; with none, a freeze closes LinkedIn for the day.</param>
+public sealed record RunGuards(IMount Mount, IRunLock Lock, IDesktop Desktop, TimeProvider Time, IBrowserCheck? Browser = null);
 
 /// <summary>The three steps of a lane: what the morning reads, what it builds and what it runs.</summary>
 /// <param name="Reader">The morning's reads.</param>

@@ -307,6 +307,34 @@ public sealed class AdapterTests : IDisposable
     }
 
     [Fact]
+    public async Task The_check_after_a_freeze_passes_with_its_time_and_keeps_its_stream_in_the_day_s_folder()
+    {
+        var good = new ScriptedClaude(_ => new ClaudeRun(0, false, """{"type":"result","is_error":false,"permission_denials":[],"result":"all worked"}"""));
+        var time = new FixedTime(new DateTimeOffset(2026, 11, 28, 12, 21, 0, TimeSpan.Zero));
+        (bool ok, string line) = await new BrowserProbeCheck(good, new FakeDesktop(), new MemoryShare(), time).CheckAsync(default);
+        Assert.True(ok);
+        Assert.Equal("the browser probe passed at 06:21", line);
+        Assert.Equal("/mnt/j/nightly/2026-11-28/0621-probe-after-freeze", Assert.Single(good.Requests).WorkingFolder);
+
+        (bool down, string why) = await new BrowserProbeCheck(good, new FakeDesktop("Chrome would not start"), new MemoryShare(), time).CheckAsync(default);
+        Assert.False(down);
+        Assert.Equal("probe: Chrome would not start", why);
+    }
+
+    [Fact]
+    public async Task A_lane_s_stops_spend_the_check_once_and_never_on_a_dry_run()
+    {
+        var probe = new FakeBrowserCheck(true, "the browser probe passed at 06:21");
+        var stops = new LaneStops(probe);
+        LaneReport frozen = new(Lane.Invites, "m", false, default, default, null, [], [], new LaneResult([], null, "browser_down", null, null), [], [], null);
+        Assert.Null((await stops.AfterAsync(Lane.Invites, frozen, true, default)).Report.Recovery);
+        Assert.Equal(0, probe.Calls);
+        Assert.Null((await stops.AfterAsync(Lane.Invites, frozen, false, default)).Stop);
+        Assert.Equal("messages lane did not finish clean, read its DONE note", (await stops.AfterAsync(Lane.Messages, frozen, false, default)).Stop);
+        Assert.Equal(1, probe.Calls);
+    }
+
+    [Fact]
     public async Task The_probe_reports_a_dead_browser_and_a_dead_cli()
     {
         var none = new ScriptedClaude(_ => new ClaudeRun(1, false, null));

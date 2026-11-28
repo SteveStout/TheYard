@@ -5,9 +5,13 @@ namespace JobHunt.Server.Domain.Shared.Results;
 /// <summary>
 /// Holds a claimed send to its evidence. The model's word is not a verification: an invite needs Pending and the note
 /// read back; a message needs the sent bubble read back with its link and its blank lines; an application needs the
-/// confirmation page. Each also needs a saved screenshot. An invite's toast lasts seconds, so it is recorded on the row
-/// when the lane saw it and is never needed; the person a send names is still held to the row. A claim that fails is
-/// still recorded, marked UNVERIFIED, because a send that happened and went unrecorded is how a second touch goes out.
+/// confirmation page. A message and an application also need a saved screenshot. An invite needs one only when Pending
+/// or the note read back is missing: those two are read as page text, and a screenshot is the call that times out on
+/// the box while LinkedIn's dialogs are open, so the invites lane takes its one screenshot after the dialog closed as
+/// best effort, and an invite proven twice by text is not sent back to a person to read by hand for lack of a picture.
+/// An invite's toast lasts seconds, so it is recorded on the row when the lane saw it and is never needed; the person a
+/// send names is still held to the row. A claim that fails is still recorded, marked UNVERIFIED, because a send that
+/// happened and went unrecorded is how a second touch goes out.
 /// </summary>
 public static partial class EvidenceCheck
 {
@@ -19,7 +23,8 @@ public static partial class EvidenceCheck
     {
         RowEvidence? evidence = result.Evidence;
         var missing = new List<string>();
-        if (string.IsNullOrWhiteSpace(evidence?.Screenshot))
+        bool readTwice = action == WorkAction.Invite && evidence?.Pending == true && Same(expected, evidence.ReadBack);
+        if (string.IsNullOrWhiteSpace(evidence?.Screenshot) && !readTwice)
         {
             missing.Add("no screenshot");
         }

@@ -124,6 +124,20 @@ public sealed class RunTests
     }
 
     [Fact]
+    public async Task An_invite_read_back_twice_by_text_is_verified_with_no_screenshot()
+    {
+        string made = Evidence.Replace("READBACK", "Sam,\\n\\nI applied for the Remote Software Engineering Manager, Foundry role at AHEAD. My work: theyard.stevenstout.biz/?r=323a34\\n\\nWould it be a bad idea to connect?\\n\\nThanks,\\nSteve", StringComparison.Ordinal)
+            .Replace("\"/tmp/claude-chrome-screenshots-abc/s.jpg\"", "null", StringComparison.Ordinal);
+        var morning = new Morning(request => IsLane(request, Lane.Invites) ? Answer(Result(Row(1, "sent", "Sam Roe", made))) : Quiet(request));
+        (_, string output) = await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Invites), default);
+        string row = morning.Share.Files[Assert.Single(morning.TrackerRows())];
+        Assert.Contains("Verified.", row, StringComparison.Ordinal);
+        Assert.DoesNotContain("UNVERIFIED", row, StringComparison.Ordinal);
+        Assert.DoesNotContain("UNVERIFIED", output, StringComparison.Ordinal);
+        Assert.Contains("verified by Pending and the note read back, no screenshot", morning.Share.Files["nightly/2026-11-03/0600-invites-sonnet-5-5/DONE.md"], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_thin_claim_is_still_recorded_and_marked()
     {
         var morning = new Morning(request => IsLane(request, Lane.Invites) ? Answer(Result(Row(1, "sent", "Sam Roe", "null"))) : Quiet(request));
@@ -660,7 +674,7 @@ public sealed class RunTests
     [Fact]
     public async Task A_short_draft_reaches_the_messages_worklist_with_its_person_and_profile()
     {
-        string tracker = "\"Count\",Person,Company,Communication,Date,Phone/Email,Notes\n1,Ann Example,AccuLynx,LinkedIn,10/27/2026,,\"SCOPED CONNECTION REQUEST SENT by Claude. Profile linkedin.com/in/annexample75\"\n";
+        string tracker = Fixture.Read("tracker.csv").TrimEnd() + "\n2999,Ann Example,AccuLynx,LinkedIn,10/27/2026,,\"SCOPED CONNECTION REQUEST SENT by Claude. Profile linkedin.com/in/annexample75\"\n";
         var morning = new Morning(Quiet, tracker);
         morning.Share.Files["nightly/2026-10-27/0400-reply-opus-5-5/drafts/li-followup-acculynx.txt"] = "Ann,\n\nThanks for connecting. My work: theyard.stevenstout.biz/?r=[code]\n\nWould it be a bad idea to take a look?\n\nThanks,\nSteve\n";
         await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Messages), default);
@@ -1048,5 +1062,122 @@ public sealed class RunTests
         });
         (_, string output) = await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Invites), default);
         Assert.Contains("John Doe", output, StringComparison.Ordinal);
+    }
+
+    // The 06:00 invites run of 28 November froze on rows 1 and 2 and listed every other row as never opened
+    // (nightly/2026-11-28/0600-invites-sonnet-5-5/stream.jsonl, its structured result, reasons and stop detail as written).
+    private const string FrozeOne = "Renderer froze twice (Page.captureScreenshot timed out) on the first try after opening the More menu, and on the retry after clicking Add a note. Nothing typed, nothing sent. The profile read Follow, not Pending, before the retry.";
+    private const string FrozeTwo = "Renderer froze twice (Page.captureScreenshot timed out) right after clicking Add a note, on the first try and on the retry. Nothing typed, nothing sent. The profile read Connect, not Pending, before the retry.";
+    private const string NeverOpened = "Run ended: browser_down after two rows in a row froze.";
+    private const string FrozeDetail = "Zero invites sent; progress.tsv was not written. The tab froze on every screenshot taken after the More menu opened (row 1) or after Add a note was clicked (row 1 retry, row 2 and its retry). That is the lane's two-rows-in-a-row condition, so the run ended after row 2. Row 1's first freeze followed the More click, and the retry froze after Add a note. Row 2 froze after Add a note both times. Both profiles read Connect or Follow, not Pending, before each retry. All tabs are closed.";
+
+    /// <summary>
+    /// The 28 November answer laid over the worklist the lane was handed: rows 1 and 2 frozen, every later row never
+    /// opened, one entry a row unless <paramref name="listed"/> cuts it, row 1 called <paramref name="first"/>.
+    /// </summary>
+    private static ClaudeRun Froze(Morning morning, ClaudeRequest request, string stop = "browser_down", string first = "failed", int listed = int.MaxValue)
+    {
+        string folder = request.WorkingFolder[(morning.Share.Root.Length + 1)..];
+        var rows = morning.Share.Files[$"{folder}/worklist.tsv"].Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1)
+            .Select(line => line.Split('\t')).Take(listed)
+            .Select(cells => (Row: int.Parse(cells[0], System.Globalization.CultureInfo.InvariantCulture), Person: cells[1]))
+            .Select(row => row.Row switch
+            {
+                1 => (Outcome: first, Reason: FrozeOne, row.Row, row.Person),
+                2 => (Outcome: "failed", Reason: FrozeTwo, row.Row, row.Person),
+                _ => (Outcome: "skipped", Reason: NeverOpened, row.Row, row.Person),
+            })
+            .Select(row => $$"""{"row":{{row.Row}},"outcome":"{{row.Outcome}}","reason":"{{row.Reason}}","person":"{{row.Person}}","title":null,"profile_url":null,"evidence":null}""");
+        return Answer($$"""{"rows":[{{string.Join(',', rows)}}],"live_invite_count":null,"stop_condition":"{{stop}}","stop_detail":"{{FrozeDetail}}","stop_screenshot":null}""");
+    }
+
+    private static Morning FrozenInvites(Func<Morning, ClaudeRequest, ClaudeRun> invites)
+    {
+        Morning morning = null!;
+        morning = new Morning(request => IsLane(request, Lane.Invites) && !IsRecount(request) ? invites(morning, request) : Quiet(request));
+        return morning;
+    }
+
+    private const string Closed = "nightly/2026-11-03/0600-linkedin-closed.md";
+
+    private static bool MessagesHeld(Morning morning) =>
+        morning.Share.Files["nightly/2026-11-03/0600-messages-sonnet-5-5/DONE.md"].Contains("\nHELD: ", StringComparison.Ordinal);
+
+    [Fact]
+    public async Task A_freeze_behind_a_passing_probe_closes_only_the_lane_that_froze()
+    {
+        Morning morning = FrozenInvites((m, request) => Froze(m, request));
+        var probe = new FakeBrowserCheck(true, "the browser probe passed at 06:21");
+        (_, string output) = await morning.Lanes(browser: probe).ExecuteAsync(new RunOptions(false, null), default);
+
+        Assert.Equal(1, probe.Calls);
+        Assert.DoesNotContain(Closed, morning.Share.Files.Keys);
+        Assert.False(MessagesHeld(morning));
+        Assert.Contains("linkedin.com", morning.Share.Files["nightly/2026-11-03/0600-apply-sonnet-5-5/worklist.tsv"], StringComparison.Ordinal);
+        Assert.Contains("invites froze; the browser probe passed at 06:21, the next LinkedIn lanes run", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_freeze_behind_a_failing_probe_closes_LinkedIn_with_the_probe_s_line()
+    {
+        Morning morning = FrozenInvites((m, request) => Froze(m, request));
+        var probe = new FakeBrowserCheck(false, "probe: no result, claude exit 1, timed out");
+        await morning.Lanes(browser: probe).ExecuteAsync(new RunOptions(false, null), default);
+
+        Assert.Equal("invites lane froze and the browser probe after it failed: probe: no result, claude exit 1, timed out\n", morning.Share.Files[Closed]);
+        Assert.True(MessagesHeld(morning));
+    }
+
+    [Theory]
+    [InlineData("checkpoint", "blocked")]
+    [InlineData("browser_down", "blocked")]
+    public async Task An_account_stop_or_a_blocked_row_closes_LinkedIn_and_never_runs_the_probe(string stop, string first)
+    {
+        Morning morning = FrozenInvites((m, request) => Froze(m, request, stop, first));
+        var probe = new FakeBrowserCheck(true, "the browser probe passed at 06:21");
+        await morning.Lanes(browser: probe).ExecuteAsync(new RunOptions(false, null), default);
+
+        Assert.Equal(0, probe.Calls);
+        Assert.Equal("invites lane did not finish clean, read its DONE note\n", morning.Share.Files[Closed]);
+        Assert.True(MessagesHeld(morning));
+    }
+
+    [Fact]
+    public async Task A_dry_run_freeze_never_runs_the_probe_and_holds_the_rest_as_before()
+    {
+        Morning morning = FrozenInvites((m, request) => Froze(m, request));
+        var probe = new FakeBrowserCheck(true, "the browser probe passed at 06:21");
+        (_, string output) = await morning.Lanes(browser: probe).ExecuteAsync(new RunOptions(true, null), default);
+
+        Assert.Equal(0, probe.Calls);
+        Assert.DoesNotContain(Closed, morning.Share.Files.Keys);
+        Assert.Contains("messages: held, invites lane did not finish clean, read its DONE note", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_second_freeze_the_same_run_closes_LinkedIn_and_the_probe_runs_once()
+    {
+        string tracker = Fixture.Read("tracker.csv").TrimEnd() + "\n2999,Ann Example,AccuLynx,LinkedIn,10/27/2026,,\"SCOPED CONNECTION REQUEST SENT by Claude. Profile linkedin.com/in/annexample75\"\n";
+        Morning morning = null!;
+        morning = new Morning(request => !IsRecount(request) && (IsLane(request, Lane.Invites) || IsLane(request, Lane.Messages)) ? Froze(morning, request) : Quiet(request), tracker);
+        morning.Share.Files["nightly/2026-10-27/0400-reply-opus-5-5/drafts/li-followup-acculynx.txt"] = "Ann,\n\nThanks for connecting. My work: theyard.stevenstout.biz/?r=[code]\n\nWould it be a bad idea to take a look?\n\nThanks,\nSteve\n";
+        var probe = new FakeBrowserCheck(true, "the browser probe passed at 06:21");
+        await morning.Lanes(browser: probe).ExecuteAsync(new RunOptions(false, null), default);
+
+        Assert.Equal(1, probe.Calls);
+        Assert.Contains(morning.Claude.Requests, request => IsLane(request, Lane.Messages));
+        Assert.Equal("messages lane did not finish clean, read its DONE note\n", morning.Share.Files[Closed]);
+    }
+
+    [Fact]
+    public async Task A_freeze_answer_that_leaves_rows_out_closes_LinkedIn_and_never_runs_the_probe()
+    {
+        Morning morning = FrozenInvites((m, request) => Froze(m, request, listed: 1));
+        var probe = new FakeBrowserCheck(true, "the browser probe passed at 06:21");
+        await morning.Lanes(browser: probe).ExecuteAsync(new RunOptions(false, null), default);
+
+        Assert.Equal(0, probe.Calls);
+        Assert.Contains(Closed, morning.Share.Files.Keys);
+        Assert.True(MessagesHeld(morning));
     }
 }
