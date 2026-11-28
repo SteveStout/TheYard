@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace JobHunt.Domain.Features.Sheet;
 
@@ -11,7 +10,7 @@ namespace JobHunt.Domain.Features.Sheet;
 /// tracker gate bans, or whose Communication is not a channel name, stops the append there, because
 /// the Sheet is in Count order and every later row waits behind it.
 /// </summary>
-public static partial class SheetPlan
+public static class SheetPlan
 {
     /// <summary>How many of the Sheet's last rows are compared with the master before anything is added.</summary>
     public const int TailChecked = 5;
@@ -68,15 +67,11 @@ public static partial class SheetPlan
 
     /// <summary>
     /// True when a Communication cell names a channel (LinkedIn, Email, Phone, an ATS and the like) and
-    /// is not a sentence: it opens with a channel word, holds no colon and is at most forty characters.
-    /// Anything else stops the append for a person or a lane to fix, never for the mirror to guess.
+    /// is not a sentence (TrackerChannel holds the rule). Anything else stops the append for a person or
+    /// a lane to fix, never for the mirror to guess.
     /// </summary>
     /// <param name="cell">The Communication cell.</param>
-    public static bool IsChannel(string? cell)
-    {
-        string value = (cell ?? string.Empty).Trim();
-        return value.Length is > 0 and <= 40 && !value.Contains(':', StringComparison.Ordinal) && Channel().IsMatch(value) && !Narrative().IsMatch(value);
-    }
+    public static bool IsChannel(string? cell) => TrackerChannel.IsChannel(cell);
 
     /// <summary>The cell at a column, or empty when the grid's row is shorter.</summary>
     private static string Cell(IReadOnlyList<string> row, int at) => at < row.Count ? (row[at] ?? string.Empty).Trim() : string.Empty;
@@ -85,12 +80,6 @@ public static partial class SheetPlan
     private static bool Same(string sheet, string? master) => string.Equals(sheet.Trim(), (master ?? string.Empty).Trim(), StringComparison.Ordinal);
 
     private static string Short(string? cell) => (cell ?? string.Empty).Length <= 50 ? cell ?? string.Empty : cell![..50] + "...";
-
-    [GeneratedRegex(@"^(LinkedIn|LinkedId|Email|E-mail|Gmail|Company (Website|Email)|Phone|Video|Interview|Screening|Calendly|Application|Web|Greenhouse|Ashby|Lever|Workday|Workable|JazzHR|Rippling|iCIMS|Jobvite|Dayforce|SuccessFactors|Eightfold|Breezy|Paylocity|Avature|Gem|Dice|Oracle|ADP|SmartRecruiters|BambooHR|Teamtailor|Recruitee|Wellfound|Indeed|ZipRecruiter|Taleo|UKG|Paycom|Pinpoint|Comeet|Personio|Jobscore|Hired|Otta|Built In)\b", RegexOptions.IgnoreCase)]
-    private static partial Regex Channel();
-
-    [GeneratedRegex(@"\b(sent|received|drafted|sweep|page \d|replied|by (steve|claude))\b", RegexOptions.IgnoreCase)]
-    private static partial Regex Narrative();
 }
 
 /// <summary>What one pass would add, and where it stopped if it stopped.</summary>

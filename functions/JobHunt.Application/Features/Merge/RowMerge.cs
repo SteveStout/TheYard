@@ -11,6 +11,8 @@ namespace JobHunt.Application.Features.Merge;
 /// A row that repeats a header ("Stamp,Lane,Person,Company,...") or carries no Person, Company,
 /// Communication or Date is never a tracker row: it is dropped, and a file left with none goes to
 /// rejected-logged/ with its README row. Two such rows became Counts 3789 and 3795, from two reply-lane spool files of 11/19.
+/// A Communication that is a sentence opening with a channel word ("Email sent: booking reply") is written as that
+/// word, the sentence kept at the front of Notes, so the Sheet mirror's channel gate does not stop behind the row.
 /// </summary>
 public sealed class RowMerge(MergeContext context)
 {
@@ -79,12 +81,19 @@ public sealed class RowMerge(MergeContext context)
 
         int next = TrackerCsvText.MaxCount(TrackerCsvText.Parse(masterText).Concat(TrackerCsvText.Parse(movedOutText))) + 1;
         var added = new StringBuilder();
+        var channels = new List<string>();
         if (!masterText.EndsWith('\n')) { added.Append("\r\n"); }
         for (int i = 0; i < rows.Count; i++)
         {
             string[] source = rows[i].Length >= 7 ? rows[i][1..7] : rows[i];
             var body = new string[6];
             for (int k = 0; k < 6; k++) { body[k] = k < source.Length ? source[k] : string.Empty; }
+            if (TrackerChannel.ChannelOf(body[2]) is { } channel)
+            {
+                channels.Add($"  {name}: Count {next + i}'s Communication '{body[2].Trim()}' is written as '{channel}', the whole text kept at the front of its Notes");
+                body[5] = (body[2].Trim() + ". " + body[5].TrimStart()).Trim();
+                body[2] = channel;
+            }
             if (!body[5].Contains(tid, StringComparison.Ordinal)) { body[5] = (body[5].TrimEnd() + " " + tid).Trim(); }
             added.Append((next + i).ToString()).Append(',').Append(TrackerCsvText.Line(body)).Append("\r\n");
         }
@@ -105,6 +114,7 @@ public sealed class RowMerge(MergeContext context)
         string range = rows.Count > 1 ? $"..{next + rows.Count - 1}" : string.Empty;
         string dropped = artifacts > 0 ? $"; {artifacts} header line(s) or empty row(s) dropped" : string.Empty;
         await context.LogAsync($"MERGED {name} -> Count {next}{range} ({rows.Count} row(s)){dropped}; master now {after.Length} B", ct);
+        foreach (string line in channels) { await context.LogAsync(line, ct); }
         await context.MoveSafeAsync(spool, name, MergePaths.Merged(spool), ct);
     }
 
