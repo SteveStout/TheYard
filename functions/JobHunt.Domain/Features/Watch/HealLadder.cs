@@ -62,7 +62,7 @@ public static partial class HealLadder
         var lines = new List<string>();
         var notWorking = new List<string>();
         var items = new List<HealItem>();
-        int code = before.Count(l => l.StartsWith(day, StringComparison.Ordinal) && l.Contains("| 4 heal item (code)", StringComparison.Ordinal));
+        int code = HealCount.CodeHealsToday(before, local.ToString("yyyy-MM-dd", Inv));
         foreach (WatchResult r in results.Where(r => r.Pass == false))
         {
             string task = $"{r.Test} {r.Name}", sig = $"watch:{Key(task)}", reason = $"{r.Number} ({r.Source})";
@@ -104,7 +104,7 @@ public static partial class HealLadder
             {
                 continue;
             }
-            int tries = before.Skip(HealWaits.LandedAt(before, sig) + 1).Concat(lines).Count(l => l.EndsWith($"sig={sig}", StringComparison.Ordinal) && (l.Contains("| 4 heal item", StringComparison.Ordinal) || l.Contains("| 4 refused", StringComparison.Ordinal)));
+            int tries = HealCount.Standing(before.Skip(HealWaits.LandedAt(before, sig) + 1).Concat(lines)).Count(l => l.EndsWith($"sig={sig}", StringComparison.Ordinal) && (l.Contains("| 4 heal item", StringComparison.Ordinal) || l.Contains("| 4 refused", StringComparison.Ordinal)));
             string kind = r.Test is "W5" or "W6" or "W11" or "W15" ? "data" : "code";
             string? refused = Key(r.Name).StartsWith("heal-", StringComparison.Ordinal) ? "a heal lane's own failure is never healed" : HealWaits.Product(r) ? HealWaits.ProductReading
                 : kind == "code" && code >= CodeHealsADay && !HealWaits.RedMain(r) ? $"past the budget of {code} code heals today" : null;

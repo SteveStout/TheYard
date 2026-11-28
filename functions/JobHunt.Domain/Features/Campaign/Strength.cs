@@ -42,7 +42,10 @@ public sealed record StrengthInputs(
 /// ghost score 0 nothing, 1 or 2 minus 1, 3 or more minus 25 (the 10/24 fragment: 3 or more drops below every
 /// lead scoring 0 to 2, whatever its pay; every other lead scores minus 8 to 13, so minus 25 puts it under all of them);
 /// first seen in the last 7 days 1, more than 60 days ago minus 1;
-/// a .NET posting in the last 30 days 1 (8.2, Track B ranks by recency).
+/// a .NET posting in the last 30 days 1 (8.2, Track B ranks by recency);
+/// the company hiring now, on that morning's hiring-signal file (<see cref="HiringNow"/>), 2: a company opening three
+/// or more engineering seats in a week is the likeliest to answer. That point is not a stored fact, the file changes
+/// nightly, so it is passed beside the inputs and only the send pass adds it; the stored Strength column never holds it.
 /// </summary>
 public static class Strength
 {
@@ -56,10 +59,13 @@ public static class Strength
     public const int GhostPenalty = -25;
 
     /// <summary>The formula's version, in the hash, so a change to the points re-ranks every lead once.</summary>
-    public const string Version = "2";
+    public const string Version = "3";
 
-    /// <summary>The score on a Central day, with the model's step clamped to plus or minus one.</summary>
-    public static int Score(StrengthInputs inputs, DateOnly today, int modelStep = 0)
+    /// <summary>
+    /// The score on a Central day, with the model's step clamped to plus or minus one, and 2 more when the lead's company
+    /// is hiring now.
+    /// </summary>
+    public static int Score(StrengthInputs inputs, DateOnly today, int modelStep = 0, bool hiringNow = false)
     {
         int remote = inputs.Remote switch
         {
@@ -86,7 +92,8 @@ public static class Strength
         int age = today.DayNumber - inputs.FirstSeen.DayNumber;
         int fresh = age <= 7 ? 1 : age > 60 ? -1 : 0;
         int recent = inputs.LastDotNetPostingAt is { } last && today.DayNumber - last.DayNumber is >= 0 and <= 30 ? 1 : 0;
-        return remote + evidence + posted + band + ghost + fresh + recent + Math.Clamp(modelStep, -1, 1);
+        int hiring = hiringNow ? 2 : 0;
+        return remote + evidence + posted + band + ghost + fresh + recent + hiring + Math.Clamp(modelStep, -1, 1);
     }
 
     /// <summary>

@@ -34,7 +34,7 @@ public sealed record CampaignPassResult(string Came, int Open, int Eligible, int
 /// an address with its public source, MX found, a business domain, the do-not-apply list and the 30 days, a
 /// live thread, a Track A lead's address a named person's and not a general mailbox, Track A within seven days of
 /// the application, no blank, WhatTheyDo when the template says it, no tell in the rendered email; then the cap and
-/// the ramp, and the order: Track A first by its oldest application, then the LinkedIn order and Strength. Idempotent by the log: a second firing
+/// the ramp, and the order: Track A first by its oldest application, then the LinkedIn order and Strength, 2 more at a company on the morning's hiring-signal file. Idempotent by the log: a second firing
 /// on the same Central day finds the day's count already at the cap. A held lead's reason is counted; a lead
 /// whose own words fail (a blank, WhatTheyDo, a tell) is marked Blocked for the next lead run.
 /// </summary>
@@ -81,6 +81,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             .Where(row => row.Length >= 7 && int.TryParse(row[0].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out _)).ToList();
         string rules = await store.ExistsAsync("systemRules.md", ct) ? TrackerCsvText.Decode(await store.ReadAsync("systemRules.md", ct)) : string.Empty;
         var doNotApply = ApplicationCap.DoNotApplyList(rules);
+        var hiring = HiringNow.Companies(await store.ExistsAsync(HiringNow.TsvPath, ct) ? TrackerCsvText.Decode(await store.ReadAsync(HiringNow.TsvPath, ct)) : string.Empty);
         var sends = logged.Select(e => new PastSend(e.Key, e.ParentKey, e.Company, e.CentralDay)).ToList();
         // A send to a shared box never reached a person, so it starts no 30 days for an email to a person's own address
         // (ADR-118, the addendum on the paid finder). A shared box itself still waits out the 30 days after any send.
@@ -101,7 +102,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
                 }
                 continue;
             }
-            int strength = Strength.Score(Inputs(lead), today, lead.StrengthStep);
+            int strength = Strength.Score(Inputs(lead), today, lead.StrengthStep, HiringNow.Has(hiring, Company(lead).Names));
             int linkedIn = LinkedInOrder.Rank(lead.LinkedInAcceptedAt, lead.LinkedInInviteSentAt, now);
             ready.Add((lead, email!, new RankedLead(lead.Id, linkedIn, strength, lead.CreatedAt) { Track = lead.Track, AppliedAt = lead.AppliedAt }));
         }

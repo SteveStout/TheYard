@@ -4749,6 +4749,31 @@
       "prs": [
         271
       ]
+    },
+    {
+      "version": "1.0.5.188",
+      "pr": 272,
+      "sha": "b4980cbc",
+      "level": 0,
+      "at": "2026-11-28T20:33:34Z",
+      "waited_seconds": 325,
+      "review_seconds": 309,
+      "conclusion": "success",
+      "reviewed": "full",
+      "actionable": 1,
+      "findings": {
+        "critical": 0,
+        "major": 0,
+        "minor": 1,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        272
+      ]
     }
   ]
 }
