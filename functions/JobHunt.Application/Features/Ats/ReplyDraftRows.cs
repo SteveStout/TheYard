@@ -20,6 +20,12 @@ public sealed record ReplyDraftRow(string MessageId, string? ThreadId, string St
     /// <summary>The thread changed before the draft was placed, so it never will be.</summary>
     public const string Stale = "stale";
 
+    /// <summary>The widest message id the table's key holds (varchar(32)).</summary>
+    public static readonly int IdWidth = 32;
+
+    /// <summary>Whether a name can be a Gmail message id: letters and digits only, no wider than the table's key.</summary>
+    public static bool IsMessageId(string id) => id.Length > 0 && id.Length <= IdWidth && id.All(char.IsAsciiLetterOrDigit);
+
     /// <summary>
     /// What the share's files say of a message, by their names in the folder: a skipped file, then placed, then stale,
     /// then the marker; null when the folder holds none of them.
@@ -107,6 +113,9 @@ public sealed class ReplyDraftLedger(IReplyDraftRows rows)
     /// <summary>True once a SQL call failed: the pass then decides from its files alone.</summary>
     public bool Broken => broken;
 
+    /// <summary>The first SQL failure of the pass, for the run's warning line, or null. Why kept: a counted error with no text left a failing firing to be guessed at.</summary>
+    public Exception? FirstError { get; private set; }
+
     /// <summary>Writes one decision's row.</summary>
     public Task NoteAsync(ReplyDraftRow row, DateTimeOffset at, CancellationToken ct) =>
         GuardAsync(token => rows.UpsertAsync(row, at, token), ct);
@@ -147,6 +156,7 @@ public sealed class ReplyDraftLedger(IReplyDraftRows rows)
         {
             SqlErrors++;
             broken = true;
+            FirstError ??= ex;
         }
     }
 }
