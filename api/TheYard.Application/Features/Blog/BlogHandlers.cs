@@ -14,8 +14,11 @@ namespace TheYard.Application.Features.Blog;
 /// </summary>
 /// <param name="store">Where the posts are kept.</param>
 /// <param name="clock">The clock the week's reads are counted against.</param>
-public sealed class ListPostsHandler(IBlogReader store, TimeProvider clock) : IQueryHandler<ListPostsQuery, (BlogListPage? Page, string? Unavailable)>
+/// <param name="vocabularies">The kept tags and synonyms; a copy of its own when none is handed in.</param>
+public sealed class ListPostsHandler(IBlogReader store, TimeProvider clock, BlogVocabularyCache? vocabularies = null) : IQueryHandler<ListPostsQuery, (BlogListPage? Page, string? Unavailable)>
 {
+    private readonly BlogVocabularyCache _vocabularies = vocabularies ?? new(store, clock);
+
     /// <summary>The page, or the store's reason when it cannot read now.</summary>
     /// <param name="query">The filter.</param>
     /// <param name="cancellation">The request's cancellation.</param>
@@ -26,8 +29,9 @@ public sealed class ListPostsHandler(IBlogReader store, TimeProvider clock) : IQ
         {
             return (null, availability.Reason);
         }
-        var page = await store.ListAsync(query.Filter, clock.GetUtcNow(), cancellation);
-        return (page with { Terms = [.. KeywordRules.QueryWords(query.Filter.Q).SelectMany(KeywordRules.Expand).Distinct(StringComparer.Ordinal)] }, null);
+        var vocabulary = await _vocabularies.GetAsync(cancellation);
+        var page = await store.ListAsync(query.Filter, vocabulary, clock.GetUtcNow(), cancellation);
+        return (page with { Terms = [.. KeywordRules.QueryWords(query.Filter.Q).SelectMany(vocabulary.Expand).Distinct(StringComparer.Ordinal)] }, null);
     }
 }
 
@@ -55,8 +59,11 @@ public sealed record ReadFeedQuery;
 /// <summary>One published post as its page shows it, by its slug.</summary>
 /// <param name="store">Where the posts are kept.</param>
 /// <param name="clock">The clock the week's reads are counted against.</param>
-public sealed class ReadPostHandler(IBlogReader store, TimeProvider clock) : IQueryHandler<ReadPostQuery, BlogPostPage?>
+/// <param name="vocabularies">The kept tags and synonyms; a copy of its own when none is handed in.</param>
+public sealed class ReadPostHandler(IBlogReader store, TimeProvider clock, BlogVocabularyCache? vocabularies = null) : IQueryHandler<ReadPostQuery, BlogPostPage?>
 {
+    private readonly BlogVocabularyCache _vocabularies = vocabularies ?? new(store, clock);
+
     /// <summary>
     /// The post's page, or null when no published post has the slug or the slug is not one. A post no save has drawn
     /// yet is drawn here, from the same rule a save uses, so the page never waits on the background pass.
@@ -69,7 +76,7 @@ public sealed class ReadPostHandler(IBlogReader store, TimeProvider clock) : IQu
         {
             return null;
         }
-        var page = await store.PostPageAsync(query.Slug, clock.GetUtcNow(), cancellation);
+        var page = await store.PostPageAsync(query.Slug, await _vocabularies.GetAsync(cancellation), clock.GetUtcNow(), cancellation);
         return page is { BodyHtml.Length: 0 } ? page with { BodyHtml = BlogBodyHtml.Render(page.Post.Body) } : page;
     }
 }
@@ -180,11 +187,18 @@ public sealed class ReadBlogStatsHandler(IBlogReader store, TimeProvider clock, 
 /// <summary>The Blog analytics card's numbers; there is nothing to ask beyond the asking.</summary>
 public sealed record ReadBlogStatsQuery;
 
-/// <summary>Adds a post or replaces the one with its slug, for the operator's one write path.</summary>
+/// <summary>
+/// Adds a post or replaces the one with its slug, for the operator's one write path. Each saved tag is kept by its
+/// tag's key: a tag the vocabulary does not know by key or label becomes a topic, its label as typed, placed after
+/// the last (ADR: Tags and synonyms are data), so no tag is dropped for being new; a new tag works every post out again.
+/// </summary>
 /// <param name="store">Where the posts are kept.</param>
 /// <param name="clock">The clock the row is stamped with.</param>
-public sealed class SavePostHandler(IBlogStore store, TimeProvider clock) : ICommandHandler<SavePostCommand, (int? Id, string? Wrong, string? Unavailable)>
+/// <param name="vocabularies">The kept tags and synonyms, dropped when a save adds a tag.</param>
+public sealed class SavePostHandler(IBlogStore store, TimeProvider clock, BlogVocabularyCache? vocabularies = null) : ICommandHandler<SavePostCommand, (int? Id, string? Wrong, string? Unavailable)>
 {
+    private readonly BlogVocabularyCache _vocabularies = vocabularies ?? new(store, clock);
+
     /// <summary>The id kept under; or the one sentence wrong with the post; or the store's reason when it cannot keep posts now.</summary>
     /// <param name="command">The post.</param>
     /// <param name="cancellation">The request's cancellation.</param>
@@ -203,9 +217,24 @@ public sealed class SavePostHandler(IBlogStore store, TimeProvider clock) : ICom
             return (null, wrong, null);
         }
         var availability = await store.AvailabilityAsync(cancellation);
-        return availability.Available
-            ? (await store.SaveAsync(post, PostDerivation.Of(post.Title, post.Summary, post.Body), clock.GetUtcNow(), cancellation), null, null)
-            : (null, null, availability.Reason);
+        if (!availability.Available)
+        {
+            return (null, null, availability.Reason);
+        }
+        var vocabulary = await _vocabularies.FreshAsync(cancellation);
+        var (keys, added) = TagKeys.OfSave(vocabulary, post.Tags);
+        if (added.Count > 0)
+        {
+            await store.KeepTagsAsync(added, cancellation);
+            _vocabularies.Clear();
+            vocabulary = await _vocabularies.FreshAsync(cancellation);
+        }
+        int id = await store.SaveAsync(post with { Tags = keys }, PostDerivation.Of(vocabulary, post.Title, post.Summary, post.Body), clock.GetUtcNow(), cancellation);
+        if (added.Count > 0)
+        {
+            await BlogRederive.AllAsync(store, vocabulary, cancellation);
+        }
+        return (id, null, null);
     }
 }
 
@@ -215,13 +244,16 @@ public sealed record SavePostCommand(BlogPost Post);
 
 /// <summary>
 /// Derives again every post kept under an older version of the rules, or never derived (ADR: Every LinkedIn post is
-/// also a blog post, the addendum on the read model), and refreshes the synonyms. A post never derived before takes
+/// also a blog post, the addendum on the read model), after the starter has added the tags and synonyms the data lacks. A post never derived before takes
 /// its topics from the backfill when the backfill names it, which is how the posts saved before topics existed get
 /// theirs; after that the operator's save is the authority on a post's topics.
 /// </summary>
 /// <param name="store">Where the posts are kept.</param>
-public sealed class DerivePostsHandler(IBlogStore store) : ICommandHandler<DerivePostsCommand, int?>
+/// <param name="vocabularies">The kept tags and synonyms, read fresh and dropped once the starter has run.</param>
+public sealed class DerivePostsHandler(IBlogStore store, BlogVocabularyCache? vocabularies = null) : ICommandHandler<DerivePostsCommand, int?>
 {
+    private readonly BlogVocabularyCache _vocabularies = vocabularies ?? new(store, TimeProvider.System);
+
     /// <summary>How many posts were derived; null when the store cannot be written now.</summary>
     /// <param name="command">The backfill's topics by slug.</param>
     /// <param name="cancellation">The caller's cancellation.</param>
@@ -231,12 +263,19 @@ public sealed class DerivePostsHandler(IBlogStore store) : ICommandHandler<Deriv
         {
             return null;
         }
-        await store.KeepSynonymsAsync(KeywordRules.SynonymRows(), cancellation);
+        // The starter adds the rows the data lacks and changes none; anything it added is a change to the
+        // vocabulary like any other, so every post is worked out again under it.
+        if (await store.SeedAsync(KeywordRules.Starter(), cancellation) is > 0)
+        {
+            await store.MarkStaleAsync(cancellation);
+        }
+        _vocabularies.Clear();
+        var vocabulary = await _vocabularies.GetAsync(cancellation);
         var stale = await store.StaleAsync(KeywordRules.Version, cancellation);
         foreach (var (post, never) in stale)
         {
             var topics = never && command.Topics.TryGetValue(post.Slug, out var backfill) ? backfill : null;
-            await store.KeepDerivedAsync(post.Id, PostDerivation.Of(post.Title, post.Summary, post.Body), topics, cancellation);
+            await store.KeepDerivedAsync(post.Id, PostDerivation.Of(vocabulary, post.Title, post.Summary, post.Body), topics, cancellation);
         }
         return stale.Count;
     }

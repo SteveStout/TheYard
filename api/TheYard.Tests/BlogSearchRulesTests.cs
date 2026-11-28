@@ -47,34 +47,66 @@ public sealed class BlogSearchRulesTests
     // #endregion the-cut
 
     // #region widening
+    private static readonly BlogVocabulary Starter = TestVocabulary.Starter;
+
     [Fact]
     public void A_short_alias_stands_only_for_what_it_names()
     {
-        Assert.Equal(["microsoft"], KeywordRules.Expand("ms"));
-        Assert.Equal(["microsoft"], KeywordRules.Expand("msft"));
-        Assert.Contains(("ms", "microsoft"), KeywordRules.SynonymRows());
-        Assert.DoesNotContain(("ms", "ms"), KeywordRules.SynonymRows());
+        Assert.Equal(["microsoft"], Starter.Expand("ms"));
+        Assert.Equal(["microsoft"], Starter.Expand("msft"));
+        Assert.True(Starter.SynonymOf("ms")!.StandInOnly);
+        Assert.Equal(["microsoft"], Starter.SynonymOf("ms")!.Terms);
+        Assert.False(Starter.SynonymOf("microsoft")!.StandInOnly);
     }
 
     [Fact]
-    public void A_word_widens_to_itself_its_synonyms_and_the_synonyms_of_the_word_without_its_s()
+    public void A_word_widens_to_itself_its_synonyms_and_the_synonyms_of_the_word_without_its_s_in_ordinal_order()
     {
-        Assert.Equal(["copilot", "microsoft copilot", "github copilot"], KeywordRules.Expand("copilot"));
-        Assert.Equal(["scams", "scam", "scammer", "scammers", "fraud", "phishing", "fake"], KeywordRules.Expand("scams"));
-        Assert.Equal(["dotnet", ".net", "c#", "csharp"], KeywordRules.Expand("dotnet"));
-        Assert.Equal(["onion"], KeywordRules.Expand("onion"));
-        Assert.Contains(("tests", "gate"), KeywordRules.SynonymRows());
+        Assert.Equal(["copilot", "github copilot", "microsoft copilot"], Starter.Expand("copilot"));
+        Assert.Equal(["fake", "fraud", "phishing", "scam", "scammer", "scammers", "scams"], Starter.Expand("scams"));
+        Assert.Equal([".net", "c#", "csharp", "dotnet"], Starter.Expand("dotnet"));
+        Assert.Equal(["onion"], Starter.Expand("onion"));
+        Assert.Contains("gate", Starter.Expand("tests"));
     }
 
     [Fact]
-    public void The_synonym_table_s_rows_widen_every_word_exactly_as_the_rules_do()
+    public void The_starter_s_synonyms_widen_every_word_exactly_as_the_code_list_did()
     {
-        var rows = KeywordRules.SynonymRows().ToLookup(r => r.Word, r => r.Term);
-        var words = KeywordRules.Synonyms.Keys.SelectMany(k => new[] { k, k + "s", k + "ss", k[..^1] }).Concat(["agents", "kubernetes", "c#", ".net", "copil"]);
-        foreach (string word in words.Distinct())
+        // The rule the code list held before the synonyms were data, written out here: the starter turned into rows
+        // must give every word the same terms, so moving the list into the database changed no search.
+        static IEnumerable<string> Before(string word)
         {
-            Assert.Equal(KeywordRules.Expand(word), rows.Contains(word) ? rows[word].ToList() : [word]);
+            if (KeywordRules.AliasOnly.Contains(word))
+            {
+                return KeywordRules.Synonyms[word];
+            }
+            var terms = new List<string> { word };
+            terms.AddRange(KeywordRules.Synonyms.GetValueOrDefault(word) ?? []);
+            if (word.EndsWith('s'))
+            {
+                terms.AddRange(KeywordRules.Synonyms.GetValueOrDefault(word[..^1]) ?? []);
+            }
+            return terms.Distinct();
         }
+        var words = KeywordRules.Synonyms.Keys.SelectMany(k => new[] { k, k + "s", k + "ss", k[..^1] }).Concat(["agents", "kubernetes", "c#", ".net", "copil"]);
+        foreach (string word in words.Distinct().Where(word => word != "nets"))
+        {
+            Assert.Equal(Before(word).Order(StringComparer.Ordinal), Starter.Expand(word));
+        }
+        // The one word that widens further: net's list never named net itself, and a plural now widens as its singular
+        // does, the singular included, so nets also finds net.
+        Assert.Equal([".net", "dotnet", "net", "nets"], Starter.Expand("nets"));
+    }
+
+    [Fact]
+    public void The_pairs_a_post_keeps_are_the_synonyms_two_word_terms_and_the_tags_two_word_aliases()
+    {
+        Assert.True(Starter.IsPhrasePair("microsoft copilot"));
+        Assert.False(Starter.IsPhrasePair("windows 11"));
+        var windows = new BlogTag("windows-11", "Windows 11", BlogVocabulary.Keyword, 99, ["windows 11"], 3, false, BlogVocabulary.Data);
+        var vocabulary = new BlogVocabulary([.. Starter.Tags, windows], Starter.Synonyms);
+        Assert.True(vocabulary.IsPhrasePair("windows 11"));
+        Assert.Contains("windows 11", vocabulary.Phrases);
     }
 
     [Fact]
@@ -87,28 +119,48 @@ public sealed class BlogSearchRulesTests
     // #endregion widening
 
     // #region keywords
+    private static IReadOnlyList<(string Key, int Mentions)> Found(string title, string summary, string body) => TagWords.Found(Starter, title, summary, body);
+
     [Fact]
     public void A_keyword_counts_when_the_title_names_it_or_the_text_reaches_its_minimum()
     {
-        Assert.Equal([("cqrs", 1)], KeywordRules.KeywordsOf("CQRS for beginners", "", ""));
-        Assert.Empty(KeywordRules.KeywordsOf("A post", "", "Claude, and Claude."));
-        Assert.Equal([("claude", 3)], KeywordRules.KeywordsOf("A post", "Claude wrote it.", "Claude, and Claude."));
-        Assert.Equal([("tailscale", 1)], KeywordRules.KeywordsOf("A post", "", "Over Tailscale."));
+        Assert.Equal([("cqrs", 1)], Found("CQRS for beginners", "", ""));
+        Assert.Empty(Found("A post", "", "Claude, and Claude."));
+        Assert.Equal([("claude", 3)], Found("A post", "Claude wrote it.", "Claude, and Claude."));
+        Assert.Equal([("tailscale", 1)], Found("A post", "", "Over Tailscale."));
     }
 
     [Fact]
     public void A_keyword_is_a_whole_word_so_sqlite_is_not_sql_server_and_solid_counts_only_in_capitals()
     {
-        Assert.Empty(KeywordRules.KeywordsOf("A post", "", "SQLite, SQLite, SQLite and SQLite."));
-        Assert.Equal([("sql", 4)], KeywordRules.KeywordsOf("A post", "", "SQL Server, Azure SQL, sql and SQL."));
-        Assert.Empty(KeywordRules.KeywordsOf("A post", "", "a solid plan, solid work, solid tests"));
-        Assert.Equal([("solid", 3)], KeywordRules.KeywordsOf("A post", "", "SOLID, SOLID and SOLID"));
+        Assert.Empty(Found("A post", "", "SQLite, SQLite, SQLite and SQLite."));
+        Assert.Equal([("sql", 4)], Found("A post", "", "SQL Server, Azure SQL, sql and SQL."));
+        Assert.Empty(Found("A post", "", "a solid plan, solid work, solid tests"));
+        Assert.Equal([("solid", 3)], Found("A post", "", "SOLID, SOLID and SOLID"));
+    }
+
+    [Fact]
+    public void A_two_word_alias_is_found_as_a_pair_by_its_minimum_or_in_the_title()
+    {
+        var windows = new BlogTag("windows-11", "Windows 11", BlogVocabulary.Keyword, 99, ["windows 11"], 3, false, BlogVocabulary.Data);
+        var vocabulary = new BlogVocabulary([windows], []);
+        Assert.Equal([("windows-11", 3)], TagWords.Found(vocabulary, "A post", "Windows 11 again.", "Windows 11 and Windows 11."));
+        Assert.Empty(TagWords.Found(vocabulary, "A post", "", "Windows 11 and Windows  11, windows; 11, Windows 10."));
+        Assert.Equal([("windows-11", 1)], TagWords.Found(vocabulary, "Patching Windows 11", "", ""));
+        Assert.Equal(2, TagWords.Mentions(windows, "Windows 11s and windows 11."));
+    }
+
+    [Fact]
+    public void A_tag_with_no_aliases_is_never_found_from_the_words()
+    {
+        var devops = new BlogTag("devops", "DevOps", BlogVocabulary.Topic, 1, [], null, false, BlogVocabulary.Data);
+        Assert.Empty(TagWords.Found(new BlogVocabulary([devops], []), "DevOps", "DevOps", "DevOps DevOps DevOps"));
     }
 
     [Fact]
     public void A_link_s_words_count_and_its_address_does_not()
     {
-        var derived = PostDerivation.Of("A post", "Two lines.", "[the code](https://github.com/x/y/blob/main/z.cs) [and](https://github.com/a) [more](https://github.com/b)");
+        var derived = PostDerivation.Of(TestVocabulary.Starter, "A post", "Two lines.", "[the code](https://github.com/x/y/blob/main/z.cs) [and](https://github.com/a) [more](https://github.com/b)");
         Assert.Empty(derived.Keywords);
         Assert.DoesNotContain(derived.Words, w => w.Word == "github" || w.Word == "blob");
         Assert.Contains(derived.Words, w => w.Word == "code" && w.Field == BlogText.Body);
@@ -119,7 +171,7 @@ public sealed class BlogSearchRulesTests
     {
         var wrong = BlogFixture.Posts
             .Select(entry => (entry.Post.Slug, Want: string.Join(",", entry.Keywords),
-                Got: string.Join(",", PostDerivation.Of(entry.Post.Title, entry.Post.Summary, entry.Post.Body).Keywords.Select(k => k.Key))))
+                Got: string.Join(",", PostDerivation.Of(TestVocabulary.Starter, entry.Post.Title, entry.Post.Summary, entry.Post.Body).Keywords.Select(k => k.Key))))
             .Where(row => row.Want != row.Got)
             .Select(row => $"{row.Slug}: want {row.Want}, got {row.Got}")
             .ToList();
@@ -138,14 +190,14 @@ public sealed class BlogSearchRulesTests
             ("azure", BlogText.Summary) => 1,
             _ => 0,
         };
-        var score = SearchRules.Score(["copilot", "azure"], ["azure"], ["copilot"], Field);
+        var score = SearchRules.Score(["copilot", "azure"], ["azure"], ["copilot"], Field, Starter);
         Assert.NotNull(score);
         Assert.Equal(SearchRules.TitleWeight + SearchRules.TopicWeight, score.Tenths);
         Assert.Equal(["title", "Microsoft Copilot", "Azure", "summary", "9 mentions in the text"], score.Why);
-        Assert.Null(SearchRules.Score(["copilot", "kubernetes"], [], [], Field));
-        Assert.Equal(34, SearchRules.Score(["fake"], [], [], (term, field) => term == "fake" && field == BlogText.Body ? 5 : 0)!.Tenths);
-        Assert.Equal(34, SearchRules.Score(["fake"], [], [], (term, field) => term == "fake" && field == BlogText.Body ? 50 : 0)!.Tenths);
-        Assert.Equal(10, SearchRules.Score(["fake"], [], [], (term, field) => term == "fake" && field == BlogText.Body ? 1 : 0)!.Tenths);
+        Assert.Null(SearchRules.Score(["copilot", "kubernetes"], [], [], Field, Starter));
+        Assert.Equal(34, SearchRules.Score(["fake"], [], [], (term, field) => term == "fake" && field == BlogText.Body ? 5 : 0, Starter)!.Tenths);
+        Assert.Equal(34, SearchRules.Score(["fake"], [], [], (term, field) => term == "fake" && field == BlogText.Body ? 50 : 0, Starter)!.Tenths);
+        Assert.Equal(10, SearchRules.Score(["fake"], [], [], (term, field) => term == "fake" && field == BlogText.Body ? 1 : 0, Starter)!.Tenths);
     }
 
     private const string Ignite = "microsoft-ignite-2026-all-in-on-ai-light-on-everything-else";
@@ -168,7 +220,7 @@ public sealed class BlogSearchRulesTests
             {
                 var (words, keywords) = read(entry);
                 int Mentions(string term, byte field) => BlogText.Mentions(words.Where(w => w.Field == field).Select(w => (w.Word, w.Mentions)), term);
-                return (entry.Post, Score: SearchRules.Score(KeywordRules.QueryWords(query), entry.Topics, keywords, Mentions));
+                return (entry.Post, Score: SearchRules.Score(KeywordRules.QueryWords(query), entry.Topics, keywords, Mentions, Starter));
             })
             .Where(row => row.Score is not null)
             .OrderByDescending(row => row.Score!.Tenths).ThenByDescending(row => row.Post.PublishedAt).ThenByDescending(row => row.Post.Id)
@@ -207,7 +259,7 @@ public sealed class BlogSearchRulesTests
         }
         var ranked = Ranked(query, entry =>
         {
-            var derived = PostDerivation.Of(entry.Post.Title, entry.Post.Summary, entry.Post.Body);
+            var derived = PostDerivation.Of(TestVocabulary.Starter, entry.Post.Title, entry.Post.Summary, entry.Post.Body);
             return (derived.Words, [.. derived.Keywords.Select(k => k.Key)]);
         });
         Assert.Equal(want, ranked);

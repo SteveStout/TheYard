@@ -1,5 +1,5 @@
 // The parts of a list page both stores shape the same way once they have their counts: the page cut from the
-// places in order, and the three rows of chips with their labels. The relational store counts in SQL and the
+// places in order, and the three rows of chips with their labels read from the vocabulary. The relational store counts in SQL and the
 // memory store in LINQ; what the counts become is written once, here, so the two answers cannot drift apart.
 using TheYard.Domain.Features.Blog;
 
@@ -26,15 +26,17 @@ public static class BlogListShape
     }
 
     /// <summary>Every topic in the chips' order with its count.</summary>
+    /// <param name="vocabulary">The tags.</param>
     /// <param name="counts">How many matching posts have each topic.</param>
-    public static IReadOnlyList<BlogFacet> Topics(IReadOnlyDictionary<string, int> counts) =>
-        [.. KeywordRules.Topics.Select(t => new BlogFacet(t.Key, t.Label, counts.GetValueOrDefault(t.Key)))];
+    public static IReadOnlyList<BlogFacet> Topics(BlogVocabulary vocabulary, IReadOnlyDictionary<string, int> counts) =>
+        [.. vocabulary.Topics.Select(t => new BlogFacet(t.Key, t.Label, counts.GetValueOrDefault(t.Key)))];
 
     /// <summary>The keywords some published post has, most posts first, each with its count among the matching posts.</summary>
+    /// <param name="vocabulary">The tags.</param>
     /// <param name="havingAll">How many published posts have each keyword.</param>
     /// <param name="counts">How many matching posts have each keyword.</param>
-    public static IReadOnlyList<BlogFacet> Keywords(IReadOnlyDictionary<string, int> havingAll, IReadOnlyDictionary<string, int> counts) =>
-        [.. BlogListRules.KeywordChips(havingAll).Select(k => new BlogFacet(k.Key, k.Label, counts.GetValueOrDefault(k.Key)))];
+    public static IReadOnlyList<BlogFacet> Keywords(BlogVocabulary vocabulary, IReadOnlyDictionary<string, int> havingAll, IReadOnlyDictionary<string, int> counts) =>
+        [.. BlogListRules.KeywordChips(vocabulary, havingAll).Select(k => new BlogFacet(k.Key, k.Label, counts.GetValueOrDefault(k.Key)))];
 
     /// <summary>Every month a published post went out in, newest first, each with how many matching posts went out in it.</summary>
     /// <param name="published">When every published post went out.</param>
@@ -46,19 +48,11 @@ public static class BlogListShape
             .Select(month => new BlogFacet(month, BlogListRules.MonthLabel(month), counts.GetValueOrDefault(month)))];
     }
 
-    /// <summary>The post's topics the list knows, in the chips' order; a tag that is no topic is left out.</summary>
-    /// <param name="tags">The post's tags.</param>
-    public static IReadOnlyList<string> TopicsOf(IEnumerable<string> tags)
-    {
-        var have = tags.ToHashSet(StringComparer.Ordinal);
-        return [.. KeywordRules.Topics.Select(t => t.Key).Where(have.Contains)];
-    }
-
-    /// <summary>The post's keywords in the list's order.</summary>
-    /// <param name="keys">The keyword keys kept for it.</param>
-    public static IReadOnlyList<string> KeywordsOf(IEnumerable<string> keys)
-    {
-        var have = keys.ToHashSet(StringComparer.Ordinal);
-        return [.. KeywordRules.Keywords.Select(k => k.Key).Where(have.Contains)];
-    }
+    /// <summary>
+    /// How many posts have each tag, from each post's saved tags (blog.PostTag) and found tags (blog.PostKeyword)
+    /// together, so a tag both saved on a post and found in its words counts the post once.
+    /// </summary>
+    /// <param name="pairs">Each post's id with one of its saved or found tags' keys, in any order, repeats allowed.</param>
+    public static Dictionary<string, int> PostsPerTag(IEnumerable<(int PostId, string Key)> pairs) =>
+        pairs.Distinct().GroupBy(p => p.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
 }

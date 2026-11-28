@@ -11,7 +11,7 @@ namespace TheYard.Tests;
 /// The pass that derives the posts again (ADR: Every LinkedIn post is also a blog post, the addendum on the read
 /// model): a post kept before the rules existed is drawn, cut into words and given its keywords, and takes its topics
 /// from the backfill the first time only; a post under an older version is derived again and keeps its topics; the
-/// synonyms are written; and the pass's loop tries again until the store answers. With no host.
+/// starter fills the tags and synonyms the data lacks; and the pass's loop tries again until the store answers. With no host.
 /// </summary>
 public sealed class BlogDerivationTests : IDisposable
 {
@@ -43,24 +43,26 @@ public sealed class BlogDerivationTests : IDisposable
         }
         var store = new EfBlogStore(() => new SqliteContexts(Context));
         var kept = new BlogPost(0, "kept-and-derived", "Kept and derived", "Two lines.", "About Claude, Claude and Claude.", Now, "https://www.linkedin.com/posts/kept", null, [], ["testing"]);
-        await store.SaveAsync(kept, PostDerivation.Of(kept.Title, kept.Summary, kept.Body), Now, CancellationToken.None);
+        await store.SaveAsync(kept, PostDerivation.Of(TestVocabulary.Starter, kept.Title, kept.Summary, kept.Body), Now, CancellationToken.None);
 
         var handler = new DerivePostsHandler(store);
-        Assert.Equal(1, await handler.HandleAsync(new DerivePostsCommand(Backfill), CancellationToken.None));
+        // The starter fills the empty blog.Tag on the first pass, a change to the vocabulary, so the post saved under
+        // the current rules is worked out again beside the one never derived; the second pass has nothing to do.
+        Assert.Equal(2, await handler.HandleAsync(new DerivePostsCommand(Backfill), CancellationToken.None));
         Assert.Equal(0, await handler.HandleAsync(new DerivePostsCommand(Backfill), CancellationToken.None));
 
-        var page = await store.PostPageAsync("solid-in-five-real-files", Now, CancellationToken.None);
+        var page = await store.PostPageAsync("solid-in-five-real-files", TestVocabulary.Starter, Now, CancellationToken.None);
         Assert.StartsWith("<", page!.BodyHtml, StringComparison.Ordinal);
         Assert.Equal(["architecture", "dotnet"], page.Topics);
         Assert.Contains("solid", page.Keywords);
-        Assert.Equal(["testing"], (await store.PostPageAsync("kept-and-derived", Now, CancellationToken.None))!.Topics);
+        Assert.Equal(["testing"], (await store.PostPageAsync("kept-and-derived", TestVocabulary.Starter, Now, CancellationToken.None))!.Topics);
         using (var db = Context())
         {
             Assert.Equal(KeywordRules.Version, (await db.Posts.SingleAsync(p => p.Slug == "solid-in-five-real-files")).DerivedWith);
-            Assert.Equal(KeywordRules.SynonymRows().Count, await db.Set<SearchSynonymRow>().CountAsync());
+            Assert.Equal(TestVocabulary.Starter.Synonyms.Sum(s => s.Terms.Count), await db.Set<SearchSynonymRow>().CountAsync());
             Assert.True(await db.Set<PostWordRow>().CountAsync(w => w.PostId == 1) > 100);
         }
-        Assert.Equal(["solid-in-five-real-files"], (await store.ListAsync(new BlogFilter("solid", "architecture", null, null, null, "new", null), Now, CancellationToken.None)).Cards.Select(c => c.Slug));
+        Assert.Equal(["solid-in-five-real-files"], (await store.ListAsync(new BlogFilter("solid", "architecture", null, null, null, "new", null), TestVocabulary.Starter, Now, CancellationToken.None)).Cards.Select(c => c.Slug));
     }
 
     [Fact]
@@ -68,11 +70,11 @@ public sealed class BlogDerivationTests : IDisposable
     {
         var store = new MemoryBlogStore("in memory, for the test");
         var post = new BlogPost(0, "kept-and-derived", "Kept and derived", "Two lines.", "The text.", Now, "https://www.linkedin.com/posts/kept", null, [], ["testing"]);
-        int id = await store.SaveAsync(post, PostDerivation.Of(post.Title, post.Summary, post.Body) with { Version = KeywordRules.Version - 1 }, Now, CancellationToken.None);
+        int id = await store.SaveAsync(post, PostDerivation.Of(TestVocabulary.Starter, post.Title, post.Summary, post.Body) with { Version = KeywordRules.Version - 1 }, Now, CancellationToken.None);
         Assert.Equal([(id, false)], (await store.StaleAsync(KeywordRules.Version, CancellationToken.None)).Select(s => (s.Post.Id, s.Never)));
         Assert.Equal(1, await new DerivePostsHandler(store).HandleAsync(new DerivePostsCommand(Backfill), CancellationToken.None));
         Assert.Empty(await store.StaleAsync(KeywordRules.Version, CancellationToken.None));
-        Assert.Equal(["testing"], (await store.PostPageAsync("kept-and-derived", Now, CancellationToken.None))!.Topics);
+        Assert.Equal(["testing"], (await store.PostPageAsync("kept-and-derived", TestVocabulary.Starter, Now, CancellationToken.None))!.Topics);
     }
 
     [Fact]
@@ -112,9 +114,25 @@ public sealed class BlogDerivationTests : IDisposable
 
         public Task<BlogPost?> PostAsync(string slug, CancellationToken cancellation) => throw new InvalidOperationException();
 
-        public Task<BlogListPage> ListAsync(BlogFilter filter, DateTimeOffset now, CancellationToken cancellation) => throw new InvalidOperationException();
+        public Task<BlogListPage> ListAsync(BlogFilter filter, BlogVocabulary vocabulary, DateTimeOffset now, CancellationToken cancellation) => throw new InvalidOperationException();
 
-        public Task<BlogPostPage?> PostPageAsync(string slug, DateTimeOffset now, CancellationToken cancellation) => throw new InvalidOperationException();
+        public Task<BlogPostPage?> PostPageAsync(string slug, BlogVocabulary vocabulary, DateTimeOffset now, CancellationToken cancellation) => throw new InvalidOperationException();
+
+        public Task<BlogVocabulary?> VocabularyAsync(CancellationToken cancellation) => throw new InvalidOperationException();
+
+        public Task<(IReadOnlyDictionary<string, int> PerTag, int Posts)> TagCountsAsync(CancellationToken cancellation) => throw new InvalidOperationException();
+
+        public Task<int?> SeedAsync(BlogVocabulary starter, CancellationToken cancellation) => throw new InvalidOperationException();
+
+        public Task KeepTagsAsync(IReadOnlyList<BlogTag> tags, CancellationToken cancellation) => throw new InvalidOperationException();
+
+        public Task<bool> RemoveTagAsync(string key, CancellationToken cancellation) => throw new InvalidOperationException();
+
+        public Task KeepSynonymAsync(BlogSynonym synonym, CancellationToken cancellation) => throw new InvalidOperationException();
+
+        public Task<bool> RemoveSynonymAsync(string word, CancellationToken cancellation) => throw new InvalidOperationException();
+
+        public Task MarkStaleAsync(CancellationToken cancellation) => throw new InvalidOperationException();
 
         public Task<IReadOnlyList<BlogStat>> StatsAsync(DateTimeOffset now, DateTimeOffset since, CancellationToken cancellation) => throw new InvalidOperationException();
 
@@ -125,8 +143,6 @@ public sealed class BlogDerivationTests : IDisposable
         public Task<IReadOnlyList<(BlogPost Post, bool Never)>> StaleAsync(int version, CancellationToken cancellation) => throw new InvalidOperationException();
 
         public Task KeepDerivedAsync(int postId, BlogDerived derived, IReadOnlyList<string>? topics, CancellationToken cancellation) => throw new InvalidOperationException();
-
-        public Task KeepSynonymsAsync(IReadOnlyList<(string Word, string Term)> rows, CancellationToken cancellation) => throw new InvalidOperationException();
 
         public Task KeepReadAsync(BlogRead read, CancellationToken cancellation) => throw new InvalidOperationException();
 

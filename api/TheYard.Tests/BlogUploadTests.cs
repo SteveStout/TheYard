@@ -39,7 +39,7 @@ public sealed class BlogUploadTests
     private static async Task<(PutBlogImageHandler Handler, MemoryBlogStore Store, MemoryBlogImageStore Images)> SetUpAsync()
     {
         var store = new MemoryBlogStore("kept in the test's memory");
-        await store.SaveAsync(new BlogPost(0, "solid-carousel", "SOLID", "Five slides.", "The body.", At, "https://www.linkedin.com/posts/x", null, [], []), TheYard.Domain.Features.Blog.PostDerivation.Of("SOLID", "Five slides.", "The body."), At, CancellationToken.None);
+        await store.SaveAsync(new BlogPost(0, "solid-carousel", "SOLID", "Five slides.", "The body.", At, "https://www.linkedin.com/posts/x", null, [], []), TheYard.Domain.Features.Blog.PostDerivation.Of(TestVocabulary.Starter, "SOLID", "Five slides.", "The body."), At, CancellationToken.None);
         var images = new MemoryBlogImageStore();
         return (new PutBlogImageHandler(store, images, new FixedClock(At)), store, images);
     }

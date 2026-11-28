@@ -1,9 +1,8 @@
-// The blog's topics, keywords and synonyms (ADR: Every LinkedIn post is also a blog post, the addendum on the read
-// model), in one place with its own tests. The topic and keyword lists are the owner's: they change on the owner's word, and
-// the backfill's topics are the mockup he reviewed. A keyword is a named product or idea a post really talks about:
-// it is kept when the title names it, or when the words a reader reads (link text, never a link's address) name it
-// at least its minimum. The synonyms widen a typed word before it is matched, the mockup's list whole, and a short
-// alias stands only for what it names, so ms finds Microsoft and never "39 ms".
+// The blog's starter lists (ADR: Every LinkedIn post is also a blog post, the addendum on the read model; ADR: Tags and
+// synonyms are data). The topics, keywords and synonyms here are not the authority: blog.Tag and blog.SearchSynonym
+// are. On start, an entry here with no row is added to the data, and a row that exists is never changed, so a label,
+// an order or an alias changed in the data outlives every release, and deleting these lists leaves the site the same.
+// What stays here as code is the cut of a typed query and the version of the rules' code.
 namespace TheYard.Domain.Features.Blog;
 
 /// <summary>A topic a post is filed under: the key the address carries and the label the chip shows, never with a "#".</summary>
@@ -19,7 +18,7 @@ public sealed record BlogTopic(string Key, string Label);
 /// <param name="CaseMatters">True when only the capitals count (SOLID, and not "a solid plan").</param>
 public sealed record BlogKeyword(string Key, string Label, IReadOnlyList<string> Aliases, int Minimum, bool CaseMatters = false);
 
-/// <summary>The blog's topics, keywords and synonyms, and the rules that read them.</summary>
+/// <summary>The starter lists, the starter vocabulary built from them, and the cut of a typed query.</summary>
 public static class KeywordRules
 {
     /// <summary>The topics, in the order the chips show them.</summary>
@@ -80,13 +79,6 @@ public static class KeywordRules
         ["architecture"] = ["architecture", "onion", "cqrs", "solid", "clean"],
     };
 
-    /// <summary>The terms of more than one word ("microsoft copilot", "red flag"): the only pairs of words a search can land on.</summary>
-    public static readonly IReadOnlyList<string> Phrases = [.. Synonyms.Values.SelectMany(terms => terms).Where(term => term.Contains(' ')).Distinct(StringComparer.Ordinal)];
-
-    /// <summary>Whether a pair of words is one a phrase lands on: it starts with one of the phrases.</summary>
-    /// <param name="pair">Two words with one space between.</param>
-    public static bool IsPhrasePair(string pair) => Phrases.Any(phrase => pair.StartsWith(phrase, StringComparison.Ordinal));
-
     /// <summary>The short aliases that stand only for what they name: ms is Microsoft, and is never looked for as ms.</summary>
     public static readonly IReadOnlySet<string> AliasOnly = new HashSet<string>(StringComparer.Ordinal) { "ms", "msft" };
     // #endregion synonyms
@@ -118,78 +110,17 @@ public static class KeywordRules
     }
 
     /// <summary>
-    /// The terms one typed word is matched as: the word, its synonyms, and the synonyms of the word without a final
-    /// s, so scams widens as scam does; an alias only is its synonyms and never itself.
+    /// The starter lists as a vocabulary: every topic, then every keyword, in the lists' order, and every synonym word
+    /// with its terms, the word itself left out of them, a short alias marked as a stand-in only. A store adds the rows
+    /// of it that it does not have; the blog reads it only while blog.Tag is not published yet.
     /// </summary>
-    /// <param name="word">One typed word, lower case.</param>
-    public static IReadOnlyList<string> Expand(string word)
+    public static BlogVocabulary Starter()
     {
-        if (AliasOnly.Contains(word))
-        {
-            return Synonyms[word];
-        }
-        var terms = new List<string> { word };
-        terms.AddRange(Synonyms.GetValueOrDefault(word) ?? []);
-        if (word.EndsWith('s'))
-        {
-            terms.AddRange(Synonyms.GetValueOrDefault(word[..^1]) ?? []);
-        }
-        return [.. terms.Distinct(StringComparer.Ordinal)];
-    }
-
-    /// <summary>
-    /// blog.SearchSynonym's rows: every word the list widens, and the same word with an s, each with every term
-    /// Expand gives it. A typed word with no row is matched as itself, which is what Expand gives it too.
-    /// </summary>
-    public static IReadOnlyList<(string Word, string Term)> SynonymRows() =>
-        [.. Synonyms.Keys.SelectMany(key => new[] { key, key + "s" }).Distinct(StringComparer.Ordinal)
-            .SelectMany(word => Expand(word).Select(term => (word, term)))
-            .Distinct()];
-
-    /// <summary>The keywords a post really talks about, in the list's order, each with its mentions in the title, the summary and the body's plain text.</summary>
-    /// <param name="title">The post's title.</param>
-    /// <param name="summary">Its summary.</param>
-    /// <param name="plainBody">Its body's plain text (BlogMarkdown.Plain).</param>
-    public static IReadOnlyList<(string Key, int Mentions)> KeywordsOf(string title, string summary, string plainBody)
-    {
-        var found = new List<(string, int)>();
-        foreach (var keyword in Keywords)
-        {
-            int inTitle = Mentions(keyword, title);
-            int mentions = inTitle + Mentions(keyword, summary) + Mentions(keyword, plainBody);
-            if (inTitle > 0 || mentions >= keyword.Minimum)
-            {
-                found.Add((keyword.Key, mentions));
-            }
-        }
-        return found;
-    }
-
-    /// <summary>How many whole words of a text are one of the keyword's aliases or its plural.</summary>
-    private static int Mentions(BlogKeyword keyword, string text)
-    {
-        var words = keyword.CaseMatters ? CaseKept(text) : BlogText.Words(text).Where(w => !w.Dotted).Select(w => w.Word);
-        return words.Count(word => keyword.Aliases.Any(alias =>
-        {
-            string wanted = keyword.CaseMatters ? alias.ToUpperInvariant() : alias;
-            return word == wanted || word == wanted + (keyword.CaseMatters ? "S" : "s");
-        }));
-    }
-
-    /// <summary>The words of a text with their capitals kept, cut as BlogText cuts them.</summary>
-    private static List<string> CaseKept(string text)
-    {
-        var kept = new List<string>();
-        int at = 0;
-        foreach (var (word, dotted, _) in BlogText.Words(text))
-        {
-            int start = dotted ? -1 : text.IndexOf(word, at, StringComparison.OrdinalIgnoreCase);
-            if (start >= 0)
-            {
-                at = start + word.Length;
-                kept.Add(text.Substring(start, word.Length));
-            }
-        }
-        return kept;
+        int order = 0;
+        var tags = Topics.Select(t => new BlogTag(t.Key, t.Label, BlogVocabulary.Topic, ++order, [], null, false, BlogVocabulary.Starter))
+            .Concat(Keywords.Select(k => new BlogTag(k.Key, k.Label, BlogVocabulary.Keyword, ++order, k.Aliases, k.Minimum, k.CaseMatters, BlogVocabulary.Starter)))
+            .ToList();
+        var synonyms = Synonyms.Select(entry => new BlogSynonym(entry.Key, [.. entry.Value.Where(term => term != entry.Key)], AliasOnly.Contains(entry.Key), BlogVocabulary.Starter));
+        return new BlogVocabulary(tags, synonyms);
     }
 }

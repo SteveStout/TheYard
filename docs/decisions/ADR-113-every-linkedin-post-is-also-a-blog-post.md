@@ -157,3 +157,7 @@ What stopped being true: "The views are the numbers" for the list. From this ver
 ## Addendum, 2026-11-26 (1.0.5.166): a slide's thumbnail is cut at three widths
 
 What stopped being true: that a thumbnail is 320 px only. A slide in a post's strip is drawn 148 px wide, which a phone at three device pixels to one needs 444 pixels for, so the strip's picture now carries `srcset` with the 320, 480 and 640 px cuts and `sizes="148px"`, its `src` still the 320 file. scripts/blog_thumbs.mjs cuts all three; `BlogImageNames` names `-480.webp` and `-640.webp` as thumbnails too, so a cut not put in the container yet is answered with its full picture under the five-minute stand-in rule, never a broken picture. The upload route still takes the 320 cut with the picture.
+
+## Addendum, 2026-11-28 (1.0.5.185): tags and synonyms are data
+
+What stopped being true: that the topics, keywords and search synonyms are `KeywordRules`' lists, and that a saved tag the list does not know is dropped. `blog.Tag` and `blog.SearchSynonym` are the authority now, the code's lists only add a missing row on start, a save with a new tag adds it as a topic, and the operator changes both through routes with no release. The 1.0.5.90 addendum's "written from `KeywordRules` by the site, never typed" is no longer so. The decision, its starter rule and its diagram are [ADR: Tags and synonyms are data](https://theyard.stevenstout.biz/?doc=adr-tags-and-synonyms-are-data).

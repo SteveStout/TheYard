@@ -760,6 +760,14 @@ namespace TheYard.Migrations.Sqlite
                         .HasMaxLength(80)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Source")
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("StandInOnly")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Word", "Term");
 
                     b.ToTable("SearchSynonym", (string)null);
@@ -815,6 +823,48 @@ namespace TheYard.Migrations.Sqlite
                     b.HasKey("VehicleId");
 
                     b.ToTable("Standings", (string)null);
+                });
+
+            modelBuilder.Entity("TheYard.Infrastructure.TagRow", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Aliases")
+                        .HasMaxLength(800)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("CaseMatters")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Minimum")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("Tag", (string)null);
                 });
 
             modelBuilder.Entity("TheYard.Infrastructure.VehicleRow", b =>
