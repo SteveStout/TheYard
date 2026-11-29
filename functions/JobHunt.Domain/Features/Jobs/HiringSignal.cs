@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace JobHunt.Domain.Features.Jobs;
 
@@ -6,9 +7,11 @@ namespace JobHunt.Domain.Features.Jobs;
 /// One hiring signal beyond a single posting, from the postings the scans already hold: a company that opened three or
 /// more engineering seats in seven days, by when a scan first saw each posting. A seat is a distinct title the pounce's
 /// seat rule passes (PounceRules.IsSeat), so the same title listed in five cities is one seat and a sales or product
-/// opening is none. The line goes on the share for the TODAY card; it names companies and counts, nothing else.
+/// opening is none. A job board's name a scan left on the company (" - Linkedin", " | Indeed", " via Glassdoor") is taken
+/// off first, so "Stone - Linkedin" and "Stone" are one company (the 11/29 card read "Stone - Linkedin (4)"). The line
+/// goes on the share for the TODAY card; it names companies and counts, nothing else.
 /// </summary>
-public static class HiringSignal
+public static partial class HiringSignal
 {
     /// <summary>The line on the share, rewritten whole each time.</summary>
     public const string Path = "nightly/hiring-signal.md";
@@ -28,9 +31,9 @@ public static class HiringSignal
     /// <summary>The companies with three or more distinct engineering titles, most first, then by name.</summary>
     /// <param name="seen">Each posting first seen in the window: its company and title.</param>
     public static IReadOnlyList<(string Company, int Seats)> Surges(IReadOnlyList<(string Company, string Title)> seen) =>
-        [.. seen.Where(p => p.Company.Trim().Length > 0 && PounceRules.IsSeat(p.Title))
-            .GroupBy(p => p.Company.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g => (Company: g.First().Company.Trim(), Seats: g.Select(p => p.Title.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count()))
+        [.. seen.Select(p => (Company: Company(p.Company), p.Title)).Where(p => p.Company.Length > 0 && PounceRules.IsSeat(p.Title))
+            .GroupBy(p => p.Company, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (g.First().Company, Seats: g.Select(p => p.Title.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count()))
             .Where(g => g.Seats >= Seats)
             .OrderByDescending(g => g.Seats).ThenBy(g => g.Company, StringComparer.Ordinal)];
 
@@ -53,4 +56,11 @@ public static class HiringSignal
     /// <param name="surges">The companies that made the signal.</param>
     public static string Tsv(IReadOnlyList<(string Company, int Seats)> surges) =>
         string.Concat(surges.Select(s => $"{s.Company.Replace('\t', ' ')}\t{s.Seats.ToString(CultureInfo.InvariantCulture)}\n"));
+
+    /// <summary>A company's name with a job board's name taken off its end, trimmed.</summary>
+    /// <param name="name">The company as the posting holds it.</param>
+    public static string Company(string? name) => Board().Replace((name ?? string.Empty).Trim(), string.Empty).Trim();
+
+    [GeneratedRegex(@"\s*(?:[-|\u2013\u2014:]|\bvia\b|\bon\b)\s*(?:linkedin|indeed|glassdoor|ziprecruiter|dice|built\s?in|wellfound|monster|simplyhired|careerbuilder|himalayas)\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex Board();
 }
