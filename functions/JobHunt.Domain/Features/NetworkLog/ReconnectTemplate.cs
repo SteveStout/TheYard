@@ -16,8 +16,8 @@ public enum ReconnectQuestion
 
 /// <summary>
 /// RECONNECT-v1, the email reconnect in Steve's own shape: the first name, the topic, the
-/// question whether to stay in contact, one second question, the six portfolio links and his sign-off. No greeting
-/// word, no blog line and no ask for a call. The HTML is Gmail's own div a line, the links a bulleted list of bold
+/// question whether to stay in contact, one second question, the seven portfolio links and his sign-off. No greeting
+/// word, no blog-post sentence and no ask for a call; the blog's own link is one of the seven. The HTML is Gmail's own div a line, the links a bulleted list of bold
 /// labels that never print an address; the plain part says the same lines with each address after its label. Every
 /// link carries the send's one code, the recommendations page through its counted pass-through. It changes only with
 /// Steve's yes, and a new version is a new constant.
@@ -36,7 +36,7 @@ public static class ReconnectTemplate
     /// <summary>The question every reconnect asks first.</summary>
     public const string StayInContact = "Is it a bad idea to stay in contact?";
 
-    /// <summary>The six links in their order, each carrying the code.</summary>
+    /// <summary>The seven links in their order, Blog after About, each carrying the code.</summary>
     /// <param name="code">The send's six-character code.</param>
     public static IReadOnlyList<(string Label, string Url)> Links(string code) =>
     [
@@ -45,6 +45,7 @@ public static class ReconnectTemplate
         ("GitHub", $"{BlogLine.Site}/api/go/github?r={code}"),
         ("LinkedIn", $"{BlogLine.Site}/api/go/linkedin?r={code}"),
         ("About", $"{BlogLine.Site}/?doc=author&r={code}"),
+        ("Blog", $"{BlogLine.Site}/?view=blog&r={code}"),
         ("Recommendations", $"{BlogLine.Site}/api/go/linkedin-recs?r={code}"),
     ];
 

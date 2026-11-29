@@ -222,6 +222,16 @@ public sealed record LeadRecord
     public string? GitHubLink { get; init; }
     public string? LinkedInLink { get; init; }
     public string? AboutLink { get; init; }
+
+    /// <summary>
+    /// The blog, tagged with the lead's code. No column holds it: it is made from RefCode, so a lead banked before the
+    /// blog joined the links carries it too, with no new code minted (ADR-118).
+    /// </summary>
+    public string? BlogLink => RefCode is { Length: > 0 } code ? SpoolLinks.BlogFor(code) : null;
+
+    /// <summary>The recommendations pass-through, tagged with the lead's code, made from RefCode the same way.</summary>
+    public string? RecommendationsLink => RefCode is { Length: > 0 } code ? SpoolLinks.RecommendationsFor(code) : null;
+
     public required DateTimeOffset CreatedAt { get; init; }
 
     /// <summary>The run that wrote the row; TrackAFeed.IsLeadersRun says whether it was the leaders lane's.</summary>

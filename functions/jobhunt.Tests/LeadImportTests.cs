@@ -110,6 +110,29 @@ public sealed class LeadImportTests
     }
 
     [Fact]
+    public void A_blog_or_recommendations_link_in_the_spool_must_carry_the_lead_s_code()
+    {
+        // The two links make_ref.py prints after About; a file written before them has neither and is kept.
+        var keys = new HashSet<string>(StringComparer.Ordinal) { "acmedental.com" };
+        var links = new SpoolLinks(
+            "https://theyard.stevenstout.biz/resume?src=email&r=abc123",
+            "https://theyard.stevenstout.biz/?r=abc123",
+            "https://theyard.stevenstout.biz/api/go/github?r=abc123",
+            "https://theyard.stevenstout.biz/api/go/linkedin?r=abc123",
+            "https://theyard.stevenstout.biz/?doc=author&r=abc123");
+        var lead = new SpoolLead
+        {
+            CompanyKey = "acmedental.com", Track = "B", Company = "Acme Dental", WhatTheyDo = "builds scheduling software for dental offices",
+            FirstName = "Pat", ContactName = "Pat Lee", ContactTitle = "VP Engineering", RefCode = "abc123", Links = links,
+        };
+
+        Assert.Null(LeadSpool.Refuse(lead, keys));
+        Assert.Null(LeadSpool.Refuse(lead with { Links = links with { Blog = "https://theyard.stevenstout.biz/?view=blog&r=abc123", Recommendations = "https://theyard.stevenstout.biz/api/go/linkedin-recs?r=abc123" } }, keys));
+        Assert.Equal("a link that does not carry the lead's code", LeadSpool.Refuse(lead with { Links = links with { Blog = "https://theyard.stevenstout.biz/?view=blog" } }, keys));
+        Assert.Equal("a link that does not carry the lead's code", LeadSpool.Refuse(lead with { Links = links with { Recommendations = "https://theyard.stevenstout.biz/api/go/linkedin-recs?r=zzz999" } }, keys));
+    }
+
+    [Fact]
     public async Task A_file_that_is_not_a_lead_file_goes_to_rejected_and_nothing_is_written()
     {
         var (import, db, _, root) = Import(("bad.json", "{ \"companies\": 3 }"), ("notes.txt", "not json"));

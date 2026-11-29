@@ -109,7 +109,7 @@ public sealed partial class CampaignSqlTests
     }
 
     // Every variable the templates may name, with the column the row gives it from; the next test holds the
-    // checked-in templates to this list.
+    // checked-in templates to this list. Blog and Recommendations are made from the code, so their column is RefCode.
     [Theory]
     [InlineData("FirstName", "Leads", "FirstName")]
     [InlineData("Company", "Leads", "Company")]
@@ -121,6 +121,8 @@ public sealed partial class CampaignSqlTests
     [InlineData("GitHubLink", "Leads", "GitHubLink")]
     [InlineData("LinkedInLink", "Leads", "LinkedInLink")]
     [InlineData("AboutLink", "Leads", "AboutLink")]
+    [InlineData("BlogLink", "Leads", "RefCode")]
+    [InlineData("RecommendationsLink", "Leads", "RefCode")]
     [InlineData("Proof", "Leads", "ProofKey")]
     [InlineData("LastDotNetPostingTitle", "Companies", "LastDotNetPostingTitle")]
     [InlineData("LastDotNetPostingMonth", "Companies", "LastDotNetPostingAt")]

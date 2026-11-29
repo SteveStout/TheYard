@@ -19,8 +19,21 @@ public sealed record SpoolCompany(
     string? LastDotNetPostingTitle,
     IReadOnlyList<SpoolEvidence> Evidence);
 
-/// <summary>The five tagged links make_ref.py printed for the lead's code.</summary>
-public sealed record SpoolLinks(string Resume, string Site, string GitHub, string LinkedIn, string About);
+/// <summary>
+/// The tagged links make_ref.py printed for the lead's code: the five the lead's row stores, then Blog and
+/// Recommendations. A file written before those two has neither; both follow from the code alone (<see cref="BlogFor"/>, <see cref="RecommendationsFor"/>).
+/// </summary>
+public sealed record SpoolLinks(string Resume, string Site, string GitHub, string LinkedIn, string About, string? Blog = null, string? Recommendations = null)
+{
+    /// <summary>The site every link opens.</summary>
+    public const string Yard = "https://theyard.stevenstout.biz";
+
+    /// <summary>The blog, tagged with the code, as make_ref.py prints it.</summary>
+    public static string BlogFor(string code) => $"{Yard}/?view=blog&r={code}";
+
+    /// <summary>Steve's LinkedIn recommendations through the counted pass-through (ADR-108), tagged with the code.</summary>
+    public static string RecommendationsFor(string code) => $"{Yard}/api/go/linkedin-recs?r={code}";
+}
 
 /// <summary>A lead as the lead run writes it: every template variable, where the address came from, and the model's one step.</summary>
 public sealed record SpoolLead
@@ -179,7 +192,7 @@ public static partial class LeadSpool
         {
             return "no tagged code and links from make_ref.py";
         }
-        string[] all = [links.Resume, links.Site, links.GitHub, links.LinkedIn, links.About];
+        string[] all = [links.Resume, links.Site, links.GitHub, links.LinkedIn, links.About, .. new[] { links.Blog, links.Recommendations }.OfType<string>()];
         return all.All(link => Https(link) && link.EndsWith("r=" + code, StringComparison.Ordinal)) ? null : "a link that does not carry the lead's code";
     }
 
