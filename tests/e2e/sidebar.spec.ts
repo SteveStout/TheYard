@@ -263,7 +263,7 @@ test.describe('the docked rail', () => {
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: 'Built with AI. Gated so quality never slides.',
+        name: 'Production .NET that stays up. Built with AI, measured on every version.',
       })
     ).toBeVisible();
     await expect(page).not.toHaveURL(/view=admin/);

@@ -1,0 +1,44 @@
+/**
+ * Does:      Lays out the hello row as the profileaudit1127 picture draws it (H2): the photo and the lede side by side, 16 px
+ *            apart under the title at the lede's 700 px measure; the photo 96 px round in a 2 px gold ring, 72 px on a phone.
+ * Does not:  Size the lede's words (PageHead.module.css does) or draw the title above it (sales.css, op-title, does).
+ * Used by:   HelloLine.tsx.
+ */
+.hello {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 700px;
+  margin: var(--space-4) 0 0;
+}
+
+/* Round and cropped, never stretched: the box is square and the picture covers it. */
+.photo {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  box-shadow: 0 0 0 2px var(--color-gold);
+}
+
+/* The lede keeps its own size; inside the row it takes no step of its own from the title. */
+.hello > p {
+  margin: 0;
+}
+
+.hello strong {
+  color: var(--color-heading);
+}
+
+@media (max-width: 639.98px) {
+  .hello {
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .photo {
+    width: 72px;
+    height: 72px;
+  }
+}

@@ -5,7 +5,7 @@
  *            HH:MM" under the rows when the newest read failed. A panel with no row to draw is not drawn at all.
  * Does not:  Read anything or pick a row (nowPanel.ts does, and hides a row never read), or hold its look (sales.css,
  *            op-live-panel, does). Named NowPanel because components/admin/LivePanel already holds that name.
- * Used by:   ReviewVerdict.tsx, CaseCard.tsx.
+ * Used by:   ReviewVerdict.tsx, CaseCard.tsx, AiTeams.tsx.
  */
 import type { NowRow } from '../../../lib/nowPanel';
 

@@ -2,8 +2,9 @@
  * Does:      Draws the review route at ?view=review as one unit, top to bottom in one list as the sales1120 picture draws
  *            it (ADR: The sales pages set the site's look): the first screen the address names (the verdict, or the
  *            mirror with its strip of names for ?for=ai), 01 the work's three case cards, 02 the short path's three
- *            questions, 03 the band of six named voices, 04 the blog's three newest posts, 05 the full tour of seven
- *            compact stops, 06 the close as the last section, every section the page's one width; the booking sheet every
+ *            questions, 03 Where teams are heading (A1, the case both sales pages carry), 04 the band of six named
+ *            voices, 05 the blog's three newest posts, 06 the full tour of seven compact stops, 07 the close as the
+ *            last section, every section the page's one width; the booking sheet every
  *            "Book 20 minutes" opens, on a phone the dock with the next step once the first screen has gone, and the
  *            numbered path once the first move has left the window (PathBar, loaded after the first screen).
  * Does not:  Hold the stops (reviewStops.ts does), the words (reviewVerdict.ts and reviewCases.ts do) or the place
@@ -40,9 +41,11 @@ import { ReviewMirror } from '../ReviewMirror';
 import { ReviewPath } from '../ReviewPath';
 import { ReviewTour } from '../ReviewTour';
 import { ReviewVerdict } from '../ReviewVerdict';
+import { AiTeams } from '../../shared/AiTeams';
 import { ReviewVoices } from '../../shared/ReviewVoices';
 import { ReviewWork } from '../ReviewWork';
 import { SectionHead } from '../../shared/SectionHead';
+import work from '../ReviewWork/ReviewWork.module.css';
 import styles from './ReviewPage.module.css';
 
 /** What the build carries about this version, read once: gated, the quality numbers held and CodeRabbit's read. */
@@ -150,15 +153,23 @@ export function ReviewPage({
           onAction={review.action}
           onOpenDoc={onOpenDoc}
         />
+        <AiTeams
+          testId="review-ai-teams"
+          number="03"
+          action="review.aiteams"
+          className={work.work}
+          onOpenDoc={onOpenDoc}
+        />
         <ReviewVoices
           recommendations={recommendations}
           onFollow={() => review.action('recommendations')}
+          number="04"
         />
         <LatestPosts
           onOpenBlog={onOpenBlog}
           row={{
             head: (all) => (
-              <SectionHead id="review-blog-title" number="04" title="From the blog" meta={all} />
+              <SectionHead id="review-blog-title" number="05" title="From the blog" meta={all} />
             ),
             onFollow: () => review.action('blog'),
           }}

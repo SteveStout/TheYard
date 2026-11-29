@@ -30,7 +30,7 @@ const HOME: Head = {
 const REVIEW: Head = {
   title: 'Production .NET that stays up. Built with AI, measured on every version.',
   description:
-    '200+ production releases with zero downtime. Now I build with AI and measure quality on every version. See the proof on the running system in two minutes.',
+    '200+ production releases, none took the platform down. I build with AI and measure quality on every version. See the proof on the running system in two minutes.',
   path: '/?view=review',
 };
 

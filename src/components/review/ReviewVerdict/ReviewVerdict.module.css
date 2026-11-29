@@ -6,7 +6,7 @@
  * Does not:  Lay out the head's grid, its eyebrow, title and lede (PageHead and sales.css do), draw a panel's glass
  *            (panels.css does), a tile (ProofTile.module.css does), the pills' own look
  *            (pills.css does), or the roles row and the live panel (sales.css, op-roles-row and op-live-panel, do).
- * Used by:   ReviewMirror.tsx, ReviewVerdict.tsx.
+ * Used by:   ReviewMirror.tsx, ReviewVerdict.tsx, LandingHead.tsx.
  */
 /* The title fits its words, so the gold rule runs under the claim and no further. */
 .title {

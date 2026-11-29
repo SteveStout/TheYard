@@ -2,11 +2,11 @@
  * Does:      Draws the short card a post gets in the list, among the related posts and in the home page's band: its cover
  *            slide's thumbnail (which opens the post at its first slide), its title as a link to the post's own address
  *            (a plain click opens it in place, a modified click keeps the browser's meaning) and its summary with a search's
- *            terms marked, where a search matched, its topics and keywords, and its date, reading time and reads.
+ *            terms marked, where a search matched, its topics and keywords, and its date, reading time and, from 100 up, its reads.
  * Does not:  Fetch anything (the card is handed over) or draw the post in full (BlogPostCard does).
  * Used by:   BlogPage.tsx, BlogPostNav.tsx, LatestPosts.tsx.
  */
-import { postDate, type BlogCard } from '../../../lib/blog';
+import { postDate, readsLine, type BlogCard } from '../../../lib/blog';
 import { matchLine, minutesLine, type FilterLabels } from '../../../lib/blogFilter';
 import { BlogTags, Marked } from '../BlogTags';
 import { PostTitleLink } from '../PostTitleLink';
@@ -34,6 +34,7 @@ export function BlogMini({
 }) {
   const cover = post.cover;
   const matched = matchLine(post.matched);
+  const reads = readsLine(post.reads);
   return (
     <article
       className={`${styles.mini} ${cover ? styles.withCover : ''} op-glass op-tile`}
@@ -81,7 +82,7 @@ export function BlogMini({
         <p className={styles.foot}>
           <time dateTime={post.published_at}>{postDate(post.published_at)}</time>
           <span>{minutesLine(post.reading_minutes)}</span>
-          <span>{post.reads} reads</span>
+          {reads && <span>{reads}</span>}
           <button type="button" className={styles.read} onClick={() => onOpen(post.slug)}>
             Read the post <span aria-hidden="true">→</span>
           </button>

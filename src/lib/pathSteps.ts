@@ -1,8 +1,8 @@
 /**
- * Does:      Holds the review route's numbered path (ADR: The sales pages set the site's look): its six steps, each a
+ * Does:      Holds the review route's numbered path (ADR: The sales pages set the site's look): its seven steps, each a
  *            number, a name and the anchor of its section, in the page's order, and the rules the bar and the phone's
  *            row read: which step the reader is in (the last whose section's top has passed 45 per cent of the
- *            window, or at the page's foot the last in view), which steps are done, and the phone row's line, "02 of 06, Three questions".
+ *            window, or at the page's foot the last in view), which steps are done, and the phone row's line, "02 of 07, Three questions".
  * Does not:  Read the page or draw anything (PathBar.tsx does); no React in here.
  * Used by:   PathBar.tsx, pathSteps.test.ts.
  */
@@ -10,14 +10,15 @@
 /** One step of the path: its number, its name and its section's anchor. */
 export type PathStep = { number: string; name: string; id: string };
 
-/** The six steps, in the page's order. */
+/** The seven steps, in the page's order; Where teams are heading (A1) is 03. */
 export const PATH_STEPS: readonly PathStep[] = [
   { number: '01', name: 'The work', id: 'the-work' },
   { number: '02', name: 'Three questions', id: 'questions' },
-  { number: '03', name: 'Who worked with him', id: 'voices' },
-  { number: '04', name: 'From the blog', id: 'blog' },
-  { number: '05', name: 'The tour', id: 'review-tour' },
-  { number: '06', name: 'Talk', id: 'talk' },
+  { number: '03', name: 'Where teams are heading', id: 'ai-teams' },
+  { number: '04', name: 'Who worked with him', id: 'voices' },
+  { number: '05', name: 'From the blog', id: 'blog' },
+  { number: '06', name: 'The tour', id: 'review-tour' },
+  { number: '07', name: 'Talk', id: 'talk' },
 ];
 
 /** The path's name for a screen reader. */
@@ -50,7 +51,7 @@ export function stepState(index: number, current: number): 'done' | 'now' | '' {
   return index < current ? 'done' : index === current ? 'now' : '';
 }
 
-/** The phone row's line: "02 of 06, Three questions", nothing above the first step. */
+/** The phone row's line: "02 of 07, Three questions", nothing above the first step. */
 export function dockLine(current: number, steps: readonly PathStep[] = PATH_STEPS): string {
   const step = steps[current];
   if (!step) return '';

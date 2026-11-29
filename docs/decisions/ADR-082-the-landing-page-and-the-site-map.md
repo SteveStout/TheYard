@@ -117,3 +117,24 @@ What stopped being true: that the home page opens on the hook with the readings 
 ## Addendum, 2026-11-20 (1.0.5.140): the numbered heads and the first row
 
 What stopped being true: that the home page's groups open with a heading of its own shape (a pill of glass round the words), that the first row holds three moves, and that the close says "Next step" and "Twenty minutes, by email or on LinkedIn." From this version every group opens with the sales pages' shared section head and its number, 01 Start here, 02 Latest posts, 03 What colleagues say, 04 Tech stack, 05 How it is built, 06 How it is run, 07 Who and why (ADR: The sales pages set the site's look, the addendum on the home page); the first row is "Check my work in 2 minutes", the gold "Resume (PDF)", "Book 20 minutes" (the outlined pill, opening the booking sheet) and the text link "or browse the live auction", each the row's width on a phone; and the close asks the review route's question under 08, "What has to work, where is it today, and what does success look like?", its heading for a screen reader still "Next step". The order of the sections, the doors, the posts, the voices, the stack and the tiles do not move. The stack page's one heading keeps plain bold words, as the section head draws them.
+
+## Addendum, @DATE@ (@VER@): the head with his face, the gate card, and Where teams are heading
+
+What stopped being true: that the home page opens with its hook (the quality sentence as the page's heading, the ratchet chart beside it) and that its sections run 01 to 08. Steve asked on 27 November that the site make him "come off as approachable, human, and professional and low risk and a industry expert"; the profile audit of that day found the home page is the one page most readers see, and its first screen had no face, no employer and no colleague on it. From this version the page's order is: the head, the gate card, the live band, 01 Start here, 02 Where teams are heading, then everything that was there, 03 to 09.
+
+- **The head** is the shared page head (ADR-142's addendum below): the name line, the review route's claim as the page's one h1 (read from `VERDICT.title`, never typed again), his photo in the gold ring beside "Hi, I'm Steve." and his How I lead line (`src/lib/hello.ts`, which a test holds to About's document word for word), the first two proof tiles from the record (Conway 200+ and Storee 50%, each a door to its case on the review route, `data-action="landing.work"`), the four moves in their order (before the tiles on a phone), and at the side Khushbu Shah's line as the lead quote, Micah Johnson's as a voice (`VOICES.hero`) and the newest post.
+- **The gate card** is the hook kept whole, one glass card under the head (ADR-132's addendum): its sentence, its lede, the sentences from data/hooks.json, the ratchet chart, its caption and its link. Nothing was removed (Steve, 26 November): the moves and the newest post moved up into the head.
+- **What colleagues say** names Cliff True, Sanders Crosby and Drew Dell (`VOICES.home`), so no voice is said twice on the page.
+- **Where teams are heading** is 02, the case both sales pages carry (ADR-142's addendum on it), right after Start here.
+- A post card in Latest posts prints its read count from 100 reads up (`readsLine` in `src/lib/blog.ts`); under that, its date and reading time only.
+
+Built from the profileaudit1127 and aiteams1128 whole-page designs; held by `hello.test.ts`, `voices.test.ts`, `landingMoves.test.ts` (01 to 09 with no gap), `blog.test.ts`, `landing-shell.spec.ts` (at 390 and 1440: one h1, his photo and the primary button on the first screen, the head above 700 px at a desk, the gate card's h2 and chart, three voices none of them in the head, 02 after Start here) and `check_mockup.mjs` against the designs at 1920, 1568, 1440 and 390.
+
+### Files
+
+- [`src/components/landing/LandingHead/LandingHead.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/LandingHead/LandingHead.tsx) - the head
+- [`src/components/landing/HelloLine/HelloLine.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/HelloLine/HelloLine.tsx) - his photo and the hello
+- [`src/lib/hello.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/hello.ts) - the hello's words and the photo's cuts
+- [`src/components/landing/Landing/Landing.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/Landing/Landing.tsx) - the page's order
+- [`src/lib/voices.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/voices.ts) - who speaks in the head and in What colleagues say
+- [`src/lib/landingMoves.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/landingMoves.ts) - the sections' numbers

@@ -2,7 +2,7 @@
  * Does:      Styles the hook (ADR-132), the first box on a page a reader is sent to: on the glass the landing's tiles
  *            wear, as wide as the rows under it, its words centred over one figure and one link; and the landing's
  *            split layout, ported rule by rule from the home page's picture: the words on the left, the figure on the
- *            right from 1280 up, one column under it.
+ *            right from 1280 up, one column under it, and the gate card's h2.
  * Does not:  Style the landing's heading (Landing.module.css does, from the title tokens) or draw a chart's parts.
  * Used by:   Hook.tsx.
  */
@@ -133,7 +133,17 @@
   max-width: none;
 }
 
-/* On the ground (the home page): no frame and no padding, and the title the review route's 40 px (30 on a phone). */
+/* The gate card's title (profileaudit1127, H5): an h2 under the page's head, a step under the head's title, no rule. */
+.split .words h2 {
+  color: var(--color-heading);
+  font-size: var(--text-2xl);
+  font-weight: var(--title-weight);
+  line-height: 1.2;
+  letter-spacing: var(--title-tracking);
+  text-wrap: balance;
+}
+
+/* On the ground: no frame and no padding, and the title the review route's 40 px (30 on a phone). */
 .split.ground {
   padding: 0;
 }
@@ -163,6 +173,10 @@
 
   .split .words h1 {
     font-size: var(--text-2xl);
+  }
+
+  .split .words h2 {
+    font-size: var(--text-xl);
   }
 
   .split.ground .words h1 {

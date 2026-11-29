@@ -14,6 +14,8 @@ import {
   postDate,
   postLink,
   ALL_POSTS_ADDRESS,
+  readsLine,
+  READS_SHOWN_FROM,
   readReport,
   sendBlogReport,
   sourceShares,
@@ -45,6 +47,14 @@ describe('the blog on the page', () => {
     expect(isNew('2026-10-23T09:00:00Z', now)).toBe(false);
     expect(isNew(undefined, now)).toBe(false);
     expect(isNew('not a date', now)).toBe(false);
+  });
+
+  it('prints a read count from 100 reads up and nothing under it, so a short card never says few came', () => {
+    expect(READS_SHOWN_FROM).toBe(100);
+    expect(readsLine(99)).toBeNull();
+    expect(readsLine(0)).toBeNull();
+    expect(readsLine(100)).toBe('100 reads');
+    expect(readsLine(1234)).toBe('1234 reads');
   });
 
   it('addresses the blog and each post as the blog opens them, the slug encoded', () => {

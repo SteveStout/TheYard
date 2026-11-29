@@ -7,7 +7,7 @@
  *            sentence. An empty figure keeps the tile's height until it arrives. On a page other than the review route
  *            the door leaves for that card on the review route, so its arrow points across.
  * Does not:  Pick or read a figure (reviewVerdict.ts and the first screen do).
- * Used by:   ReviewVerdict.tsx, AboutPage.tsx.
+ * Used by:   ReviewVerdict.tsx, AboutPage.tsx, LandingHead.tsx.
  */
 import { REVIEW_ADDRESS } from '../../../lib/reviewStops';
 import { TILE_DOOR, type VerdictTile } from '../../../lib/reviewVerdict';

@@ -21,7 +21,7 @@ describe('the home page’s own words (ADR-082, the addendum on the home page’
     expect(START_HERE).toBe('Start here');
     expect(LANDING_CLOSE).toEqual({
       label: 'Next step',
-      number: '08',
+      number: '09',
       question: 'What has to work, where is it today, and what does success look like?',
       line: 'Book 20 minutes opens an email to me with those three questions in it, and I answer with a time.',
     });
@@ -30,7 +30,7 @@ describe('the home page’s own words (ADR-082, the addendum on the home page’
     expect(readAllLine(null)).toBe('Read all named recommendations');
   });
 
-  it('asks the review route’s own question in the close, under the number after the seven sections', () => {
+  it('asks the review route’s own question in the close, under the number after the eight sections, 01 to 09 with no gap', () => {
     expect(LANDING_CLOSE.question).toBe(CLOSE.question);
     expect(LANDING_CLOSE.line).toBe(CLOSE.line);
     expect(LANDING_CLOSE.label).toBe(CLOSE.label);
@@ -43,9 +43,11 @@ describe('the home page’s own words (ADR-082, the addendum on the home page’
       '06',
       '07',
       '08',
+      '09',
     ]);
     expect(Object.keys(SECTION_NUMBERS)).toEqual([
       'start',
+      'aiTeams',
       'posts',
       'voices',
       'stack',

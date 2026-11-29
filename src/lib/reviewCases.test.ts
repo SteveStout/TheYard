@@ -26,7 +26,9 @@ describe("the review route's work, three case cards (ADR: The sales pages set th
       'Each number is on my resume and my LinkedIn. The last one is read from this site as you look at it.'
     );
     expect(byId('case-conway').eyebrow).toBe('Conway Investment Research · Financial services');
-    expect(byId('case-conway').heading).toBe('200+ production releases, zero downtime');
+    expect(byId('case-conway').heading).toBe(
+      '200+ production releases, none took the platform down'
+    );
     expect(byId('case-storee').heading).toBe('50% shorter release cycle');
     expect(byId('case-theyard').eyebrow).toBe('TheYard · This site, built and run solo');
     expect(byId('case-conway').bullets[2]).toBe('Cut $30,000+ from Azure and third-party spend.');
@@ -62,7 +64,7 @@ describe("the review route's work, three case cards (ADR: The sales pages set th
       'Tests passed on the version you are reading'
     );
     expect(caseHeading(byId('case-conway'), '3,679')).toBe(
-      '200+ production releases, zero downtime'
+      '200+ production releases, none took the platform down'
     );
     // The two record tiles and the first two cards say the same numbers.
     expect(RECORD_TILES.map((tile) => tile.figure)).toEqual(['200+', '50%']);

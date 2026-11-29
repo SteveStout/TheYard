@@ -4,7 +4,7 @@
  *            title and its reading time. Its row keeps its height while the posts are read, so nothing under it moves
  *            when it fills; with no post, or a read that fails, it is not drawn.
  * Does not:  Read the posts on its own (useBlogPosts.ts reads them once for the page, the same read as Latest posts).
- * Used by:   Landing.tsx.
+ * Used by:   LandingHead.tsx.
  */
 import type { MouseEvent } from 'react';
 import { useBlogPosts } from '../../../hooks/useBlogPosts';

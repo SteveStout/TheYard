@@ -38,20 +38,26 @@ async function atPhoneSize(page: Page) {
   await page.setViewportSize(PHONE);
 }
 
-/** The landing's hook on a phone: who this is, the claim and the one move on the first screen, the chart after them. */
+/**
+ * The landing on a phone: who this is, the claim and the one move on the first screen, in the page's head; the hook is
+ * the gate card under it, its sentence an h2 (ADR-132, the addendum on the gate card), the chart in it.
+ */
 async function theLandingHook(page: Page) {
   await openTheYard(page, '/');
   const hook = page.locator('[data-hook="landing"]');
-  await expect(hook.getByRole('heading', { level: 1 })).toHaveText(lines('landing')[0]);
+  await expect(hook.getByRole('heading', { level: 2 })).toHaveText(lines('landing')[0]);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Production .NET that stays up. Built with AI, measured on every version.'
+  );
   await expect(hook.getByTestId('quality-trend')).toBeVisible();
   await expect(
     hook.getByRole('link', { name: 'Every number, on the Quality page' })
   ).toHaveAttribute('href', '/?doc=quality');
   // The split layout stacks on a phone (ADR-132, the addendum on the split hook): what must be on the first screen
   // is who this is, the claim and the one move to make; the chart follows them.
-  await onTheFirstScreen(hook.getByTestId('landing-name'), 'the name line');
-  await onTheFirstScreen(hook.getByRole('heading', { level: 1 }), 'the landing heading');
-  await onTheFirstScreen(hook.getByTestId('landing-primary'), 'the primary move');
+  await onTheFirstScreen(page.getByTestId('landing-name'), 'the name line');
+  await onTheFirstScreen(page.getByRole('heading', { level: 1 }), 'the landing heading');
+  await onTheFirstScreen(page.getByTestId('landing-primary'), 'the primary move');
   // The live readouts stay directly below it.
   const band = (await page.getByTestId('pulse-band').boundingBox())!;
   const box = (await hook.boundingBox())!;
@@ -60,7 +66,7 @@ async function theLandingHook(page: Page) {
 }
 
 test.describe('at 390 by 844 each hook sits on the first screen', () => {
-  test('the landing: the name, the quality sentence and the primary move on the first screen, then the chart and its link', async ({
+  test('the landing: the name, the claim and the primary move on the first screen, then the gate card with its chart and link', async ({
     page,
   }) => {
     await atPhoneSize(page);
@@ -68,7 +74,7 @@ test.describe('at 390 by 844 each hook sits on the first screen', () => {
   });
 
   // The first row grew by one button, Book 20 minutes (saleshome1120): the hook still holds at the narrowest phone.
-  test('the landing at 360: the name, the quality sentence and the primary move still on the first screen', async ({
+  test('the landing at 360: the name, the claim and the primary move still on the first screen', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: PHONE.height });

@@ -2,8 +2,8 @@
  * Does:      Holds the home page's own words around its first screen and its close (ADR-082, the addendum on the home
  *            page's order; ADR-132, the addendum on the split hook; ADR: The sales pages set the site's look), word for
  *            word from the home page's picture: the four first moves, the newest post's badge, Start here, the numbers
- *            of the page's sections, the close (the review route's closing question under its own 08) and the dock's
- *            first button.
+ *            of the page's sections (Where teams are heading is 02), the close (the review route's closing question
+ *            under its own 09) and the dock's first button.
  * Does not:  Hold the hook's heading and sentences (data/hooks.json does, through pageHooks.ts), the name line (the
  *            review route's VERDICT.eyebrow, read by both pages) or draw anything; no React in here.
  * Used by:   Landing.tsx, LandingVoices.tsx, LatestPosts.tsx, NewestPost.tsx, landingMoves.test.ts.
@@ -25,13 +25,14 @@ export const START_HERE = 'Start here';
 /** Each section's place on the page, drawn as the shared section head's badge, top to bottom as the picture numbers them. */
 export const SECTION_NUMBERS = {
   start: '01',
-  posts: '02',
-  voices: '03',
-  stack: '04',
-  built: '05',
-  run: '06',
-  who: '07',
-  close: '08',
+  aiTeams: '02',
+  posts: '03',
+  voices: '04',
+  stack: '05',
+  built: '06',
+  run: '07',
+  who: '08',
+  close: '09',
 } as const;
 
 /**

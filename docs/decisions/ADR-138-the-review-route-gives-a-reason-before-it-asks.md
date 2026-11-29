@@ -184,3 +184,16 @@ The review page is built from the sales1120 picture (ADR: The sales pages set th
 ## Addendum, 2026-11-26 (1.0.5.166): CodeRabbit's row is ticked only for a full read
 
 What stopped being true: that the gate tile ticks all six rows whenever the gate measured the version. The CodeRabbit row is ticked only when CodeRabbit read the version in full; otherwise it draws a dash in an outlined disc, muted, and says rate limited or not reviewed (ADR-129's addendum). It carries `data-mock="gate-review"`, `data-state` (its word) and `data-ticked`, and GatePanel.tsx follows the same rule. TheYard's case card now says "Every version passes one gate: unit, browser and architecture tests. CodeRabbit is asked to read every ship.", which is true of every ship, as docs/ci-cd/CICD.md already words it; it said the gate ended in a CodeRabbit review, which a rate limited version did not have.
+
+## Addendum, @DATE@ (@VER@): one wording for the 200+ releases, and Where teams are heading at 03
+
+What stopped being true, in two places. First, that the first tile, the Conway case heading, the mirror's tile and the review route's description say "200+ production releases, zero downtime". From this version every place the site prints the number says "200+ production releases, none took the platform down". Why: his post of 26 November is about an outage at Conway, a failure in an app the team had not touched, fixed in 30 minutes; beside that post, "zero downtime" can be picked at, while no release of his took the platform down, which is the line of his post of 25 November. The words live in `RECORD_TILES`, `REVIEW_CASES` and `MIRROR_TILES`, and in render/heads.ts; `oneWording.test.ts` holds that src/lib and render never print the older words.
+
+Second, that the route runs six numbered sections. Where teams are heading (ADR-142's addendum of this version) stands at 03, after the three questions and before the voices; the voices are 04, the blog 05, the tour 06 and the close 07, and the numbered path has seven steps ("03 of 07, Where teams are heading"). The "of 3 opened" and "of 7 seen" counts do not change: the section's door is not a counted action.
+
+### Files
+
+- [`src/lib/reviewVerdict.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/reviewVerdict.ts) - the first tile's words and the close's number
+- [`src/lib/pathSteps.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/pathSteps.ts) - the seven steps
+- [`src/components/review/ReviewPage/ReviewPage.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewPage/ReviewPage.tsx) - the section's place
+- [`src/lib/oneWording.test.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/oneWording.test.ts) - the one wording, held

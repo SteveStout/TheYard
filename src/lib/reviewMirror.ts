@@ -45,7 +45,7 @@ export const GATE_ADDRESS = '/?view=admin&card=tests';
 export const MIRROR_TILES = [
   {
     key: 'releases',
-    title: '200+ production releases, zero downtime',
+    title: '200+ production releases, none took the platform down',
     source: 'Conway Investment Research, 2019 to 2024. Sole engineer for the last three years.',
   },
   {

@@ -83,10 +83,11 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
       const gap = part.top - parts[index].bottom;
       expect(Math.abs(gap - 20), `${at}: gap above ${index + 2} is ${gap}`).toBeLessThanOrEqual(2);
     }
-    // 13. Height: under 3,400 at 1568 and under 7,000 on a phone (the picture: 3,072 and 6,438).
+    // 13. Height: under 4,000 at 1568 and under 8,000 on a phone (the profileaudit1127 picture, the head with his face
+    // and Where teams are heading in: 3,742 and 7,651).
     const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-    if (width === 1568) expect(tall, `${at}: page height`).toBeLessThan(3400);
-    if (width === 390) expect(tall, `${at}: page height`).toBeLessThan(7000);
+    if (width === 1568) expect(tall, `${at}: page height`).toBeLessThan(4000);
+    if (width === 390) expect(tall, `${at}: page height`).toBeLessThan(8000);
     // 16. Start here: four doors in one row of one height from 1280; two by two under it.
     const doors = await boxes(page, '[data-testid="landing-start"] li');
     expect(doors).toHaveLength(4);
@@ -111,24 +112,18 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
   }
 });
 
-// 14. At 1568 by 772: the name line, the heading, the primary move and the newest post are on the first screen, and
-// the live readings' figures above its foot.
+// 14. At 1568 by 772: the name line, the heading, his photo, the primary move, the lead quote and the newest post are
+// on the first screen (profileaudit1127: the live readings stand under the gate card now).
 test('at 1568 by 772 the first screen says who this is, what he claims, what to press and the newest post', async ({
   page,
 }) => {
   await answerBlog(page, POSTS);
   await page.setViewportSize({ width: 1568, height: 772 });
   await openTheYard(page, '/');
-  for (const shown of ['landing-name', 'landing-primary', 'landing-newest'])
+  for (const shown of ['landing-name', 'landing-primary', 'landing-lead-quote', 'landing-newest'])
     expect(await bottomOf(page, shown), shown).toBeLessThanOrEqual(772);
-  // The band is the dark live panel since the first row gained Book 20 minutes (saleshome1120): its head and its four
-  // figures are on the first screen, its lines of detail run past its foot, as the picture draws them.
-  for (const figure of await page
-    .locator('[data-testid="pulse-band"] [data-mock="live-value"]')
-    .all()) {
-    const box = (await figure.boundingBox())!;
-    expect(box.y + box.height, 'a live figure').toBeLessThanOrEqual(772);
-  }
+  const photo = (await page.locator('[data-mock="hello"] img').boundingBox())!;
+  expect(photo.y + photo.height, 'his photo').toBeLessThanOrEqual(772);
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
   await expect(page.getByTestId('landing-name')).toHaveText(
     /Steven Stout\s*\/\s*Lead \/ Staff \.NET engineer\s*\/\s*Remote/
@@ -240,10 +235,11 @@ for (const [width, height] of [
         );
     }
     if (width === 1440) {
-      // Book and the text link share the second line, under the primary move and the resume.
+      // The three buttons share the first line under the head's tiles, the text link the second (profileaudit1127).
       const tops = await moves.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().top));
       expect(Math.abs(tops[0] - tops[1])).toBeLessThanOrEqual(4);
-      expect(tops[2]).toBeGreaterThan(tops[0] + 20);
+      expect(Math.abs(tops[0] - tops[2])).toBeLessThanOrEqual(4);
+      expect(tops[3]).toBeGreaterThan(tops[0] + 20);
     }
 
     const band = page.getByTestId('pulse-band');
@@ -275,11 +271,12 @@ for (const [width, height] of [
       '06',
       '07',
       '08',
+      '09',
     ]);
     const close = page.getByTestId('review-close');
     await expect(close).toHaveAttribute('data-form', 'home');
     await expect(close.locator('[data-mock="close-question"]')).toHaveText(
-      /08\s*What has to work, where is it today, and what does success look like\?/
+      /09\s*What has to work, where is it today, and what does success look like\?/
     );
     await expect(close.getByRole('heading', { level: 2 })).toHaveText('Next step');
 

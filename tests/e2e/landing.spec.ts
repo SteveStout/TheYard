@@ -36,12 +36,13 @@ for (const viewport of [
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: 'Built with AI. Gated so quality never slides.',
+          name: 'Production .NET that stays up. Built with AI, measured on every version.',
         })
       ).toBeVisible();
       await expect(page.getByTestId('view-announcement')).toHaveText('The Yard, home');
       await expect(page.getByTestId('landing')).toContainText('Steven Stout');
-      // The hook took the welcome card's place (ADR-132): its sentence is the heading above, its link the Quality page.
+      // The hook took the welcome card's place (ADR-132), and since profileaudit1127 it is the gate card under the head:
+      // its sentence an h2, the claim above it the page's one h1.
       await expect(page.getByTestId('hook')).toHaveAttribute('data-hook', 'landing');
       await expect(page.getByTestId('landing')).toContainText('built and run by one engineer');
 
@@ -54,13 +55,16 @@ for (const viewport of [
 
       // The sections under their three group headings, in the sidebar's groups (1.0.1.4), after the
       // Tech stack table under the proof strip (1.0.4.31), each the shared section head with its number (ADR: The
-      // sales pages set the site's look). Latest posts, 02, is not drawn while the local blog has no post; the close's
-      // heading a screen reader lands on still says "Next step".
+      // sales pages set the site's look). The gate card's h2 comes first (profileaudit1127); Where teams are heading is
+      // 02; Latest posts, 03, is not drawn while the local blog has no post; the close's heading a screen reader lands
+      // on still says "Next step".
       await expect(page.getByTestId('landing').getByRole('heading', { level: 2 })).toHaveText([
+        'Built with AI. Gated so quality never slides.',
         /^01\s*Start here$/,
-        /^03\s*What colleagues say$/,
-        /^04\s*Tech stack$/,
-        ...SITE_GROUPS.map((group, index) => new RegExp(`^0${index + 5}\\s*${group.label}$`)),
+        /^02\s*Where teams are heading$/,
+        /^04\s*What colleagues say$/,
+        /^05\s*Tech stack$/,
+        ...SITE_GROUPS.map((group, index) => new RegExp(`^0${index + 6}\\s*${group.label}$`)),
         'Next step',
       ]);
 
@@ -215,7 +219,7 @@ test('the Inventory tile opens the inventory at its own address, and Back return
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: 'Built with AI. Gated so quality never slides.',
+      name: 'Production .NET that stays up. Built with AI, measured on every version.',
     })
   ).toBeVisible();
 });
@@ -265,7 +269,7 @@ test.describe('the docked rail', () => {
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: 'Built with AI. Gated so quality never slides.',
+        name: 'Production .NET that stays up. Built with AI, measured on every version.',
       })
     ).toBeVisible();
     await expect(rail.locator('[aria-current="page"]')).toHaveText('Home');
@@ -290,7 +294,7 @@ test('Admin opened from the landing page says it goes back home, and does', asyn
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: 'Built with AI. Gated so quality never slides.',
+      name: 'Production .NET that stays up. Built with AI, measured on every version.',
     })
   ).toBeVisible();
   // By its address there is nothing behind it, and the button says where it goes instead.
