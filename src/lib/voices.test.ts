@@ -22,11 +22,17 @@ describe('the named voices (ADR: The review route gives a reason before it asks,
         'Khushbu Shah',
         'Anthony Fortner',
       ],
-      home: ['Cliff True', 'Sanders Crosby', 'Micah Johnson'],
+      hero: ['Khushbu Shah', 'Micah Johnson'],
+      home: ['Cliff True', 'Sanders Crosby', 'Drew Dell'],
     });
     for (const name of Object.values(VOICES).flat())
       expect(voiceOf(entries, name)?.name, name).toBe(name);
     expect(READ_IN_FULL).toBe('Read it in full');
+  });
+
+  it('says no voice twice on the home page: nobody in the head is in What colleagues say', () => {
+    const head: readonly string[] = VOICES.hero;
+    expect(VOICES.home.filter((name) => head.includes(name))).toEqual([]);
   });
 
   it('finds nothing before the answer or for a name the answer does not hold, so the place closes up', () => {

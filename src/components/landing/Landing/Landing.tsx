@@ -12,8 +12,7 @@ import {
 import { landingTiles, type LandingTile as LandingTileEntry } from '../../../lib/siteMap';
 import type { DocKey } from '../../../library/documents';
 import { LINKS, MENUS } from '../../../library/sections';
-import { useFirstSeen } from '../../../hooks/useFirstSeen';
-import { Eyebrow } from '../../shared/Eyebrow';
+import { AiTeams } from '../../shared/AiTeams';
 import { Hook } from '../../shared/Hook';
 import { SectionHead } from '../../shared/SectionHead';
 import { QualityTrend } from '../../shared/QualityTrend';
@@ -26,11 +25,9 @@ import { TechStackSummary } from '../TechStack';
 import { LatestPosts } from '../LatestPosts';
 import { LandingVoices } from '../LandingVoices';
 import { LandingTile } from '../LandingTile';
-import { NewestPost } from '../NewestPost';
+import { LandingHead } from '../LandingHead';
 import { REVIEW_ADDRESS } from '../../../lib/reviewStops';
-import { BOOK_ADDRESS, VERDICT } from '../../../lib/reviewVerdict';
 import { BookSheet } from '../../review/BookSheet';
-import { PdfMark } from '../../shared/PdfMark';
 import { ReviewClose } from '../../review/ReviewClose';
 import { ReviewDock } from '../../review/ReviewDock';
 import styles from './Landing.module.css';
@@ -38,19 +35,21 @@ import { request } from '../../../lib/request';
 
 /**
  * The landing page: what the address opens with no query (ADR-082, the addendum on the home page's order). It opens
- * with its hook in the split layout (ADR-132): on the left the name line, the quality sentence as the page's heading,
- * who built it in one sentence, the hook's sentences and four moves (Check my work, the resume, Book 20 minutes, the
- * live auction);
- * on the right the Quality page's first chart drawn from the history the build carries, its link and the newest
- * post. Then the live readings (ADR-100); Start here, four doors in one row with what each costs; the blog's Latest
- * posts beside three named voices and the way to all of them; the build, the gate's three figures and the stack's
- * summary with the way to the whole table on its own page; the small tiles under their groups, drawn from the same
- * site map the sidebar is drawn from (src/lib/siteMap.ts), Sign in and Admin left to the sidebar; and the close,
- * the page's last section. On a phone a dock keeps the next step in reach once the moves have scrolled away. Every section has
- * the page's one width and one gap. It takes the sales pages' look (ADR: The sales pages set the site's look): the
- * live readings are the dark live panel on its side, every group opens with the shared section head and its number,
- * 01 to 07, and the close asks the review route's question under 08; the primary move's arrow nudges right when the
- * moves are first seen.
+ * with the shared page head the review route, About and the blog open with (ADR-142, the addendum on the head with his
+ * face; LandingHead): the name line, the review route's claim as the page's one heading, his photo beside his hello,
+ * two proof tiles from the record, the four moves (Check my work, the resume, Book 20 minutes, the live auction), and
+ * at the side two colleagues over the newest post. Under it the gate card, what was the first screen
+ * kept whole as one glass card (ADR-132, the addendum on the gate card): the hook's sentence as its h2, who built it
+ * in one sentence, the hook's sentences, and the Quality page's first chart drawn from the history the build carries,
+ * with its link. Then the live readings (ADR-100); 01 Start here, four doors in one row with what each costs; 02
+ * Where teams are heading, the case both sales pages carry; the blog's Latest posts beside three more named voices
+ * and the way to all of them; the build, the gate's three figures and the stack's summary with the way to the whole
+ * table on its own page; the small tiles under their groups, drawn from the same site map the sidebar is drawn from
+ * (src/lib/siteMap.ts), Sign in and Admin left to the sidebar; and the close, the page's last section. On a phone a
+ * dock keeps the next step in reach once the moves have scrolled away. Every section has the page's one width and one
+ * gap. It takes the sales pages' look (ADR: The sales pages set the site's look): the live readings are the dark live
+ * panel on its side, every group opens with the shared section head and its number, 01 to 08, and the close asks the
+ * review route's question under 09.
  */
 /** The day never changes under a mounted page in a way worth a redraw, so nothing is subscribed. */
 const noSubscription = () => () => {};
@@ -98,8 +97,6 @@ export function Landing({
   const today = useSyncExternalStore(noSubscription, visitorsDay, buildsDay);
   const releases = releasesInLastSevenDays(RELEASES.days, today);
   const lines = landingLines(HOOK, releases);
-  // The holder of the primary move's nudge.
-  const [moves] = useFirstSeen<HTMLDivElement>();
   useEffect(() => {
     let live = true;
     request('/api/health', undefined, { background: true })
@@ -130,67 +127,24 @@ export function Landing({
   return (
     <>
       <section className={styles.landing} aria-labelledby="landing-title" data-testid="landing">
+        <LandingHead
+          recommendations={recommendations}
+          onOpenReview={onOpenReview}
+          onOpenInventory={onOpenInventory}
+          onOpenBlog={onOpenBlog}
+          onBook={() => setBooking(true)}
+        />
         <Hook
           page="landing"
           lines={lines}
-          headingId="landing-title"
-          headingClass={`op-title ${styles.heading}`}
-          ground
+          headingId="landing-gate-title"
+          headingLevel="h2"
+          mock="gate-card"
           caption={HOOK.chart ? `${HOOK.chart.label}, ${HOOK.chart.direction}` : undefined}
           figure={HOOK_TREND && <QualityTrend data={HOOK_TREND} />}
           link={HOOK.link}
           onLink={inPlace(() => onOpenDoc('quality'))}
-          split={{
-            above: <Eyebrow parts={VERDICT.eyebrow} testId="landing-name" />,
-            lede: INTRO.sentence,
-            moves: (
-              <div
-                ref={moves}
-                className={styles.moves}
-                data-mock="home-moves"
-                data-testid="landing-moves"
-              >
-                <a
-                  className={`op-pill-primary ${styles.primaryMove}`}
-                  href={REVIEW_ADDRESS}
-                  onClick={inPlace(onOpenReview)}
-                  data-testid="landing-primary"
-                >
-                  {MOVES.primary}
-                  <span className="op-nudge-x" aria-hidden="true">
-                    →
-                  </span>
-                </a>
-                <a
-                  className="op-pill-resume"
-                  href={LINKS.resume.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-testid="landing-resume"
-                >
-                  <PdfMark />
-                  {MOVES.resume}
-                </a>
-                <a
-                  className={`op-pill-secondary ${styles.move}`}
-                  href={BOOK_ADDRESS}
-                  onClick={() => setBooking(true)}
-                  data-action="landing.book"
-                  data-testid="landing-book"
-                >
-                  {MOVES.book}
-                </a>
-                <a
-                  className={styles.textLink}
-                  href="/?view=inventory"
-                  onClick={inPlace(onOpenInventory)}
-                >
-                  {MOVES.inventory}
-                </a>
-              </div>
-            ),
-            after: <NewestPost onOpenBlog={onOpenBlog} />,
-          }}
+          split={{ lede: INTRO.sentence }}
         />
         <PulseBand onOpenDoc={onOpenDoc} />
         <section
@@ -202,6 +156,13 @@ export function Landing({
           <SectionHead id="landing-start" number={SECTION_NUMBERS.start} title={START_HERE} seen />
           <ul className={styles.doors}>{doors.map((entry) => tile(entry, true))}</ul>
         </section>
+        <AiTeams
+          testId="landing-ai-teams"
+          number={SECTION_NUMBERS.aiTeams}
+          action="landing.aiteams"
+          className={styles.section}
+          onOpenDoc={onOpenDoc}
+        />
         <section className={styles.pv} aria-label="Posts and voices">
           <LatestPosts onOpenBlog={onOpenBlog} />
           <LandingVoices recommendations={recommendations} />

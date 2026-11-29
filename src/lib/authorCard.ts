@@ -3,7 +3,7 @@
  *            carries (ADR-142, the addendum on the landing views): his badge photo, his name, his role, About's own
  *            sentence on what he builds, and the two doors.
  * Does not:  Draw anything (AuthorCard.tsx and BlogPostCard.tsx do); no React in here.
- * Used by:   AuthorCard.tsx, BlogPostCard.tsx, AuthorCard.test.ts.
+ * Used by:   AuthorCard.tsx, BlogPostCard.tsx, hello.ts, AuthorCard.test.ts.
  */
 
 /** His badge photo, the 264 px cut the home page's About Steven door already offers. */

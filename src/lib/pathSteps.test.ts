@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { currentStep, dockLine, PATH_LABEL, PATH_STEPS, stepState } from './pathSteps';
 
 describe('the numbered path (sales1120)', () => {
-  it('names the six steps in the page’s order, each with its section’s anchor', () => {
+  it('names the seven steps in the page’s order, 01 to 07 with no gap, each with its section’s anchor', () => {
     expect(PATH_STEPS.map((step) => `${step.number} ${step.name} #${step.id}`)).toEqual([
       '01 The work #the-work',
       '02 Three questions #questions',
-      '03 Who worked with him #voices',
-      '04 From the blog #blog',
-      '05 The tour #review-tour',
-      '06 Talk #talk',
+      '03 Where teams are heading #ai-teams',
+      '04 Who worked with him #voices',
+      '05 From the blog #blog',
+      '06 The tour #review-tour',
+      '07 Talk #talk',
     ]);
     expect(PATH_LABEL).toBe('The path down this page');
   });
@@ -42,8 +43,9 @@ describe('the numbered path (sales1120)', () => {
       '',
     ]);
     expect(stepState(0, -1)).toBe('');
-    expect(dockLine(1)).toBe('02 of 06, Three questions');
-    expect(dockLine(5)).toBe('06 of 06, Talk');
+    expect(dockLine(1)).toBe('02 of 07, Three questions');
+    expect(dockLine(2)).toBe('03 of 07, Where teams are heading');
+    expect(dockLine(6)).toBe('07 of 07, Talk');
     expect(dockLine(-1)).toBe('');
   });
 });

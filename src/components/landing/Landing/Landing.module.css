@@ -1,10 +1,10 @@
 /**
  * Does:      Styles the landing page as its picture draws it (ADR-082, the addendum on the home page's order): one
- *            column of sections with one gap, the name line and the four moves on the first screen (each the row's
+ *            column of sections with one gap, the head's two proof tiles, its side and the four moves (each the row's
  *            width on a phone), Start here's four doors with their chips, the posts beside the voices, the build row,
  *            the small tiles under their numbered heads and each tile's badge, and the stack page's one heading.
  * Does not:  Decide which sections exist (siteMap.ts does), or draw a tile's glass (panels.css does).
- * Used by:   Landing.tsx, LandingTile.tsx, LandingVoices.tsx, ProofStrip.tsx, StackPage.tsx.
+ * Used by:   Landing.tsx, LandingHead.tsx, LandingTile.tsx, LandingVoices.tsx, ProofStrip.tsx, StackPage.tsx.
  */
 /* The landing page: glass tiles with a round teal icon on a gold ring, one column of sections with one gap, every
    section the page's width. Every value is a token. Tiles are glass without the blur (a blur is paid for by the
@@ -24,7 +24,20 @@
   font-weight: var(--title-weight);
 }
 
-/* ---- the first screen's own parts, inside the hook's split layout ---- */
+/* ---- the head's own parts (profileaudit1127): the review route's tiles and side, as the picture draws them ---- */
+/* H3 the two proof tiles from the record side by side from 640 up; under that the review route's own phone layout. */
+@media (min-width: 640px) {
+  ul.homeProof {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* H4 the side's three cards one under the other; the newest post as wide as the two voices over it. */
+.heroSide [data-testid='landing-newest'] {
+  width: 100%;
+}
+
+/* ---- the first screen's moves, in the head's body ---- */
 .moves {
   display: flex;
   flex-wrap: wrap;

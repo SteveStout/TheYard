@@ -4,6 +4,7 @@ import { CURRENT_KEY, REACHED_KEY } from '../../src/lib/reviewProgress';
 import { proofFigures, type TestSummary } from '../../src/lib/landingProof';
 import { cardAddress } from '../../src/lib/recommendationsPage';
 import { VOICES } from '../../src/lib/voices';
+import { AI_TEAMS } from '../../src/lib/aiTeams';
 import { openTheYard } from './app';
 import { answerBlog, made } from './blogFake';
 import { fadedContent, quietWordsOnTheBareGround } from './glass';
@@ -103,12 +104,12 @@ test('the close carries no voice, only its buttons, and the close and About both
   await freshRoute(page);
   await openTheYard(page, '/?view=review');
   const close = page.getByTestId('review-close');
-  // 06 Talk: the closing question names the section, its badge before it (the sales1120 picture).
+  // 07 Talk: the closing question names the section, its badge before it (the sales1120 picture; 07 since A1).
   await expect(close).toHaveAttribute('id', 'talk');
   await expect(close).toHaveAccessibleName(
     /What has to work, where is it today, and what does success look like\?/
   );
-  await expect(close.locator('[data-mock="section-num"]')).toHaveText('06');
+  await expect(close.locator('[data-mock="section-num"]')).toHaveText('07');
   await expect(close).toContainText(
     'Book 20 minutes opens an email to me with those three questions in it, and I answer with a time.'
   );
@@ -610,6 +611,7 @@ for (const [width, height] of [
       '[data-mock="roles"]',
       '[data-mock="work"]',
       '[data-mock="questions"]',
+      '[data-mock="ai-teams"]',
       '[data-mock="voices"]',
       '[data-mock="blog"]',
       '[data-mock="tour"]',
@@ -626,6 +628,7 @@ for (const [width, height] of [
       '04',
       '05',
       '06',
+      '07',
     ]);
     // The first moves, in order, and the line under them gone.
     await expect(page.locator('[data-mock="hero-moves"] > a')).toHaveText([
@@ -717,10 +720,11 @@ test('at 1440 the numbered path comes on after the first screen, marks where the
   await expect(bar.locator('[data-mock="path-step"]')).toHaveText([
     '01The work',
     '02Three questions',
-    '03Who worked with him',
-    '04From the blog',
-    '05The tour',
-    '06Talk',
+    '03Where teams are heading',
+    '04Who worked with him',
+    '05From the blog',
+    '06The tour',
+    '07Talk',
   ]);
   await expect(bar).toBeHidden();
   await page
@@ -732,15 +736,15 @@ test('at 1440 the numbered path comes on after the first screen, marks where the
   await expect(bar.locator('[aria-current="true"]')).toHaveText('02Three questions');
   await expect(bar.locator('a.is-done')).toHaveText(['01The work']);
   await expect(bar.locator('[data-mock="path-resume"]')).toHaveClass(/\bop-pill-resume\b/);
-  await bar.locator('[data-mock="path-step"]').nth(5).click();
+  await bar.locator('[data-mock="path-step"]').nth(6).click();
   await expect(page.getByTestId('review-close')).toBeInViewport();
-  await expect(bar.locator('[aria-current="true"]')).toHaveText('06Talk');
+  await expect(bar.locator('[aria-current="true"]')).toHaveText('07Talk');
   await expect(page).toHaveURL(/[?&]view=review(?!.*#)/);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(bar).toBeHidden();
 });
 
-test('at 390 there is no bar: a row of six marks rides over the dock and says where the reader is', async ({
+test('at 390 there is no bar: a row of seven marks rides over the dock and says where the reader is', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -758,8 +762,8 @@ test('at 390 there is no bar: a row of six marks rides over the dock and says wh
     );
   await expect(row).toBeVisible();
   await expect(row).toBeInViewport();
-  await expect(row.locator('i')).toHaveCount(6);
-  await expect(row).toContainText('02 of 06, Three questions');
+  await expect(row.locator('i')).toHaveCount(7);
+  await expect(row).toContainText('02 of 07, Three questions');
   await expect(page.getByTestId('review-dock')).toHaveAttribute('data-on', 'true');
   const marks = (await row.boundingBox())!;
   const dock = (await page.getByTestId('review-dock').boundingBox())!;
@@ -1007,11 +1011,12 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth
       );
       expect(sideways, `${at}: sideways`).toBeLessThanOrEqual(0);
-      // 3. Height: under 3,600 at 1568 for the verdict, under 3,750 for the mirror (the sales1120 picture: 3,485, with
-      // 01 The work's three case cards under the first screen).
+      // 3. Height: under 4,000 at 1568 for the verdict, under 4,150 for the mirror (the sales1120 picture: 3,485, with
+      // 01 The work's three case cards under the first screen; the profileaudit1127 picture, with Where teams are
+      // heading at 03: 3,770).
       if (width === 1568) {
         const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 3750 : 3600);
+        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 4150 : 4000);
       }
       // 3. At 390 with the tour closed: under 7,700 for the verdict, under 8,300 for the mirror (the sales1120 picture:
       // 7,415 with the work's three cards; before them 5,272 and 5,851; the
@@ -1019,7 +1024,8 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
       if (width === 390) {
         await page.getByTestId('review-tour-toggle').click();
         const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 8300 : 7700);
+        // Where teams are heading (A1) adds about 800 on a phone.
+        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 9100 : 8500);
       }
       // 6 and 7. The primary button is on the first screen at 1568 by 772 and at 390 by 844.
       if (width === 1568 || width === 390)
@@ -1293,3 +1299,30 @@ test('the blog row is not drawn when the blog has no post', async ({ page }) => 
   await expect(page.getByTestId('review-blog')).toHaveCount(0);
 });
 // #endregion the-look
+
+// Where teams are heading (A1, aiteams1128; ADR-138, the addendum on it): the review route's 03, between the three
+// questions and the voices, drawn once, its door opening Built with AI in place.
+for (const width of [390, 1440]) {
+  test(`Where teams are heading is the review route's 03, between the questions and the voices, at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await freshRoute(page);
+    await answerBlog(page, POSTS);
+    await openTheYard(page, '/?view=review');
+    const section = page.locator('#ai-teams');
+    await expect(section).toHaveCount(1);
+    await expect(section).toHaveAttribute('data-testid', 'review-ai-teams');
+    await expect(section.locator('[data-mock="section-num"]')).toHaveText('03');
+    await expect(section.locator('h2')).toContainText(AI_TEAMS.title);
+    await expect(section.locator('[data-mock="case-panel"] dl > div')).toHaveCount(4);
+    const questions = (await page.locator('#questions').boundingBox())!;
+    const own = (await section.boundingBox())!;
+    const voices = (await page.locator('#voices').boundingBox())!;
+    expect(own.y).toBeGreaterThan(questions.y);
+    expect(voices.y).toBeGreaterThan(own.y);
+    await section.locator('a.op-door').click();
+    await expect(page).toHaveURL(/[?&]doc=built-with-ai/);
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+}

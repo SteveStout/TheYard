@@ -2,21 +2,33 @@
  * Does:      Draws the head every landing view opens with, the review route's hero grid made shared (ADR-142, the addendum
  *            on the landing views): a main column and the 344 px side, written with three areas (head, body, side) so a
  *            page says where its side goes on a phone, right after the title ("early", About's photo) or after the body
- *            ("late", the blog's side cards). The head is the eyebrow, the one h1 with the gold rule, and the lede.
+ *            ("late", the blog's side cards). The head is the eyebrow, the one h1 with the gold rule, and the lede, or a
+ *            row a page draws in the lede's place around the same lede (the home page's hello, PageLede).
  * Does not:  Hold a word of its own (each page hands in its eyebrow, title, lede, body and side), draw a card's glass
  *            (panels.css does) or the title's and eyebrow's look (sales.css, op-title and op-eyebrow, does).
- * Used by:   ReviewVerdict.tsx, AboutPage.tsx, BlogPage.tsx.
+ * Used by:   ReviewVerdict.tsx, AboutPage.tsx, BlogPage.tsx, LandingHead.tsx, HelloLine.tsx.
  */
 import type { ReactNode, Ref } from 'react';
 import { Eyebrow } from '../Eyebrow';
 import styles from './PageHead.module.css';
 
+/** The head's one sentence under the title, in the lede's look: PageHead draws it, and a row in its place reuses it. */
+export function PageLede({ children }: { children: ReactNode }) {
+  return (
+    <p className={styles.lede} data-mock="lede">
+      {children}
+    </p>
+  );
+}
+
 export function PageHead({
   eyebrow,
+  eyebrowTestId,
   title,
   titleId,
   titleClass = '',
   lede,
+  greeting,
   side,
   sideLabel,
   sideMock = 'page-side',
@@ -29,6 +41,8 @@ export function PageHead({
 }: {
   /** The eyebrow's parts, "Steven Stout" first. */
   eyebrow: readonly string[];
+  /** The eyebrow's test id, when a page's tests read it. */
+  eyebrowTestId?: string;
   /** The page's one h1. */
   title: ReactNode;
   titleId: string;
@@ -36,6 +50,8 @@ export function PageHead({
   titleClass?: string;
   /** The one sentence under the title, when the page has one. */
   lede?: ReactNode;
+  /** A row drawn in the lede's place, holding its own PageLede (the home page's photo beside its hello). */
+  greeting?: ReactNode;
   /** What stands in the 344 px column. */
   side: ReactNode;
   /** When given, the side is an aside a screen reader names by these words. */
@@ -64,15 +80,12 @@ export function PageHead({
       data-testid={testId}
     >
       <div className={styles.head}>
-        <Eyebrow parts={eyebrow} />
+        <Eyebrow parts={eyebrow} testId={eyebrowTestId} />
         <h1 id={titleId} className={`op-title ${titleClass}`} data-mock="title">
           {title}
         </h1>
-        {lede !== undefined && (
-          <p className={styles.lede} data-mock="lede">
-            {lede}
-          </p>
-        )}
+        {lede !== undefined && <PageLede>{lede}</PageLede>}
+        {greeting}
       </div>
       <div className={`${styles.body} ${bodyClass}`}>{children}</div>
       <Side className={`${styles.side} ${sideClass}`} aria-label={sideLabel} data-mock={sideMock}>

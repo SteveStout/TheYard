@@ -6,7 +6,7 @@
  *            other motion (the home page's).
  * Does not:  Keep the place or pick the words (the section hands them in), or draw the badge's look (sales.css does).
  * Used by:   ReviewPath.tsx, ReviewTour.tsx, ReviewVoices.tsx, ReviewWork.tsx, ReviewPage.tsx, Landing.tsx,
- *            LatestPosts.tsx.
+ *            LatestPosts.tsx, AiTeams.tsx.
  */
 import type { ReactNode } from 'react';
 import { useFirstSeen } from '../../../hooks/useFirstSeen';
@@ -28,7 +28,7 @@ export function SectionHead({
   meta?: ReactNode;
   /** The one line under the heading, if the section has one. */
   hint?: string;
-  /** The section's place on the page, "01" to "06", drawn as the badge before the heading. */
+  /** The section's place on the page, "01" to "09", drawn as the badge before the heading. */
   number?: string;
   /** The head is its own holder of the badge's pass of light, for a section with no holder of its own. */
   seen?: boolean;

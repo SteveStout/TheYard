@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import authorMarkdown from '../docs/author/AUTHOR.md?raw';
 import data from '../data/recommendations.json';
+import { HELLO } from '../src/lib/hello';
 import { createRenderer, RENDERED_HEADER } from './render';
 import { ROOT_END, ROOT_START } from './page';
 
@@ -166,5 +167,12 @@ describe('About Steven, drawn whole by the rendering service (ADR: The sidebar, 
     const { html } = await drawAbout('?doc=author&r=abc123');
     expect(html).toContain('data-mock="about-page"');
     expect(html).not.toMatch(/<dialog[^>]* open=""/);
+  });
+});
+
+describe("the home page's hello is About's own words (profileaudit1127, H2)", () => {
+  it("finds the greeting as About's title and the line as its How I lead line, word for word", () => {
+    expect(authorMarkdown).toContain(`## ${HELLO.greeting}`);
+    expect(authorMarkdown).toContain(`**${HELLO.line}**`);
   });
 });

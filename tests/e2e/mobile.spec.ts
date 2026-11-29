@@ -149,7 +149,7 @@ test('Admin is reachable from the drawer and the footer still renders', async ({
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: 'Built with AI. Gated so quality never slides.',
+      name: 'Production .NET that stays up. Built with AI, measured on every version.',
     })
   ).toBeVisible();
 });
@@ -706,7 +706,8 @@ test.describe('the review route on the narrowest phone', () => {
       })
     );
     await openTheYard(page, '/?view=review');
-    await expect(page.locator('[data-mock="case"]')).toHaveCount(3);
+    // The work's three, and Where teams are heading's one (A1).
+    await expect(page.locator('[data-mock="case"]')).toHaveCount(4);
     await expect(
       page.locator('[data-mock="live-panel"] [data-mock="live-value"]').first()
     ).toContainText('99,999 ms');

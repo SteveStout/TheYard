@@ -78,7 +78,7 @@ export const REVIEW_CASES: readonly ReviewCase[] = [
   {
     id: 'case-conway',
     eyebrow: 'Conway Investment Research · Financial services',
-    heading: '200+ production releases, zero downtime',
+    heading: '200+ production releases, none took the platform down',
     bullets: [
       'Sole engineer for the last three of five years on a live, client-facing financial advisory platform serving 200+ advisors, clients and staff.',
       'Designed and operated the CI/CD pipelines behind every one of those releases.',

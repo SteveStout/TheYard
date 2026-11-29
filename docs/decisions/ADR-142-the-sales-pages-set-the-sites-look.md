@@ -118,3 +118,18 @@ Held by `pageOpen.test.ts`, `aboutOrder.test.ts`, `blogHead.test.ts`, `AuthorCar
 - [`src/lib/aboutOrder.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/aboutOrder.ts) and [`src/components/about/AboutRow/AboutRow.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/about/AboutRow/AboutRow.tsx) - the About weave and its rows
 - [`src/components/about/AboutWrite/AboutWrite.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/about/AboutWrite/AboutWrite.tsx) - Why I write
 - [`src/styles/sizes.css`](https://github.com/SteveStout/TheYard/blob/main/src/styles/sizes.css) - `--landing-width`
+
+## Addendum, 2026-11-28 (1.0.5.190): home draws through the page head, and Where teams are heading on both sales pages
+
+What stopped being true, in two places. First, that the home page is the one landing view whose head is not `PageHead`: it draws through it now, as the review route, About and the blog do (`testId="landing-head"`, the side after the body on a phone, labelled "Who vouches for him"), and its title, tiles and side take the review route's own rules from `ReviewVerdict.module.css`, as the design drew them; the only new rules are the hello row's (`HelloLine.module.css`), the two tiles side by side from 640 px and the side's newest post at full width (`Landing.module.css`), and the gate card's h2 (`Hook.module.css`). `PageHead` gained a slot for a row in the lede's place and exports `PageLede`, so the hello row is drawn in the lede's own look.
+
+Second, that the sales pages say nothing about where engineering is going. Steve, 28 November: "teams of the future will be heavily AI augmented but that just means I'll be architecture and project management focused". Both sales pages now carry **Where teams are heading**, one component (`src/components/shared/AiTeams`) drawing one op-case card exactly as a case card with a static panel is drawn: his stance (AI writes more of the code; someone still has to own what ships; the senior job moves to architecture and technical ownership), the catch on this site as its proof (the AI's first design held the whole catalogue in memory, caught at 82 per cent of the App Service plan and moved to the store: BUILT-WITH-AI.md, ADR-103, ADR-104), one door to Built with AI under that document's own menu label at an address made from its slug, and the dark "How I run it" panel of four facts. Every word is in `src/lib/aiTeams.ts`. It is 02 on the home page, right after Start here, and 03 on the review route, right after the three questions; the sections after it moved one number on. Its door carries `data-action` `landing.aiteams` or `review.aiteams` and is not one of the review route's counted actions, so "of 3 opened" and "of 7 seen" mean what they meant.
+
+Built from the profileaudit1127 and aiteams1128 designs; held by `aiTeams.test.ts`, `pathSteps.test.ts`, `landingMoves.test.ts`, `landing-shell.spec.ts`, `review.spec.ts` and `check_mockup.mjs` at four widths.
+
+### Files
+
+- [`src/components/shared/AiTeams/AiTeams.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/AiTeams/AiTeams.tsx) - Where teams are heading
+- [`src/lib/aiTeams.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/aiTeams.ts) - its words, its door and its four facts
+- [`src/components/shared/PageHead/PageHead.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/PageHead/PageHead.tsx) - the head's slot for a row in the lede's place
+- [`src/components/landing/LandingHead/LandingHead.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/LandingHead/LandingHead.tsx) - the home page's head

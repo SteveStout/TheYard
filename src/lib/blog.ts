@@ -1,7 +1,8 @@
 /**
  * Does:      The blog's words and numbers for the page (ADR: Every LinkedIn post is also a blog post): the card, list,
  *            post and stats shapes the API answers, the reads of a list page and of one post, the NEW POST rule, the
- *            date line, where readers came from as shares, the most read, and the reports a page sends.
+ *            date line, when a read count is printed, where readers came from as shares, the most read, and the reports a
+ *            page sends.
  * Does not:  Draw anything (components/blog does), read the text's marks (blogBody.ts does) or decide where a read
  *            came from (the API does, from what is sent).
  * Used by:   BlogPostCard, BlogMini, BlogFilters, SlideViewer, BlogCard, useBlogPosts, useBlogList, useBlogPost,
@@ -148,6 +149,14 @@ export function isNew(publishedAt: string | undefined, nowMs: number): boolean {
   if (publishedAt === undefined) return false;
   const at = Date.parse(publishedAt);
   return Number.isFinite(at) && nowMs - at >= 0 && nowMs - at < NEW_FOR_DAYS * DAY_MS;
+}
+
+/** A post's read count is printed from this many reads up: a small count reads as nobody came (H7, profileaudit1127). */
+export const READS_SHOWN_FROM = 100;
+
+/** "123 reads" for a short card's foot, or null under READS_SHOWN_FROM so the foot keeps only its date and time. */
+export function readsLine(reads: number): string | null {
+  return reads >= READS_SHOWN_FROM ? `${reads} reads` : null;
 }
 
 /** The blog's own address, every post. */

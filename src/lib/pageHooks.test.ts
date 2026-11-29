@@ -101,7 +101,7 @@ describe('the hook data, one entry a page', () => {
     const text = JSON.stringify(file.hooks);
     expect(text).not.toMatch(/\u2014/);
     expect(text).not.toMatch(/hiring manager|recruiter/i);
-    expect(text).not.toMatch(/zero downtime|no downtime/i);
+    expect(text).not.toMatch(/zero[ -]downtime|no downtime/i);
     for (const hook of file.hooks.filter((each) => each.lines.length > 0)) {
       const said = hook.page === 'landing' ? landingLines(hookFor('landing'), 0) : hook.lines;
       expect(said.join(' '), hook.page).toMatch(

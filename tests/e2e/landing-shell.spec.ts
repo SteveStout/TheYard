@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openTheYard } from './app';
 import { answerBlog, made, postAnswer } from './blogFake';
+import { AI_TEAMS } from '../../src/lib/aiTeams';
+import { HELLO } from '../../src/lib/hello';
+import { VERDICT } from '../../src/lib/reviewVerdict';
+import { VOICES } from '../../src/lib/voices';
 
 /**
  * The six landing views share the review route's shell (ADR-142, the addendum on the landing views): the rail opens
@@ -127,5 +131,73 @@ for (const width of [390, 1440]) {
     }));
     expect(own.scroll).toBeGreaterThan(own.client);
     expect(['auto', 'scroll']).toContain(own.overflow);
+  });
+}
+
+// The home page's head (profileaudit1127, H1 to H6; ADR-082 and ADR-142, the addenda on the head with his face): his face
+// and the review route's claim first, two colleagues beside them, and yesterday's first screen whole as the gate card.
+for (const width of [390, 1440]) {
+  test(`the home head opens with his face and the claim, and the gate card keeps the hook under it, at ${width}`, async ({
+    page,
+  }) => {
+    const screen = width === 390 ? 844 : 900;
+    await page.setViewportSize({ width, height: screen });
+    await answerBlog(page, POSTS);
+    await openTheYard(page, '/');
+    // One h1, the review route's claim; the hook's sentence is the gate card's h2.
+    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.locator('main h1')).toHaveText(VERDICT.title.join(' '));
+    const gate = page.locator('[data-mock="gate-card"]');
+    await expect(gate.locator('h2')).toHaveText('Built with AI. Gated so quality never slides.');
+    await expect(gate.locator('svg').first()).toBeVisible();
+    await expect(gate.getByTestId('landing-moves')).toHaveCount(0);
+    // His photo, round and never past 132 px, and the primary button, both on the first screen.
+    const hello = page.locator('[data-mock="hello"]');
+    await expect(hello).toContainText(`${HELLO.greeting} ${HELLO.line}`);
+    const photo = (await hello.locator('img').boundingBox())!;
+    expect(photo.width).toBeLessThanOrEqual(132);
+    expect(Math.abs(photo.width - photo.height)).toBeLessThanOrEqual(1);
+    expect(photo.y + photo.height).toBeLessThanOrEqual(screen);
+    const primary = (await page.getByTestId('landing-primary').boundingBox())!;
+    expect(primary.y + primary.height).toBeLessThanOrEqual(screen);
+    // At a desk the whole head, side included, ends above 700 px.
+    if (width === 1440) {
+      const head = (await page.getByTestId('landing-head').boundingBox())!;
+      expect(head.y + head.height).toBeLessThan(700);
+    }
+    // The head names its two, What colleagues say its three, and nobody is in both.
+    const side = page.locator('[data-mock="hero-side"]');
+    await expect(side.getByTestId('landing-lead-quote')).toContainText(VOICES.hero[0]);
+    await expect(side.locator('[data-mock="hero-voice"]')).toHaveAttribute(
+      'data-name',
+      VOICES.hero[1]
+    );
+    const voices = page.getByTestId('landing-voices').getByTestId('voice');
+    await expect(voices).toHaveCount(3);
+    for (const name of await voices.evaluateAll((all) =>
+      all.map((a) => a.getAttribute('data-name'))
+    ))
+      expect(VOICES.hero as readonly (string | null)[]).not.toContain(name);
+  });
+
+  test(`Where teams are heading is the home page's 02, drawn once after Start here, its door opening Built with AI, at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await answerBlog(page, POSTS);
+    await openTheYard(page, '/');
+    const section = page.locator('#ai-teams');
+    await expect(section).toHaveCount(1);
+    await expect(section).toHaveAttribute('data-testid', 'landing-ai-teams');
+    await expect(section.locator('[data-mock="section-num"]')).toHaveText('02');
+    await expect(section.locator('h3')).toHaveText(AI_TEAMS.heading);
+    const start = (await page.getByTestId('landing-start').boundingBox())!;
+    const own = (await section.boundingBox())!;
+    const posts = (await page.getByTestId('landing-latest').boundingBox())!;
+    expect(own.y).toBeGreaterThan(start.y);
+    expect(posts.y).toBeGreaterThan(own.y);
+    await section.locator('a.op-door').click();
+    await expect(page).toHaveURL(/[?&]doc=built-with-ai/);
+    await expect(page.getByRole('dialog')).toBeVisible();
   });
 }
