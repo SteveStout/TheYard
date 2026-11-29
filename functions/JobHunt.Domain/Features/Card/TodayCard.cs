@@ -51,6 +51,12 @@ public sealed record TodayInputs(
     /// <summary>The DARK lines of dispatch/NOT-WORKING.md (the watch's dark-lane alarm), which are the card's first lines.</summary>
     public IReadOnlyList<string> Dark { get; init; } = [];
 
+    /// <summary>The tracker's rows, which say when Steve last sent to the person a reply draft answers.</summary>
+    public IReadOnlyList<string[]> Tracker { get; init; } = [];
+
+    /// <summary>The reply drafts the last card listed, kept beside it (TodayDrafts.Path), or empty.</summary>
+    public string Listed { get; init; } = "";
+
     /// <summary>The open lines of dispatch/NOT-WORKING.md, the first lines of the card (RULE 77 check 4).</summary>
     public IReadOnlyList<string> NotWorking { get; init; } = [];
 }
@@ -59,8 +65,8 @@ public sealed record TodayInputs(
 /// The one card Steve reads (PLAN-AUTOHUNT rung 4): J:\TODAY.md, rewritten whole at 7:30 Central by the Function with
 /// no model and mailed to him. In order: the CRITICAL sends with their full text, the essays the 6 AM run submitted,
 /// the replies with each draft in full, the calls in the next 72 hours with their must-answers, the lanes, what closed
-/// lanes left for him, the walls (Mondays, or when a human there has replied), one decision, and the rejection reads
-/// carried forward. The DARK lines of NOT-WORKING.md lead it, under the title. Anything he has answered (ANSWERED.md) and any draft with a DO-NOT-SEND note beside it is never
+/// lanes left for him, the walls (Mondays, or when a human there has replied), one decision, the reply drafts (TodayDrafts) and the
+/// rejection reads carried forward. The DARK lines of NOT-WORKING.md lead it, under the title. Anything he has answered (ANSWERED.md) and any draft with a DO-NOT-SEND note beside it is never
 /// shown. Capped at 15 minutes: over it, the held replies fold into one line. The replies hold only what needs his
 /// word (TodayHandled), oldest first (TodayHistory), each led by its red flag verdict and fit line (TodayReplies); a
 /// decision left for him prints once (TodayLeft), and the proposed lanes are one count that asks nothing.
@@ -200,6 +206,7 @@ public static class TodayCard
         body.Append("\n## One decision (dispatch/DECISION.md)\n\n");
         Bullets(body, TodayParts.Bullets(inputs.Decision).Where(d => !TodayParts.IsAnswered(d, answered)).Take(1).ToList(), "None.");
 
+        bool draftsFolded = TodayDrafts.Draw(body, TodayDrafts.Shown(inputs, answered), fold);
         body.Append("\n## Rejection reads\n\n");
         Bullets(body, [], reads.Count == 0 ? "None." : null);
         foreach (string read in reads)
@@ -221,7 +228,7 @@ public static class TodayCard
         {
             head.Append('\n');
         }
-        head.Append(CultureInfo.InvariantCulture, $"Written {inputs.At:HH:mm} Central by the job hunt's Function, no model; each heading names the file it was read from. About {minutes} {(minutes == 1 ? "minute" : "minutes")} to read{(fold ? ", the held replies folded to stay near the 15-minute cap" : string.Empty)}{(minutes > CapMinutes ? $", over the {CapMinutes}-minute cap" : string.Empty)}.\n\n");
+        head.Append(CultureInfo.InvariantCulture, $"Written {inputs.At:HH:mm} Central by the job hunt's Function, no model; each heading names the file it was read from. About {minutes} {(minutes == 1 ? "minute" : "minutes")} to read{TodayDrafts.Claim(fold && replies.Any(r => !inputs.Drafts.ContainsKey(r.Draft)), draftsFolded)}{(minutes > CapMinutes ? $", over the {CapMinutes}-minute cap" : string.Empty)}.\n\n");
         // RULE 77 check 4: what the heal ladder could not fix is the first thing he reads, as information; then RULE 76
         // check 8's roles only he can unblock.
         if (inputs.NotWorking.Count > 0)

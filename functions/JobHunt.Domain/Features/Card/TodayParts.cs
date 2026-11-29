@@ -155,7 +155,7 @@ public static partial class TodayParts
     /// <param name="status">STATUS.md.</param>
     public static string? Written(string status) => Lines(status).FirstOrDefault(l => l.StartsWith("Written ", StringComparison.Ordinal))?.Trim().TrimEnd('.');
 
-    /// <summary>Every closed lane's section of LEFT-FOR-STEVE.md, its closing read in the card's year.</summary>
+    /// <summary>Every closed lane's section of LEFT-FOR-STEVE.md, its closing read in the card's year, fenced blocks and STOPPED lines left out.</summary>
     /// <param name="text">LEFT-FOR-STEVE.md.</param>
     /// <param name="at">The card's time, for the year the file leaves out.</param>
     public static IReadOnlyList<LeftSection> Left(string text, DateTime at)
@@ -172,6 +172,7 @@ public static partial class TodayParts
             }
             body.Clear();
         }
+        bool fenced = false;
         foreach (string raw in Lines(text))
         {
             if (Closed().Match(raw) is { Success: true } m)
@@ -179,9 +180,15 @@ public static partial class TodayParts
                 Close();
                 lane = m.Groups["lane"].Value.Trim();
                 closed = When(m, at);
+                fenced = false;
                 continue;
             }
-            if (raw.Trim() != "## LEFT FOR STEVE")
+            // A DONE note's RESULTS block pasted under the items, and the STOPPED line after it, are not items (11/29).
+            if (raw.TrimStart().StartsWith("```", StringComparison.Ordinal))
+            {
+                fenced = !fenced;
+            }
+            else if (!fenced && raw.Trim() != "## LEFT FOR STEVE" && !raw.StartsWith("STOPPED:", StringComparison.Ordinal))
             {
                 body.Add(raw);
             }
