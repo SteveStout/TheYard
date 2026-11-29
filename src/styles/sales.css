@@ -290,8 +290,9 @@
   letter-spacing: var(--title-tracking);
 }
 
+/* The top margin spaces a list from a lede above it (base.css zeroes a p's); under an h3 it collapses into the h3's. */
 .op-case-body ul {
-  margin: 0 0 var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
   padding-left: 18px;
 }
 
