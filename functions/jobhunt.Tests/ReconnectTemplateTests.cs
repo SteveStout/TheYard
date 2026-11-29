@@ -47,6 +47,17 @@ public sealed class ReconnectTemplateTests
     }
 
     [Fact]
+    public void The_links_are_seven_with_the_blog_after_about()
+    {
+        // Steve 11/29 08:16 CST: "All emails like this should include my blog link".
+        Assert.Equal(["Resume", "Site", "GitHub", "LinkedIn", "About", "Blog", "Recommendations"], ReconnectTemplate.Links("abc123").Select(link => link.Label));
+        Assert.Equal("https://theyard.stevenstout.biz/?view=blog&r=abc123", ReconnectTemplate.Links("abc123").Single(link => link.Label == "Blog").Url);
+        var mail = ReconnectTemplate.Render("Pat", "the role", "Role", ReconnectQuestion.Remote, "abc123");
+        Assert.Contains("<li><a href=\"https://theyard.stevenstout.biz/?view=blog&amp;r=abc123\"><b>Blog</b></a></li>", mail.Html, StringComparison.Ordinal);
+        Assert.Contains("Blog -> https://theyard.stevenstout.biz/?view=blog&r=abc123", mail.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void No_greeting_word_no_blog_line_no_call_ask_and_no_address_printed_in_the_HTML()
     {
         var mail = ReconnectTemplate.Render("Pat", "the role", "Role", ReconnectQuestion.Remote, "abc123");

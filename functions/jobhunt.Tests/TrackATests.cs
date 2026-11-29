@@ -143,6 +143,17 @@ public sealed partial class TrackATests
         throw new InvalidOperationException("functions/JobHunt.Database not found above " + AppContext.BaseDirectory);
     }
 
+
+    [Fact]
+    public void A_contact_row_of_seventeen_cells_carries_blog_and_recommendations_from_its_code()
+    {
+        // The nightly jobs lane and leaders.py write the seventeen columns; the two new links come from the code.
+        var (rows, unread) = TrackAContacts.Parse(string.Join('\t', TrackAContacts.Columns) + "\n" + Contact("Northwind", "northwind.com", "Dana", "Dana Ruiz", "dana@northwind.com") + "\n");
+
+        Assert.Equal(0, unread);
+        Assert.Equal(("https://theyard.stevenstout.biz/?view=blog&r=abc123", "https://theyard.stevenstout.biz/api/go/linkedin-recs?r=abc123"), (rows[0].Links!.Blog, rows[0].Links!.Recommendations));
+    }
+
     private static (CampaignVerdict Verdict, RenderedEmail? Email, bool Block) Check(LeadRecord lead) =>
         CampaignSend.Check(lead, [], [], [], new DateOnly(2026, 10, 24), new DateTimeOffset(2026, 10, 24, 13, 0, 5, TimeSpan.Zero));
 

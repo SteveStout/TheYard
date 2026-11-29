@@ -10,7 +10,10 @@ namespace JobHunt.Domain.Features.Campaign;
 /// </summary>
 public static partial class TrackAContacts
 {
-    /// <summary>The columns, in order.</summary>
+    /// <summary>
+    /// The columns, in order. Blog and Recommendations have none: the night's jobs lane and leaders.py write these
+    /// seventeen, so the two links are made from the RefCode cell as the row is read.
+    /// </summary>
     public static readonly IReadOnlyList<string> Columns = ["Company", "CompanyKey", "RoleTitle", "PostingUrl", "FirstName", "ContactName", "ContactTitle", "NamePage", "ContactEmail", "EmailSource", "RefCode", "ResumeLink", "SiteLink", "GitHubLink", "LinkedInLink", "AboutLink", "ProofKey"];
 
     /// <summary>
@@ -42,7 +45,7 @@ public static partial class TrackAContacts
             }
             string? Cell(int i) => c[i].Length == 0 ? null : c[i];
             rows.Add(new TrackAContact(c[0], c[1].ToLowerInvariant(), Cell(2), Cell(3), c[4], c[5], c[6], c[7], Cell(8), Cell(9), Cell(10),
-                Cell(12) is null || Cell(10) is null ? null : new SpoolLinks(c[11], c[12], c[13], c[14], c[15]), Cell(16))
+                Cell(12) is null || Cell(10) is null ? null : new SpoolLinks(c[11], c[12], c[13], c[14], c[15], SpoolLinks.BlogFor(c[10]), SpoolLinks.RecommendationsFor(c[10])), Cell(16))
             {
                 Lane = c.Length > Columns.Count ? Cell(Columns.Count) : null,
             });
@@ -85,7 +88,7 @@ public static partial class TrackAContacts
 /// <param name="ContactEmail">The address a public page showed, or null.</param>
 /// <param name="EmailSource">That page, or null.</param>
 /// <param name="RefCode">The tagged code make_ref.py minted, or null.</param>
-/// <param name="Links">The five tagged links, or null.</param>
+/// <param name="Links">The tagged links, Blog and Recommendations made from the code, or null.</param>
 /// <param name="ProofKey">reliability, platform, leadership or ai, or null.</param>
 public sealed record TrackAContact(string Company, string CompanyKey, string? RoleTitle, string? PostingUrl, string FirstName, string ContactName, string ContactTitle,
     string NamePage, string? ContactEmail, string? EmailSource, string? RefCode, SpoolLinks? Links, string? ProofKey)

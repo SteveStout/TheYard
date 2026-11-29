@@ -61,7 +61,8 @@ public sealed record RenderedEmail(string? Subject, string? Text, string? Html, 
 /// adds nothing. The plain body drops the Markdown marks and leaves the links bare; the HTML body is Gmail's
 /// own shape, a div a line with no p and no pre, because Gmail adds its own indentation to those two and the
 /// message arrives broken; Links in bold, so the one part a reader is meant to act on is the part they see
-/// first; the five links a list of anchors named for what they open, each carrying its ?r= code; and a line that is
+/// first; the seven links (Resume, Site, GitHub, LinkedIn, About, Blog, Recommendations) a list of anchors whose bold
+/// label is the link text, the address only in the href, each carrying its ?r= code; and a line that is
 /// one address alone, as Template A v2's one link is, an anchor in HTML and the bare address in the plain body. A required
 /// blank renders nothing and names the blank.
 /// </summary>
@@ -121,6 +122,8 @@ public static class TemplateRender
         ["GitHubLink"] = lead.GitHubLink,
         ["LinkedInLink"] = lead.LinkedInLink,
         ["AboutLink"] = lead.AboutLink,
+        ["BlogLink"] = lead.BlogLink,
+        ["RecommendationsLink"] = lead.RecommendationsLink,
     };
 
     private static string Plain(string[] lines) =>
@@ -141,7 +144,7 @@ public static class TemplateRender
                 }
                 string name = line[2..colon];
                 string href = line[(colon + 2)..].Trim();
-                html.Append("<li><a href=\"").Append(WebUtility.HtmlEncode(href)).Append("\">").Append(WebUtility.HtmlEncode(name)).Append("</a></li>\n");
+                html.Append("<li><a href=\"").Append(WebUtility.HtmlEncode(href)).Append("\"><b>").Append(WebUtility.HtmlEncode(name)).Append("</b></a></li>\n");
                 continue;
             }
             if (list)

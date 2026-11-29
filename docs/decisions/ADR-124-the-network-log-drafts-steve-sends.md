@@ -125,3 +125,8 @@ What stopped being true: the title. On 17 November Steve rewrote a reconnect him
 ## Addendum, 2026-11-28 (1.0.5.183): a reconnect is marked before it is sent
 
 What stopped being true: that a reconnect is sent and then marked. A send whose mark failed would leave the row Open and the next pass would send it again. From this version the row's DraftId is set to `sent:pending` before the send and stamped after it (`PendingReconnects`). At the next `on` run a pending row whose thread holds one of Steve's messages since it was marked is stamped; one with no such message after 30 minutes goes back to Open with no draft. The words and the people do not change. `ReconnectSendTests` holds it.
+
+## Addendum, 2026-11-29 (1.0.5.196): a reconnect's links carry the blog
+
+What stopped being true: "the six portfolio links" in the addendum of 1.0.5.81. RECONNECT-v1 now prints seven, Blog after About (`/?view=blog&r=<code>`), on Steve's 29 November 08:16 CST word, "All emails like this should include my blog link". The template keeps its name: only the links block moved, the same change the campaign's templates took in this version (ADR-118, its addendum of this version), and a sent reconnect keeps its own bodies. Still no blog-post sentence and no ask for a call. `ReconnectTemplateTests` holds the order and both golden files.
+

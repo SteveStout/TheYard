@@ -62,16 +62,52 @@ public sealed class CampaignSendTests
 
     [Theory]
     [InlineData('A', "A-v2", 1)]
-    [InlineData('B', "B-v1", 5)]
+    [InlineData('B', "B-v1", 7)]
+    [InlineData('A', "A-v1", 7)]
     public void F12_each_approved_template_renders_byte_for_byte(char track, string fixture, int links)
     {
-        var email = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(Lead(track), Eight), TemplateRender.Optional);
+        var template = CampaignTemplate.All.Single(t => t.Id == fixture[..1] && t.Version == fixture[2..]);
+        var email = TemplateRender.Render(template, TemplateRender.Values(Lead(track), Eight), TemplateRender.Optional);
         Assert.True(email.Complete, string.Join(", ", email.Blanks));
         Assert.Equal(Fixture(fixture + ".subject.txt").TrimEnd('\n'), email.Subject);
         Assert.Equal(Fixture(fixture + ".txt"), email.Text);
         Assert.Equal(Fixture(fixture + ".html"), email.Html);
         Assert.DoesNotContain("**", email.Text, StringComparison.Ordinal);
         Assert.Equal(links, System.Text.RegularExpressions.Regex.Matches(email.Html!, "href=\"[^\"]+\\?[^\"]*r=abc123\"").Count);
+    }
+
+    // Steve 11/29 08:16 CST: "All emails like this should include my blog link". The block is Resume, Site,
+    // GitHub, LinkedIn, About, Blog, Recommendations (his 11/19 and 11/28 rulings), every link carrying the send's one code,
+    // each label the bold link text and the address only in the href (10/26).
+    [Theory]
+    [InlineData("A", "v1")]
+    [InlineData("B", "v1")]
+    public void A_links_block_email_carries_the_blog_after_about_with_the_send_s_code(string id, string version)
+    {
+        var template = CampaignTemplate.All.Single(t => t.Id == id && t.Version == version);
+        var email = TemplateRender.Render(template, TemplateRender.Values(Lead(id[0]), Eight), TemplateRender.Optional);
+
+        Assert.True(email.Complete, string.Join(", ", email.Blanks));
+        Assert.Contains("\nAbout: https://theyard.stevenstout.biz/?doc=author&r=abc123\nBlog: https://theyard.stevenstout.biz/?view=blog&r=abc123\n", email.Text, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://theyard.stevenstout.biz/?view=blog&amp;r=abc123\"", email.Html, StringComparison.Ordinal);
+        string[] labels = [.. System.Text.RegularExpressions.Regex.Matches(email.Html!, "<li><a href=\"[^\"]+[?&;]r=abc123\"><b>([^<]+)</b></a></li>").Select(m => m.Groups[1].Value)];
+        Assert.Equal(["Resume", "Site", "GitHub", "LinkedIn", "About", "Blog", "Recommendations"], labels);
+        Assert.DoesNotContain(">https://", email.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_lead_banked_before_the_blog_link_gets_blog_and_recommendations_from_its_own_code()
+    {
+        // Every lead in the book today has the five stored links and its code only; the 8 AM send must not re-mint.
+        var banked = Lead(edit: b => b.RefCode = "xyz789");
+
+        var values = TemplateRender.Values(banked, Eight);
+
+        Assert.Equal("https://theyard.stevenstout.biz/?view=blog&r=xyz789", values["BlogLink"]);
+        Assert.Equal("https://theyard.stevenstout.biz/api/go/linkedin-recs?r=xyz789", values["RecommendationsLink"]);
+        var email = TemplateRender.Render(CampaignTemplate.For('B'), TemplateRender.Values(Lead(edit: b => b.RefCode = null), Eight), TemplateRender.Optional);
+        Assert.False(email.Complete);
+        Assert.Equal(["BlogLink", "RecommendationsLink"], email.Blanks);
     }
 
     [Fact]
@@ -139,7 +175,7 @@ public sealed class CampaignSendTests
         Assert.StartsWith("[TEST] ", mail.Subject, StringComparison.Ordinal);
         Assert.DoesNotContain("pat@acmedental.com", mail.Text + mail.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("r=abc123", mail.Text + mail.Html, StringComparison.Ordinal);
-        Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(mail.Html, "r=tst001").Count);
+        Assert.Equal(7, System.Text.RegularExpressions.Regex.Matches(mail.Html, "r=tst001").Count);
         Assert.Null(CampaignTestSend.TestMail(Lead('B', edit: b => b.WhatTheyDo = " "), "steve@example.com", Eight));
     }
 
