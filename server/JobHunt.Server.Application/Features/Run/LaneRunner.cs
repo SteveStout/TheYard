@@ -115,11 +115,12 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
         else
         {
             string runFolder = share.Full(folder);
+            LaneConfig budget = LaneBudget.Fit(lane, start.Lane, list.Rows.Count, start.Dry);
             var request = new ClaudeRequest(
-                ClaudeArguments.For(lane, start.Lane, share.Root, runFolder, start.Dry, start.Role, start.Slot == RunSlot.Canary),
+                ClaudeArguments.For(budget, start.Lane, share.Root, runFolder, start.Dry, start.Role, start.Slot == RunSlot.Canary),
                 runFolder,
                 $"{runFolder}/stream.jsonl",
-                TimeSpan.FromMinutes(lane.TimeoutMinutes),
+                TimeSpan.FromMinutes(budget.TimeoutMinutes),
                 start.Lane == Lane.Apply && !start.Dry ? folder : null);
             ClaudeRun run = await claude.RunAsync(request, ct);
             lines.Add($"claude -p exit {run.ExitCode}{(run.TimedOut ? ", killed at the wall-clock limit or by a stop" : string.Empty)}.");
