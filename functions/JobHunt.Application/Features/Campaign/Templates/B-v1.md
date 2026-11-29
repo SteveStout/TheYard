@@ -14,3 +14,5 @@ Steve
 - GitHub: {GitHubLink}
 - LinkedIn: {LinkedInLink}
 - About: {AboutLink}
+- Blog: {BlogLink}
+- Recommendations: {RecommendationsLink}
