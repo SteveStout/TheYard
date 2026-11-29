@@ -6,7 +6,8 @@ namespace JobHunt.Domain.Features.Card;
 /// <summary>
 /// The card's "Rejection reads" (PLAN-AUTOHUNT rung 2): the reply lane appends each read under that heading at the end
 /// of TODAY.md, so the morning card, which rewrites the file whole, carries the section forward and adds any read in
-/// the newest queue's section E that it does not hold yet. A read he has answered, or whose draft has a DO-NOT-SEND
+/// the newest queue's section E that it does not hold yet. The drafter's REPLY DRAFT lines land there too and are left
+/// out: they are listed under their own heading (TodayDrafts). A read he has answered, or whose draft has a DO-NOT-SEND
 /// note beside it, is dropped and never comes back. The dispatcher's held-item lines, which land at the end of the
 /// file too, are left out: the lanes section reads STATUS.md instead.
 /// </summary>
@@ -26,7 +27,7 @@ public static partial class TodayReads
             return [];
         }
         var under = lines.Skip(at + 1).TakeWhile(l => !l.StartsWith("## ", StringComparison.Ordinal)).Where(l => !Dispatcher().IsMatch(l));
-        return TodayParts.Blocks(under);
+        return [.. TodayParts.Blocks(under).Where(b => !TodayDrafts.Is(b))];
     }
 
     /// <summary>The draft a read names after "Draft: ", as a path from the share's root, or empty.</summary>

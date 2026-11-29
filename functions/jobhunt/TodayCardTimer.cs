@@ -90,7 +90,7 @@ public sealed class TodayCardTimer(IMergeStore store, IHttpClientFactory http, T
     }
 
     /// <summary>
-    /// Draws the card, replaces TODAY.md whole, mails it when a sender is given, reads the sent message's Gmail labels
+    /// Draws the card, replaces TODAY.md whole, keeps its reply-draft list beside it (TodayDrafts.Path), mails it when a sender is given, reads the sent message's Gmail labels
     /// back when a reader is given (SENT is the Sent folder, INBOX is his inbox receiving it), and logs one line; the
     /// line is the answer. A mail that fails after the write leaves the card written and its log line saying so, then throws.
     /// </summary>
@@ -101,6 +101,9 @@ public sealed class TodayCardTimer(IMergeStore store, IHttpClientFactory http, T
         byte[] bytes = TrackerCsvText.Encode(card);
         await store.WriteAsync(MergePaths.Temp(TodayCard.Path), bytes, ct);
         await store.ReplaceAsync(MergePaths.Temp(TodayCard.Path), TodayCard.Path, ct);
+        // The whole reply-draft list, so a draft the card folded away is still carried by the next one.
+        await store.EnsureFolderAsync(ReplyDraft.Folder, ct);
+        await store.WriteAsync(TodayDrafts.Path, TrackerCsvText.Encode(TodayDrafts.Kept(inputs)), ct);
         string head = $"{CentralClock.Local(time.GetUtcNow()):yyyy-MM-dd HH:mm:ss} {kind}: written {bytes.Length} B, {TodayCard.Minutes(card)} min";
         string line;
         if (sender is null)
