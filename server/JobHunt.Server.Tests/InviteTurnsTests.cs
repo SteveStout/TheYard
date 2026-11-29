@@ -112,9 +112,9 @@ public sealed class InviteTurnsTests
     }
 
     [Theory]
-    [InlineData(Lane.Messages)]
+    [InlineData(Lane.Network)]
     [InlineData(Lane.Apply)]
-    public void Only_the_invites_lane_is_fitted_to_its_rows(Lane lane)
+    public void A_lane_with_no_fitted_pace_keeps_its_settings(Lane lane)
     {
         var config = new LaneConfig { MaxTurns = 200, TimeoutMinutes = 40 };
         LaneConfig fitted = LaneBudget.Fit(config, lane, 14, dry: false);
