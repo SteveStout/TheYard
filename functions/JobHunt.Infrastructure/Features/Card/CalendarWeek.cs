@@ -4,6 +4,11 @@ using System.Text.RegularExpressions;
 
 namespace JobHunt.Infrastructure.Features.Card;
 
+/// <summary>One call as the card prints it, with the addresses of the people on the event other than Steve.</summary>
+/// <param name="Line">The card's line.</param>
+/// <param name="Attendees">The organizer's and attendees' addresses, Steve's own left out, lower case.</param>
+public sealed record CalendarCall(string Line, IReadOnlyList<string> Attendees);
+
 /// <summary>
 /// The next seven days of Steve's calendar as the card needs them (the automation plan's fifth
 /// increment): each event that reads as an interview or a call, with how he joins it. A call with no
@@ -23,11 +28,20 @@ public static partial class CalendarWeek
     /// <param name="days">How many days ahead.</param>
     /// <param name="none">The line when the calendar holds no call.</param>
     /// <param name="ct">Cancels the read.</param>
-    public static async Task<IReadOnlyList<string>> ReadAsync(IHttpClientFactory http, DateTimeOffset now, int days, string none, CancellationToken ct)
+    public static async Task<IReadOnlyList<string>> ReadAsync(IHttpClientFactory http, DateTimeOffset now, int days, string none, CancellationToken ct) =>
+        [.. (await ReadCallsAsync(http, now, days, none, ct)).Select(c => c.Line)];
+
+    /// <summary>The same lines as <see cref="ReadAsync"/>, each with who else is on its event; a line that says why nothing was read has nobody.</summary>
+    /// <param name="http">The client factory.</param>
+    /// <param name="now">From when.</param>
+    /// <param name="days">How many days ahead.</param>
+    /// <param name="none">The line when the calendar holds no call.</param>
+    /// <param name="ct">Cancels the read.</param>
+    public static async Task<IReadOnlyList<CalendarCall>> ReadCallsAsync(IHttpClientFactory http, DateTimeOffset now, int days, string none, CancellationToken ct)
     {
         if (GoogleCredentials.FromEnvironment() is not { } google)
         {
-            return ["Interviews: not read, the Function holds no Google settings"];
+            return [new("Interviews: not read, the Function holds no Google settings", [])];
         }
         try
         {
@@ -37,27 +51,35 @@ public static partial class CalendarWeek
             using var answer = await client.GetAsync($"https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&timeMin={from}&timeMax={to}&maxResults=100", ct);
             if (answer.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized)
             {
-                return ["Interviews: not read, the token holds no calendar scope yet (one consent click, on the AUTOMATE card)"];
+                return [new("Interviews: not read, the token holds no calendar scope yet (one consent click, on the AUTOMATE card)", [])];
             }
             answer.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(ct));
-            var lines = Lines(json.RootElement);
-            return lines.Count == 0 ? [none] : [.. lines.Select(line => line + " (Google Calendar)")];
+            var calls = Calls(json.RootElement);
+            return calls.Count == 0 ? [new(none, [])] : [.. calls.Select(c => c with { Line = c.Line + " (Google Calendar)" })];
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            return [$"Interviews: not read ({ex.GetType().Name})"];
+            return [new($"Interviews: not read ({ex.GetType().Name})", [])];
         }
     }
 
     /// <summary>The card's lines for the events Google Calendar answered, soonest first.</summary>
     /// <param name="events">The events.list answer (singleEvents, ordered by start time).</param>
-    public static IReadOnlyList<string> Lines(JsonElement events)
+    public static IReadOnlyList<string> Lines(JsonElement events) => [.. Calls(events).Select(c => c.Line)];
+
+    /// <summary>
+    /// The calls Google Calendar answered, soonest first, each with who else is on it. A missing way to join is a STOP only
+    /// on a call: an interview, a screen, a phone or video call, or an event with someone from a company on it. Anything
+    /// else (a reminder to check in with a contact) needs no link, and its line says so.
+    /// </summary>
+    /// <param name="events">The events.list answer (singleEvents, ordered by start time).</param>
+    public static IReadOnlyList<CalendarCall> Calls(JsonElement events)
     {
-        var lines = new List<string>();
+        var calls = new List<CalendarCall>();
         if (!events.TryGetProperty("items", out var items))
         {
-            return lines;
+            return calls;
         }
         foreach (var item in items.EnumerateArray())
         {
@@ -69,12 +91,31 @@ public static partial class CalendarWeek
             }
             var at = CentralClock.Local(DateTimeOffset.Parse(when.GetString()!, CultureInfo.InvariantCulture));
             string? how = How(item, description);
+            var people = Attendees(item);
             string day = at.ToString("ddd M/d h:mm tt", CultureInfo.InvariantCulture) + " Central";
-            lines.Add(how is null
-                ? $"STOP: {day}, {summary.Trim()}: no join link or number on the event"
-                : $"{day}, {summary.Trim()}: {how}");
+            bool call = Spoken().IsMatch(summary + " " + description) || people.Any(p => CompanyKey.Of(p) is { Length: > 0 } key && !PersonalDomains.All.Contains(key));
+            calls.Add(new(how is not null ? $"{day}, {summary.Trim()}: {how}"
+                : call ? $"STOP: {day}, {summary.Trim()}: no join link or number on the event"
+                : $"{day}, {summary.Trim()}: not a call, so no join link is needed", people));
         }
-        return lines;
+        return calls;
+    }
+
+    /// <summary>The organizer's and attendees' addresses, lower case and once each, Steve's own (the calendar's "self") left out.</summary>
+    /// <param name="item">The event.</param>
+    public static IReadOnlyList<string> Attendees(JsonElement item)
+    {
+        var people = new List<JsonElement>();
+        if (item.TryGetProperty("organizer", out var organizer))
+        {
+            people.Add(organizer);
+        }
+        if (item.TryGetProperty("attendees", out var attendees) && attendees.ValueKind == JsonValueKind.Array)
+        {
+            people.AddRange(attendees.EnumerateArray());
+        }
+        return [.. people.Where(p => !(p.TryGetProperty("self", out var self) && self.ValueKind == JsonValueKind.True))
+            .Select(p => Text(p, "email").Trim().ToLowerInvariant()).Where(e => e.Contains('@', StringComparison.Ordinal) && e != HumanMail.Steve).Distinct(StringComparer.Ordinal)];
     }
 
     /// <summary>How he joins: the Meet link, a conference entry point, or a link or number in the location or the description.</summary>
@@ -109,6 +150,9 @@ public static partial class CalendarWeek
 
     [GeneratedRegex(@"\b(interview|screen(ing)?|recruiter|hiring|technical|panel|onsite|phone call|video call|intro call|call with|chat with)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Call();
+
+    [GeneratedRegex(@"\b(interview|screen(ing)?|phone|video)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Spoken();
 
     [GeneratedRegex(@"https://[^\s""<>]*(zoom\.us|teams\.microsoft\.com|teams\.live\.com|meet\.google\.com|webex\.com|gotomeet|chime\.aws|whereby\.com|bluejeans\.com)[^\s""<>]*", RegexOptions.IgnoreCase)]
     private static partial Regex JoinLink();

@@ -63,7 +63,8 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
         }
         string essaysPath = $"{day}/APPLY-ESSAYS-{local:yyyy-MM-dd}.md";
         bool essays = await store.ExistsAsync(essaysPath, ct);
-        var calls = await CallsAsync(now, ct);
+        var tracker = TrackerCsvText.Parse(await TextAsync(MergePaths.Master, ct));
+        var calls = await CallsAsync(now, tracker, ct);
         return new TodayInputs(
             local,
             queuePath,
@@ -84,7 +85,9 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
         {
             Signal = (await TextAsync(TodayCard.SignalPath, ct)).Split('\n')[0].Trim(),
             Reconnects = await TextAsync(TodayCard.ReconnectsPath(DateOnly.FromDateTime(local)), ct),
-            Unblock = await UnblockAsync(DateOnly.FromDateTime(local), ct),
+            Unblock = await UnblockAsync(DateOnly.FromDateTime(local), tracker, ct),
+            Tracker = tracker,
+            Listed = await TextAsync(TodayDrafts.Path, ct),
             Dark = TodayCard.DarkLines(await TextAsync(TodayCard.NotWorkingPath, ct)),
             NotWorking = [.. TodayParts.Lines(await TextAsync(TodayCard.NotWorkingPath, ct)).Where(l => l.StartsWith("NOT WORKING: ", StringComparison.Ordinal))],
         };
@@ -96,13 +99,33 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
     /// </summary>
     /// <param name="call">The call's card line.</param>
     /// <param name="notes">Each NOTES file's name with its text.</param>
-    public static string MustAnswers(string call, IReadOnlyList<(string Name, string Text)> notes)
+    public static string MustAnswers(string call, IReadOnlyList<(string Name, string Text)> notes) => MustAnswers(call, notes, [], []);
+
+    /// <summary>
+    /// The must-answers line, the company named by the call's line, by the work domain of anyone on the event
+    /// (onboardmeetings.com names OnBoard), or by the company a tracker row gives an attendee's address: a recruiter's
+    /// invite is titled with two names and no company.
+    /// </summary>
+    /// <param name="call">The call's card line.</param>
+    /// <param name="notes">Each NOTES file's name with its text.</param>
+    /// <param name="attendees">The addresses on the event other than Steve's.</param>
+    /// <param name="tracker">The tracker's rows.</param>
+    public static string MustAnswers(string call, IReadOnlyList<(string Name, string Text)> notes, IReadOnlyList<string> attendees, IReadOnlyList<string[]> tracker)
     {
-        string letters = Letters().Replace(call.ToUpperInvariant(), string.Empty);
+        var names = new List<string> { call };
+        foreach (string address in attendees)
+        {
+            if (CompanyKey.Of(address) is { Length: > 0 } key && !PersonalDomains.All.Contains(key))
+            {
+                names.Add(key.Split('.')[0]);
+            }
+            names.AddRange(tracker.Where(r => r.Length >= 6 && r[5].Contains(address, StringComparison.OrdinalIgnoreCase)).Select(r => r[2]));
+        }
+        var letters = names.Select(n => Letters().Replace(n.ToUpperInvariant(), string.Empty)).ToList();
         foreach (var (name, text) in notes)
         {
             string key = name["NOTES-".Length..^".md".Length].Replace("-", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
-            if (key.Length < 3 || !letters.Contains(key, StringComparison.Ordinal))
+            if (key.Length < 3 || !letters.Any(l => l.Contains(key, StringComparison.Ordinal)))
             {
                 continue;
             }
@@ -114,12 +137,12 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
         return "Must-answers: no NOTES file names this company, so none is on record in writing.";
     }
 
-    private async Task<IReadOnlyList<string>> CallsAsync(DateTimeOffset now, CancellationToken ct)
+    private async Task<IReadOnlyList<string>> CallsAsync(DateTimeOffset now, IReadOnlyList<string[]> tracker, CancellationToken ct)
     {
-        var lines = await CalendarWeek.ReadAsync(http, now, 3, "No interview or call on the calendar in the next 72 hours (Google Calendar, primary).", ct);
-        if (!lines.Any(l => l.EndsWith("(Google Calendar)", StringComparison.Ordinal)))
+        var calls = await CalendarWeek.ReadCallsAsync(http, now, 3, "No interview or call on the calendar in the next 72 hours (Google Calendar, primary).", ct);
+        if (!calls.Any(c => c.Line.EndsWith("(Google Calendar)", StringComparison.Ordinal)))
         {
-            return lines;
+            return [.. calls.Select(c => c.Line)];
         }
         var notes = new List<(string, string)>();
         foreach (var file in await store.ListFilesAsync(string.Empty, ct))
@@ -129,18 +152,18 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
                 notes.Add((file.Name, await TextAsync(file.Name, ct)));
             }
         }
-        return [.. lines.Select(l => l.EndsWith("(Google Calendar)", StringComparison.Ordinal) ? $"{l}. {MustAnswers(l, notes)}" : l)];
+        return [.. calls.Select(c => c.Line.EndsWith("(Google Calendar)", StringComparison.Ordinal) ? $"{c.Line}. {MustAnswers(c.Line, notes, c.Attendees, tracker)}" : c.Line)];
     }
 
     /// <summary>The newest jobs file of the last two days against the tracker, for the card's first lines.</summary>
-    private async Task<IReadOnlyList<UnblockRow>> UnblockAsync(DateOnly day, CancellationToken ct)
+    private async Task<IReadOnlyList<UnblockRow>> UnblockAsync(DateOnly day, IReadOnlyList<string[]> tracker, CancellationToken ct)
     {
         foreach (DateOnly date in new[] { day, day.AddDays(-1) })
         {
             string jobs = await TextAsync($"JOBS-{date:yyyy-MM-dd}.md", ct);
             if (jobs.Length > 0)
             {
-                return TodayUnblock.Rows(jobs, TrackerCsvText.Parse(await TextAsync(MergePaths.Master, ct)));
+                return TodayUnblock.Rows(jobs, tracker);
             }
         }
         return [];
