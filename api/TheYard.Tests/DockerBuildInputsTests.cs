@@ -31,8 +31,14 @@ public class DockerBuildInputsTests
         "src",
         // Vite's publicDir: copied verbatim to the root of the built site.
         "public",
-        // The recommendations file: the column draws one blank place per entry in it, read at build time.
-        "data",
+        // The data files the page reads at build time, each by name, because the image copies them one by one and
+        // not the folder: the recommendations (one blank place per entry), the hooks and the quality history the
+        // first screen draws from, and the Verified section's switches (1.0.5.200 shipped without them in the
+        // image, and both deploys failed at the build).
+        "data/recommendations.json",
+        "data/hooks.json",
+        "data/quality-history.json",
+        "data/verified.json",
         // The release facts the landing and the gate badge are drawn with, read by vite.config.ts at build time:
         // 1.0.5.82 shipped without them in the image and both deploys failed at the build (ADR-132).
         "docs/CHANGELOG.md",
@@ -101,7 +107,9 @@ public class DockerBuildInputsTests
             {
                 string target = Path.GetRelativePath(root, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, match.Groups[1].Value)));
                 string first = target.Split(Path.DirectorySeparatorChar)[0];
-                if (!FrontendInputs.Contains(first, StringComparer.Ordinal))
+                // A folder the stage copies whole covers everything in it; a data file must be named itself.
+                if (!FrontendInputs.Contains(first, StringComparer.Ordinal)
+                    && !FrontendInputs.Contains(target.Replace(Path.DirectorySeparatorChar, '/'), StringComparer.Ordinal))
                 {
                     outside.Add($"{Path.GetRelativePath(root, file)} imports {match.Groups[1].Value}");
                 }
