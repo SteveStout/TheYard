@@ -51,7 +51,7 @@ public static partial class ApplySkips
 
     /// <summary>
     /// The company's board an address sits on, "greenhouse/esri", "lever/acme" or "ashby/1password", lower case and the
-    /// same for both Greenhouse hosts; null for any other address and for Greenhouse's embed pages, which name no company.
+    /// same for every Greenhouse host, EU included; null for any other address and for Greenhouse's embed pages, which name no company.
     /// </summary>
     /// <param name="link">The address.</param>
     public static string? Board(string link)
@@ -104,7 +104,7 @@ public static partial class ApplySkips
     [GeneratedRegex(@"^(?:skipped:\s*)?(?:signature page|no banked answer|account wall|company site)\b", RegexOptions.IgnoreCase)]
     private static partial Regex CompanyWide();
 
-    [GeneratedRegex(@"^https?://(?<host>job-boards\.greenhouse\.io|boards\.greenhouse\.io|jobs\.lever\.co|jobs\.ashbyhq\.com)/(?<token>[^/?#\s]+)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^https?://(?<host>job-boards(\.eu)?\.greenhouse\.io|boards(\.eu)?\.greenhouse\.io|jobs\.lever\.co|jobs\.ashbyhq\.com)/(?<token>[^/?#\s]+)", RegexOptions.IgnoreCase)]
     private static partial Regex BoardToken();
 
     [GeneratedRegex(@"browser|renderer|froze|frozen|timed? ?out|run ended|not opened|not reached|tab group|could not be (?:read|opened)", RegexOptions.IgnoreCase)]
