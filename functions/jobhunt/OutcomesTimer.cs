@@ -53,10 +53,11 @@ public sealed class OutcomesTimer(IMergeStore store, IHttpClientFactory http, Ti
             }
             string worklist = await parts.Pass.WorklistAsync(ReadsAPart, ct);
             string ingest = await parts.Ingest.RunAsync(ReadsAPart, ct);
+            string refresh = await parts.Refresh.RunAsync(ct);
             RunLines.Counted(run, worklist + " " + ingest, ("worklisted", @"worklist \S+ opportunities (\d+)"), ("admitted", @"admitted (\d+)"), ("refused", @"refused (\d+)"));
-            bool quiet = plan.StartsWith("unchanged", StringComparison.Ordinal) && worklist.StartsWith("unchanged", StringComparison.Ordinal) && ingest.StartsWith("unchanged", StringComparison.Ordinal);
-            run.Came(quiet ? "unchanged" : "success");
-            log.LogInformation("outcomes: {Plan} | {Worklist} | {Ingest}", plan, worklist, ingest);
+            bool quiet = new[] { plan, worklist, ingest, refresh }.All(line => line.StartsWith("unchanged", StringComparison.Ordinal));
+            run.Came(refresh.StartsWith("blocked", StringComparison.Ordinal) ? "blocked" : quiet ? "unchanged" : "success", refresh.StartsWith("blocked", StringComparison.Ordinal) ? "mismatch" : null);
+            log.LogInformation("outcomes: {Plan} | {Worklist} | {Ingest} | {Refresh}", plan, worklist, ingest, refresh);
         }
         catch (Exception ex)
         {
@@ -75,8 +76,11 @@ public sealed class OutcomesTimer(IMergeStore store, IHttpClientFactory http, Ti
         : string.Equals(value?.Trim(), "shadow", StringComparison.OrdinalIgnoreCase) ? OutcomeMode.Shadow
         : OutcomeMode.Off;
 
-    /// <summary>The pass's steps over the live adapters, or null when CAMPAIGN_SQL or the Google settings are missing.</summary>
-    public static (OutcomePass Pass, OutcomeIngest Ingest)? Parts(IMergeStore store, IHttpClientFactory http, TimeProvider time)
+    /// <summary>
+    /// The pass's steps over the live adapters, or null when CAMPAIGN_SQL or the Google settings are missing. The refresh is
+    /// handed the Sheet's tabs only while OUTCOME_SHEET is on and the Sheet's id is set; otherwise it keeps the stats file only.
+    /// </summary>
+    public static OutcomeParts? Parts(IMergeStore store, IHttpClientFactory http, TimeProvider time)
     {
         string? sql = Environment.GetEnvironmentVariable("CAMPAIGN_SQL");
         if (string.IsNullOrWhiteSpace(sql) || GoogleCredentials.FromEnvironment() is not { } google)
@@ -85,10 +89,21 @@ public sealed class OutcomesTimer(IMergeStore store, IHttpClientFactory http, Ti
         }
         var rows = new SqlOutcomeStore(sql);
         var inbox = new GmailInbox(http, google, time);
-        return (new OutcomePass(rows, store, inbox, time), new OutcomeIngest(rows, store, inbox, time));
+        IOutcomeTabs? tabs = SheetOn(Environment.GetEnvironmentVariable("OUTCOME_SHEET")) && GoogleSheetSettings.FromEnvironment() is { } sheet ? new GoogleOutcomeTabs(http, sheet.Google, sheet.SheetId) : null;
+        return new OutcomeParts(new OutcomePass(rows, store, inbox, time), new OutcomeIngest(rows, store, inbox, time), new OutcomeRefresh(rows, store, tabs, time), new OutcomeSweep(rows, store, inbox, time));
     }
+
+    /// <summary>True when an OUTCOME_SHEET value is on; anything else is off.</summary>
+    public static bool SheetOn(string? value) => string.Equals(value?.Trim(), "on", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A max query value as a number inside its bounds, or the default.</summary>
     public static int Max(string? value, int fallback, int most) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n > 0 ? Math.Min(n, most) : fallback;
 }
+
+/// <summary>The outcomes pass's four steps and the sweep, over one set of adapters.</summary>
+/// <param name="Pass">Plan and worklist.</param>
+/// <param name="Ingest">Ingest.</param>
+/// <param name="Refresh">The tabs and the stats file.</param>
+/// <param name="Sweep">The backfill's calendar-cancel sweep.</param>
+public sealed record OutcomeParts(OutcomePass Pass, OutcomeIngest Ingest, OutcomeRefresh Refresh, OutcomeSweep Sweep);

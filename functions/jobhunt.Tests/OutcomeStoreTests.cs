@@ -27,7 +27,7 @@ public sealed partial class OutcomeStoreTests
     [Fact]
     public void Every_statement_stays_inside_the_outcomes_tables_and_deletes_nothing()
     {
-        Assert.Equal(12, Statements().Count());
+        Assert.Equal(18, Statements().Count());
         foreach (var (name, sql) in Statements())
         {
             Assert.DoesNotMatch(@"\b(DELETE|TRUNCATE|DROP)\b", sql);
@@ -190,7 +190,7 @@ public sealed partial class OutcomeStoreTests
     [GeneratedRegex(@"\[jobhunt\]\.\[(\w+)\]")]
     private static partial Regex TableRefs();
 
-    [GeneratedRegex(@"^(Opportunity|OpportunityEvent|OpportunityReason|OutcomeStaging|OutcomeState|ReasonType)$")]
+    [GeneratedRegex(@"^(Opportunity|OpportunityEvent|OpportunityReason|OutcomeStaging|OutcomeState|ReasonType|vw_OpportunityLatest|vw_OutcomeStats|vw_OutcomeCoverage)$")]
     private static partial Regex Outcome();
 
     [GeneratedRegex(@"'\$\.(\w+)'")]

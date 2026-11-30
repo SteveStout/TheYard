@@ -25,6 +25,30 @@ public interface IOutcomeStore
 
     /// <summary>Writes what one file's admitted lines change and every line's verdict, in one transaction.</summary>
     Task AdmitAsync(string batch, IReadOnlyList<(StagedLine Line, Admission Verdict)> judged, DateTimeOffset at, CancellationToken ct);
+
+    /// <summary>The views as the refresh reads them, with the watermark and the hashes last written.</summary>
+    Task<OutcomeReport> ReportAsync(CancellationToken ct);
+
+    /// <summary>Keeps the hashes of the tabs and the stats file just written, and stamps the pass.</summary>
+    Task SaveHashesAsync(string? sheetHash, string? statsHash, DateTimeOffset at, CancellationToken ct);
+}
+
+/// <summary>
+/// The Sheet's three outcome tabs, and nothing else of the Sheet: make a tab when it is missing (after the last tab, so
+/// Sheet1 keeps its place), replace a tab's whole grid, read a tab back. The Google adapter refuses any name but
+/// Opportunities, Reasons and Stats, and OutcomeTabsTests holds the port to these three methods (ADR: Outcomes and
+/// reasons: the model proposes rows, code admits them). SheetMirror's port is separate and append-only, and stays so.
+/// </summary>
+public interface IOutcomeTabs
+{
+    /// <summary>Adds the tab after the last tab when no tab has the name.</summary>
+    Task EnsureAsync(string tab, CancellationToken ct);
+
+    /// <summary>Clears the tab and writes the grid from its first cell.</summary>
+    Task ReplaceAsync(string tab, IReadOnlyList<IReadOnlyList<string>> grid, CancellationToken ct);
+
+    /// <summary>The tab's cells as the Sheet hands them back.</summary>
+    Task<IReadOnlyList<IReadOnlyList<string>>> ReadAsync(string tab, CancellationToken ct);
 }
 
 /// <summary>Everything the pass reads from the tables in one call.</summary>

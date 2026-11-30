@@ -121,4 +121,35 @@ internal static class OutcomeSql
         JOIN OPENJSON(@rows) WITH ([Line] int '$.line', [Verdict] varchar(10) '$.verdict', [Why] nvarchar(400) '$.why') s ON s.[Line] = g.[Line]
         WHERE g.[BatchId] = @batch;
         """;
+
+    /// <summary>Every opportunity as the tabs read it, from the view.</summary>
+    public const string ReportOpportunities = """
+        SELECT l.[Company], l.[Agency], l.[RoleTitle], l.[ReqId], l.[Source], l.[FirstContact], l.[Stage], l.[OutcomeCode], l.[Outcome], l.[OutcomeAt],
+            l.[ReasonCode], l.[ReasonCategory], l.[Quote], l.[EvidenceKind], l.[EvidenceRef], l.[Confidence], l.[PulledEventAt], l.[PulledAt],
+            l.[LeadTimeMinutes], l.[PulledAfterBooking], l.[LastMinute], l.[TrackerCounts]
+        FROM [jobhunt].[vw_OpportunityLatest] l;
+        """;
+
+    /// <summary>Every reason as the Reasons tab reads it.</summary>
+    public const string ReportReasons = """
+        SELECT o.[Company], o.[RoleTitle], t.[Code], t.[Category], r.[StatedBy], r.[Quote], r.[EvidenceKind], r.[EvidenceRef], r.[IsPrimary], r.[Confidence], r.[CapturedAt]
+        FROM [jobhunt].[OpportunityReason] r
+        JOIN [jobhunt].[Opportunity] o ON o.[OpportunityId] = r.[OpportunityId]
+        JOIN [jobhunt].[ReasonType] t ON t.[ReasonTypeId] = r.[ReasonTypeId];
+        """;
+
+    /// <summary>The counts by month, from the view.</summary>
+    public const string ReportStats = """
+        SELECT s.[Month], s.[OutcomeCode], s.[StageCode], s.[ReasonCategory], s.[ReasonCode], s.[Opportunities], s.[PulledAfterBooking], s.[LastMinute]
+        FROM [jobhunt].[vw_OutcomeStats] s;
+        """;
+
+    /// <summary>The coverage, from the view.</summary>
+    public const string ReportCoverage = "SELECT c.[Kind], c.[TrackerRows] FROM [jobhunt].[vw_OutcomeCoverage] c;";
+
+    /// <summary>The watermark and the hashes last written.</summary>
+    public const string ReportState = "SELECT [PlannedThroughCount], [SheetHash], [StatsHash] FROM [jobhunt].[OutcomeState] WHERE [Id] = 1;";
+
+    /// <summary>Keeps the hashes just written.</summary>
+    public const string SaveHashes = "UPDATE [jobhunt].[OutcomeState] SET [SheetHash] = @sheet, [StatsHash] = @stats, [LastPassAt] = @at WHERE [Id] = 1;";
 }
