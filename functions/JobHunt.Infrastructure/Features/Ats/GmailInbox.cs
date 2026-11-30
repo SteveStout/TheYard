@@ -47,7 +47,13 @@ public sealed partial class GmailInbox(IHttpClientFactory http, GoogleCredential
     public async Task<InboxMessage> ReadAsync(string id, CancellationToken ct)
     {
         using var json = await GetAsync($"{Api}/messages/{id}?format=full", ct);
-        return Message(id, json.RootElement);
+        var message = Message(id, json.RootElement);
+        if (message.Calendar.Length == 0 && CalendarAttachment(json.RootElement.GetProperty("payload")) is { } attachment)
+        {
+            using var part = await GetAsync($"{Api}/messages/{id}/attachments/{attachment}", ct);
+            message = message with { Calendar = part.RootElement.TryGetProperty("data", out var data) && data.GetString() is { Length: > 0 } encoded ? Decode(encoded) : "" };
+        }
+        return message;
     }
 
     /// <summary>One message out of Gmail's full answer: its headers, its date and its text.</summary>
@@ -59,6 +65,7 @@ public sealed partial class GmailInbox(IHttpClientFactory http, GoogleCredential
             DateTimeOffset.FromUnixTimeMilliseconds(ms), Text(payload))
         {
             Lines = Lines(payload), Html = Html(payload), MessageId = Header(payload, "Message-ID"), References = Header(payload, "References"),
+            DateHeader = Header(payload, "Date"), Calendar = InlineCalendar(payload),
         };
     }
 
@@ -118,6 +125,32 @@ public sealed partial class GmailInbox(IHttpClientFactory http, GoogleCredential
         Walk(payload, plain, new StringBuilder());
         return string.Join('\n', plain.ToString().Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Select(line => InLine().Replace(line, " ").Trim()));
     }
+
+    /// <summary>The first calendar part whose text the message carries inline, or empty.</summary>
+    public static string InlineCalendar(JsonElement part)
+    {
+        if (IsCalendar(part) && part.TryGetProperty("body", out var body) && body.TryGetProperty("data", out var data) && data.GetString() is { Length: > 0 } encoded)
+        {
+            return Decode(encoded);
+        }
+        return part.TryGetProperty("parts", out var parts) ? parts.EnumerateArray().Select(InlineCalendar).FirstOrDefault(c => c.Length > 0) ?? "" : "";
+    }
+
+    /// <summary>The attachment id of the first calendar part held as an attachment (an invite.ics), or null.</summary>
+    public static string? CalendarAttachment(JsonElement part)
+    {
+        if (IsCalendar(part) && part.TryGetProperty("body", out var body) && body.TryGetProperty("attachmentId", out var id) && id.GetString() is { Length: > 0 } attachment)
+        {
+            return attachment;
+        }
+        return part.TryGetProperty("parts", out var parts) ? parts.EnumerateArray().Select(CalendarAttachment).FirstOrDefault(a => a is not null) : null;
+    }
+
+    private static bool IsCalendar(JsonElement part) =>
+        (part.TryGetProperty("mimeType", out var m) && string.Equals(m.GetString(), "text/calendar", StringComparison.OrdinalIgnoreCase))
+        || (part.TryGetProperty("filename", out var f) && (f.GetString() ?? "").EndsWith(".ics", StringComparison.OrdinalIgnoreCase));
+
+    private static string Decode(string encoded) => Encoding.UTF8.GetString(Convert.FromBase64String(Pad(encoded.Replace('-', '+').Replace('_', '/'))));
 
     private static void Walk(JsonElement part, StringBuilder plain, StringBuilder html)
     {

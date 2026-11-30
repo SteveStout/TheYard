@@ -84,7 +84,7 @@ public static partial class OutcomeRowText
     [GeneratedRegex(@"\b(?:req(?:uisition)?|job req)(?:\s+(?:id|#|no\.?))?\s*[#:]?\s*(?<id>[A-Z]?\d[\d\-]{2,}\d)\b", RegexOptions.IgnoreCase)]
     private static partial Regex ReqWord();
 
-    [GeneratedRegex(@"\b(?:LinkedIn job|Job ID|job id|/j/)\s*#?(?<id>[0-9A-F]{6,})\b")]
+    [GeneratedRegex(@"\b(?:LinkedIn job|Job ID|job id|/j/)\s*#?(?<id>[0-9A-F]{5,})\b")]
     private static partial Regex JobId();
 
     [GeneratedRegex(@"\bapplied(?: on)? \d{1,2}/\d{1,2}(?:/\d{2,4})?,? \(?Counts? (?<n>\d+)", RegexOptions.IgnoreCase)]

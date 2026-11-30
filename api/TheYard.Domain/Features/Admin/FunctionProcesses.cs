@@ -42,6 +42,7 @@ public static class FunctionProcesses
         new("Watch", "The watch", "0 13,28,43,58 * * * *", "Every 15 minutes, at 13, 28, 43 and 58 past, clear of every other timer's minute. WATCH shadow writes WATCH.md and heals nothing.", ["WATCH"], true),
         new("TodayCardHandRun", "The morning card by hand", null, "On request, with the function key.", ["TODAY_CARD"], true),
         new("CampaignTestSend", "The campaign's test send", null, "On request, with the function key; one test email to the test address.", ["CAMPAIGN_SQL"], true),
+        new("Outcomes", "The outcomes pass", "0 33 * * * *", "Every hour at 33 past, clear of every other timer's minute: plans new tracker rows into opportunities, lists what only a model can settle, and admits what the evidence holds. OUTCOMES unset reads as off.", ["OUTCOMES", "OUTCOME_SHEET"], true),
     ];
 
     /// <summary>
