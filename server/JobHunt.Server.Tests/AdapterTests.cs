@@ -124,6 +124,37 @@ public sealed class AdapterTests : IDisposable
     }
 
     [Fact]
+    public async Task A_listing_the_mount_fails_once_is_read_again_not_a_stopped_morning()
+    {
+        Directory.CreateDirectory(Path.Combine(folder, "nightly", "2026-10-26", "0600-invites-sonnet-5-5"));
+        await File.WriteAllTextAsync(Path.Combine(folder, "nightly", "2026-10-26", "DONE.md"), "done");
+        int folderTries = 0, fileTries = 0;
+        var share = new ShareFolder(folder)
+        {
+            Waits = [TimeSpan.Zero],
+            FolderNames = (full, pattern) => ++folderTries == 1 ? throw new IOException($"Input/output error : '{full}'") : Directory.EnumerateDirectories(full, pattern),
+            FileNames = (full, pattern) => ++fileTries == 1 ? throw new IOException($"Input/output error : '{full}'") : Directory.EnumerateFiles(full, pattern),
+        };
+        Assert.Equal(["nightly/2026-10-26/0600-invites-sonnet-5-5"], await share.FoldersAsync("nightly/2026-10-26", "0600-invites-*", default));
+        Assert.Equal(["nightly/2026-10-26/DONE.md"], (await share.ListAsync("nightly/2026-10-26", "*.md", default)).Select(file => file.Path));
+        Assert.Equal((2, 2), (folderTries, fileTries));
+    }
+
+    [Fact]
+    public async Task A_listing_that_keeps_failing_still_throws_after_its_waits()
+    {
+        Directory.CreateDirectory(Path.Combine(folder, "nightly", "2026-10-26"));
+        int tries = 0;
+        var share = new ShareFolder(folder)
+        {
+            Waits = [TimeSpan.Zero, TimeSpan.Zero],
+            FolderNames = (full, _) => { tries++; throw new IOException($"Input/output error : '{full}'"); },
+        };
+        await Assert.ThrowsAsync<IOException>(() => share.FoldersAsync("nightly/2026-10-26", "*", default));
+        Assert.Equal(3, tries);
+    }
+
+    [Fact]
     public async Task The_share_resolves_a_link_in_its_root()
     {
         string link = Path.Combine(folder, "link");
