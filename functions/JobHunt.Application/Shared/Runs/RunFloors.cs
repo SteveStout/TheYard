@@ -41,6 +41,8 @@ public static class RunFloors
         new("PounceFollowUp", null, 0, 1, "a quarter hour with no code due is ordinary"),
         new("ReplyDraft", null, 0, 1, "five minutes with no new human mail is ordinary"),
         new("Watch", null, 0, 1, "a tick whose tests all pass is the usual quarter hour; a failing test is a line in WATCH.md, not an empty run"),
+        new("Outcomes", null, 0, 1, "an hour with no new tracker row, no opportunity for the model and nothing in the inbox is the usual hour"),
+        new("OutcomesRun", null, 0, 1, "it runs the one step it is asked for and answers its counts, nothing waiting included"),
     ];
 
     /// <summary>The row for a process, or null.</summary>
