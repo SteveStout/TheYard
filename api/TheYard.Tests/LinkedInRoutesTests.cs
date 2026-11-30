@@ -56,9 +56,9 @@ public sealed class LinkedInRoutesTests
         }
     }
 
-    private static Host Make(Action<LinkedInKit>? arrange = null, bool setUp = true, bool ready = true)
+    private static Host Make(Action<LinkedInKit>? arrange = null, bool setUp = true, bool ready = true, string origin = "")
     {
-        var kit = new LinkedInKit(setUp, ready);
+        var kit = new LinkedInKit(setUp, ready, origin: origin);
         arrange?.Invoke(kit);
         return new Host(kit);
     }
@@ -142,6 +142,34 @@ public sealed class LinkedInRoutesTests
         Assert.Equal(HttpStatusCode.OK, ics.StatusCode);
         Assert.Equal("text/calendar", ics.Content.Headers.ContentType?.MediaType);
         Assert.Contains("SUMMARY:Reconnect LinkedIn posting (one tap)", await ics.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_keyed_connect_reads_the_name_the_edge_says_the_visitor_typed()
+    {
+        // Behind the edge the Host header is the web app's own address; the visitor's name is in X-Yard-Host.
+        using var host = Make(origin: "https://theyard.stevenstout.biz");
+        using var site = host.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Sites:0:Host", "theyard.stevenstout.biz");
+            builder.UseSetting("Sites:0:Store", "sql");
+            builder.UseSetting("Sites:1:Host", "theyard-cosmos.stevenstout.biz");
+            builder.UseSetting("Sites:1:Store", "cosmos");
+        });
+        var client = site.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+        async Task<HttpResponseMessage> Connect(string name)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/admin/linkedin/connect");
+            request.Headers.Add(AdminKey.HeaderName, Key);
+            request.Headers.Add("X-Yard-Host", name);
+            return await client.SendAsync(request);
+        }
+        using var canonical = await Connect("theyard.stevenstout.biz");
+        Assert.Equal(HttpStatusCode.OK, canonical.StatusCode);
+        Assert.StartsWith("https://www.linkedin.com/oauth/v2/authorization?", (await Json(canonical)).GetProperty("authorize_url").GetString(), StringComparison.Ordinal);
+        using var other = await Connect("theyard-cosmos.stevenstout.biz");
+        Assert.Equal(HttpStatusCode.Conflict, other.StatusCode);
+        Assert.Contains("Connect from https://theyard.stevenstout.biz.", await other.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]

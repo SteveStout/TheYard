@@ -58,14 +58,16 @@ public static class LinkedInEndpoints
     private static async Task<IResult> Status(ReadLinkedInStatusHandler handler, CancellationToken cancellation) =>
         Results.Json(LinkedInWire.Of(await handler.HandleAsync(new ReadLinkedInStatusQuery(), cancellation)), WireFormat);
 
-    private static async Task<IResult> Connect(HttpContext http, AdminKey adminKey, StartLinkedInConnectHandler handler, CancellationToken cancellation)
+    private static async Task<IResult> Connect(HttpContext http, AdminKey adminKey, SiteHosts hosts, StartLinkedInConnectHandler handler, CancellationToken cancellation)
     {
         NoStore(http);
         if (!adminKey.IsPresentedBy(http.Request))
         {
             return Results.Problem(detail: $"Send the operator's key in {AdminKey.HeaderName}.", statusCode: 401, title: "The key is missing or wrong");
         }
-        var start = await handler.HandleAsync(new StartLinkedInConnectCommand(true, http.Request.Host.Host), cancellation);
+        // The name the visitor typed: behind the edge the Host header is the web app's own address, and the edge says
+        // the visitor's name in its header, which SiteHosts reads only when it names a configured site.
+        var start = await handler.HandleAsync(new StartLinkedInConnectCommand(true, hosts.Of(http) ?? http.Request.Host.Host), cancellation);
         if (start.Authorize is null)
         {
             return Results.Problem(detail: start.Refused, statusCode: 409, title: "LinkedIn cannot be connected now");
