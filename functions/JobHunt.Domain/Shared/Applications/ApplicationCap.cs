@@ -87,7 +87,8 @@ public static partial class ApplicationCap
         return x.Length > 0 && y.Length > 0 && (x == y || x.StartsWith(y + " ", StringComparison.Ordinal) || y.StartsWith(x + " ", StringComparison.Ordinal));
     }
 
-    private static string Normal(string name) =>
+    /// <summary>A company name lower-cased with its punctuation and runs of space made one space: the form Same compares.</summary>
+    public static string Normal(string name) =>
         Space().Replace(Punctuation().Replace((name ?? string.Empty).ToLowerInvariant(), " "), " ").Trim();
 
     internal static DateOnly? Day(string cell) =>

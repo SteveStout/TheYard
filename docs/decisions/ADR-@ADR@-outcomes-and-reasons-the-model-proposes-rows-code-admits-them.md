@@ -1,0 +1,57 @@
+# ADR: Outcomes and reasons: the model proposes rows, code admits them
+
+Status: accepted, @DATE@, at @VER@. The schema, the seed and the Domain rules ship first; the pipeline that fills the tables and the Sheet tabs that show them follow in their own versions, recorded below as addenda.
+
+## Reading list
+
+1. [ADR: The tracker merger runs in Azure](https://theyard.stevenstout.biz/?doc=adr-the-tracker-merger-runs-in-azure): the tracker's one writer, which this record leaves exactly as it is.
+2. [ADR: The campaign sends, the model writes rows](https://theyard.stevenstout.biz/?doc=adr-the-campaign-sends-the-model-writes-rows): the pattern this follows, a model that proposes and code that checks.
+3. [ADR: One SQL database, one schema per area](https://theyard.stevenstout.biz/?doc=adr-one-sql-database-one-schema-per-area): where the new tables live, beside the tracker's copy under jobhunt.
+4. [ADR: Automated tests never touch a real database or permanent storage](https://theyard.stevenstout.biz/?doc=adr-automated-tests-never-touch-a-real-database-or-permanent-storage): why every test here runs on invented rows and file text.
+
+## In plain words
+
+The job hunt's tracker is a log: one row for every application, message, reply and call, seven columns, no status. It can say that a company cancelled a call, but only in a sentence, so "how many companies pulled out at the last minute, and why" meant reading hundreds of notes by hand. Now every real opportunity (an application, a person writing in about a role, or a booked call) is one row in its own table, with how far it got and how it ended, and every reason anyone gave is a row in a child table under it, with their words and where the words are. The tracker itself does not change by a byte; each of its rows is linked to an opportunity by its Count.
+
+What that is worth: a count like "pulls after a booked call in the last six months" is one query, every number in it can be traced to the message that says it, and a reason a model made up cannot get in, because code refuses any quote it cannot find in the evidence.
+
+## Context
+
+The tracker's rows are written by many lanes in many shapes. A company cell can hold a person's title, an agency and its client, or a parent and its brand; one title can sit on two requisitions; a cancel can be a reschedule or Steve's own withdrawal. Grouping by company and role alone merges different openings at one company, and the calendar cannot say when a cancelled call was, because the event is gone once it is cancelled. A model reads sentences well and invents with the same fluency, so the design keeps it to proposing.
+
+## Decision
+
+1. **Five tables and three lookups under jobhunt.** `Opportunity` (the parent, keyed by code), `OpportunityReason` (the why), `OpportunityEvent` (the link to the tracker by Count, with no foreign key to `jobhunt.Tracker`, whose key is a row's place in the file), `OutcomeStaging` (every proposed line and what code decided) and `OutcomeState` (the watermark and the last rendered hashes); `Stage`, `OutcomeType` and `ReasonType` seeded with fixed ids by `Seeds/outcomes-seed.sql`, which stays out of the DACPAC's build. A new code comes only through a reviewed change to that script.
+2. **One outcome for a pull.** `PULLED_BY_THEM`: the reason row says why, and the lead time says how late. Last minute is worked out in `vw_OpportunityLatest` from the lead time, 72 hours or less, or after the call's start; it is never stored, so changing the line rewrites no row. The number is one constant in the Domain (`LeadTime.LastMinuteHours`) and one line in the view, held equal by a test.
+3. **An opportunity is a company and a requisition.** The key is the company's key and the requisition id when a row names one, else the company, the role normalised and the month of first contact; a second application to the same role inside 60 days joins it. A row is linked by the first rule that hits: it is the application, it names the requisition, it names the application's Count, it shares a Gmail thread or message with a linked row, or it is the only open opportunity at that company on its day. A bare mention of a Count is never a link. Company names start from the application cap's normalising; agencies and parents are read from the tracker's own cells, so no name is written in code.
+4. **Code decides what code can.** A withdrawal by Steve, a generic rejection, a closed-silent decision row and 45 days with no row of any kind close an opportunity by rule, with an inferred reason whose evidence is the tracker row. A pull, and any reason someone stated, is never written from the tracker's text by code: such an opportunity is marked for the model.
+5. **The model proposes, code admits.** A model's line is admitted only when its quote is found in the message it names, said by the person it says, in a message that belongs to the opportunity, with a cue word of its code; code sets the confidence, the primary reason and every time. The pipeline that does this is recorded in its own addendum.
+
+## What holds it
+
+- `OutcomeGroupingTests`: one title on two requisitions; two applications to one requisition; a title, a client, two clients, an unnamed client, a parent and two brands of one parent in the company cell; spelling and legal-form variants and the prefix join written down; no company; a post and a record row; a bare Count; a moved call and a cancel on Steve's word; their cancel after his withdrawal; a fix stamp before the opening; both date shapes and neither. All on invented names.
+- `OutcomeRulesTests`: 1,300 minutes for a pull 21.7 hours out, 72 hours exactly last minute and 73 not, no call no lead time, a pull after the start negative and last minute; the codes and their cues; silence at 45 days; the primary reason; code never writing a pull.
+- `OutcomeSqlTests`: the tables' keys and checks, the link by Count alone, the one view line, the views only reading, and the seed equal to the Domain's codes row for row.
+
+## Consequences
+
+- The tracker keeps one writer and seven columns; nothing that reads it changes.
+- Counts by outcome rest on the rows linked; `vw_OutcomeCoverage` says how many tracker rows are linked and why the others are not, so a number never quietly rests on a fraction.
+- A wrong grouping is fixed in the Domain rules and the pass re-run on a fresh batch, never by editing a row by hand.
+
+## Where it sits
+
+The rules are pure Domain code under `Features/Outcomes` (the key, the company, the row's ids, the planner and the rules code applies alone), with no clock and no I/O, so every one is tested on invented rows; the schema is the jobhunt project's DACPAC. It serves single responsibility (the planner groups, the rules decide, the tables keep) and keeps the tracker's one writer untouched. It costs five small tables in a database that is 41 per cent full; what would change it is a second writer of the tracker or an outcome Steve wants that the seeds do not hold.
+
+## Files
+
+- [`functions/JobHunt.Domain/Features/Outcomes/OutcomePlanner.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Outcomes/OutcomePlanner.cs) - the grouping and the links
+- [`functions/JobHunt.Domain/Features/Outcomes/OutcomeRules.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Outcomes/OutcomeRules.cs) - what code decides alone, the primary reason
+- [`functions/JobHunt.Domain/Features/Outcomes/OutcomeCompany.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Outcomes/OutcomeCompany.cs) - the employer a company cell names
+- [`functions/JobHunt.Domain/Features/Outcomes/OutcomeRowText.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Outcomes/OutcomeRowText.cs) - the ids a row's notes carry
+- [`functions/JobHunt.Domain/Features/Outcomes/LeadTime.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Outcomes/LeadTime.cs) - the lead time and the last-minute line
+- [`functions/JobHunt.Domain/Features/Outcomes/OutcomeCodes.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Outcomes/OutcomeCodes.cs) - the codes and their cues
+- [`functions/JobHunt.Database/Tables/Opportunity.sql`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Database/Tables/Opportunity.sql) and the other tables beside it - the schema
+- [`functions/JobHunt.Database/Views/OpportunityLatest.sql`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Database/Views/OpportunityLatest.sql) - the one line that says last minute
+- [`functions/JobHunt.Database/Seeds/outcomes-seed.sql`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Database/Seeds/outcomes-seed.sql) - the codes with their fixed ids
+- [`functions/jobhunt.Tests/OutcomeGroupingTests.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/jobhunt.Tests/OutcomeGroupingTests.cs), [`OutcomeRulesTests.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/jobhunt.Tests/OutcomeRulesTests.cs) and [`OutcomeSqlTests.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/jobhunt.Tests/OutcomeSqlTests.cs) - the tests
