@@ -4,12 +4,13 @@ namespace JobHunt.Server.Infrastructure.Shared.Share;
 
 /// <summary>
 /// The share through its rclone mount. A read retries, because the mount can answer an I/O error while it catches up
-/// with a file the share has grown, and a second look usually clears it. Every write is held to the write policy first.
+/// with a file the share has grown, and a second look usually clears it. A folder's listing retries the same way, because
+/// the mount answers an I/O error for a folder while the share's name will not resolve, and one such listing used to stop
+/// the whole morning. Every write is held to the write policy first.
 /// </summary>
 public sealed class ShareFolder : IShare
 {
     private static readonly UTF8Encoding Utf8 = new(false);
-    private static readonly TimeSpan[] Waits = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(15)];
 
     /// <summary>A share at a root, with any link in the root's path resolved.</summary>
     /// <param name="root">The mount, or a link to it.</param>
@@ -20,6 +21,15 @@ public sealed class ShareFolder : IShare
 
     /// <inheritdoc/>
     public string Root { get; }
+
+    /// <summary>The waits between a failed read or listing and the next try.</summary>
+    public IReadOnlyList<TimeSpan> Waits { get; init; } = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(15)];
+
+    /// <summary>A folder's files that match a pattern; a test stands in a mount that fails.</summary>
+    public Func<string, string, IEnumerable<string>> FileNames { get; init; } = Directory.EnumerateFiles;
+
+    /// <summary>A folder's folders that match a pattern; a test stands in a mount that fails.</summary>
+    public Func<string, string, IEnumerable<string>> FolderNames { get; init; } = Directory.EnumerateDirectories;
 
     /// <inheritdoc/>
     public string Full(string relative) => relative.Length == 0 ? Root : Path.Combine(Root, relative.Replace('\\', '/'));
@@ -47,20 +57,22 @@ public sealed class ShareFolder : IShare
     public Task<IReadOnlyList<ShareFile>> ListAsync(string folder, string pattern, CancellationToken ct)
     {
         string full = Full(folder);
-        IReadOnlyList<ShareFile> files = Directory.Exists(full)
-            ? [.. Directory.EnumerateFiles(full, pattern).Select(path => new ShareFile(Path.GetRelativePath(Root, path).Replace('\\', '/'), File.GetLastWriteTimeUtc(path)))]
-            : [];
-        return Task.FromResult(files);
+        return RetryAsync(
+            () => Task.FromResult<IReadOnlyList<ShareFile>>(Directory.Exists(full)
+                ? [.. FileNames(full, pattern).Select(path => new ShareFile(Path.GetRelativePath(Root, path).Replace('\\', '/'), File.GetLastWriteTimeUtc(path)))]
+                : []),
+            ct);
     }
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<string>> FoldersAsync(string folder, string pattern, CancellationToken ct)
     {
         string full = Full(folder);
-        IReadOnlyList<string> folders = Directory.Exists(full)
-            ? [.. Directory.EnumerateDirectories(full, pattern).Select(path => Path.GetRelativePath(Root, path).Replace('\\', '/'))]
-            : [];
-        return Task.FromResult(folders);
+        return RetryAsync(
+            () => Task.FromResult<IReadOnlyList<string>>(Directory.Exists(full)
+                ? [.. FolderNames(full, pattern).Select(path => Path.GetRelativePath(Root, path).Replace('\\', '/'))]
+                : []),
+            ct);
     }
 
     /// <inheritdoc/>
@@ -112,7 +124,7 @@ public sealed class ShareFolder : IShare
     private string Allowed(string relative) =>
         WritePolicy.Allowed(relative) ? Full(relative) : throw new UnauthorizedAccessException($"{relative} is outside what this process may write");
 
-    private static async Task<T> RetryAsync<T>(Func<Task<T>> read, CancellationToken ct)
+    private async Task<T> RetryAsync<T>(Func<Task<T>> read, CancellationToken ct)
     {
         foreach (TimeSpan wait in Waits)
         {
