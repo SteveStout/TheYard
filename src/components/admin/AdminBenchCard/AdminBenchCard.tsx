@@ -80,6 +80,7 @@ const ChannelsCard = lazy(CARD_CHUNKS.ChannelsCard);
 const BlogCard = lazy(CARD_CHUNKS.BlogCard);
 /** Blog tags, its code fetched the first time it is drawn. */
 const BlogTagsCard = lazy(CARD_CHUNKS.BlogTagsCard);
+const LinkedInCard = lazy(CARD_CHUNKS.LinkedInCard); // LinkedIn posting, fetched when first drawn
 /** The Operator card, its code fetched the first time it is drawn. */
 const OperatorCard = lazy(CARD_CHUNKS.OperatorCard);
 /** The reset link card, its code fetched the first time it is drawn. */
@@ -262,6 +263,8 @@ export function AdminBenchCard(props: AdminBenchCardProps) {
         return <BlogCard tick={tick} />;
       case 'blogtags':
         return <BlogTagsCard tick={tick} adminKey={adminKey} />;
+      case 'linkedin':
+        return <LinkedInCard tick={tick} adminKey={adminKey} />;
       case 'operator':
         return (
           <OperatorCard

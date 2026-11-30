@@ -36,6 +36,7 @@ export const CARD_CHUNKS = {
   ChannelsCard: () => import('../ChannelsCard/ChannelsCard'),
   BlogCard: () => import('../BlogCard/BlogCard'),
   BlogTagsCard: () => import('../BlogTagsCard/BlogTagsCard'),
+  LinkedInCard: () => import('../LinkedInCard/LinkedInCard'),
   OperatorCard: () => import('../OperatorCard/OperatorCard'),
   ResetLinkCard: () => import('../ResetLinkCard/ResetLinkCard'),
 };
