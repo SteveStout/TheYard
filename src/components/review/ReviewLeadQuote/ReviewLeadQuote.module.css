@@ -43,7 +43,10 @@
   font-weight: var(--weight-semibold);
 }
 
+/* The link sits on the card's bottom edge when the review route stretches the card to its column; a card as tall as its
+   words (the home page's) is unchanged. */
 .more {
+  margin-top: auto;
   display: flex;
   align-items: center;
   min-height: var(--touch-target);
