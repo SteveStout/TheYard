@@ -282,6 +282,7 @@ public sealed class YardDbContext(DbContextOptions<YardDbContext> options)
         StandingsModel.ConfigureStandings(model);
         CatalogueModel.ConfigureCatalogue(model, sqlServer);
         BlogModel.ConfigureBlog(model, sqlServer);
+        LinkedInModel.ConfigureLinkedIn(model, sqlServer);
         CatalogueModel.ConfigureCatalogueWords(model);
     }
     // #endregion model

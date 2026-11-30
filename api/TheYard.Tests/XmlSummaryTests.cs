@@ -40,6 +40,8 @@ public class XmlSummaryTests
         "20261118124221_BlogReadModel.Designer.cs",
         "20261128172207_BlogTags.cs",
         "20261128172207_BlogTags.Designer.cs",
+        "20261129235550_LinkedInPosting.cs",
+        "20261129235550_LinkedInPosting.Designer.cs",
         "YardDbContextModelSnapshot.cs",
     };
 

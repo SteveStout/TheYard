@@ -41,7 +41,8 @@ on:
         description: The commit the gate promoted onto main
         required: true
         type: string
-    # The three secrets the roll reads, handed over by name, so a call is given nothing else.
+    # The secrets the roll reads, handed over by name, so a call is given nothing else. The LinkedIn app's two
+    # are not required: until they exist the site says LinkedIn posting is not set up.
     secrets:
       YARD_AUTH_SIGNING_KEY:
         required: true
@@ -49,6 +50,10 @@ on:
         required: true
       NETLIFY_TOKEN:
         required: true
+      LINKEDIN_CLIENT_ID:
+        required: false
+      LINKEDIN_CLIENT_SECRET:
+        required: false
 
 permissions:
   id-token: write
@@ -202,6 +207,8 @@ jobs:
           YARD_AUTH_SIGNING_KEY: ${{ secrets.YARD_AUTH_SIGNING_KEY }}
           ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
           NETLIFY_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
+          LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
+          LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
         run: |
           # Resource Manager sometimes answers a write with a gateway error (BadGatewayConnection on
           # 1.0.3.182's roll of the SQL site); each write is tried three times, a minute apart, before
@@ -256,7 +263,14 @@ jobs:
           # The Netlify token is optional: the edge card says in a sentence when
           # it is missing, so an unset secret is a plain line here, not a warning
           # (ADR: One frame for every resource).
-          optional = {"Netlify__Token": os.environ.get("NETLIFY_TOKEN", "")}
+          # The LinkedIn app's two values are optional too: until they exist the LinkedIn
+          # posting card says "Not set up yet" (ADR: LinkedIn posting through the
+          # self-serve API).
+          optional = {
+              "Netlify__Token": os.environ.get("NETLIFY_TOKEN", ""),
+              "LinkedIn__ClientId": os.environ.get("LINKEDIN_CLIENT_ID", ""),
+              "LinkedIn__ClientSecret": os.environ.get("LINKEDIN_CLIENT_SECRET", ""),
+          }
           held = [{"name": name, "value": value, "slotSetting": False} for name, value in {**wanted, **optional}.items() if value]
           for name, value in wanted.items():
               if not value:

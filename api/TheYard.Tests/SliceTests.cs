@@ -424,7 +424,7 @@ public sealed class SliceTests
     /// </summary>
     private static readonly string[] MappedAtTheRoot =
     [
-        "ActivityRows.cs", "BlogRows.cs", "CatalogueRows.cs", "CatalogueWords.cs", "Rows.cs", "SeedResult.cs", "YardUser.cs",
+        "ActivityRows.cs", "BlogRows.cs", "CatalogueRows.cs", "CatalogueWords.cs", "LinkedInRows.cs", "Rows.cs", "SeedResult.cs", "YardUser.cs",
         "YardDbContext.cs",
     ];
 
