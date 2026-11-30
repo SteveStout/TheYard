@@ -133,3 +133,18 @@ Built from the profileaudit1127 and aiteams1128 designs; held by `aiTeams.test.t
 - [`src/lib/aiTeams.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/aiTeams.ts) - its words, its door and its four facts
 - [`src/components/shared/PageHead/PageHead.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/PageHead/PageHead.tsx) - the head's slot for a row in the lede's place
 - [`src/components/landing/LandingHead/LandingHead.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/LandingHead/LandingHead.tsx) - the home page's head
+
+## Addendum, @DATE@ (@VER@): Verified is a shared section of the sales pages, drawn through one component
+
+Until this version the first section under each sales page's first screen gave a reason (Start here on home, The work on the review route). From this version both open with 01 Verified, drawn by one component, `Verified.tsx`, with its words in `src/lib/verified.ts` and nothing typed in the component. It is one glass card: his photo in a teal ring with a check, one link to his LinkedIn profile, his line "A real person, and the work is mine." under it, and beside it the proof as a list of rows. At launch there are two rows. Identity says "Checked by LinkedIn, not by me." with the sentence LinkedIn's own panel supports, "LinkedIn verified my government ID.". Running system says "You are looking at it." with the live version. The way on is one plain line over the gold rule, never a button, a pill or a badge. The version is the one App.tsx already asks the API for; before it answers, the page prints the build's own top version, so the number is on the first draw and never moves the layout.
+
+Two switches in `data/verified.json` stay off until their proof exists. A Checkr profile address adds a second identity door and makes the heading "Checked by two companies". `commitsSigned` adds a Code row between the two, with a door to main's commits. `verifiedRows` builds every combination, so the tests hold all four states without touching the file. A door that leaves the site opens a new tab and draws ↗; "See the gates" stays on the site and draws →. Each press carries `data-action` `<page>.verified.<door>` and is not one of the review route's counted actions.
+
+A tagged address that names a section now lands on it after a cold load (`useLandOnSection.ts`), for both pages: `/?view=review&r=<code>#verified`, `/?view=review#case-storee` and `/#verified`. Until this version only a document landed on its hash. The hook leaves an address that opens a document to the document.
+
+### Files
+
+- [`src/components/shared/Verified/Verified.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/Verified/Verified.tsx) - the section
+- [`src/lib/verified.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/verified.ts) - its words, its rows for any pair of switches, and the version it prints
+- [`data/verified.json`](https://github.com/SteveStout/TheYard/blob/main/data/verified.json) - the two switches, both off
+- [`src/hooks/useLandOnSection.ts`](https://github.com/SteveStout/TheYard/blob/main/src/hooks/useLandOnSection.ts) - a tagged address lands on the section it names

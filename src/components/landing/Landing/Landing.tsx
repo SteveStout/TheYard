@@ -13,6 +13,7 @@ import { landingTiles, type LandingTile as LandingTileEntry } from '../../../lib
 import type { DocKey } from '../../../library/documents';
 import { LINKS, MENUS } from '../../../library/sections';
 import { AiTeams } from '../../shared/AiTeams';
+import { Verified } from '../../shared/Verified';
 import { Hook } from '../../shared/Hook';
 import { SectionHead } from '../../shared/SectionHead';
 import { QualityTrend } from '../../shared/QualityTrend';
@@ -32,24 +33,28 @@ import { ReviewClose } from '../../review/ReviewClose';
 import { ReviewDock } from '../../review/ReviewDock';
 import styles from './Landing.module.css';
 import { request } from '../../../lib/request';
+import { liveVersion, type RunningVersion } from '../../../lib/verified';
+import { useLandOnSection } from '../../../hooks/useLandOnSection';
 
 /**
  * The landing page: what the address opens with no query (ADR-082, the addendum on the home page's order). It opens
  * with the shared page head the review route, About and the blog open with (ADR-142, the addendum on the head with his
  * face; LandingHead): the name line, the review route's claim as the page's one heading, his photo beside his hello,
  * two proof tiles from the record, the four moves (Check my work, the resume, Book 20 minutes, the live auction), and
- * at the side two colleagues over the newest post. Under it the gate card, what was the first screen
+ * at the side two colleagues over the newest post. Under it 01 Verified, the section both sales pages open with
+ * under their first screen (ADR-142, the addendum on Verified): his photo as a seal, Identity by LinkedIn and the
+ * running version. Then the gate card, what was the first screen
  * kept whole as one glass card (ADR-132, the addendum on the gate card): the hook's sentence as its h2, who built it
  * in one sentence, the hook's sentences, and the Quality page's first chart drawn from the history the build carries,
- * with its link. Then the live readings (ADR-100); 01 Start here, four doors in one row with what each costs; 02
+ * with its link. Then the live readings (ADR-100); 02 Start here, four doors in one row with what each costs; 03
  * Where teams are heading, the case both sales pages carry; the blog's Latest posts beside three more named voices
  * and the way to all of them; the build, the gate's three figures and the stack's summary with the way to the whole
  * table on its own page; the small tiles under their groups, drawn from the same site map the sidebar is drawn from
  * (src/lib/siteMap.ts), Sign in and Admin left to the sidebar; and the close, the page's last section. On a phone a
  * dock keeps the next step in reach once the moves have scrolled away. Every section has the page's one width and one
  * gap. It takes the sales pages' look (ADR: The sales pages set the site's look): the live readings are the dark live
- * panel on its side, every group opens with the shared section head and its number, 01 to 08, and the close asks the
- * review route's question under 09.
+ * panel on its side, every group opens with the shared section head and its number, 01 to 09, and the close asks the
+ * review route's question under 10.
  */
 /** The day never changes under a mounted page in a way worth a redraw, so nothing is subscribed. */
 const noSubscription = () => () => {};
@@ -78,6 +83,7 @@ export function Landing({
   onOpenDoc,
   onOpenBlog,
   onOpenReview,
+  build,
 }: {
   accountLabel: string;
   onOpenInventory: () => void;
@@ -86,6 +92,8 @@ export function Landing({
   onOpenDoc: (key: DocKey) => void;
   onOpenBlog: (slug: string | null) => void;
   onOpenReview: () => void;
+  /** The running build as the API reports it (App.tsx's one read), null until it answers. */
+  build: RunningVersion;
 }) {
   const { doors, explore } = landingTiles();
   const [health, setHealth] = useState<LandingHealth>('reading');
@@ -97,6 +105,8 @@ export function Landing({
   const today = useSyncExternalStore(noSubscription, visitorsDay, buildsDay);
   const releases = releasesInLastSevenDays(RELEASES.days, today);
   const lines = landingLines(HOOK, releases);
+  // A tagged address that names a section (…#verified, #case-conway) lands on it after the first draw.
+  useLandOnSection();
   useEffect(() => {
     let live = true;
     request('/api/health', undefined, { background: true })
@@ -133,6 +143,14 @@ export function Landing({
           onOpenInventory={onOpenInventory}
           onOpenBlog={onOpenBlog}
           onBook={() => setBooking(true)}
+        />
+        <Verified
+          testId="landing-verified"
+          number={SECTION_NUMBERS.verified}
+          className={styles.section}
+          next="landing-gate-title"
+          version={liveVersion(build, RELEASES.version)}
+          prefix="landing"
         />
         <Hook
           page="landing"

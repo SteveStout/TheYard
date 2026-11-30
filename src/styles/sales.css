@@ -534,8 +534,23 @@
   padding: 0 var(--space-4);
 }
 
-/* Under the wide desk step only the current step says its name. */
-@media (max-width: 1279.98px) {
+/* Under the widest step only the current step says its name: eight names and the two moves do not fit in one row
+   below it. From it up every step says its name, the steps drawn a little closer so the eight fit beside the moves. */
+@media (min-width: 1440px) {
+  .op-pathbar ol {
+    gap: 0;
+  }
+
+  .op-pathbar li a {
+    padding: 5px 6px;
+  }
+
+  .op-pathbar li a b {
+    padding: 1px 3px;
+  }
+}
+
+@media (max-width: 1439.98px) {
   .op-pathbar li a span {
     display: none;
   }

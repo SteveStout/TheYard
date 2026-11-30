@@ -155,6 +155,7 @@ export default function App() {
         <ReviewPage
           screen={screenOf(address.pageQuery)}
           now={now}
+          build={build}
           onOpenDoc={go.openDocument}
           onOpenBlog={go.openBlog}
           onOpenSidebar={rail.open}
@@ -174,6 +175,7 @@ export default function App() {
           onOpenDoc={go.openDocument}
           onOpenBlog={go.openBlog}
           onOpenReview={go.openReview}
+          build={build}
         />
       ) : inventory.loadState === 'loading' ? (
         <InventoryLoading />

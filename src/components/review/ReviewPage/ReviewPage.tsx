@@ -1,9 +1,10 @@
 /**
  * Does:      Draws the review route at ?view=review as one unit, top to bottom in one list as the sales1120 picture draws
  *            it (ADR: The sales pages set the site's look): the first screen the address names (the verdict, or the
- *            mirror with its strip of names for ?for=ai), 01 the work's three case cards, 02 the short path's three
- *            questions, 03 Where teams are heading (A1, the case both sales pages carry), 04 the band of six named
- *            voices, 05 the blog's three newest posts, 06 the full tour of seven compact stops, 07 the close as the
+ *            mirror with its strip of names for ?for=ai), 01 Verified (who is speaking, before the reasons: his photo as
+ *            a seal, Identity by LinkedIn and the running version), 02 the work's three case cards, 03 the short path's
+ *            three questions, 04 Where teams are heading (A1, the case both sales pages carry), 05 the band of six named
+ *            voices, 06 the blog's three newest posts, 07 the full tour of seven compact stops, 08 the close as the
  *            last section, every section the page's one width; the booking sheet every
  *            "Book 20 minutes" opens, on a phone the dock with the next step once the first screen has gone, and the
  *            numbered path once the first move has left the window (PathBar, loaded after the first screen).
@@ -44,6 +45,10 @@ import { ReviewVerdict } from '../ReviewVerdict';
 import { AiTeams } from '../../shared/AiTeams';
 import { ReviewVoices } from '../../shared/ReviewVoices';
 import { ReviewWork } from '../ReviewWork';
+import { Verified } from '../../shared/Verified';
+import { useLandOnSection } from '../../../hooks/useLandOnSection';
+import { WORK_ID } from '../../../lib/reviewCases';
+import { liveVersion, type RunningVersion } from '../../../lib/verified';
 import { SectionHead } from '../../shared/SectionHead';
 import work from '../ReviewWork/ReviewWork.module.css';
 import styles from './ReviewPage.module.css';
@@ -68,6 +73,7 @@ export function ReviewPage({
   onOpenDoc,
   onOpenBlog,
   onOpenSidebar,
+  build,
 }: {
   /** The first screen: the verdict, or the mirror for a link sent with for=ai. */
   screen: ReviewScreen;
@@ -78,6 +84,8 @@ export function ReviewPage({
   onOpenBlog: (slug: string | null) => void;
   /** Shows the sidebar, which the tour's last cell opens. */
   onOpenSidebar: () => void;
+  /** The running build as the API reports it (App.tsx's one read), null until it answers. */
+  build: RunningVersion;
 }) {
   const review = useReviewProgress(screen);
   const readings = useReviewReadings();
@@ -92,6 +100,8 @@ export function ReviewPage({
   const asOf = asOfLine(reading);
   const today = useSyncExternalStore(noSubscription, visitorsDay, buildsDay);
   const releases = releasesInLastSevenDays(RELEASES.days, today);
+  // A tagged address that names a section (…&r=<code>#verified, #case-storee) lands on it after the first draw.
+  useLandOnSection();
 
   return (
     <>
@@ -128,6 +138,14 @@ export function ReviewPage({
             onBook={book}
           />
         )}
+        <Verified
+          testId="review-verified"
+          number="01"
+          className={work.work}
+          next={WORK_ID}
+          version={liveVersion(build, RELEASES.version)}
+          prefix="review"
+        />
         <ReviewWork
           testsFigure={testsTile(readings.summary, QUALITY).figure}
           rows={thisWeekRows(reading.pulse, releases)}
@@ -155,7 +173,7 @@ export function ReviewPage({
         />
         <AiTeams
           testId="review-ai-teams"
-          number="03"
+          number="04"
           action="review.aiteams"
           className={work.work}
           onOpenDoc={onOpenDoc}
@@ -163,13 +181,13 @@ export function ReviewPage({
         <ReviewVoices
           recommendations={recommendations}
           onFollow={() => review.action('recommendations')}
-          number="04"
+          number="05"
         />
         <LatestPosts
           onOpenBlog={onOpenBlog}
           row={{
             head: (all) => (
-              <SectionHead id="review-blog-title" number="05" title="From the blog" meta={all} />
+              <SectionHead id="review-blog-title" number="06" title="From the blog" meta={all} />
             ),
             onFollow: () => review.action('blog'),
           }}

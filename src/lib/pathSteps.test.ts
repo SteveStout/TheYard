@@ -2,16 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { currentStep, dockLine, PATH_LABEL, PATH_STEPS, stepState } from './pathSteps';
 
 describe('the numbered path (sales1120)', () => {
-  it('names the seven steps in the page’s order, 01 to 07 with no gap, each with its section’s anchor', () => {
+  it('names the eight steps in the page’s order, 01 Verified to 08 with no gap, each with its section’s anchor', () => {
     expect(PATH_STEPS.map((step) => `${step.number} ${step.name} #${step.id}`)).toEqual([
-      '01 The work #the-work',
-      '02 Three questions #questions',
-      '03 Where teams are heading #ai-teams',
-      '04 Who worked with him #voices',
-      '05 From the blog #blog',
-      '06 The tour #review-tour',
-      '07 Talk #talk',
+      '01 Verified #verified',
+      '02 The work #the-work',
+      '03 Three questions #questions',
+      '04 Where teams are heading #ai-teams',
+      '05 Who worked with him #voices',
+      '06 From the blog #blog',
+      '07 The tour #review-tour',
+      '08 Talk #talk',
     ]);
+    expect(PATH_STEPS.map((step) => step.number)).toEqual(
+      PATH_STEPS.map((_, index) => String(index + 1).padStart(2, '0'))
+    );
     expect(PATH_LABEL).toBe('The path down this page');
   });
 
@@ -43,9 +47,9 @@ describe('the numbered path (sales1120)', () => {
       '',
     ]);
     expect(stepState(0, -1)).toBe('');
-    expect(dockLine(1)).toBe('02 of 07, Three questions');
-    expect(dockLine(2)).toBe('03 of 07, Where teams are heading');
-    expect(dockLine(6)).toBe('07 of 07, Talk');
+    expect(dockLine(1)).toBe('02 of 08, The work');
+    expect(dockLine(3)).toBe('04 of 08, Where teams are heading');
+    expect(dockLine(7)).toBe('08 of 08, Talk');
     expect(dockLine(-1)).toBe('');
   });
 });

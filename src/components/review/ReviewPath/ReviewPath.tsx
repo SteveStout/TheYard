@@ -106,7 +106,7 @@ export function ReviewPath({
     >
       <SectionHead
         id="review-path-title"
-        number="02"
+        number="03"
         title={PATH.title}
         meta={<strong data-testid="review-path-count">{pathProgress(reached)}</strong>}
         hint={PATH.hint}

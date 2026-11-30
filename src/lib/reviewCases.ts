@@ -6,7 +6,7 @@
  *            first screen's tests tile prints, never a second count. Also the post link both ways: the card's "Read the
  *            post" door when its slug is set, and the post's "From the work" line back to the card.
  * Does not:  Read anything or draw anything; no React in here.
- * Used by:   ReviewWork.tsx, CaseCard.tsx, BlogPostCard.tsx, reviewCases.test.ts.
+ * Used by:   ReviewWork.tsx, CaseCard.tsx, BlogPostCard.tsx, ReviewPage.tsx, reviewCases.test.ts.
  */
 import { postLink } from './blog';
 import { cardAddress } from './recommendationsPage';

@@ -189,7 +189,7 @@ for (const width of [390, 1440]) {
     const section = page.locator('#ai-teams');
     await expect(section).toHaveCount(1);
     await expect(section).toHaveAttribute('data-testid', 'landing-ai-teams');
-    await expect(section.locator('[data-mock="section-num"]')).toHaveText('02');
+    await expect(section.locator('[data-mock="section-num"]')).toHaveText('03');
     await expect(section.locator('h3')).toHaveText(AI_TEAMS.heading);
     const start = (await page.getByTestId('landing-start').boundingBox())!;
     const own = (await section.boundingBox())!;

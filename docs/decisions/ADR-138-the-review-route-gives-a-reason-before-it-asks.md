@@ -197,3 +197,12 @@ Second, that the route runs six numbered sections. Where teams are heading (ADR-
 - [`src/lib/pathSteps.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/pathSteps.ts) - the seven steps
 - [`src/components/review/ReviewPage/ReviewPage.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewPage/ReviewPage.tsx) - the section's place
 - [`src/lib/oneWording.test.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/oneWording.test.ts) - the one wording, held
+
+## Addendum, @DATE@ (@VER@): the review route shows who is speaking before it gives its reasons
+
+From this version the review route puts 01 Verified right after its first screen (after the verdict, or after the mirror and its strip of names on ?for=ai) and before the work (ADR-142, the addendum on Verified). Before it, the reasons came first: 01 The work to 07 Talk. A reader now sees who is speaking before the reasons. The path is eight steps, 01 Verified to 08 Talk, so the phone's line reads "02 of 08, The work". The tour still has seven stops, so "of 3 opened" and "of 7 seen" have not changed, and the section's presses are not among the counted actions.
+
+### Files
+
+- [`src/components/review/ReviewPage/ReviewPage.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewPage/ReviewPage.tsx) - the review route
+- [`src/lib/pathSteps.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/pathSteps.ts) - the eight steps

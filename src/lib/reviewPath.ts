@@ -4,7 +4,7 @@
  *            kept on this browser under its own key, apart from the seven-stop tour's, and the pickers that turn the
  *            chart's readings into the tile's spark and the live lot into its name, its bid and its countdown.
  * Does not:  Read the API or draw anything; no React in here. Every number on a tile is read, never typed.
- * Used by:   useReviewPath.ts, ReviewPath.tsx, QualityTrendTile.tsx, GateTile.tsx, LotTile.tsx, reviewPath.test.ts.
+ * Used by:   useReviewPath.ts, ReviewPath.tsx, QualityTrendTile.tsx, GateTile.tsx, LotTile.tsx, verified.ts, reviewPath.test.ts.
  */
 import { formatCurrency } from './format';
 import { figures } from './landingProof';
