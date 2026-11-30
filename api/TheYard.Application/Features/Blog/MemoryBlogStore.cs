@@ -260,6 +260,10 @@ public sealed class MemoryBlogStore(string reason) : IBlogStore
     }
     // #endregion memory-list
 
+    /// <summary>Sets a post's LinkedIn address and published instant, its pictures and everything else kept.</summary>
+    public Task SetLinkedInAsync(int postId, string linkedInUrl, DateTimeOffset publishedAt, CancellationToken cancellation) =>
+        Locked(() => _posts[_posts.FindIndex(p => p.Id == postId)] = _posts.Single(p => p.Id == postId) with { LinkedInUrl = linkedInUrl, PublishedAt = publishedAt });
+
     /// <summary>Each post's numbers over the window, through BlogNumbers.</summary>
     public Task<IReadOnlyList<BlogStat>> StatsAsync(DateTimeOffset now, DateTimeOffset since, CancellationToken cancellation)
     {

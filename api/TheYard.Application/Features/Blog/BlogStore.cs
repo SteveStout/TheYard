@@ -57,6 +57,12 @@ public interface IBlogStore : IBlogReader
     /// <summary>Adds a post, or replaces the one with the same slug, with what was worked out from it; returns its id.</summary>
     Task<int> SaveAsync(BlogPost post, BlogDerived derived, DateTimeOffset at, CancellationToken cancellation);
 
+    /// <summary>
+    /// Sets a post's LinkedIn address and its published instant and nothing else (ADR: LinkedIn posting through the
+    /// self-serve API): publish writes the live post's address here, never through SaveAsync, which replaces a post whole.
+    /// </summary>
+    Task SetLinkedInAsync(int postId, string linkedInUrl, DateTimeOffset publishedAt, CancellationToken cancellation);
+
     /// <summary>Every post whose derived parts were worked out with rules other than this version, each with whether they never were.</summary>
     Task<IReadOnlyList<(BlogPost Post, bool Never)>> StaleAsync(int version, CancellationToken cancellation);
 

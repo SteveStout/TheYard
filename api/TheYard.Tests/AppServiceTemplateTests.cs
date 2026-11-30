@@ -181,7 +181,7 @@ public class AppServiceTemplateTests
         Assert.Contains("url.pathname === '/healthz'", Read("render", "server.mjs"), StringComparison.Ordinal);
         Assert.Contains("acrUseManagedIdentityCreds: false", template, StringComparison.Ordinal);
         Assert.Contains("{ name: 'YARD_SITES', value: 'sql=https://${toLower(oneSite)}.azurewebsites.net,cosmos=https://${toLower(oneSite)}.azurewebsites.net' }", template, StringComparison.Ordinal);
-        foreach (string secret in new[] { "Auth__SigningKey", "Admin__Key", "ConnectionStrings", "APPLICATIONINSIGHTS_CONNECTION_STRING", "Cosmos__", "@secure()" })
+        foreach (string secret in new[] { "Auth__SigningKey", "Admin__Key", "ConnectionStrings", "APPLICATIONINSIGHTS_CONNECTION_STRING", "Cosmos__", "LinkedIn__", "@secure()" })
         {
             Assert.DoesNotContain(secret, template, StringComparison.Ordinal);
         }

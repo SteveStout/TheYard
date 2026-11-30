@@ -176,6 +176,7 @@ public static class DocumentationCatalog
         ["adr-search-engines-are-told-about-every-post"] = "docs/decisions/ADR-143-search-engines-are-told-about-every-post.md",
         ["adr-old-folders-are-zipped-not-kept"] = "docs/decisions/ADR-144-old-folders-are-zipped-not-kept.md",
         ["adr-tags-and-synonyms-are-data"] = "docs/decisions/ADR-145-tags-and-synonyms-are-data.md",
+        ["adr-linkedin-posting-through-the-self-serve-api"] = "docs/decisions/ADR-@ADR@-linkedin-posting-through-the-self-serve-api.md",
         ["incidents"] = "docs/incidents/INCIDENTS.md",
         ["inc-001-the-share-that-billed-for-looking"] = "docs/incidents/INC-001-the-share-that-billed-for-looking.md",
         ["style-guide"] = "docs/style/STYLE-GUIDE.md",

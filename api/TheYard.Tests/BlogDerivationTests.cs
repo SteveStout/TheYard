@@ -134,6 +134,8 @@ public sealed class BlogDerivationTests : IDisposable
 
         public Task MarkStaleAsync(CancellationToken cancellation) => throw new InvalidOperationException();
 
+        public Task SetLinkedInAsync(int postId, string linkedInUrl, DateTimeOffset publishedAt, CancellationToken cancellation) => throw new InvalidOperationException();
+
         public Task<IReadOnlyList<BlogStat>> StatsAsync(DateTimeOffset now, DateTimeOffset since, CancellationToken cancellation) => throw new InvalidOperationException();
 
         public Task<IReadOnlyList<BlogSourceCount>> SourcesAsync(DateTimeOffset since, CancellationToken cancellation) => throw new InvalidOperationException();

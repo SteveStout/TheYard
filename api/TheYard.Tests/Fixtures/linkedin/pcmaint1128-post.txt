@@ -1,0 +1,39 @@
+My dad's PC went three years without a patch. Claude did the legwork. I asked the questions.
+
+𝗪𝗶𝗻𝗱𝗼𝘄𝘀 𝗨𝗽𝗱𝗮𝘁𝗲 𝘀𝗮𝗶𝗱 "𝗬𝗼𝘂'𝗿𝗲 𝘂𝗽 𝘁𝗼 𝗱𝗮𝘁𝗲." 𝗧𝗵𝗲 𝗹𝗮𝘀𝘁 𝘀𝗲𝗰𝘂𝗿𝗶𝘁𝘆 𝗽𝗮𝘁𝗰𝗵 𝘄𝗮𝘀 𝗳𝗿𝗼𝗺 𝗢𝗰𝘁𝗼𝗯𝗲𝗿 𝟮𝟬𝟮𝟯.
+
+On November 27, 2026, I spent a day on maintenance for my dad's 2017 Dell work PC. Claude, Anthropic's AI assistant, ran the scans and read the logs through the Claude desktop app. I made six calls, and each one cost something:
+
+1. 𝗪𝗵𝘆 𝗜 𝘀𝘁𝗼𝗽𝗽𝗲𝗱 𝗽𝘂𝘁𝘁𝗶𝗻𝗴 𝗼𝗳𝗳 𝘂𝗽𝗱𝗮𝘁𝗲𝘀
+When Windows 11 came out, we held off. In 2026, I had to ask whether waiting still made sense. Rapid7's 2026 threat report answered: "𝗪𝗵𝗮𝘁 𝗼𝗻𝗰𝗲 𝘂𝗻𝗳𝗼𝗹𝗱𝗲𝗱 𝗼𝘃𝗲𝗿 𝘄𝗲𝗲𝗸𝘀 𝗻𝗼𝘄 𝗺𝗮𝘁𝗲𝗿𝗶𝗮𝗹𝗶𝘇𝗲𝘀 𝗶𝗻 𝗱𝗮𝘆𝘀, 𝗮𝗻𝗱 𝗶𝗻 𝘀𝗼𝗺𝗲 𝗰𝗮𝘀𝗲𝘀, 𝗺𝗶𝗻𝘂𝘁𝗲𝘀." With my dad's OK, I gave up leaving a working PC alone and closed the exposure.
+
+2. 𝗦𝗰𝗮𝗻 𝗳𝗶𝗿𝘀𝘁, 𝘁𝗵𝗲𝗻 𝗮𝘀𝗸 𝘄𝗵𝘆
+A read-only scan cost a slower start. It showed the PC was on the 2021 version of Windows 11, which Microsoft stopped patching on October 10, 2023. Automatic updates were on the whole time.
+
+3. 𝗕𝗹𝗼𝗰𝗸𝗲𝗿 𝟭: 𝘁𝗵𝗲 𝗖𝗣𝗨 𝗰𝗵𝗲𝗰𝗸
+The PC's 7th generation Intel chip is below Windows 11's requirement, so no newer version was ever offered. A way around the check exists, and Microsoft warns: "𝘁𝗵𝗲𝘀𝗲 𝗱𝗲𝘃𝗶𝗰𝗲𝘀 𝗮𝗿𝗲𝗻'𝘁 𝗴𝘂𝗮𝗿𝗮𝗻𝘁𝗲𝗲𝗱 𝘁𝗼 𝗿𝗲𝗰𝗲𝗶𝘃𝗲 𝘂𝗽𝗱𝗮𝘁𝗲𝘀, 𝗶𝗻𝗰𝗹𝘂𝗱𝗶𝗻𝗴 𝗯𝘂𝘁 𝗻𝗼𝘁 𝗹𝗶𝗺𝗶𝘁𝗲𝗱 𝘁𝗼 𝘀𝗲𝗰𝘂𝗿𝗶𝘁𝘆 𝘂𝗽𝗱𝗮𝘁𝗲𝘀." I took it, because staying put meant no patches at all.
+
+4. 𝗧𝗵𝗲 𝗯𝗮𝗰𝗸𝘂𝗽 𝗰𝗮𝗹𝗹
+I skipped the textbook backup. My dad's work runs in the browser, so the PC held no data to lose, and Windows keeps a rollback. The first upgrade failed at about 50 minutes and rolled back clean. That reasoning only holds for a PC with nothing on it to lose.
+
+5. 𝗕𝗹𝗼𝗰𝗸𝗲𝗿 𝟮: 𝘁𝗵𝗲 𝟱𝟬-𝗺𝗶𝗻𝘂𝘁𝗲 𝗳𝗮𝗶𝗹𝘂𝗿𝗲
+The error code said almost nothing, and a retry without a cause is a guess. Claude read setuperr.log, the Windows setup log, and found that setup's own extra update had failed. One setting later, the second attempt landed on Windows 11 26H2.
+
+6. 𝗧𝗵𝗲 𝗰𝗮𝗹𝗹𝘀 𝘁𝗵𝗮𝘁 𝘀𝘁𝗮𝘆𝗲𝗱 𝗺𝗶𝗻𝗲
+I kept every step small and checked each result. That caught both of Claude's mistakes: one misread and one wrong click. Every admin prompt stayed with me.
+
+𝗔 𝘀𝗶𝗺𝗽𝗹𝗲 𝘄𝗮𝘆 𝘁𝗼 𝗿𝗲𝗺𝗲𝗺𝗯𝗲𝗿:
+Update now → risk of change, exposure closed
+Scan first → slower start, clear picture
+Unsupported path → patched now, upgrades by hand
+No backup → no data on it, rollback ready
+Read the log → slower retry, right fix
+Small steps → slower day, mistakes caught
+
+𝗞𝗻𝗼𝘄 𝘄𝗵𝗮𝘁 𝘁𝗼 𝗮𝘀𝗸, 𝗮𝗻𝗱 𝘄𝗵𝗮𝘁 𝗲𝗮𝗰𝗵 𝗮𝗻𝘀𝘄𝗲𝗿 𝗰𝗼𝘀𝘁𝘀.
+
+What's the first question you ask before AI touches one of your systems?
+
+♻️ Send this to whoever keeps your family's computers running.
+
+#Windows11 #CyberSecurity #DevOps
