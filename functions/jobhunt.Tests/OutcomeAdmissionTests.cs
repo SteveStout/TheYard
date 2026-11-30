@@ -138,6 +138,23 @@ public sealed class OutcomeAdmissionTests
     }
 
     [Fact]
+    public void A_bookkeeping_stamp_that_moved_text_is_no_reschedule_and_a_model_s_OPEN_never_reopens_a_close()
+    {
+        var stamped = new[] { R(20, "10/28/2026", "APPLICATION SUBMITTED."), R(25, "11/30/2026", "CANCELED (Gmail msg 1aaaaaaaaaaaaaa4). [bg1021 10/21: Communication text moved to Notes] [FIX:fix-25-shape]") };
+        Assert.True(OutcomeAdmission.Judge(Line(), Context(rows: stamped)).Admitted);
+        var silent = Opp("WENT_SILENT");
+        var open = OutcomeAdmission.Judge(new OutcomeLine { Key = "zentrix|req:1", Counts = [20, 25], Stage = "RECRUITER_SCREEN_HELD", Outcome = "OPEN" }, Context(opp: silent));
+        Assert.True(open.Admitted, open.Why);
+        Assert.Equal(("WENT_SILENT", 4), (open.Updated!.OutcomeCode, open.Updated.StageId));
+        var withdrawn = Opp("STEVE_WITHDREW");
+        var rejected = OutcomeAdmission.Judge(new OutcomeLine { Key = "zentrix|req:1", Counts = [20, 25], Outcome = "REJECTED" }, Context(opp: withdrawn));
+        Assert.StartsWith("(25) the closed outcome STEVE_WITHDREW stands", rejected.Why, StringComparison.Ordinal);
+        var inferred = Opp("REJECTED");
+        var reopened = OutcomeAdmission.Judge(new OutcomeLine { Key = "zentrix|req:1", Counts = [20, 25], Outcome = "OFFER" }, Context(opp: inferred));
+        Assert.Equal(("OFFER", new DateTimeOffset(2026, 11, 30, 18, 0, 0, TimeSpan.Zero)), (reopened.Updated!.OutcomeCode, reopened.Updated.OutcomeAt!.Value));
+    }
+
+    [Fact]
     public void The_booked_call_comes_from_the_invite_then_the_cancel_notice_then_a_row_s_own_text()
     {
         var invite = Facts("1aaaaaaaaaaaaaa3", "calendar@zentrix.example", "Invitation", new DateTimeOffset(2026, 12, 1, 17, 30, 0, TimeSpan.Zero));

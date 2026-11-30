@@ -100,6 +100,44 @@ public sealed class SqlOutcomeStore(string connectionString) : IOutcomeStore
         }, ct);
     }
 
+    /// <inheritdoc />
+    public async Task<OutcomeReport> ReportAsync(CancellationToken ct)
+    {
+        await using var connection = await ConnectAsync(ct);
+        var opportunities = await RowsAsync(connection, OutcomeSql.ReportOpportunities, r => new OpportunityView
+        {
+            Company = r.GetString(0), Agency = Text(r, 1), Role = Text(r, 2), Req = Text(r, 3), Source = Text(r, 4), FirstContact = DateOnly.FromDateTime(r.GetDateTime(5)),
+            Stage = r.GetString(6), OutcomeCode = r.GetString(7), Outcome = r.GetString(8), ClosedAt = At(r, 9), ReasonCode = Text(r, 10), ReasonCategory = Text(r, 11),
+            Quote = Text(r, 12), Evidence = r.IsDBNull(13) ? null : $"{r.GetString(13)} {r.GetString(14)}", Confidence = Text(r, 15), BookedCall = At(r, 16), PulledAt = At(r, 17),
+            LeadMinutes = r.IsDBNull(18) ? null : r.GetInt32(18), PulledAfterBooking = r.GetInt32(19) == 1, LastMinute = r.GetInt32(20) == 1, Counts = Text(r, 21),
+        }, ct);
+        var reasons = await RowsAsync(connection, OutcomeSql.ReportReasons, r => new ReasonView(r.GetString(0), Text(r, 1), r.GetString(2), r.GetString(3), r.GetString(4), Text(r, 5),
+            r.GetString(6), r.GetString(7), r.GetBoolean(8), r.GetString(9), r.GetDateTimeOffset(10)), ct);
+        var stats = await RowsAsync(connection, OutcomeSql.ReportStats, r => new StatsView(DateOnly.FromDateTime(r.GetDateTime(0)), r.GetString(1), r.GetString(2), Text(r, 3), Text(r, 4),
+            r.GetInt32(5), r.GetInt32(6), r.GetInt32(7)), ct);
+        var coverage = await RowsAsync(connection, OutcomeSql.ReportCoverage, r => (r.GetString(0), r.GetInt32(1)), ct);
+        var state = await RowsAsync(connection, OutcomeSql.ReportState, r => (r.GetInt32(0), Text(r, 1)?.Trim(), Text(r, 2)?.Trim()), ct);
+        var (through, sheet, file) = state.Count > 0 ? state[0] : (0, null, null);
+        return new OutcomeReport(opportunities, reasons, stats, coverage, through, sheet, file);
+    }
+
+    /// <inheritdoc />
+    public async Task SaveHashesAsync(string? sheetHash, string? statsHash, DateTimeOffset at, CancellationToken ct) =>
+        await InTransactionAsync((connection, tx) => ExecAsync(connection, tx, OutcomeSql.SaveHashes, ct, ("@sheet", sheetHash), ("@stats", statsHash), ("@at", at)), ct);
+
+    private static async Task<List<T>> RowsAsync<T>(SqlConnection connection, string sql, Func<SqlDataReader, T> row, CancellationToken ct)
+    {
+        await using var command = SqlCommands.Build(connection, sql);
+        command.CommandTimeout = 120;
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        var rows = new List<T>();
+        while (await reader.ReadAsync(ct))
+        {
+            rows.Add(row(reader));
+        }
+        return rows;
+    }
+
     private static async Task WriteAsync(SqlConnection connection, SqlTransaction tx, IReadOnlyList<OpportunityDraft> opps, IReadOnlyList<EventLink> events,
         IReadOnlyList<ReasonRow> reasons, IEnumerable<ReasonRow> primaries, string batch, DateTimeOffset at, CancellationToken ct)
     {

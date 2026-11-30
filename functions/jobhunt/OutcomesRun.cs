@@ -1,5 +1,6 @@
 using System.Net;
 using JobHunt.Application.Features.Outcomes;
+using JobHunt.Domain.Features.Outcomes;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Logging;
@@ -13,9 +14,10 @@ namespace JobHunt.Functions;
 /// </summary>
 // #endregion summary
 /// <remarks>
-/// POST /api/outcomes/run?step=plan|worklist|ingest&amp;max=&lt;n&gt; with the function key. plan reads at most max tracker
-/// rows (1,000 by default); worklist and ingest read at most max Gmail messages (100 by default and at most). In shadow
-/// only plan runs, and writes outcomes/plan-shadow.tsv; worklist and ingest need OUTCOMES=on.
+/// POST /api/outcomes/run?step=plan|worklist|ingest|refresh|sweep&amp;max=&lt;n&gt; with the function key. plan reads at most
+/// max tracker rows (1,000 by default); worklist, ingest and sweep read at most max Gmail messages (100 by default and at
+/// most); refresh writes the tabs and the stats file when they changed; sweep (since=yyyy-MM-dd) lists calendar cancel
+/// notices against the opportunities. In shadow only plan runs; the rest need OUTCOMES=on.
 /// </remarks>
 public sealed class OutcomesRun(IMergeStore store, IHttpClientFactory http, TimeProvider time, ILogger<OutcomesRun> log)
 {
@@ -30,10 +32,10 @@ public sealed class OutcomesRun(IMergeStore store, IHttpClientFactory http, Time
         {
             var query = System.Web.HttpUtility.ParseQueryString(request.Url.Query);
             string step = (query["step"] ?? string.Empty).Trim().ToLowerInvariant();
-            if (step is not ("plan" or "worklist" or "ingest"))
+            if (step is not ("plan" or "worklist" or "ingest" or "refresh" or "sweep"))
             {
                 run.Came("blocked", "bad_query");
-                return await AnswerAsync(request, HttpStatusCode.BadRequest, "step=plan|worklist|ingest is required", ct);
+                return await AnswerAsync(request, HttpStatusCode.BadRequest, "step=plan|worklist|ingest|refresh|sweep is required", ct);
             }
             var mode = OutcomesTimer.Mode(Environment.GetEnvironmentVariable("OUTCOMES"));
             if (mode == OutcomeMode.Off || (mode == OutcomeMode.Shadow && step != "plan"))
@@ -50,7 +52,9 @@ public sealed class OutcomesRun(IMergeStore store, IHttpClientFactory http, Time
             {
                 "plan" => await parts.Pass.PlanAsync(mode, OutcomesTimer.Max(query["max"], OutcomePass.PlanMax, OutcomePass.PlanMax), ct),
                 "worklist" => await parts.Pass.WorklistAsync(OutcomesTimer.Max(query["max"], OutcomePass.ReadMax, OutcomePass.ReadMax), ct),
-                _ => await parts.Ingest.RunAsync(OutcomesTimer.Max(query["max"], OutcomePass.ReadMax, OutcomePass.ReadMax), ct),
+                "ingest" => await parts.Ingest.RunAsync(OutcomesTimer.Max(query["max"], OutcomePass.ReadMax, OutcomePass.ReadMax), ct),
+                "refresh" => await parts.Refresh.RunAsync(ct),
+                _ => await parts.Sweep.RunAsync(Since(query["since"]), OutcomesTimer.Max(query["max"], OutcomePass.ReadMax, OutcomePass.ReadMax), ct),
             };
             run.Came(line.StartsWith("unchanged", StringComparison.Ordinal) ? "unchanged" : "success", step);
             return await AnswerAsync(request, HttpStatusCode.OK, line, ct);
@@ -65,6 +69,13 @@ public sealed class OutcomesRun(IMergeStore store, IHttpClientFactory http, Time
             RunLines.Write(log, run, time.GetUtcNow());
         }
     }
+
+    /// <summary>The first day the sweep reads when the call names none: the start of the six months the first headline counts.</summary>
+    public static readonly DateOnly SweepStart = new(2026, 6, 1);
+
+    /// <summary>The sweep's first day, yyyy-MM-dd, as the start of that Central day; SweepStart when the value is not a day.</summary>
+    public static DateTimeOffset Since(string? value) =>
+        OutcomeClock.Noon(DateOnly.TryParseExact(value ?? "", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) ? day : SweepStart).AddHours(-12);
 
     private static async Task<HttpResponseData> AnswerAsync(HttpRequestData request, HttpStatusCode status, string text, CancellationToken ct)
     {

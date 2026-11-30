@@ -62,8 +62,8 @@ public static partial class OutcomeAdmission
         }
         next.RoleTitle ??= line.Role is { Length: > 0 } role ? Cut(role, 200) : null;
         next.Agency ??= line.Agency is { Length: > 0 } agency ? Cut(agency, 200) : null;
-        string? outcome = line.Outcome is "WENT_SILENT" ? null : OutcomeCodes.Outcome(line.Outcome)?.Code;
-        if (line.Outcome is { Length: > 0 } named2 && named2 != "WENT_SILENT" && outcome is null)
+        string? outcome = line.Outcome is "WENT_SILENT" || (line.Outcome == "OPEN" && !opp.IsOpen) ? null : OutcomeCodes.Outcome(line.Outcome)?.Code;
+        if (line.Outcome is { Length: > 0 } named2 && OutcomeCodes.Outcome(named2) is null)
         {
             return Admission.Refused($"(a) {named2} is not an outcome");
         }
@@ -157,7 +157,7 @@ public static partial class OutcomeAdmission
             {
                 return "(24) Steve withdrew before they ended it";
             }
-            if (context.Rows.Where(r => linked.Contains(r.Key)).Any(r => r.Value.Day is { } d && d.DayNumber - DateOnly.FromDateTime(OutcomeClock.Local(pulled)).DayNumber is >= 0 and <= 1 && Rebooked().IsMatch(r.Value.Notes)))
+            if (context.Rows.Where(r => linked.Contains(r.Key)).Any(r => r.Value.Day is { } d && d.DayNumber - DateOnly.FromDateTime(OutcomeClock.Local(pulled)).DayNumber is >= 0 and <= 1 && Rebooked().IsMatch(Stamps().Replace(r.Value.Notes, " "))))
             {
                 return "(24) a reschedule, not a pull: a new booking came within a day";
             }
@@ -173,13 +173,14 @@ public static partial class OutcomeAdmission
             {
                 return "a withdrawal with no stated reason of Steve's";
             }
-            at = reasons.Count > 0 ? reasons.Max(r => r.EvidenceAt) : OutcomeClock.Noon(next.LastEvent);
+            var last = context.Rows.Where(r => linked.Contains(r.Key) && r.Value.Day is not null).Select(r => r.Value.Day!.Value).DefaultIfEmpty(next.LastEvent).Max();
+            at = reasons.Count > 0 ? reasons.Max(r => r.EvidenceAt) : OutcomeClock.Noon(last);
         }
         var current = context.Opportunity!;
+        // A close code inferred from the tracker's text (a generic rejection, silence) gives way to a line that reads the
+        // messages behind the same rows; a withdrawal by Steve never does, and a stated close gives way only to newer evidence.
         bool codeClosed = !context.ExistingReasons.Any(r => r.IsStated);
-        bool may = current.IsOpen
-            || (current.OutcomeCode != "STEVE_WITHDREW" && codeClosed && current.OutcomeAt is { } c1 && at >= c1.AddHours(-36))
-            || (current.OutcomeAt is { } c2 && at > c2);
+        bool may = current.OutcomeCode != "STEVE_WITHDREW" && (current.IsOpen || codeClosed || (current.OutcomeAt is { } c2 && at > c2));
         if (!may)
         {
             return $"(25) the closed outcome {current.OutcomeCode} stands: this evidence is not newer";
@@ -241,8 +242,11 @@ public static partial class OutcomeAdmission
 
     private static string Cut(string text, int most) => text.Length > most ? text[..most] : text;
 
-    [GeneratedRegex(@"\b(?:new invite|rebook\w*|reschedul\w*|moved (?:it )?to)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(?:new invite|rebook\w*|reschedul\w*|moved (?:it|the (?:call|screen|interview|meeting)) to)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Rebooked();
+
+    [GeneratedRegex(@"\[[^\]]*\]")]
+    private static partial Regex Stamps();
 }
 
 /// <summary>What admission reads beside the line: the opportunity, its rows, the messages code read, and who Steve is.</summary>

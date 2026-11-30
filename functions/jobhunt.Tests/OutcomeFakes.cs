@@ -78,6 +78,23 @@ public sealed class MemoryOutcomeStore : IOutcomeStore
         return Task.CompletedTask;
     }
 
+    /// <summary>What ReportAsync answers; a test sets it.</summary>
+    public OutcomeReport Report { get; set; } = new([], [], [], [], 0, null, null);
+
+    /// <summary>The hashes saved, newest last.</summary>
+    public List<(string? Sheet, string? Stats)> Hashes { get; } = [];
+
+    /// <inheritdoc />
+    public Task<OutcomeReport> ReportAsync(CancellationToken ct) => Task.FromResult(Report);
+
+    /// <inheritdoc />
+    public Task SaveHashesAsync(string? sheetHash, string? statsHash, DateTimeOffset at, CancellationToken ct)
+    {
+        Hashes.Add((sheetHash, statsHash));
+        Report = Report with { SheetHash = sheetHash, StatsHash = statsHash };
+        return Task.CompletedTask;
+    }
+
     private void Write(IEnumerable<OpportunityDraft> opps, IEnumerable<EventLink> events, IEnumerable<ReasonRow> reasons, IEnumerable<ReasonRow> primaries)
     {
         Writes++;
@@ -212,4 +229,46 @@ public sealed class MemoryOutcomeInbox(params InboxMessage[] messages) : IInboxR
     /// <inheritdoc />
     public Task<IReadOnlyList<string>> ThreadSendersAsync(string threadId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<string>>([.. messages.Where(m => m.ThreadId == threadId).Select(m => m.From)]);
+}
+
+/// <summary>The Sheet's outcome tabs in memory, counting every call, and able to hand back a different grid once.</summary>
+public sealed class MemoryOutcomeTabs : IOutcomeTabs
+{
+    /// <summary>Each tab's grid by name.</summary>
+    public Dictionary<string, List<IReadOnlyList<string>>> Tabs { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Every call, as "ensure Stats", "replace Stats", "read Stats".</summary>
+    public List<string> Calls { get; } = [];
+
+    /// <summary>When set, the next read of this tab answers one cell changed.</summary>
+    public string? CorruptNextRead { get; set; }
+
+    /// <inheritdoc />
+    public Task EnsureAsync(string tab, CancellationToken ct)
+    {
+        Calls.Add("ensure " + tab);
+        Tabs.TryAdd(tab, []);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task ReplaceAsync(string tab, IReadOnlyList<IReadOnlyList<string>> grid, CancellationToken ct)
+    {
+        Calls.Add("replace " + tab);
+        Tabs[tab] = [.. grid];
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<IReadOnlyList<string>>> ReadAsync(string tab, CancellationToken ct)
+    {
+        Calls.Add("read " + tab);
+        var grid = Tabs[tab].ToList();
+        if (CorruptNextRead == tab)
+        {
+            CorruptNextRead = null;
+            grid[0] = ["changed"];
+        }
+        return Task.FromResult<IReadOnlyList<IReadOnlyList<string>>>(grid);
+    }
 }
