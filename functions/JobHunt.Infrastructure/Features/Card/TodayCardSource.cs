@@ -90,6 +90,7 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             Listed = await TextAsync(TodayDrafts.Path, ct),
             Dark = TodayCard.DarkLines(await TextAsync(TodayCard.NotWorkingPath, ct)),
             NotWorking = [.. TodayParts.Lines(await TextAsync(TodayCard.NotWorkingPath, ct)).Where(l => l.StartsWith("NOT WORKING: ", StringComparison.Ordinal))],
+            LinkedIn = await LinkedInAsync(ct),
         };
     }
 
@@ -153,6 +154,37 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             }
         }
         return [.. calls.Select(c => c.Line.EndsWith("(Google Calendar)", StringComparison.Ordinal) ? $"{c.Line}. {MustAnswers(c.Line, notes, c.Attendees, tracker)}" : c.Line)];
+    }
+
+    /// <summary>The site's public read of LinkedIn posting, the address the card's line links to.</summary>
+    public const string LinkedInStatus = "https://theyard.stevenstout.biz/api/linkedin/status";
+
+    /// <summary>
+    /// LinkedIn posting's status from the site's public read, twenty seconds at most, with no credential; null when it
+    /// did not answer or the answer could not be read, which draws no line rather than a wrong one.
+    /// </summary>
+    private async Task<LinkedInPosting?> LinkedInAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var client = http.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(20);
+            using var request = new HttpRequestMessage(HttpMethod.Get, LinkedInStatus);
+            request.Headers.UserAgent.Add(new System.Net.Http.Headers.ProductInfoHeaderValue("theyard-card", "1"));
+            using var response = await client.SendAsync(request, ct);
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+            using var json = await System.Text.Json.JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            var root = json.RootElement;
+            return new LinkedInPosting(root.GetProperty("state").GetString()!,
+                root.TryGetProperty("expires_at", out var expires) ? expires.GetString() : null, root.GetProperty("reconnect_url").GetString()!);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException or KeyNotFoundException && !ct.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     /// <summary>The newest jobs file of the last two days against the tracker, for the card's first lines.</summary>
