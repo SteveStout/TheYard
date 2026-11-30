@@ -40,6 +40,7 @@ public sealed class NetworkDraftTests : IDisposable
             new ThreadMessage("Pat Lee <pat@acme.com>", Monday.AddDays(-26), false, false, "", "stevenstout11@gmail.com", "<a1@acme.com>"),
             new ThreadMessage("Steven Stout <stevenstout11@gmail.com>", Monday.AddDays(-25), true, false, "", "pat@acme.com", "<s1@gmail.com>")]);
         gmail.Threads["t-2"] = new ThreadSummary("t-2", "Coffee", []);
+        gmail.Threads["t-old"] = new ThreadSummary("t-old", "Platform role", []);
         var drafts = new NetworkFakes.Drafts();
         return (new MondayDrafts(rows, gmail, drafts, new FolderMergeStore(_root), new NetworkFakes.Blog()), rows, drafts);
     }
@@ -84,7 +85,8 @@ public sealed class NetworkDraftTests : IDisposable
         await rows.UpsertAsync(Due("pat@acme.com", 1, topic: "whether it ships? and when"), Monday, CancellationToken.None);
         var result = await build.RunAsync(NetworkMode.On, new DateOnly(2026, 11, 9), await rows.OpenAsync(CancellationToken.None), Monday, CancellationToken.None);
         Assert.Equal((1, 0, 1), (result.Due, result.Drafted, result.RenderFailed));
-        Assert.Equal(["pat@acme.com: question"], result.Failed);
+        // The topic's own checks run before the render, so the clause is refused for what it is.
+        Assert.Equal(["pat@acme.com: topic: not one clause"], result.Failed);
         Assert.Empty(drafts.Written);
         Assert.Equal(ConversationState.Open, rows.Store["pat@acme.com"].State);
     }

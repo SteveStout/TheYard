@@ -72,6 +72,34 @@ public sealed class GmailDrafts(IHttpClientFactory http, GoogleCredentials googl
         return answer is not null;
     }
 
+    /// <inheritdoc />
+    public async Task<string?> ReadHtmlAsync(string draftId, CancellationToken ct)
+    {
+        using var answer = await _gmail.GetOrMissingAsync($"{Api}/drafts/{draftId}?format=full", ct);
+        if (answer is null || !answer.RootElement.TryGetProperty("message", out var message) || !message.TryGetProperty("payload", out var payload))
+        {
+            return null;
+        }
+        var html = new StringBuilder();
+        Html(payload, html);
+        return html.ToString();
+    }
+
+    /// <summary>The text/html parts of a message's payload, decoded, in order.</summary>
+    private static void Html(JsonElement part, StringBuilder html)
+    {
+        if (part.TryGetProperty("mimeType", out var mime) && string.Equals(mime.GetString(), "text/html", StringComparison.OrdinalIgnoreCase)
+            && part.TryGetProperty("body", out var body) && body.TryGetProperty("data", out var data) && data.GetString() is { Length: > 0 } encoded)
+        {
+            string b64 = encoded.Replace('-', '+').Replace('_', '/');
+            html.Append(Encoding.UTF8.GetString(Convert.FromBase64String(b64.PadRight(b64.Length + ((4 - (b64.Length % 4)) % 4), '='))));
+        }
+        foreach (var child in part.TryGetProperty("parts", out var parts) ? parts.EnumerateArray() : default)
+        {
+            Html(child, html);
+        }
+    }
+
     /// <summary>
     /// The draft as RFC 5322 text: To, Subject, In-Reply-To and References so Gmail and the person's client keep it in
     /// the thread, then the two bodies. A header with a line break or a second address is refused.

@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace JobHunt.Domain.Features.NetworkLog;
 
 /// <summary>One row the 4 AM lane wrote: whose, the clause, the file it came from, and the post and code when it named one.</summary>
@@ -10,10 +12,11 @@ public sealed record TopicRow(string PersonKey, string TopicLine, string Source,
 
 /// <summary>
 /// What a TopicLine must be before a draft is written from it: one plain clause of 12 to 160 characters on one
-/// line, with no dash of the model's kind, none of the tells, no question or second sentence, not the subject over
-/// again and not a link. A line that fails is logged and skipped, never fixed, and the row waits for a better one.
+/// line, with no dash of the model's kind, none of the tells, no contraction (check_draft.py's CONTRACTION), no
+/// question or second sentence, not the subject over again and not a link. A line that fails is logged and skipped,
+/// never fixed, and the row waits for a better one.
 /// </summary>
-public static class TopicLineRule
+public static partial class TopicLineRule
 {
     /// <summary>The shortest clause that says anything.</summary>
     public const int Shortest = 12;
@@ -43,6 +46,10 @@ public static class TopicLineRule
         {
             return "tell";
         }
+        if (Contraction().IsMatch(text))
+        {
+            return "contraction";
+        }
         if (text.IndexOfAny(['?', '!', ';']) >= 0 || text.TrimEnd('.').Contains(". ", StringComparison.Ordinal))
         {
             return "not one clause";
@@ -67,4 +74,7 @@ public static class TopicLineRule
                 ? new TopicRow(f[0].Trim().ToLowerInvariant(), f[1].Trim(), source, f[2].Trim(), f[3].Trim())
                 : new TopicRow(f[0].Trim().ToLowerInvariant(), f[1].Trim(), source))
             .Where(t => t.TopicLine.Length > 0 || t.BlogSlug is not null)];
+
+    [GeneratedRegex(@"\b\w+n['\u2019]t\b|\b\w+['\u2019](?:re|ve|ll|d|m)\b|\b(?:it|that|there|here|what|who|he|she|let|where|how)['\u2019]s\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Contraction();
 }

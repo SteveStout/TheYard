@@ -89,7 +89,8 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             Tracker = tracker,
             Listed = await TextAsync(TodayDrafts.Path, ct),
             Dark = TodayCard.DarkLines(await TextAsync(TodayCard.NotWorkingPath, ct)),
-            NotWorking = [.. TodayParts.Lines(await TextAsync(TodayCard.NotWorkingPath, ct)).Where(l => l.StartsWith("NOT WORKING: ", StringComparison.Ordinal))],
+            NotWorking = [.. TodayParts.Lines(await TextAsync(TodayCard.NotWorkingPath, ct)).Where(l => l.StartsWith("NOT WORKING: ", StringComparison.Ordinal)),
+                .. TodayCard.ReconnectNotWorking(await TextAsync(TodayCard.ReconnectNotWorkingPath, ct), DateOnly.FromDateTime(local))],
             LinkedIn = await LinkedInAsync(ct),
         };
     }

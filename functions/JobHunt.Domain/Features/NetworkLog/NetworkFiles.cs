@@ -60,6 +60,26 @@ public static class NetworkFiles
     /// <summary>A day's sent file.</summary>
     public static string SentPath(DateOnly day) => $"{Sent}/{day:yyyy-MM-dd}.tsv";
 
+    /// <summary>The reconnects a guard held or that failed, one tab-separated file a Central day, every reason on each line.</summary>
+    public const string Held = "networklog/held";
+
+    /// <summary>The reconnects that did not send twice, a line each, which the 7:30 card turns into NOT WORKING lines (TodayCard.ReconnectNotWorking).</summary>
+    public const string NotWorking = "networklog/not-working.tsv";
+
+    /// <summary>The dry-run route's reports, one file a run, each would-send's HTML in a folder beside it.</summary>
+    public const string DryRuns = "networklog/dry-runs";
+
+    /// <summary>A day's held file.</summary>
+    public static string HeldPath(DateOnly day) => $"{Held}/{day:yyyy-MM-dd}.tsv";
+
+    /// <summary>One held line: the row's key, name and company, every reason that holds it, and its thread.</summary>
+    public static string HeldLine(Conversation row, IEnumerable<string> reasons) =>
+        string.Join('\t', row.PersonKey, Clean(row.FullName), Clean(row.Company ?? row.CompanyKey ?? ""), Clean(string.Join(", ", reasons)), row.ThreadIds.Count > 0 ? row.ThreadIds[0] : "") + "\n";
+
+    /// <summary>One not-working line: the Central day, the person, the company and what happened.</summary>
+    public static string NotWorkingLine(DateOnly day, Conversation row) =>
+        string.Join('\t', day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Clean(row.FullName), Clean(row.Company ?? row.CompanyKey ?? ""), "sent twice, not in Sent") + "\n";
+
     /// <summary>A thread id as a file name: letters, digits and dashes only.</summary>
     public static string Safe(string id) => new([.. id.Select(c => char.IsAsciiLetterOrDigit(c) || c == '-' ? c : '-')]);
 
@@ -92,8 +112,8 @@ public static class NetworkFiles
     }
 
     /// <summary>
-    /// The 4 AM lane's export: a header and one row per Open row with no TopicLine, or within a few days of due with no
-    /// post named yet; Needs says which (topic, post, or both), DueOn the Central day it is owed, and LastOutbound when
+    /// The 4 AM lane's export: a header and one row per Open row with no TopicLine, a TopicLine the rule now refuses, or
+    /// within a few days of due with no post named yet; Needs says which (topic, fix, post), DueOn the Central day it is owed, and LastOutbound when
     /// Steve last wrote, so a post picked is newer than that. Tabs and line breaks are taken out of every field.
     /// </summary>
     public static string TopicsNeededText(IEnumerable<Conversation> rows, DateTimeOffset now)
@@ -102,12 +122,13 @@ public static class NetworkFiles
         foreach (var row in rows.Where(r => r.State == ConversationState.Open).OrderBy(r => r.PersonKey, StringComparer.Ordinal))
         {
             bool topic = string.IsNullOrWhiteSpace(row.TopicLine), post = BlogLine.Needed(row, now);
-            if (!topic && !post)
+            bool fix = !topic && TopicLineRule.Fails(row.TopicLine!, row.LastSubject) is not null;
+            if (!topic && !post && !fix)
             {
                 continue;
             }
             string textPath = row.Channel == Channel.LinkedIn && row.ThreadIds.Count > 0 ? $"{LinkedInInbox}/text/{row.ThreadIds[0]}.txt" : "";
-            string needs = topic && post ? "topic post" : topic ? "topic" : "post";
+            string needs = string.Join(' ', new[] { (topic, "topic"), (fix, "fix"), (post, "post") }.Where(n => n.Item1).Select(n => n.Item2));
             string due = row.LastExchangeAt is { } last ? CentralClock.Local(last.AddDays(DueRule.Days)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
             string sent = row.LastOutboundAt?.ToString("o", CultureInfo.InvariantCulture) ?? "";
             string[] fields = [row.PersonKey, row.Channel.ToString(), string.Join(' ', row.ThreadIds), row.FirstName, row.Company ?? "", row.LastSubject ?? "", textPath, needs, due, sent];

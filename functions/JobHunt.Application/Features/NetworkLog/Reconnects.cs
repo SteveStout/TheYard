@@ -1,6 +1,4 @@
-using System.Globalization;
 using JobHunt.Application.Shared.Walls;
-using JobHunt.Domain.Shared.Companies;
 
 namespace JobHunt.Application.Features.NetworkLog;
 
@@ -52,84 +50,163 @@ public sealed class Reconnects(IConversationStore rows, IThreadReader gmail, IDr
     /// <summary>The wait between two real sends, the campaign's five seconds; the tests set it to nothing.</summary>
     public TimeSpan Spacing { get; init; } = TimeSpan.FromSeconds(5);
 
-    /// <summary>The label every draft carries, made once a run.</summary>
-    private string? _label;
+    /// <summary>The DraftId of a row put back to open after its first send was not seen: no guard reads it as sent, and its next send is its retry.</summary>
+    public const string Retried = "retry:1";
 
-    /// <summary>Runs the due email rows of a Central day.</summary>
+    /// <summary>The DraftId a retry carries until Gmail answers; a retry not seen either becomes a draft and a not-working line.</summary>
+    public const string RetryPending = Pending + ":retry";
+
+    private readonly ReconnectFiles _files = new(share);
+
+    private ReconnectSender? _sender;
+
+    /// <summary>The send and the draft, built once from the ports this sender was given.</summary>
+    private ReconnectSender Sender => _sender ??= new ReconnectSender(rows, drafts, _files, time) { Mail = Mail, SentBox = SentBox };
+
+    /// <summary>Runs the due email rows of a Central day, after settling the sends still pending.</summary>
     public async Task<ReconnectResult> RunAsync(DateOnly day, IReadOnlyList<Conversation> due, IReadOnlyList<Conversation> all, DateTimeOffset now, CancellationToken ct)
     {
-        var held = new Dictionary<string, int>(StringComparer.Ordinal);
-        var failed = new List<string>();
-        if (Mode == SendMode.On)
-        {
-            await new PendingReconnects(rows, gmail).SettleAsync(all, now, ct);  // first, so a row freed here counts as free and one stamped counts as sent
-        }
+        var pass = Mode == SendMode.On ? await SettleOnlyAsync(day, all, now, ct) : null;
         if (due.Count == 0)
         {
-            return new ReconnectResult(0, 0, held, failed);
+            return pass is null ? new ReconnectResult(0, 0, new Dictionary<string, int>(), []) : await CloseAsync(day, pass, ct);
         }
-        var blacklist = Blacklist.Read(await TextAsync(Blacklist.File, ct));
-        var master = TrackerCsvText.Parse(await TextAsync(MergePaths.Master, ct)).Where(r => r.Length >= 7).ToList();
-        var taken = await TakenAsync(ct);
-        var sentTo = all.Where(r => r.DraftId?.StartsWith(SentPrefix, StringComparison.Ordinal) == true && r.DraftedAt is { } at && now - at < TimeSpan.FromDays(ReconnectGuards.CompanyDays))
-            .Select(r => Company(r)).ToList();
-        int sent = 0, drafted = 0;
+        pass ??= await StartAsync(all, now, ct);
         foreach (var row in due)
         {
-            var thread = await gmail.ReadSummaryAsync(row.ThreadIds[0], ct);
-            string company = Company(row);
-            int toCompany = sentTo.Count(c => c.Length > 0 && c == company);
-            if (ReconnectGuards.Hold(row, new ReconnectContext(thread, blacklist, toCompany, sent, now)) is { } why)
+            if (await TryAsync(day, row, all, pass, row.DraftId == Retried, now, ct) == ReconnectOutcome.Stopped)
             {
-                held[why] = held.GetValueOrDefault(why) + 1;
-                continue;
+                break;
             }
-            string code = RefCodes.New(taken);
-            var question = ReconnectTemplate.QuestionFor(row.Company ?? row.CompanyKey, master, day);
-            var mail = ReconnectTemplate.Render(row.FirstName, row.TopicLine ?? "", row.LastSubject ?? thread.Subject, question, code);
-            if (ReconnectTemplate.Check(mail, code) is { Count: > 0 } checks)
-            {
-                failed.Add($"{row.PersonKey}: {string.Join(", ", checks)}");
-                continue;
-            }
-            string? newest = thread.Messages.LastOrDefault(m => m.RfcMessageId is not null)?.RfcMessageId;
-            if (Mode == SendMode.On)
-            {
-                if (sent > 0)
-                {
-                    await Task.Delay(Spacing, time, ct);
-                }
-                bool went;
-                try
-                {
-                    went = await SendOneAsync(day, row, mail, code, question, newest, ct);
-                }
-                catch (MailHeldException stopped)
-                {
-                    // A no-email day (NoEmailDayGate): the row is left as it was, so the next open day sends it.
-                    held[stopped.Reason] = held.GetValueOrDefault(stopped.Reason) + 1;
-                    break;
-                }
-                if (!went)
-                {
-                    failed.Add($"{row.PersonKey}: not in Sent");
-                    continue;
-                }
-                sentTo.Add(company);
-                sent++;
-                continue;
-            }
-            await WouldSendAsync(day, row, mail, ct);
-            if (await DraftAsync(row, mail, newest, ct) is not { } draftId)
-            {
-                failed.Add($"{row.PersonKey}: draft not read back");
-                continue;
-            }
-            await rows.SetDraftAsync(row.Id, draftId, Channel.Email, now, ct);
-            await SpoolCodeAsync(row, code, row.ThreadIds[0], time.GetUtcNow(), ct);
-            drafted++;
         }
-        return new ReconnectResult(sent, drafted, held, failed);
+        return await CloseAsync(day, pass, ct);
+    }
+
+    /// <summary>
+    /// The day's settling, run every day sending is on: each pending send is stamped from its thread, a first send that
+    /// was not seen is sent once more now through every guard with a fresh code, and a retry that was not seen either
+    /// becomes a draft in its thread and one not-working line for the card.
+    /// </summary>
+    public async Task<ReconnectResult> SettleAsync(DateOnly day, IReadOnlyList<Conversation> all, DateTimeOffset now, CancellationToken ct) =>
+        await CloseAsync(day, await SettleOnlyAsync(day, all, now, ct), ct);
+
+    private async Task<ReconnectPass> SettleOnlyAsync(DateOnly day, IReadOnlyList<Conversation> all, DateTimeOffset now, CancellationToken ct)
+    {
+        var settled = await new PendingReconnects(rows, gmail).SettleAsync(all, now, ct);  // first, so a row freed here counts as free and one stamped counts as sent
+        var pass = await StartAsync(all, now, ct);
+        foreach (var row in settled.Missed)
+        {
+            await MissedAsync(day, row, pass, now, ct);
+        }
+        foreach (var row in settled.Freed)
+        {
+            if (await TryAsync(day, row, all, pass, true, now, ct) == ReconnectOutcome.Stopped)
+            {
+                break;
+            }
+        }
+        return pass;
+    }
+
+    private async Task<ReconnectPass> StartAsync(IReadOnlyList<Conversation> all, DateTimeOffset now, CancellationToken ct) =>
+        new(await _files.InputsAsync(ct), [.. all.Where(r => r.DraftId?.StartsWith(SentPrefix, StringComparison.Ordinal) == true && r.DraftedAt is { } at && now - at < TimeSpan.FromDays(ReconnectGuards.CompanyDays)).Select(Company)]);
+
+    private async Task<ReconnectResult> CloseAsync(DateOnly day, ReconnectPass pass, CancellationToken ct)
+    {
+        await _files.HeldAsync(day, pass.Lines, ct);
+        return new ReconnectResult(pass.Sent, pass.Drafted, pass.Held, pass.Failed);
+    }
+
+    /// <summary>
+    /// One row through the guards, the topic's checks, the render and its checks, then the send or the draft. A row a
+    /// shared-inbox or red-flag guard holds is closed; every other held or failed row stays as it was and is written to
+    /// the day's held file with every reason.
+    /// </summary>
+    private async Task<ReconnectOutcome> TryAsync(DateOnly day, Conversation row, IReadOnlyList<Conversation> all, ReconnectPass pass, bool retry, DateTimeOffset now, CancellationToken ct)
+    {
+        var threads = await ReconnectJudge.ReadAsync(gmail, row, null, ct);
+        string company = Company(row);
+        var context = new ReconnectContext(threads.All, pass.Inputs.Blacklist, pass.SentTo.Count(c => c.Length > 0 && c == company), pass.Sent, now)
+        {
+            Subjects = threads.Subjects,
+            CompanyToday = ReconnectJudge.CompanyToday(row, day, all, pass.GoneTo, null),
+            Unread = threads.Unread,
+            Tracker = pass.Inputs.Tracker,
+        };
+        var reasons = ReconnectGuards.All(row, context);
+        if (reasons.Count > 0)
+        {
+            pass.Held[reasons[0]] = pass.Held.GetValueOrDefault(reasons[0]) + 1;
+            pass.Lines.Add((row, reasons));
+            if (ReconnectGuards.Closing.FirstOrDefault(reasons.Contains) is { } closing)
+            {
+                await rows.SetStateAsync(row.Id, ConversationState.Closed, closing, ct);
+            }
+            return ReconnectOutcome.Held;
+        }
+        if (TopicLineRule.Fails(row.TopicLine ?? "", row.LastSubject ?? threads.First.Subject) is { } topic)
+        {
+            return pass.Fail(row, $"topic: {topic}");
+        }
+        string code = RefCodes.New(pass.Inputs.Taken);
+        var question = ReconnectTemplate.QuestionFor(row.Company ?? row.CompanyKey, pass.Inputs.Tracker, day);
+        var mail = ReconnectTemplate.Render(row.FirstName, row.TopicLine ?? "", row.LastSubject ?? threads.First.Subject, question, code);
+        if (ReconnectTemplate.Check(mail, code) is { Count: > 0 } checks)
+        {
+            return pass.Fail(row, string.Join(", ", checks));
+        }
+        string? newest = threads.First.Messages.LastOrDefault(m => m.RfcMessageId is not null)?.RfcMessageId;
+        if (Mode == SendMode.On)
+        {
+            if (pass.Sent > 0)
+            {
+                await Task.Delay(Spacing, time, ct);
+            }
+            bool went;
+            try
+            {
+                went = await Sender.SendAsync(day, row, mail, code, question, newest, retry ? RetryPending : Pending, ct);
+            }
+            catch (MailHeldException stopped)
+            {
+                // A no-email day (NoEmailDayGate): the row is left as it was, so the next open day sends it.
+                pass.Held[stopped.Reason] = pass.Held.GetValueOrDefault(stopped.Reason) + 1;
+                return ReconnectOutcome.Stopped;
+            }
+            if (!went && retry)
+            {
+                await Sender.SecondMissAsync(day, row, mail, code, newest, now, ct);
+                return pass.Fail(row, "sent twice, not in Sent");
+            }
+            if (!went)
+            {
+                return pass.Fail(row, "not in Sent");
+            }
+            pass.SentTo.Add(company);
+            pass.GoneTo.Add(company);
+            pass.Sent++;
+            return ReconnectOutcome.Sent;
+        }
+        await _files.WouldSendAsync(day, row, mail, ct);
+        if (await Sender.DraftAsync(row, mail, newest, ct) is not { } draftId)
+        {
+            return pass.Fail(row, "draft not read back");
+        }
+        await rows.SetDraftAsync(row.Id, draftId, Channel.Email, now, ct);
+        await _files.SpoolCodeAsync(row, code, row.ThreadIds[0], time.GetUtcNow(), ct);
+        pass.GoneTo.Add(company);
+        pass.Drafted++;
+        return ReconnectOutcome.Drafted;
+    }
+
+    /// <summary>A retry Sent never showed, settled a day later: the reconnect is rendered again and handed to Steve as a draft.</summary>
+    private async Task MissedAsync(DateOnly day, Conversation row, ReconnectPass pass, DateTimeOffset now, CancellationToken ct)
+    {
+        var thread = await gmail.ReadSummaryAsync(row.ThreadIds[0], ct);
+        string code = RefCodes.New(pass.Inputs.Taken);
+        var mail = ReconnectTemplate.Render(row.FirstName, row.TopicLine ?? "", row.LastSubject ?? thread.Subject, ReconnectTemplate.QuestionFor(row.Company ?? row.CompanyKey, pass.Inputs.Tracker, day), code);
+        await Sender.SecondMissAsync(day, row, mail, code, thread.Messages.LastOrDefault(m => m.RfcMessageId is not null)?.RfcMessageId, now, ct);
+        pass.Fail(row, "sent twice, not in Sent");
     }
 
     /// <summary>
@@ -146,10 +223,10 @@ public sealed class Reconnects(IConversationStore rows, IThreadReader gmail, IDr
             return false;
         }
         var thread = await gmail.ReadSummaryAsync(row.ThreadIds[0], ct);
-        string code = RefCodes.New(await TakenAsync(ct));
+        string code = RefCodes.New(await _files.TakenAsync(ct));
         var mail = ReconnectTemplate.Render(row.FirstName, row.TopicLine ?? "", row.LastSubject ?? thread.Subject, question, code);
         return ReconnectTemplate.Check(mail, code).Count == 0
-            && await SendOneAsync(day, row, mail, code, question, thread.Messages.LastOrDefault(m => m.RfcMessageId is not null)?.RfcMessageId, ct);
+            && await Sender.SendAsync(day, row, mail, code, question, thread.Messages.LastOrDefault(m => m.RfcMessageId is not null)?.RfcMessageId, Pending, ct);
     }
 
     /// <summary>
@@ -179,103 +256,6 @@ public sealed class Reconnects(IConversationStore rows, IThreadReader gmail, IDr
         return true;
     }
 
-    /// <summary>One send through the campaign's port into the row's thread, counted only once Sent shows it, then recorded.</summary>
-    private async Task<bool> SendOneAsync(DateOnly day, Conversation row, FollowUpDraft mail, string code, ReconnectQuestion question, string? newest, CancellationToken ct)
-    {
-        if (Mail is not { } sender || SentBox is not { } box)
-        {
-            throw new InvalidOperationException("NETWORK_SEND on was given no mail port");
-        }
-        var outgoing = new OutgoingMail(row.Email!, mail.Subject, mail.Text, mail.Html) { ThreadId = row.ThreadIds[0], InReplyTo = newest };
-        if (sender.HeldReason(outgoing) is { } held)
-        {
-            throw new MailHeldException(held);  // nothing is recorded on a held day, so there is nothing to undo
-        }
-        // The row is marked pending before the send and stamped after, the campaign's order: a send that throws, or a
-        // process that stops between the two, leaves a row that counts as sent and that the next run settles from its
-        // thread (SettleAsync), never an email with no record of it.
-        await rows.SetDraftAsync(row.Id, Pending, Channel.Email, time.GetUtcNow(), ct);
-        SentMail result;
-        try
-        {
-            result = await sender.SendAsync(outgoing, ct);
-        }
-        catch (MailHeldException)
-        {
-            await rows.UpsertAsync(row, time.GetUtcNow(), ct);  // the gate refuses before it sends: the row goes back as it was
-            throw;
-        }
-        if (!await box.InSentAsync(result.MessageId, ct))
-        {
-            return false;  // left pending: the next run looks for it in its thread
-        }
-        var at = time.GetUtcNow();
-        await rows.SetDraftAsync(row.Id, SentPrefix + result.MessageId, Channel.Email, at, ct);
-        await RecordAsync(day, row, code, question, result.ThreadId, result.MessageId, at, ct);
-        return true;
-    }
-
     /// <summary>The company a row's sends count against: its registrable domain, else its name, lower case.</summary>
     public static string Company(Conversation row) => (row.CompanyKey ?? row.Company ?? string.Empty).Trim().ToLowerInvariant();
-
-    private async Task<string?> DraftAsync(Conversation row, FollowUpDraft mail, string? newest, CancellationToken ct)
-    {
-        if (_label is null)
-        {
-            await drafts.EnsureLabelAsync(MondayDrafts.Parent, ct);
-            _label = await drafts.EnsureLabelAsync(MondayDrafts.Ready, ct);
-        }
-        var (draftId, messageId) = await drafts.CreateDraftAsync(new DraftMail(row.ThreadIds[0], row.Email!, mail.Subject, mail.Text, mail.Html, newest, newest), ct);
-        await drafts.LabelAsync(messageId, _label, ct);
-        return await drafts.DraftExistsAsync(draftId, ct) ? draftId : null;
-    }
-
-    /// <summary>The exact HTML that would send, one file a row under the day's would-sends folder.</summary>
-    private async Task WouldSendAsync(DateOnly day, Conversation row, FollowUpDraft mail, CancellationToken ct)
-    {
-        string folder = NetworkFiles.WouldSendsFolder(day);
-        await share.EnsureFolderAsync(NetworkFiles.WouldSends, ct);
-        await share.EnsureFolderAsync(folder, ct);
-        string file = $"{NetworkFiles.Safe(row.ThreadIds[0])}.html";
-        await share.WriteAsync($"{folder}/{file}", TrackerCsvText.Encode(NetworkFiles.WouldSendText(row, mail)), ct);
-        await share.AppendAsync(NetworkFiles.WouldSendsIndex(day), TrackerCsvText.Encode($"{file}\t{row.FullName.Replace('\t', ' ')}\t{row.Email}\t{mail.Subject.Replace('\t', ' ')}\n"), ct);
-    }
-
-    /// <summary>A send's records on the share: the code's row, the tracker fragment and the day's sent line.</summary>
-    private async Task RecordAsync(DateOnly day, Conversation row, string code, ReconnectQuestion question, string threadId, string messageId, DateTimeOffset at, CancellationToken ct)
-    {
-        await SpoolCodeAsync(row, code, threadId, at, ct);
-        var local = CentralClock.Local(at);
-        var inv = CultureInfo.InvariantCulture;
-        string stamp = at.UtcDateTime.ToString("yyyyMMdd-HHmmss", inv) + "Z";
-        string note = $"SENT by NetworkLogPass {local.ToString("h:mm tt", inv)} CST {local.ToString("M/d", inv)}: email reconnect {ReconnectTemplate.Version} ({question} question), Gmail msg {messageId}, thread {threadId}, code {code}, read back in Sent.";
-        await share.EnsureFolderAsync(NetworkFiles.TrackerSpool, ct);
-        await share.WriteAsync($"{NetworkFiles.TrackerSpool}/{stamp}-networklog-{messageId}.csv", TrackerCsvText.Encode(
-            "Person,Company,Communication,Date,Phone/Email,Notes\r\n" + TrackerCsvText.Line([row.FullName, row.Company ?? row.CompanyKey ?? "", "Email", local.ToString("M/d/yyyy", inv), row.Email!, note]) + "\r\n"), ct);
-        await share.EnsureFolderAsync(NetworkFiles.Sent, ct);
-        await share.AppendAsync(NetworkFiles.SentPath(day), TrackerCsvText.Encode(NetworkFiles.SentLine(local, row, threadId, messageId, code)), ct);
-    }
-
-    private async Task SpoolCodeAsync(Conversation row, string code, string threadId, DateTimeOffset at, CancellationToken ct)
-    {
-        var inv = CultureInfo.InvariantCulture;
-        string stamp = at.UtcDateTime.ToString("yyyyMMdd-HHmmss", inv) + "Z";
-        await share.EnsureFolderAsync(RefCodes.Spool, ct);
-        await share.WriteAsync($"{RefCodes.Spool}/{stamp}-{RefCodes.Lane}-{code}.csv", TrackerCsvText.Encode(
-            RefCodes.Header + "\r\n" + TrackerCsvText.Line([code, row.FullName, row.Company ?? row.CompanyKey ?? "", "Email", "", threadId, at.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss", inv) + "Z", RefCodes.Lane]) + "\r\n"), ct);
-    }
-
-    /// <summary>Every code link-tokens.csv and its spool hold, so a new one is new.</summary>
-    private async Task<HashSet<string>> TakenAsync(CancellationToken ct)
-    {
-        var taken = new HashSet<string>(RefCodes.In(await TextAsync(RefCodes.Tokens, ct)), StringComparer.Ordinal);
-        foreach (var entry in (await share.ListFilesAsync(RefCodes.Spool, ct)).Where(e => e.Name.EndsWith(".csv", StringComparison.Ordinal)))
-        {
-            taken.UnionWith(RefCodes.In(TrackerCsvText.Decode(await share.ReadAsync($"{RefCodes.Spool}/{entry.Name}", ct))));
-        }
-        return taken;
-    }
-
-    private async Task<string> TextAsync(string path, CancellationToken ct) =>
-        await share.ExistsAsync(path, ct) ? TrackerCsvText.Decode(await share.ReadAsync(path, ct)) : string.Empty;
 }

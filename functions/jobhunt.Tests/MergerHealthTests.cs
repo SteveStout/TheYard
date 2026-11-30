@@ -67,4 +67,24 @@ public sealed class MergerHealthTests
         Assert.Equal(new[] { "log_age_s", "waiting", "waiting_over_5", "waiting_over_10", "oldest_wait_s" }, doc.RootElement.EnumerateObject().Select(p => p.Name));
         Assert.All(doc.RootElement.EnumerateObject(), p => Assert.Equal(JsonValueKind.Number, p.Value.ValueKind));
     }
+
+    [Fact]
+    public void The_health_route_reads_NETWORK_SEND_as_the_network_pass_does()
+    {
+        string? before = Environment.GetEnvironmentVariable("NETWORK_SEND");
+        try
+        {
+            Assert.Contains("NETWORK_SEND", MergerWatch.SwitchNames);
+            Environment.SetEnvironmentVariable("NETWORK_SEND", null);
+            Assert.Equal("shadow", MergerWatch.Switches()["NETWORK_SEND"]);
+            Environment.SetEnvironmentVariable("NETWORK_SEND", " On ");
+            Assert.Equal("on", MergerWatch.Switches()["NETWORK_SEND"]);
+            Environment.SetEnvironmentVariable("NETWORK_SEND", "send");
+            Assert.Equal("shadow", MergerWatch.Switches()["NETWORK_SEND"]);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("NETWORK_SEND", before);
+        }
+    }
 }

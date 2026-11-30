@@ -148,7 +148,7 @@ public sealed partial class NetworkSqlTests
             Assert.DoesNotContain("/send", code, StringComparison.Ordinal);
             Assert.DoesNotContain("calendar.readonly", code, StringComparison.Ordinal);
             Assert.DoesNotContain("googleapis.com/calendar", code, StringComparison.Ordinal);
-            if (!path.EndsWith("Reconnects.cs", StringComparison.Ordinal))
+            if (!path.EndsWith("Reconnects.cs", StringComparison.Ordinal) && !path.EndsWith("ReconnectSender.cs", StringComparison.Ordinal))
             {
                 Assert.DoesNotContain("IMailSender", code, StringComparison.Ordinal);
             }

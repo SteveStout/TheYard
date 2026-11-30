@@ -27,6 +27,20 @@ public static class TodayCard
     /// <summary>Where the dark-lane alarm writes its lines, which the card reads first (the watch's WatchDark.Path).</summary>
     public const string NotWorkingPath = "dispatch/NOT-WORKING.md";
 
+    /// <summary>The reconnects that did not send twice, the network log's NetworkFiles.NotWorking, held equal by ReconnectSendTests.</summary>
+    public const string ReconnectNotWorkingPath = "networklog/not-working.tsv";
+
+    /// <summary>
+    /// The NOT WORKING lines of the network log's not-working file, one a line of the last seven days, in RULE 77's shape:
+    /// what failed, what was tried, and the one thing that needs Steve.
+    /// </summary>
+    /// <param name="text">The file's text.</param>
+    /// <param name="today">The card's Central day.</param>
+    public static IReadOnlyList<string> ReconnectNotWorking(string text, DateOnly today) =>
+        [.. (text ?? string.Empty).Split('\n').Select(l => l.TrimEnd('\r').Split('\t')).Where(f => f.Length >= 3
+            && DateOnly.TryParseExact(f[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) && today.DayNumber - day.DayNumber is >= 0 and < 7)
+            .Select(f => $"NOT WORKING: reconnect to {f[1]}, {(f[2].Length > 0 ? f[2] : "no company")} did not send twice. Tried: the send and one retry. Needs you: send the draft in that thread, or delete it.")];
+
     /// <summary>The word a dark-lane line opens with (the watch's DarkLanes.Prefix), held equal by DarkLaneTests.</summary>
     public const string DarkPrefix = "DARK: ";
 

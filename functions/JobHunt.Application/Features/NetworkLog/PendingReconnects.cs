@@ -1,9 +1,14 @@
 namespace JobHunt.Application.Features.NetworkLog;
 
+/// <summary>What settling found: rows whose first send never went, now open to be tried once more, and rows whose retry never went either.</summary>
+/// <param name="Freed">Rows put back to open after a first send that was not seen, marked as retried.</param>
+/// <param name="Missed">Rows whose retry was not seen either, left as they are for a draft and a not-working line.</param>
+public sealed record Settled(IReadOnlyList<Conversation> Freed, IReadOnlyList<Conversation> Missed);
+
 /// <summary>
 /// The reconnects marked pending and then not seen go: Reconnects marks a row just before its send and stamps it after,
-/// so a row still pending is a send whose call threw or whose process stopped. Each is settled from its own thread at
-/// the start of the next run in `on`.
+/// so a row still pending is a send whose call threw, whose process stopped, or which Sent did not show. Each is
+/// settled from its own thread at the start of the next run in `on`, every day.
 /// </summary>
 /// <param name="rows">The conversation rows.</param>
 /// <param name="gmail">The thread reader.</param>
@@ -14,13 +19,15 @@ public sealed class PendingReconnects(IConversationStore rows, IThreadReader gma
 
     /// <summary>
     /// Each pending reconnect, settled from its thread: a message of Steve's there since it was marked stamps the row
-    /// with that message; none after <see cref="NotSentAfter"/> puts the row back to open with no draft, so it is due
-    /// again; younger than that, it is left pending. A thread that will not read leaves it pending: mailing a person twice
-    /// is worse than waiting a day.
+    /// with that message; none after <see cref="NotSentAfter"/> puts a first send's row back to open, marked retried,
+    /// so the pass tries it once more, and answers a retry's row as missed; younger than that, it is left pending. A
+    /// thread that will not read leaves it pending: mailing a person twice is worse than waiting a day.
     /// </summary>
-    public async Task SettleAsync(IReadOnlyList<Conversation> all, DateTimeOffset now, CancellationToken ct)
+    public async Task<Settled> SettleAsync(IReadOnlyList<Conversation> all, DateTimeOffset now, CancellationToken ct)
     {
-        foreach (var row in all.Where(r => r.DraftId == Reconnects.Pending && r.DraftedAt is not null && r.ThreadIds.Count > 0))
+        var freed = new List<Conversation>();
+        var missed = new List<Conversation>();
+        foreach (var row in all.Where(r => r.DraftId is Reconnects.Pending or Reconnects.RetryPending && r.DraftedAt is not null && r.ThreadIds.Count > 0))
         {
             ThreadSummary thread;
             try
@@ -36,10 +43,17 @@ public sealed class PendingReconnects(IConversationStore rows, IThreadReader gma
             {
                 await rows.SetDraftAsync(row.Id, Reconnects.SentPrefix + (mine.RfcMessageId ?? "found-in-thread"), Channel.Email, mine.At, ct);
             }
+            else if (now - marked >= NotSentAfter && row.DraftId == Reconnects.RetryPending)
+            {
+                missed.Add(row);
+            }
             else if (now - marked >= NotSentAfter)
             {
-                await rows.UpsertAsync(row with { State = ConversationState.Open, DraftId = null, DraftedAt = null }, now, ct);
+                var open = row with { State = ConversationState.Open, DraftId = Reconnects.Retried, DraftedAt = null };
+                await rows.UpsertAsync(open, now, ct);
+                freed.Add(open);
             }
         }
+        return new Settled(freed, missed);
     }
 }
