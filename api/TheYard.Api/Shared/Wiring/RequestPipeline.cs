@@ -95,6 +95,13 @@ public static class RequestPipeline
         app.UseRouting();
         // #endregion routing
 
+        // #region rate-limit
+        // What: the fixed-window limits a route asks for by name (RequireRateLimiting); today the public LinkedIn
+        // connect and its callback, ten a minute per visitor. Why here: after routing, which is where a route's limit
+        // is known, and after the forwarded headers, so the partition is the visitor's address and not the edge's.
+        app.UseRateLimiter();
+        // #endregion rate-limit
+
         // #region user
         // What: the signed-in user, from the session cookie, and the rule check. Why
         // here: after routing, so authorization knows which endpoint it is guarding,

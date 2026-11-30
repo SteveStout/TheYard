@@ -1,0 +1,28 @@
+My dad's advice: don't own a kitchen if you can't cook.
+
+𝗛𝗲 𝗺𝗲𝗮𝗻𝘁 𝗿𝗲𝘀𝘁𝗮𝘂𝗿𝗮𝗻𝘁𝘀. 𝗜𝘁'𝘀 𝘁𝗵𝗲 𝗯𝗲𝘀𝘁 𝘄𝗮𝗿𝗻𝗶𝗻𝗴 𝗜 𝗸𝗻𝗼𝘄 𝗮𝗯𝗼𝘂𝘁 𝗼𝘄𝗻𝗶𝗻𝗴 𝘀𝗼𝗳𝘁𝘄𝗮𝗿𝗲 𝘆𝗼𝘂 𝗱𝗼𝗻'𝘁 𝘂𝗻𝗱𝗲𝗿𝘀𝘁𝗮𝗻𝗱, 𝘄𝗵𝗲𝘁𝗵𝗲𝗿 𝘆𝗼𝘂𝗿 𝘁𝗲𝗮𝗺 𝘄𝗿𝗼𝘁𝗲 𝗶𝘁 𝗼𝗿 𝗔𝗜 𝗱𝗶𝗱.
+
+The way I read it, you can hire a chef. You still answer for the food, so you need to know how it's made. In software, I've owned a kitchen at three levels.
+
+1. 𝗧𝗵𝗲 𝗰𝗼𝗱𝗲 𝗔𝗜 𝘄𝗿𝗶𝘁𝗲𝘀 𝗳𝗼𝗿 𝘆𝗼𝘂
+TheYard is my own software platform. Claude, an AI coding assistant, writes most of its code, and I decide what goes live. That makes every release mine to answer for. So I work as the architect with Claude as more of a drafter, in small steps I can verify, because AI makes mistakes just like a person does. AI moved my hours from typing code to QA, architecture, and design. Vibe coding, where AI writes the code and you accept whatever runs, can skip that work. Reading every line is too high a bar. The bar I'd set is knowing the architecture and what each trade-off costs.
+
+2. 𝗧𝗵𝗲 𝘀𝗼𝗳𝘁𝘄𝗮𝗿𝗲 𝘆𝗼𝘂 𝗹𝗲𝗮𝗱
+At a previous job, I led a four-person team, and our reporting tools read straight from the live production database. A report that runs looks finished, and AI-written code works the same way: a feature that runs can still be a shortcut underneath. I wanted an API between the reports and the database, a layer that lets the database change without breaking a report the business relies on. I made that case in conversation without writing it up, and the work didn't get the time. That part is on me. A business can only weigh the risks it can see. Today, I write my design decisions down as design notes, so the reasoning outlives the conversation.
+
+3. 𝗧𝗵𝗲 𝘁𝗲𝗮𝗺 𝘆𝗼𝘂 𝗹𝗲𝗮𝗱
+What a team ships is the lead's to answer for, and so is how the team grows. My favorite part of leading is coaching engineers to become the best version of themselves. When something goes wrong, I do a root cause analysis so everyone on the team knows what happened. That's very important on async and distributed teams.
+
+𝗔 𝘀𝗶𝗺𝗽𝗹𝗲 𝘄𝗮𝘆 𝘁𝗼 𝗿𝗲𝗺𝗲𝗺𝗯𝗲𝗿:
+AI-written code → know the architecture
+Software you lead → ask what shortcuts cost
+Risks → put them in writing
+Your team → coach, and share what went wrong
+
+𝗜𝗳 𝘆𝗼𝘂 𝗼𝘄𝗻 𝘁𝗵𝗲 𝗸𝗶𝘁𝗰𝗵𝗲𝗻, 𝘆𝗼𝘂 𝗼𝘄𝗻 𝗲𝘃𝗲𝗿𝘆 𝗽𝗹𝗮𝘁𝗲 𝘁𝗵𝗮𝘁 𝗹𝗲𝗮𝘃𝗲𝘀 𝗶𝘁.
+
+What's the last thing you had to own that a teammate or an AI built, and how did you learn it?
+
+♻️ Send this to whoever signs off on what your team ships.
+
+#SoftwareArchitecture #AI #EngineeringLeadership

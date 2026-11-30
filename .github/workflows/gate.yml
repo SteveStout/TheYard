@@ -836,6 +836,8 @@ jobs:
       YARD_AUTH_SIGNING_KEY: ${{ secrets.YARD_AUTH_SIGNING_KEY }}
       ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
       NETLIFY_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
+      LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
+      LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
     permissions:
       id-token: write
       contents: read

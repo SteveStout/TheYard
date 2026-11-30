@@ -124,6 +124,14 @@ public sealed class EfBlogStore(Func<IDbContextFactory<YardDbContext>?> factory)
         });
     }
 
+    /// <summary>Sets a post's LinkedIn address and published instant in one statement, touching no other column and none of its pictures or tags.</summary>
+    /// <param name="postId">The post.</param>
+    /// <param name="linkedInUrl">The live LinkedIn post's address.</param>
+    /// <param name="publishedAt">When it went out.</param>
+    /// <param name="cancellation">The caller's cancellation.</param>
+    public Task SetLinkedInAsync(int postId, string linkedInUrl, DateTimeOffset publishedAt, CancellationToken cancellation) =>
+        WithAsync(db => db.Posts.Where(p => p.Id == postId).ExecuteUpdateAsync(set => set.SetProperty(p => p.LinkedInUrl, linkedInUrl).SetProperty(p => p.PublishedAt, publishedAt), cancellation), cancellation);
+
     /// <summary>Every post whose derived parts are from another version of the rules, or from none, with its parts and whether it never was.</summary>
     /// <param name="version">The rules' version now.</param>
     /// <param name="cancellation">The caller's cancellation.</param>

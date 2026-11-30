@@ -185,4 +185,11 @@ export const RECORDS_121_TO_150 = {
     kind: 'adr',
     number: '145',
   },
+  adrLinkedInPostingThroughTheSelfServeApi: {
+    title: 'ADR: LinkedIn posting through the self-serve API',
+    menuLabel: 'ADR: LinkedIn posting through the self-serve API',
+    url: '/api/docs/adr-linkedin-posting-through-the-self-serve-api',
+    kind: 'adr',
+    number: '146',
+  },
 } as const satisfies Record<string, RecordEntry>;

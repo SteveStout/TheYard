@@ -159,18 +159,27 @@ public class PromoteWorkflowTests
         Assert.DoesNotContain("${{ github.sha }}", deploy, StringComparison.Ordinal);
     }
 
-    /// <summary>Deploy is handed the three secrets it reads, by name; Deploy Render, which reads none, is handed nothing.</summary>
+    /// <summary>
+    /// Deploy is handed the secrets it reads, by name: the three it needs, and the LinkedIn app's two, which are not
+    /// required until they exist; Deploy Render, which reads none, is handed nothing.
+    /// </summary>
     [Fact]
     public void Each_deploy_is_handed_only_the_secrets_it_reads()
     {
         string called = Job("deploy");
         string[] names = ["YARD_AUTH_SIGNING_KEY", "ADMIN_KEY", "NETLIFY_TOKEN"];
+        string[] optional = ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"];
         foreach (string name in names)
         {
             Assert.Contains($"      {name}: ${{{{ secrets.{name} }}}}", called, StringComparison.Ordinal);
             Assert.Contains($"      {name}:\n        required: true", Read(".github", "workflows", "deploy.yml"), StringComparison.Ordinal);
         }
-        Assert.Equal(names.Length, System.Text.RegularExpressions.Regex.Matches(called, @"secrets\.").Count);
+        foreach (string name in optional)
+        {
+            Assert.Contains($"      {name}: ${{{{ secrets.{name} }}}}", called, StringComparison.Ordinal);
+            Assert.Contains($"      {name}:\n        required: false", Read(".github", "workflows", "deploy.yml"), StringComparison.Ordinal);
+        }
+        Assert.Equal(names.Length + optional.Length, System.Text.RegularExpressions.Regex.Matches(called, @"secrets\.").Count);
         Assert.DoesNotContain("secrets", Job("deploy-render"), StringComparison.Ordinal);
     }
     // #endregion the-roll

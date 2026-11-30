@@ -210,6 +210,8 @@ public sealed class BlogUnkeptTests(BlogUnkeptTests.UnkeptHost host) : IClassFix
 
         public Task MarkStaleAsync(CancellationToken cancellation) => throw new InvalidOperationException("not kept");
 
+        public Task SetLinkedInAsync(int postId, string linkedInUrl, DateTimeOffset publishedAt, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
+
         public Task KeepReadAsync(BlogRead read, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
 
         public Task KeepEventAsync(BlogEvent blogEvent, CancellationToken cancellation) => throw new InvalidOperationException("not kept");
