@@ -140,6 +140,9 @@ public interface IDraftWriter
 
     /// <summary>Deletes a draft the pass wrote, so a reconnect that sends after a flip leaves no second copy for Steve to send.</summary>
     Task DeleteDraftAsync(string draftId, CancellationToken ct);
+
+    /// <summary>The draft's HTML part as it stands now, so an edit of Steve's is seen; null when the draft is gone.</summary>
+    Task<string?> ReadHtmlAsync(string draftId, CancellationToken ct);
 }
 
 /// <summary>The threads the campaign still owns: a real send with no reply yet belongs to the campaign, not here.</summary>

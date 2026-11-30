@@ -173,4 +173,7 @@ public sealed class NoDraftWriter : IDraftWriter
 
     /// <inheritdoc />
     public Task DeleteDraftAsync(string draftId, CancellationToken ct) => throw new InvalidOperationException("shadow writes no draft");
+
+    /// <inheritdoc />
+    public Task<string?> ReadHtmlAsync(string draftId, CancellationToken ct) => throw new InvalidOperationException("shadow writes no draft");
 }

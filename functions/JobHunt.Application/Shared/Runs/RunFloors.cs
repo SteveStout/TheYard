@@ -34,6 +34,7 @@ public static class RunFloors
         new("Funnel", null, 0, 1, "it writes the day before's counts whatever the day held; a day with no scan, touch or reply is a day of zeros, and the card names it"),
         new("CampaignSend", null, 0, 1, "shadow and the holds send nothing by design; a silent 8 AM has its own alert"),
         new("CampaignTestSend", null, 0, 1, "it sends one test or names what it lacks"),
+        new("NetworkDryRun", null, 0, 1, "it judges the days it is asked for or names what it lacks, and sends nothing"),
         new("NetworkLogPass", null, 0, 1, "a day with no two-way thread happens; a failed read fails the run and a silent 6 AM has its own alert"),
         new("Pounce", null, 0, 1, "a quarter hour with no fresh role is ordinary"),
         new("PounceDay", null, 0, 1, "the day's line is written whatever the day held"),

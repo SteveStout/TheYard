@@ -151,6 +151,13 @@ public static class NetworkFakes
             Existing.Remove(draftId);
             return Task.CompletedTask;
         }
+
+        /// <summary>The HTML each draft holds now, by its id; a draft written here holds what it was written with.</summary>
+        public Dictionary<string, string> Html { get; } = new(StringComparer.Ordinal);
+
+        public Task<string?> ReadHtmlAsync(string draftId, CancellationToken ct) =>
+            Task.FromResult(!Existing.Contains(draftId) ? null : Html.TryGetValue(draftId, out string? html) ? html
+                : int.TryParse(draftId.Replace("r-", "", StringComparison.Ordinal), out int n) ? Written.ElementAtOrDefault(n - 1)?.Html : null);
     }
 
     /// <summary>The blog's feed as a list it is handed, counting its reads.</summary>

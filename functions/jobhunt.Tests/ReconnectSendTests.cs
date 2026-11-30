@@ -191,7 +191,7 @@ public sealed class ReconnectSendTests : IDisposable
     }
 
     [Fact]
-    public async Task A_pending_row_none_in_its_thread_after_thirty_minutes_is_open_again_and_younger_is_left()
+    public async Task A_pending_row_none_in_its_thread_after_thirty_minutes_is_sent_once_more_and_younger_is_left()
     {
         var (build, rows, _, mail, _) = Build(SendMode.On);
         await rows.UpsertAsync(Due() with { State = ConversationState.Drafted, DraftId = Reconnects.Pending, DraftedAt = Monday.AddMinutes(-20) }, Monday, CancellationToken.None);
@@ -200,10 +200,10 @@ public sealed class ReconnectSendTests : IDisposable
         await build.RunAsync(NetworkMode.On, Day, await rows.OpenAsync(CancellationToken.None), Monday, CancellationToken.None);
 
         Assert.Equal(Reconnects.Pending, rows.Store["pat@acme.com"].DraftId);
-        var freed = rows.Store["lee@other.com"];
         Assert.DoesNotContain(mail.Sent, m => m.To == "pat@acme.com");
-        // Freed, it is open with no draft, so the next Monday's run finds it due again.
-        Assert.Equal((ConversationState.Open, (string?)null, (DateTimeOffset?)null), (freed.State, freed.DraftId, freed.DraftedAt));
+        // Freed, it is tried once more in the same run, through every guard and with a fresh code.
+        Assert.Equal("lee@other.com", Assert.Single(mail.Sent).To);
+        Assert.Equal((ConversationState.Drafted, "sent:s-1"), (rows.Store["lee@other.com"].State, rows.Store["lee@other.com"].DraftId));
     }
 
     [Fact]

@@ -4,8 +4,8 @@ namespace JobHunt.Application.Features.NetworkLog;
 
 /// <summary>
 /// The network log's daily pass: the window of Gmail threads less the campaign's, each two-way thread into its row,
-/// the stop and quiet rules, the LinkedIn spool, the TopicLine export, on a Monday the week's due follow-ups, and one
-/// line on the share. In shadow the draft port is the refusing one, so nothing reaches Gmail but reads.
+/// the stop and quiet rules, the LinkedIn spool, with sending on the retiring of week-old shadow drafts and the
+/// settling of pending sends, the TopicLine export, on a Monday the week's due follow-ups, and one line on the share. In shadow the draft port is the refusing one, so nothing reaches Gmail but reads.
 /// </summary>
 public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReader gmail, IDraftWriter drafts, IMergeStore share, TimeProvider time)
 {
@@ -51,7 +51,7 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
         var backfill = (first ? window : older).ToHashSet(StringComparer.Ordinal);
         var ids = window.Concat(older).Distinct(StringComparer.Ordinal).Where(id => !campaignThreads.Contains(id)).ToList();
         var known = WarmContactRule.Known(await TextAsync("Job_Hunt_Tracker.csv", ct), await TextAsync("responders.md", ct));
-        var tally = new Tally();
+        var tally = new NetworkTally();
         var summaries = new List<ThreadSummary>();
         foreach (var chunk in ids.Chunk(4))
         {
@@ -91,10 +91,21 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
             await rows.SetStateAsync(row.Id, ConversationState.Closed, "stale", ct);
             tally.Stopped++;
         }
+        var local = CentralClock.Local(now);
+        if (mode == NetworkMode.On && Reconnect is { Mode: SendMode.On } sending)
+        {
+            // Every day sending is on: untouched week-old shadow drafts retire, and the sends still pending settle and
+            // retry once (a Monday's settle runs inside its reconnects, before the week's batch).
+            tally.Stopped += await new ShadowDrafts(rows, drafts, share).RetireAsync(open, now, ct);
+            if (local.DayOfWeek != DayOfWeek.Monday)
+            {
+                var settled = await sending.SettleAsync(DateOnly.FromDateTime(local), await rows.OpenAsync(ct), now, ct);
+                (tally.Sent, tally.Held) = (settled.Sent, settled.Held.Values.Sum());
+            }
+        }
         open = await rows.OpenAsync(ct);
         await share.EnsureFolderAsync(NetworkFiles.Folder, ct);
         await share.WriteAsync(NetworkFiles.TopicsNeeded, TrackerCsvText.Encode(NetworkFiles.TopicsNeededText(open, now)), ct);
-        var local = CentralClock.Local(now);
         if (local.DayOfWeek == DayOfWeek.Monday)
         {
             var monday = await new MondayDrafts(rows, gmail, drafts, share, Posts) { Reconnect = Reconnect }.RunAsync(mode, DateOnly.FromDateTime(local), open, now, ct);
@@ -136,7 +147,7 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
         return thread;
     }
 
-    private async Task TakeAsync(ThreadSummary thread, IReadOnlySet<string> known, DateTimeOffset now, Tally tally, CancellationToken ct)
+    private async Task TakeAsync(ThreadSummary thread, IReadOnlySet<string> known, DateTimeOffset now, NetworkTally tally, CancellationToken ct)
     {
         if (TwoWayRule.Read(thread) is not { } read)
         {
@@ -166,7 +177,7 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
         }
     }
 
-    private async Task QuietAsync(IEnumerable<Conversation> drafted, DateTimeOffset now, Tally tally, CancellationToken ct)
+    private async Task QuietAsync(IEnumerable<Conversation> drafted, DateTimeOffset now, NetworkTally tally, CancellationToken ct)
     {
         foreach (var row in drafted)
         {
@@ -197,7 +208,7 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
         }
     }
 
-    private async Task<int> IngestLinkedInAsync(DateTimeOffset now, Tally tally, CancellationToken ct)
+    private async Task<int> IngestLinkedInAsync(DateTimeOffset now, NetworkTally tally, CancellationToken ct)
     {
         // A folder is listed, never asked whether it exists: the share answers ExistsAsync for files only, and a
         // missing folder lists as empty.
@@ -243,47 +254,4 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
 
     [GeneratedRegex(@"^(Invitation|Updated invitation|Accepted|Declined|Tentatively accepted):|invited you to", RegexOptions.IgnoreCase)]
     private static partial Regex Invitation();
-
-    /// <summary>The pass's running counts.</summary>
-    private sealed class Tally
-    {
-        /// <summary>Rows written or moved.</summary>
-        public int Upserted { get; set; }
-
-        /// <summary>Rows stopped or closed.</summary>
-        public int Stopped { get; set; }
-
-        /// <summary>Rows made Quiet.</summary>
-        public int Quiet { get; set; }
-
-        /// <summary>Strangers on a personal address, left out.</summary>
-        public int Personal { get; set; }
-
-        /// <summary>Rows owed a follow-up this Monday.</summary>
-        public int Due { get; set; }
-
-        /// <summary>Drafts, or would-drafts, that passed their checks.</summary>
-        public int Drafted { get; set; }
-
-        /// <summary>Due rows whose render failed a check.</summary>
-        public int RenderFailed { get; set; }
-
-        /// <summary>Drafts, or would-drafts, that name a post.</summary>
-        public int Posts { get; set; }
-
-        /// <summary>LinkedIn spool rows read.</summary>
-        public int LinkedIn { get; set; }
-
-        /// <summary>Email reconnects sent and read back from Sent.</summary>
-        public int Sent { get; set; }
-
-        /// <summary>Email reconnects a guard held.</summary>
-        public int Held { get; set; }
-
-        /// <summary>Sent reconnects a delivery failure came back for.</summary>
-        public int Bounced { get; set; }
-
-        /// <summary>Threads left unread for want of time.</summary>
-        public int Cut { get; set; }
-    }
 }
