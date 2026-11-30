@@ -112,6 +112,6 @@ public static partial class ApplyBoards
     [GeneratedRegex(@"account wall|workday|successfactors|icims|taleo", RegexOptions.IgnoreCase)]
     private static partial Regex Wall();
 
-    [GeneratedRegex(@"^https://(www\.linkedin\.com/jobs/view/|job-boards\.greenhouse\.io/|boards\.greenhouse\.io/|jobs\.lever\.co/|jobs\.ashbyhq\.com/)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^https://(www\.linkedin\.com/jobs/view/|job-boards(\.eu)?\.greenhouse\.io/|boards(\.eu)?\.greenhouse\.io/|jobs\.lever\.co/|jobs\.ashbyhq\.com/)", RegexOptions.IgnoreCase)]
     private static partial Regex NoAccountForm();
 }
