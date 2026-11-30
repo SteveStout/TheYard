@@ -199,4 +199,11 @@ export const RECORDS_121_TO_150 = {
     kind: 'adr',
     number: '147',
   },
+  adrOutcomesAndReasonsTheModelProposesRowsCodeAdmitsThem: {
+    title: 'ADR: Outcomes and reasons: the model proposes rows, code admits them',
+    menuLabel: 'ADR: Outcomes and reasons: the model proposes rows, code admits them',
+    url: '/api/docs/adr-outcomes-and-reasons-the-model-proposes-rows-code-admits-them',
+    kind: 'adr',
+    number: '148',
+  },
 } as const satisfies Record<string, RecordEntry>;

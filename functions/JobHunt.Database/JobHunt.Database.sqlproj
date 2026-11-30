@@ -16,4 +16,11 @@
     <SuppressTSqlWarnings></SuppressTSqlWarnings>
   </PropertyGroup>
 
+  <!-- Seeds are data, not schema: the outcomes lookups are run by hand with the publish script, so the DACPAC's build
+       leaves them out (ADR: Outcomes and reasons: the model proposes rows, code admits them). -->
+  <ItemGroup>
+    <Build Remove="Seeds\**" />
+    <None Include="Seeds\**" />
+  </ItemGroup>
+
 </Project>
