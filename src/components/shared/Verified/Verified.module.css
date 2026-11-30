@@ -1,0 +1,289 @@
+/**
+ * Does:      Lays out 01 Verified as the whole-page pictures draw it, rule by rule from their six groups: V1 one glass
+ *            card with the seal column beside the rows; V2 his photo in a thick teal ring with a gold edge and a teal
+ *            check at its lower right, his line under it; V3 each row as icon, words and doors with a hairline between;
+ *            V4 the way on as one plain line over the gold rule; V5 under 900 the doors go under the words; V6 on a phone
+ *            the seal on top and each row its label, one bold line and its doors, every door and the way on a full touch
+ *            target. Every value is a token; the gold is trim only, the ring's edge and the way on's rule.
+ * Does not:  Draw the glass, its rule or brackets (panels.css, op-glass), a door's look (sales.css, op-door) or the head
+ *            (SectionHead.module.css); the step under the head is the work section's (ReviewWork.module.css).
+ * Used by:   Verified.tsx.
+ */
+/* V1 the card: one glass card, the seal column beside the rows */
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-7);
+  padding: var(--space-6) var(--space-7);
+}
+
+/* V2 the seal: his photo in a thick teal ring with a gold edge, a teal check disc at the lower right, his line under it */
+.who {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 200px;
+  text-align: center;
+}
+.seal {
+  position: relative;
+  display: block;
+  width: 168px;
+  height: 168px;
+  border-radius: var(--radius-full);
+}
+.seal:focus-visible,
+.next:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.seal img {
+  display: block;
+  box-sizing: border-box;
+  width: 168px;
+  height: 168px;
+  padding: 10px;
+  border: 14px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 3px var(--color-gold-light);
+  object-fit: cover;
+}
+.check {
+  position: absolute;
+  right: 2px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 54px;
+  height: 54px;
+  border: 5px solid var(--color-surface);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-gold-light);
+  color: var(--color-surface);
+}
+.check svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.claim {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--title-line);
+  letter-spacing: var(--title-tracking);
+}
+
+/* V3 the rows: icon, words, doors; a hairline between rows */
+.proof {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 220px;
+  align-items: start;
+  column-gap: var(--space-5);
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--color-border);
+}
+.row:first-child {
+  padding-top: var(--space-1);
+  border-top: 0;
+}
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  color: var(--color-teal-deep);
+}
+.icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.label {
+  margin: 0;
+  color: var(--color-teal-deep);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--readout-tracking);
+  text-transform: uppercase;
+}
+.head {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--title-line);
+  letter-spacing: var(--title-tracking);
+}
+.line {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+.line strong {
+  color: var(--color-teal-deep);
+}
+.links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-5);
+}
+
+/* V4 the way on: a gold rule and one plain line, no button */
+.next {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--rule-gold);
+  color: var(--color-heading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--title-tracking);
+  text-decoration: none;
+}
+.next span {
+  padding-left: var(--space-2);
+  color: var(--color-accent);
+}
+
+/* V5 under the desk step the doors go under the words, so the words keep their measure */
+@media (max-width: 1023.98px) {
+  .row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    grid-column: 2;
+    column-gap: var(--space-4);
+    padding-top: 0;
+  }
+}
+
+/* V6 on a phone the seal sits on top, centered, and each row is its label, one bold line and its doors */
+@media (max-width: 639.98px) {
+  .card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-4);
+  }
+  .who {
+    gap: var(--space-2);
+    width: auto;
+  }
+  .seal {
+    width: 120px;
+    height: 120px;
+  }
+  .seal img {
+    width: 120px;
+    height: 120px;
+    padding: 7px;
+    border-width: 10px;
+  }
+  .check {
+    right: 0;
+    bottom: 4px;
+    width: 40px;
+    height: 40px;
+    border-width: 4px;
+  }
+  .check svg {
+    width: 17px;
+    height: 17px;
+  }
+  .claim {
+    font-size: var(--text-lg);
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3) 0 0;
+  }
+  .row:first-child {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+  .icon {
+    display: none;
+  }
+  .head,
+  .line {
+    color: var(--color-heading);
+    font-size: var(--text-md);
+    font-weight: var(--weight-bold);
+    line-height: 1.35;
+  }
+  .line {
+    display: none;
+  }
+
+  /* The Running system row's bold line is its version, so its heading and its second sentence step aside. */
+  .row[data-phone='fact'] .head,
+  .row[data-phone='fact'] .more {
+    display: none;
+  }
+  .row[data-phone='fact'] .line {
+    display: block;
+  }
+  .links {
+    grid-column: 1;
+  }
+
+  /* Every door is a full touch target on a phone. */
+  .door {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+  }
+  .next {
+    justify-content: center;
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    font-size: var(--text-lg);
+    text-align: center;
+  }
+}

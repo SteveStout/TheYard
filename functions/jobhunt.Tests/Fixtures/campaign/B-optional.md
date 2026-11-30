@@ -14,7 +14,7 @@ Steve
 - Resume: {ResumeLink}
 - Site: {SiteLink}
 - GitHub: {GitHubLink}
-- LinkedIn: {LinkedInLink}
+- LinkedIn ✓ identity verified: {LinkedInLink}
 - About: {AboutLink}
 - Blog: {BlogLink}
 - Recommendations: {RecommendationsLink}

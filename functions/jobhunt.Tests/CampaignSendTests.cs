@@ -90,9 +90,29 @@ public sealed class CampaignSendTests
         Assert.True(email.Complete, string.Join(", ", email.Blanks));
         Assert.Contains("\nAbout: https://theyard.stevenstout.biz/?doc=author&r=abc123\nBlog: https://theyard.stevenstout.biz/?view=blog&r=abc123\n", email.Text, StringComparison.Ordinal);
         Assert.Contains("href=\"https://theyard.stevenstout.biz/?view=blog&amp;r=abc123\"", email.Html, StringComparison.Ordinal);
-        string[] labels = [.. System.Text.RegularExpressions.Regex.Matches(email.Html!, "<li><a href=\"[^\"]+[?&;]r=abc123\"><b>([^<]+)</b></a></li>").Select(m => m.Groups[1].Value)];
+        string[] labels = [.. System.Text.RegularExpressions.Regex.Matches(email.Html!, "<li><a href=\"[^\"]+[?&;]r=abc123\"><b>([^<]+)</b></a>[^<]*</li>").Select(m => m.Groups[1].Value)];
         Assert.Equal(["Resume", "Site", "GitHub", "LinkedIn", "About", "Blog", "Recommendations"], labels);
         Assert.DoesNotContain(">https://", email.Html, StringComparison.Ordinal);
+    }
+
+    // The LinkedIn bullet says what LinkedIn checked (ADR-118 and ADR-124, the addenda on it). The linked word stays
+    // "LinkedIn" and the words after the mark read as plain text, in every email the repository writes with the block.
+    [Fact]
+    public void The_LinkedIn_line_reads_identity_verified_in_A_v1_B_v1_and_the_reconnect()
+    {
+        const string Words = "LinkedIn \u2713 identity verified";
+        const string Address = "https://theyard.stevenstout.biz/api/go/linkedin?r=abc123";
+        const string Html = "<a href=\"" + Address + "\"><b>LinkedIn</b></a> \u2713 identity verified</li>";
+        foreach (var (id, version) in new[] { ("A", "v1"), ("B", "v1") })
+        {
+            var template = CampaignTemplate.All.Single(t => t.Id == id && t.Version == version);
+            var email = TemplateRender.Render(template, TemplateRender.Values(Lead(id[0]), Eight), TemplateRender.Optional);
+            Assert.Contains($"\n{Words}: {Address}\n", email.Text, StringComparison.Ordinal);
+            Assert.Contains(Html, email.Html, StringComparison.Ordinal);
+        }
+        var reconnect = ReconnectTemplate.Render("Pat", "the platform", "RE: Role", ReconnectQuestion.Remote, "abc123");
+        Assert.Contains($"\n{Words} -> {Address}\n", reconnect.Text, StringComparison.Ordinal);
+        Assert.Contains(Html, reconnect.Html, StringComparison.Ordinal);
     }
 
     [Fact]

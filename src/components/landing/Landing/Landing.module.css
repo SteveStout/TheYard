@@ -86,6 +86,13 @@
   min-width: 0;
 }
 
+/* A tagged address or the way on lands on Verified or the gate card with the room the review route's sections leave
+   clear at the top (ReviewPage.module.css), so the heading is never under the window's edge. */
+.landing > [data-mock='verified'],
+.landing > [data-mock='gate-card'] {
+  scroll-margin-top: calc(var(--space-8) + var(--space-6));
+}
+
 /* Start here: one row of four doors, one tile shape, a chip saying what each costs. */
 .doors {
   display: grid;

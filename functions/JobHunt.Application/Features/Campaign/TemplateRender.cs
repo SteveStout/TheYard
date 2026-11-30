@@ -126,6 +126,9 @@ public static class TemplateRender
         ["RecommendationsLink"] = lead.RecommendationsLink,
     };
 
+    /// <summary>Where a link's label splits into the linked word and the plain words after it: the check mark, spaced.</summary>
+    public const string Mark = " ✓ ";
+
     private static string Plain(string[] lines) =>
         string.Join('\n', lines.Select(line => line.Replace("**", "", StringComparison.Ordinal) is var bare && bare.StartsWith("- ", StringComparison.Ordinal) ? bare[2..] : bare)) + "\n";
 
@@ -144,7 +147,12 @@ public static class TemplateRender
                 }
                 string name = line[2..colon];
                 string href = line[(colon + 2)..].Trim();
-                html.Append("<li><a href=\"").Append(WebUtility.HtmlEncode(href)).Append("\"><b>").Append(WebUtility.HtmlEncode(name)).Append("</b></a></li>\n");
+                // A label with a mark ("LinkedIn ✓ identity verified") links its first word alone; the rest reads after the link.
+                int mark = name.IndexOf(Mark, StringComparison.Ordinal);
+                string linked = mark < 0 ? name : name[..mark];
+                string after = mark < 0 ? string.Empty : name[mark..];
+                html.Append("<li><a href=\"").Append(WebUtility.HtmlEncode(href)).Append("\"><b>").Append(WebUtility.HtmlEncode(linked)).Append("</b></a>")
+                    .Append(WebUtility.HtmlEncode(after)).Append("</li>\n");
                 continue;
             }
             if (list)

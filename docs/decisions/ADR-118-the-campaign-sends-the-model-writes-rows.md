@@ -375,3 +375,10 @@ The two new links are not columns. `LeadRecord.BlogLink` and `LeadRecord.Recomme
 
 Templates A v2 and A v3, the short Track A emails with one link (approved 26 and 28 October), are unchanged. The text already sent is unchanged too: each email row keeps both bodies whole. `CampaignSendTests` holds both templates byte for byte (A v1 now among them), the seven labels in order with the send's code in each, and a lead banked before the blog; `TrackATests` and `LeadImportTests` hold the two links from a contact row and a lead file.
 
+## Addendum, 2026-11-29 (1.0.5.200): the LinkedIn bullet says LinkedIn verified him
+
+From this version the LinkedIn line in Template A v1 and Template B v1 reads `- LinkedIn ✓ identity verified: {LinkedInLink}`, Steve's wording. In the HTML body only the word "LinkedIn" is the bold link, and " ✓ identity verified" follows it as plain text. In the plain body the line is "LinkedIn ✓ identity verified: <address>". The mark is the character U+2713, never an image. A v2 and A v3 carry one link and are unchanged. No send, ceiling, schema or gate changed. `CampaignSendTests` fails when a rendered A v1 or B v1 lacks the words.
+
+### Files
+
+- [`functions/JobHunt.Application/Features/Campaign/TemplateRender.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/TemplateRender.cs) - the label split at the mark

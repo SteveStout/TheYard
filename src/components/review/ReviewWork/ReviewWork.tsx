@@ -66,7 +66,7 @@ export function ReviewWork({
       data-mock="work"
       data-testid="review-work"
     >
-      <SectionHead id="review-work-title" number="01" title={WORK.title} hint={WORK.hint} />
+      <SectionHead id="review-work-title" number="02" title={WORK.title} hint={WORK.hint} />
       <div className={styles.cases}>
         {REVIEW_CASES.map((entry) => (
           <CaseCard

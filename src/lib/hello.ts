@@ -4,7 +4,7 @@
  *            (About's title and the How I lead line in docs/author/AUTHOR.md, which hello.test.ts holds to these), and
  *            the photo's cuts, the same files the Start here door draws.
  * Does not:  Draw anything (HelloLine.tsx does) or hold About's words (the document does); no React in here.
- * Used by:   HelloLine.tsx, hello.test.ts.
+ * Used by:   HelloLine.tsx, Verified.tsx, hello.test.ts.
  */
 import { AUTHOR_PHOTO } from './authorCard';
 

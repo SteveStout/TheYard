@@ -138,3 +138,12 @@ Built from the profileaudit1127 and aiteams1128 whole-page designs; held by `hel
 - [`src/components/landing/Landing/Landing.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/Landing/Landing.tsx) - the page's order
 - [`src/lib/voices.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/voices.ts) - who speaks in the head and in What colleagues say
 - [`src/lib/landingMoves.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/landingMoves.ts) - the sections' numbers
+
+## Addendum, 2026-11-29 (1.0.5.200): Verified comes between the head and the gate card
+
+From this version the home page's order is the head, 01 Verified (ADR-142, the addendum on Verified), the gate card, the live readings, then 02 Start here to 09 Who and why, and the close under 10. Before it, Start here was 01 and the close was 09. Steve asked for it first on both pages because most screening calls start by asking who he is. The head's hello photo stays: it is the greeting, and the seal is the proof. Verified's way on lands on the gate card, which says how he works. Both take the review route's scroll margin when they are landed on.
+
+### Files
+
+- [`src/components/landing/Landing/Landing.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/Landing/Landing.tsx) - the home page
+- [`src/lib/landingMoves.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/landingMoves.ts) - the section numbers, 01 to 10

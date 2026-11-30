@@ -55,16 +55,17 @@ for (const viewport of [
 
       // The sections under their three group headings, in the sidebar's groups (1.0.1.4), after the
       // Tech stack table under the proof strip (1.0.4.31), each the shared section head with its number (ADR: The
-      // sales pages set the site's look). The gate card's h2 comes first (profileaudit1127); Where teams are heading is
-      // 02; Latest posts, 03, is not drawn while the local blog has no post; the close's heading a screen reader lands
-      // on still says "Next step".
+      // sales pages set the site's look). 01 Verified comes first, then the gate card's h2 (profileaudit1127); Where
+      // teams are heading is 03; Latest posts, 04, is not drawn while the local blog has no post; the close's heading
+      // a screen reader lands on still says "Next step".
       await expect(page.getByTestId('landing').getByRole('heading', { level: 2 })).toHaveText([
+        /^01\s*Verified$/,
         'Built with AI. Gated so quality never slides.',
-        /^01\s*Start here$/,
-        /^02\s*Where teams are heading$/,
-        /^04\s*What colleagues say$/,
-        /^05\s*Tech stack$/,
-        ...SITE_GROUPS.map((group, index) => new RegExp(`^0${index + 6}\\s*${group.label}$`)),
+        /^02\s*Start here$/,
+        /^03\s*Where teams are heading$/,
+        /^05\s*What colleagues say$/,
+        /^06\s*Tech stack$/,
+        ...SITE_GROUPS.map((group, index) => new RegExp(`^0${index + 7}\\s*${group.label}$`)),
         'Next step',
       ]);
 

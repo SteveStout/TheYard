@@ -50,7 +50,7 @@ public sealed class ReconnectTemplateTests
     public void The_links_are_seven_with_the_blog_after_about()
     {
         // Steve 11/29 08:16 CST: "All emails like this should include my blog link".
-        Assert.Equal(["Resume", "Site", "GitHub", "LinkedIn", "About", "Blog", "Recommendations"], ReconnectTemplate.Links("abc123").Select(link => link.Label));
+        Assert.Equal(["Resume", "Site", "GitHub", "LinkedIn \u2713 identity verified", "About", "Blog", "Recommendations"], ReconnectTemplate.Links("abc123").Select(link => link.Label));
         Assert.Equal("https://theyard.stevenstout.biz/?view=blog&r=abc123", ReconnectTemplate.Links("abc123").Single(link => link.Label == "Blog").Url);
         var mail = ReconnectTemplate.Render("Pat", "the role", "Role", ReconnectQuestion.Remote, "abc123");
         Assert.Contains("<li><a href=\"https://theyard.stevenstout.biz/?view=blog&amp;r=abc123\"><b>Blog</b></a></li>", mail.Html, StringComparison.Ordinal);

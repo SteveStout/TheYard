@@ -1,6 +1,6 @@
 /**
  * Does:      Draws the review route's close as the sales1120 picture draws it (ADR: The sales pages set the site's look),
- *            one glass row at the page's width, "07 Talk": the site's one closing row (AskClose), the closing question
+ *            one glass row at the page's width, "08 Talk": the site's one closing row (AskClose), the closing question
  *            with its number badge and its line on the left and its moves on the right (under it on a phone): Book 20
  *            minutes (the filled one; the booking is the email, and it opens the booking sheet too), the gold Resume
  *            (PDF) and Message me on LinkedIn, each reporting its action, and under them the send line, which hands the

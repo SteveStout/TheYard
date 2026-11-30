@@ -4,7 +4,7 @@
  *            answers into the third tile, the one quote and the counts. Every number is read, never typed.
  * Does not:  Read anything or draw anything; no React in here.
  * Used by:   ReviewVerdict.tsx, ReviewLeadQuote.tsx, ReviewMirror.tsx, GatePanel.tsx, NameStrip.tsx, ReviewPage.tsx,
- *            StoreBar.tsx, LandingHead.tsx, LandingVoices.tsx, QualityFoot.tsx, landingMoves.ts, AskClose.tsx, sections.ts,
+ *            verified.ts, StoreBar.tsx, LandingHead.tsx, LandingVoices.tsx, QualityFoot.tsx, landingMoves.ts, AskClose.tsx, sections.ts,
  *            reviewVerdict.test.ts.
  */
 import { proofFigures, type TestSummary } from './landingProof';
@@ -55,8 +55,8 @@ export const CLOSE = {
   /** The heading a screen reader lands on in the home page's close, over the question drawn as words. */
   label: 'Next step',
   linkedin: 'Message me on LinkedIn',
-  /** "07 Talk": the review route's closing question, the three the booking email asks (sales1120). */
-  number: '07',
+  /** "08 Talk": the review route's closing question, the three the booking email asks (sales1120). */
+  number: '08',
   question: 'What has to work, where is it today, and what does success look like?',
   line: 'Book 20 minutes opens an email to me with those three questions in it, and I answer with a time.',
 } as const;

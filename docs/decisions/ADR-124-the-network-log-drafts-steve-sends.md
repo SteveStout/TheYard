@@ -130,3 +130,10 @@ What stopped being true: that a reconnect is sent and then marked. A send whose 
 
 What stopped being true: "the six portfolio links" in the addendum of 1.0.5.81. RECONNECT-v1 now prints seven, Blog after About (`/?view=blog&r=<code>`), on Steve's 29 November 08:16 CST word, "All emails like this should include my blog link". The template keeps its name: only the links block moved, the same change the campaign's templates took in this version (ADR-118, its addendum of this version), and a sent reconnect keeps its own bodies. Still no blog-post sentence and no ask for a call. `ReconnectTemplateTests` holds the order and both golden files.
 
+## Addendum, 2026-11-29 (1.0.5.200): the reconnect's LinkedIn link says LinkedIn verified him
+
+From this version RECONNECT-v1's LinkedIn link is labelled "LinkedIn ✓ identity verified", as the campaign's is (ADR-118, the addendum on the bullet). The HTML links the word "LinkedIn" alone and the rest follows as plain text; the plain part reads "LinkedIn ✓ identity verified -> <address>", in the template's own arrow shape. The golden files moved with it, and nothing else in the reconnect changed.
+
+### Files
+
+- [`functions/JobHunt.Domain/Features/NetworkLog/ReconnectTemplate.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/NetworkLog/ReconnectTemplate.cs) - the reconnect

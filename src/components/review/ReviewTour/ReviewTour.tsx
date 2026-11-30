@@ -47,7 +47,7 @@ export function ReviewTour({
     >
       <SectionHead
         id="review-tour-title"
-        number="06"
+        number="07"
         title={TOUR.title}
         meta={
           <>
