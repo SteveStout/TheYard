@@ -58,6 +58,7 @@ export const CARD_SLUGS = [
   'channels',
   'blog',
   'blogtags',
+  'linkedin',
   'operator',
   'reset',
 ] as const;
