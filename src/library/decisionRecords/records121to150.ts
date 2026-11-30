@@ -192,4 +192,11 @@ export const RECORDS_121_TO_150 = {
     kind: 'adr',
     number: '146',
   },
+  adrCommitsOnMainAreSignedInThePromoteJob: {
+    title: 'ADR: Commits on main are signed in the promote job',
+    menuLabel: 'ADR: Commits on main are signed in the promote job',
+    url: '/api/docs/adr-commits-on-main-are-signed-in-the-promote-job',
+    kind: 'adr',
+    number: '147',
+  },
 } as const satisfies Record<string, RecordEntry>;

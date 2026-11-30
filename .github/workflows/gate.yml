@@ -705,6 +705,9 @@ jobs:
       functions: ${{ steps.promote.outputs.functions }}
       promoted: ${{ steps.promote.outputs.promoted }}
       by_push: ${{ steps.promote.outputs.by_push }}
+    env:
+      # Whether the commit signing key exists, never its value: the signing step runs only when it does (ADR-147).
+      HAS_COMMIT_SIGNING_KEY: ${{ secrets.COMMIT_SIGNING_KEY != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -730,6 +733,29 @@ jobs:
         with:
           name: coderabbit-raw
           path: ${{ runner.temp }}/raw
+      # #region signing
+      # Signs the commit promote.sh lands on main with Steve's key, when the secret exists (ADR-147, Commits on main
+      # are signed in the promote job). The key goes to a file only this job reads, mode 600, and is proved by signing
+      # a probe before signing is turned on; a key that will not sign leaves the version unsigned with one warning,
+      # because signing is proof on top of the gate and never a gate itself. Nothing here prints the key.
+      - name: Signing, when the key exists
+        if: env.HAS_COMMIT_SIGNING_KEY == 'true'
+        continue-on-error: true
+        env:
+          COMMIT_SIGNING_KEY: ${{ secrets.COMMIT_SIGNING_KEY }}
+        run: |
+          key="$RUNNER_TEMP/commit-signing-key"
+          (umask 077 && printf '%s\n' "$COMMIT_SIGNING_KEY" > "$key")
+          if ssh-keygen -y -f "$key" > /dev/null 2>&1 && printf 'probe' | ssh-keygen -Y sign -f "$key" -n git > /dev/null 2>&1; then
+            git config gpg.format ssh
+            git config user.signingkey "$key"
+            git config commit.gpgsign true
+            echo "signing is on: the commit promote.sh lands on main is signed"
+          else
+            rm -f "$key"
+            echo "::warning::the commit signing key would not sign, so this version lands unsigned"
+          fi
+      # #endregion signing
       - name: Promote
         id: promote
         env:

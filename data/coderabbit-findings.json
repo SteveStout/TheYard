@@ -5099,6 +5099,31 @@
       "prs": [
         294
       ]
+    },
+    {
+      "version": "1.0.5.202",
+      "pr": 296,
+      "sha": "517ab19e",
+      "level": 0,
+      "at": "2026-11-30T04:45:31Z",
+      "waited_seconds": 0,
+      "review_seconds": 0,
+      "conclusion": "neutral",
+      "reviewed": "rate limited",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 0,
+        "minor": 0,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        296
+      ]
     }
   ]
 }
