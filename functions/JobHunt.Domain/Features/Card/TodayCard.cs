@@ -3,64 +3,6 @@ using System.Text;
 
 namespace JobHunt.Domain.Features.Card;
 
-/// <summary>Everything the morning card is drawn from, read off the share and the calendar before it is drawn.</summary>
-/// <param name="At">When, in Central time.</param>
-/// <param name="QueuePath">The newest real reply run's queue, from the share's root, or null when no run of the day wrote one.</param>
-/// <param name="Queue">Its text.</param>
-/// <param name="Drafts">Each draft the queue or the carried reads name that exists, by its path from the share's root.</param>
-/// <param name="DoNotSend">The drafts with a DO-NOT-SEND note beside them.</param>
-/// <param name="Gates">Each draft's .gate.md text, by the draft's path (TodayReplies.Gate reads it).</param>
-/// <param name="Status">dispatch/STATUS.md.</param>
-/// <param name="LeftForSteve">dispatch/LEFT-FOR-STEVE.md.</param>
-/// <param name="Answered">dispatch/ANSWERED.md.</param>
-/// <param name="Walls">dispatch/WALLS.md.</param>
-/// <param name="Decision">dispatch/DECISION.md.</param>
-/// <param name="EssaysPath">The day's APPLY-ESSAYS file, or null when the 6 AM run wrote none.</param>
-/// <param name="Essays">Its text.</param>
-/// <param name="Previous">TODAY.md as it stood before this card.</param>
-/// <param name="Calls">The next 72 hours' calls, each with its must-answers line.</param>
-/// <param name="Funnel">The week's funnel line (FunnelWeek), or empty when it was not read.</param>
-/// <param name="Signal">The hiring signal's line, read from nightly/hiring-signal.md, or empty.</param>
-public sealed record TodayInputs(
-    DateTime At,
-    string? QueuePath,
-    string Queue,
-    IReadOnlyDictionary<string, string> Drafts,
-    IReadOnlySet<string> DoNotSend,
-    IReadOnlyDictionary<string, string> Gates,
-    string Status,
-    string LeftForSteve,
-    string Answered,
-    string Walls,
-    string Decision,
-    string? EssaysPath,
-    string Essays,
-    string Previous,
-    IReadOnlyList<string> Calls,
-    string Funnel = "")
-{
-    /// <summary>The hiring signal's line, or empty.</summary>
-    public string Signal { get; init; } = "";
-
-    /// <summary>The day's networklog/sent file, the email reconnects the 6 AM pass sent, or empty.</summary>
-    public string Reconnects { get; init; } = "";
-
-    /// <summary>The high-value roles only he can unblock (TodayUnblock), which lead the card.</summary>
-    public IReadOnlyList<UnblockRow> Unblock { get; init; } = [];
-
-    /// <summary>The DARK lines of dispatch/NOT-WORKING.md (the watch's dark-lane alarm), which are the card's first lines.</summary>
-    public IReadOnlyList<string> Dark { get; init; } = [];
-
-    /// <summary>The tracker's rows, which say when Steve last sent to the person a reply draft answers.</summary>
-    public IReadOnlyList<string[]> Tracker { get; init; } = [];
-
-    /// <summary>The reply drafts the last card listed, kept beside it (TodayDrafts.Path), or empty.</summary>
-    public string Listed { get; init; } = "";
-
-    /// <summary>The open lines of dispatch/NOT-WORKING.md, the first lines of the card (RULE 77 check 4).</summary>
-    public IReadOnlyList<string> NotWorking { get; init; } = [];
-}
-
 /// <summary>
 /// The one card Steve reads (PLAN-AUTOHUNT rung 4): J:\TODAY.md, rewritten whole at 7:30 Central by the Function with
 /// no model and mailed to him. In order: the CRITICAL sends with their full text, the essays the 6 AM run submitted,
@@ -231,10 +173,12 @@ public static class TodayCard
         head.Append(CultureInfo.InvariantCulture, $"Written {inputs.At:HH:mm} Central by the job hunt's Function, no model; each heading names the file it was read from. About {minutes} {(minutes == 1 ? "minute" : "minutes")} to read{TodayDrafts.Claim(fold && replies.Any(r => !inputs.Drafts.ContainsKey(r.Draft)), draftsFolded)}{(minutes > CapMinutes ? $", over the {CapMinutes}-minute cap" : string.Empty)}.\n\n");
         // RULE 77 check 4: what the heal ladder could not fix is the first thing he reads, as information; then RULE 76
         // check 8's roles only he can unblock.
-        if (inputs.NotWorking.Count > 0)
+        var notWorking = TodayLinkedIn.NotWorking(inputs.NotWorking, inputs.LinkedIn);
+        if (notWorking.Count > 0)
         {
-            head.Append("## NOT WORKING (dispatch/NOT-WORKING.md)\n\n").Append(string.Concat(inputs.NotWorking.Select(l => $"- {l}\n"))).Append('\n');
+            head.Append("## NOT WORKING (dispatch/NOT-WORKING.md)\n\n").Append(string.Concat(notWorking.Select(l => $"- {l}\n"))).Append('\n');
         }
+        head.Append(TodayLinkedIn.Section(inputs.LinkedIn));
         head.Append(TodayUnblock.Section(inputs.Unblock));
         if (inputs.Funnel.Length > 0)
         {

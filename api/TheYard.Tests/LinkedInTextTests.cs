@@ -87,6 +87,40 @@ public sealed class LinkedInTextTests
         Assert.Null(LinkedInPostBody.Pages("not a pdf"u8.ToArray()));
     }
 
+    [Theory]
+    [InlineData("not_set_up", "The LinkedIn app is not set up yet, so this post goes by the browser.")]
+    [InlineData("not_connected", "Nobody is connected yet, so this post goes by the browser.")]
+    [InlineData("lapsed", "The LinkedIn connection has lapsed, so this post goes by the browser until it is renewed.")]
+    [InlineData("tags_people", "Tagging a person needs the browser.")]
+    [InlineData("no_carousel", "No carousel PDF is saved for this post.")]
+    [InlineData("no_text", "No feed text is saved for this post.")]
+    [InlineData("text_too_long", "The feed text is over 3,000 characters, the most LinkedIn's composer takes.")]
+    [InlineData("title_too_long", "The document title is over 58 characters.")]
+    [InlineData("comment_too_long", "The first comment is over 1,250 characters.")]
+    [InlineData("changed_since_dry_run", "The post changed since the dry run, so run the dry run again and show it.")]
+    [InlineData("already_posted", "This post is already on LinkedIn, so it is never sent again.")]
+    [InlineData("documents_off", "LinkedIn refused the carousel upload at connect, so the carousel goes by the browser.")]
+    [InlineData("outcome_unknown", "A call's answer never came back, so read the live post and settle it before anything else is sent.")]
+    [InlineData("document_refused", "LinkedIn would not take the carousel, so the carousel needs the browser.")]
+    [InlineData("post_refused", "LinkedIn refused the post; its answer is in last_error.")]
+    [InlineData("version_retired", "LinkedIn says this API version is retired; the version constant needs a bump.")]
+    [InlineData("something_new", "something_new")]
+    public void Every_refusal_has_its_plain_sentence(string reason, string sentence)
+    {
+        Assert.Equal(sentence, LinkedInRefusals.Sentence(reason));
+    }
+
+    [Fact]
+    public void A_live_post_is_any_address_but_the_pending_placeholder()
+    {
+        Assert.True(LinkedInRefusals.IsLivePost("https://www.linkedin.com/feed/update/urn:li:activity:1/"));
+        Assert.False(LinkedInRefusals.IsLivePost("https://www.linkedin.com/in/stevenwstout/recent-activity/all/?pending=a-post"));
+        Assert.False(LinkedInRefusals.IsLivePost(" "));
+        Assert.Equal("2026-11", LinkedInApi.VersionLabel);
+        Assert.True(LinkedInReasons.IsCancel("user_cancelled_login"));
+        Assert.False(LinkedInReasons.IsCancel(null));
+    }
+
     /// <summary>The commentary read back as text: each template its #word, each backslash dropped.</summary>
     private static string Unescape(string commentary)
     {
