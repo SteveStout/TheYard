@@ -46,7 +46,7 @@ export const MIRROR_TILES = [
   {
     key: 'releases',
     title: '200+ production releases, none took the platform down',
-    source: 'Conway Investment Research, 2019 to 2024. Sole engineer for the last three years.',
+    source: 'Conway Investment Research, 2019 to 2024. Sole engineer for the first three years.',
   },
   {
     key: 'cycle',

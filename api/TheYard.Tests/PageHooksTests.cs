@@ -45,7 +45,7 @@ public sealed class PageHooksTests(WebApplicationFactory<Program> factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(
-            ["Sustained 200+ software releases on a live financial platform", "Sole engineer for the last three of five years"],
+            ["Sustained 200+ software releases on a live financial platform", "Sole engineer for the first three of five years"],
             lines);
         Assert.All(lines, line => Assert.Contains(WebUtility.HtmlEncode(line), box, StringComparison.Ordinal));
         Assert.True(
