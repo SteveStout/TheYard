@@ -129,7 +129,7 @@ export const RECORD_TILES: readonly VerdictTile[] = [
     figure: '200+',
     label: 'production releases, none took the platform down',
     source:
-      'Conway Investment Research, 2019 to 2024. Sole engineer for the last three years on a live financial advisory platform.',
+      'Conway Investment Research, 2019 to 2024. Sole engineer for the first three years on a live financial advisory platform.',
     live: false,
     door: 'case-conway',
   },

@@ -2,7 +2,9 @@
  * Does:      Lays out the review route's first screen as the sales1120 picture: from 1280 the claim, the tiles, the
  *            moves and the roles row in a wide column with the live panel and the quote beside it; under 1280 one column
  *            with those two side by side under it; on a phone the moves come straight after the lede, before the tiles,
- *            so the primary button is on the first screen, and the roles row comes last in the column.
+ *            so the primary button is on the first screen, and the roles row comes last in the column. From 640 the three
+ *            moves stand in the tiles' own columns, each as wide as the tile above it; from 1280 the two columns end on
+ *            one line, the quote's bottom level with the roles row's.
  * Does not:  Lay out the head's grid, its eyebrow, title and lede (PageHead and sales.css do), draw a panel's glass
  *            (panels.css does), a tile (ProofTile.module.css does), the pills' own look
  *            (pills.css does), or the roles row and the live panel (sales.css, op-roles-row and op-live-panel, do).
@@ -74,6 +76,50 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* From 640 the first screen's three moves (not the mirror's, which shares .moves) take the tiles' own columns and gap,
+   so each button is exactly as wide as the tile above it, all three the primary's 48 px, with the icon and the words
+   centred as one group. The padding is even on both sides so the group sits in the true middle; the primary's gold ring
+   is a box-shadow and adds no width. */
+@media (min-width: 640px) {
+  .moveRow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .moveRow > a {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--control-height-lg);
+    padding: 0 var(--space-3);
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* From 1280 the two columns end on one line (herogap1130): the side stretches to the grid's full height and its last
+   card, the quote, takes what is left; the main column fills its row too, and any room it has over goes between the
+   moves and the roles row, so the roles row's bottom meets the quote's at every desk width. PageHead's grid starts
+   both at the top, which left a band under whichever column was shorter. */
+@media (min-width: 1280px) {
+  .main {
+    align-self: stretch;
+  }
+
+  .moveRow {
+    margin-bottom: auto;
+  }
+
+  aside.sideFill {
+    align-self: stretch;
+  }
+
+  aside.sideFill > :last-child {
+    flex: 1 1 auto;
+  }
 }
 
 /* Under 1280 the first screen is one column, with the quote and the roles card side by side under it. The section is

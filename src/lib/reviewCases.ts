@@ -80,7 +80,7 @@ export const REVIEW_CASES: readonly ReviewCase[] = [
     eyebrow: 'Conway Investment Research · Financial services',
     heading: '200+ production releases, none took the platform down',
     bullets: [
-      'Sole engineer for the last three of five years on a live, client-facing financial advisory platform serving 200+ advisors, clients and staff.',
+      'Sole engineer for the first three of five years on a live, client-facing financial advisory platform serving 200+ advisors, clients and staff.',
       'Designed and operated the CI/CD pipelines behind every one of those releases.',
       'Cut $30,000+ from Azure and third-party spend.',
     ],
