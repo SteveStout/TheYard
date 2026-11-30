@@ -76,7 +76,7 @@ export function ReviewVerdict({
       bodyClass={styles.main}
       sideLabel="Who vouches for him"
       sideMock="hero-side"
-      sideClass={styles.side}
+      sideClass={`${styles.side} ${styles.sideFill}`}
       side={
         <>
           <NowPanel
@@ -100,7 +100,7 @@ export function ReviewVerdict({
           <ProofTile key={tile.key} tile={tile} onDoor={() => onAction('work')} />
         ))}
       </ul>
-      <div className={styles.moves} data-mock="hero-moves">
+      <div className={`${styles.moves} ${styles.moveRow}`} data-mock="hero-moves">
         <a
           className={`op-pill-primary ${styles.proof}`}
           href={`#${WORK_ID}`}
