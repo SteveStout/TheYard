@@ -291,7 +291,7 @@ test('the nightly card draws seven processes whose histories open on request', a
   await expect(card.getByTestId('cloud-processes')).toBeVisible({ timeout: 30_000 });
   await expect(card.getByTestId('cloud-description')).toContainText('What it is.');
   const sections = card.locator('[data-testid^="process-"][data-tone]');
-  await expect(sections).toHaveCount(19);
+  await expect(sections).toHaveCount(20);
   for (const key of [
     'AtsSweep',
     'Merger',
@@ -312,6 +312,7 @@ test('the nightly card draws seven processes whose histories open on request', a
     'Watch',
     'TodayCardHandRun',
     'CampaignTestSend',
+    'Outcomes',
   ]) {
     await expect(card.getByTestId(`process-history-${key}`)).not.toHaveAttribute('open', /.*/);
     await expect(card.getByTestId(`process-strip-${key}`).locator('rect')).toHaveCount(

@@ -93,7 +93,7 @@ public sealed class ProcessRunsTests
         var fake = new FakeRuns([], ProcessTally.None);
 
         // The 404's words name every process the route knows, the morning card's among them.
-        Assert.Equal("AtsSweep, Merger, Nightly, SheetMirror, DailyCard, TodayCard, Funnel, CampaignSend, NetworkLogPass, MergerHealth, BoardScan, FreshScan, Pounce, PounceDay, PounceFollowUp, ReplyDraft, Watch, TodayCardHandRun and CampaignTestSend", FunctionProcesses.Named());
+        Assert.Equal("AtsSweep, Merger, Nightly, SheetMirror, DailyCard, TodayCard, Funnel, CampaignSend, NetworkLogPass, MergerHealth, BoardScan, FreshScan, Pounce, PounceDay, PounceFollowUp, ReplyDraft, Watch, TodayCardHandRun, CampaignTestSend and Outcomes", FunctionProcesses.Named());
         Assert.NotNull(await new ReadProcessRunsHandler(fake).HandleAsync(new ReadProcessRunsQuery("TodayCard", "24h", 1), CancellationToken.None));
         fake.Asked.Clear();
 
@@ -188,9 +188,9 @@ public sealed class ProcessRunsTests
             .SelectMany(file => Regex.Matches(File.ReadAllText(file), "\\[Function\\(\"(?<name>\\w+)\"\\)\\][\\s\\S]{0,200}?TimerTrigger\\(\"(?<cron>[^\"]+)\"\\)").Select(m => (m.Groups["name"].Value, m.Groups["cron"].Value)))
             .ToDictionary(pair => pair.Item1, pair => pair.Item2);
 
-        // Fourteen timers, each with its row in the card's table (the watch's W12 reads one row a process), so every timed
+        // Fifteen timers, each with its row in the card's table (the watch's W12 reads one row a process), so every timed
         // row is checked against the Function's own cron string.
-        Assert.Equal(14, crons.Count);
+        Assert.Equal(15, crons.Count);
         Assert.Equal("0 13,28,43,58 * * * *", crons["Watch"]);
         Assert.Equal("0 30 * * * *", crons["TodayCard"]);
         Assert.Equal("0 10/15 * * * *", crons["PounceFollowUp"]);
@@ -198,7 +198,7 @@ public sealed class ProcessRunsTests
         // The merger every two minutes, on the even minute (ADR-111, the addendum on the two-minute pass).
         Assert.Equal("0 */2 * * * *", crons["Merger"]);
         Assert.All(FunctionProcesses.All.Where(p => p.Cron is not null), process => Assert.Equal(crons[process.Key], process.Cron));
-        Assert.Equal(19, FunctionProcesses.All.Select(p => p.Key).Distinct().Count());
+        Assert.Equal(20, FunctionProcesses.All.Select(p => p.Key).Distinct().Count());
         Assert.All(crons.Keys, timer => Assert.NotNull(FunctionProcesses.Find(timer)));
         // The step and range forms the newer timers use: the pounce at 5, 20, 35 and 50 past, the reply drafts every 5 from 2.
         var noon = new DateTimeOffset(2026, 11, 20, 12, 36, 0, TimeSpan.Zero);
@@ -268,7 +268,7 @@ public sealed class ProcessRunsTests
 
         var sections = ProcessSections.Build(fold, switches, key => $"{key} does its work.", key => $"https://all/{key}", Noon);
 
-        Assert.Equal(["The inbox pass", "The tracker merger", "The clock", "The Sheet mirror", "The daily card", "The morning card", "The funnel", "The email campaign", "The network log", "The merger's health", "The board scan", "The fresh pass", "The pounce", "The pounce's day line", "The pounce follow-up", "The reply drafts", "The watch", "The morning card by hand", "The campaign's test send"], sections.Select(s => s.Name));
+        Assert.Equal(["The inbox pass", "The tracker merger", "The clock", "The Sheet mirror", "The daily card", "The morning card", "The funnel", "The email campaign", "The network log", "The merger's health", "The board scan", "The fresh pass", "The pounce", "The pounce's day line", "The pounce follow-up", "The reply drafts", "The watch", "The morning card by hand", "The campaign's test send", "The outcomes pass"], sections.Select(s => s.Name));
         var inbox = sections[0];
         Assert.Equal(("good", "on", "fine"), (inbox.Tone, inbox.Switches[0].Value, inbox.Switches[0].Tone));
         Assert.Equal(("shadow", "info"), (inbox.Switches.Single(s => s.Name == "REPLY_ON_HUMAN").Value, inbox.Switches.Single(s => s.Name == "REPLY_ON_HUMAN").Tone));
