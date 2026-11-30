@@ -90,6 +90,7 @@ export const BENCH_CARDS: BenchCard[] = [
   card('channels', 'The funnel by channel', 'desk'),
   card('blog', 'Blog analytics', 'desk'),
   card('blogtags', 'Blog tags', 'desk'),
+  card('linkedin', 'LinkedIn posting', 'desk'),
   card('operator', 'Operator', 'desk'),
   card('reset', 'Reset a password', 'desk', 'reset-link-card'),
 ];
