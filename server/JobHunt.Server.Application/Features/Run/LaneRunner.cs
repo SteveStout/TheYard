@@ -32,6 +32,9 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
     private const int Spacing = 100;
     private const string NotWritten = "TRACKER ROW NOT WRITTEN";
 
+    /// <summary>The sent-invitations page, which proves a live invite the evidence check could not; null reads nothing.</summary>
+    public ISentInvites? Sent { get; init; }
+
     /// <summary>
     /// Writes a lane that did not run: its DONE note says why. A folder a crash left is the exception, because a DONE note
     /// there would read as the crash being dealt with, so the hold goes in HELD.md and the lane stays held.
@@ -197,6 +200,7 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
     private async Task<IReadOnlyList<SendRecord>> RecordAsync(LaneStart start, string folder, string model, Worklist list, LaneResult? result, List<string> lines, CancellationToken ct)
     {
         var sends = new List<SendRecord>();
+        var page = new SentPageCheck(Sent, start, lines);
         foreach (RowResult claimed in (result?.Rows ?? []).Where(row => row.Outcome == "sent").DistinctBy(row => row.Row))
         {
             WorkRow? row = list.Rows.FirstOrDefault(r => r.Row == claimed.Row);
@@ -212,13 +216,15 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
             }
             RowResult named = row.Action == WorkAction.Apply ? claimed with { Person = null } : claimed.Person is { Length: > 0 } ? claimed : claimed with { Person = row.Person };
             string text = row.Action == WorkAction.Apply ? string.Empty : EvidenceCheck.Filled(list.Texts[row.Row], named.Person);
-            var missing = EvidenceCheck.Missing(row.Action, text, named).Concat(EvidenceCheck.WrongPerson(row, named) is { } wrong ? [wrong] : []).ToList();
+            string? wrong = EvidenceCheck.WrongPerson(row, named);
+            var missing = EvidenceCheck.Missing(row.Action, text, named).Concat(wrong is null ? [] : [wrong]).ToList();
             string shot = await CopyShotAsync(folder, row.Row, named.Evidence?.Screenshot, lines, ct);
             if (shot.Length > 0 && !shot.StartsWith($"{folder}/shots/", StringComparison.Ordinal))
             {
                 missing.Add("screenshot not copied into the run folder");
             }
-            var record = new SendRecord(row, named, text, missing, model, shot);
+            (IReadOnlyList<string> settled, bool onPage) = await page.SettleAsync(row, named.Person, missing, wrong is not null, ct);
+            var record = new SendRecord(row, named, text, settled, model, shot) { OnSentPage = onPage };
             sends.Add(record);
             await WriteRowAsync(record, sends.Count, lines, ct);
         }

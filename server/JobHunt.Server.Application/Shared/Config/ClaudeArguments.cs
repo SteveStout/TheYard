@@ -119,6 +119,35 @@ public static class ClaudeArguments
         return arguments;
     }
 
+    /// <summary>
+    /// The argument list for the sent-page read after a live invites run: the cards on LinkedIn's sent-invitations page,
+    /// one row each, read only, so a claimed invite is proven by its person's name on a Pending card.
+    /// </summary>
+    /// <param name="config">The invites lane's settings.</param>
+    /// <param name="share">The share's real path.</param>
+    public static IReadOnlyList<string> SentPage(LaneConfig config, string share)
+    {
+        var arguments = new List<string>
+        {
+            "-p", $"Read {share}/systemRules.md, then open https://www.linkedin.com/mynetwork/invitation-manager/sent/ in the local Linux Chrome and read its cards top to bottom, stopping at the first card older than 1 week. Click nothing but the page's Load more, at most 3 times; type nothing and send nothing. Return one row per card: row numbered from 1, outcome \"skipped\", reason the card's age as shown, person the card's name exactly as shown, title its headline, profile_url its profile link, and evidence with pending true when the card shows Withdraw and every other evidence field null. live_invite_count is the number of cards. A sign-in page, a checkpoint, a CAPTCHA or a restriction is that stop_condition with nothing clicked; a page that stops answering is browser_down. JOBHUNT={share}.",
+            "--model", config.Model,
+            "--effort", config.Effort,
+            "--max-turns", RecountTurns,
+            "--output-format", "stream-json",
+            "--verbose",
+            "--json-schema", LaneResultSchema.Json,
+            "--chrome",
+            "--strict-mcp-config",
+            "--add-dir", share,
+            "--allowedTools",
+            $"Read({Rooted(share)}/systemRules.md)",
+        };
+        arguments.AddRange(Reading.Select(tool => Chrome + tool));
+        arguments.Add("--disallowedTools");
+        arguments.AddRange(Refused);
+        return arguments;
+    }
+
     /// <summary>The argument list for the comment line's edit run, live only: the read run's list and prompt, the edit phase named.</summary>
     /// <param name="config">The lane's settings.</param>
     /// <param name="share">The share's real path.</param>
