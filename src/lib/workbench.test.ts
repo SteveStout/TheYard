@@ -22,7 +22,7 @@ describe('the workbench (ADR: The Admin tab, as a product, the addendum on the w
 
   it('has every card once, under one of the six questions, in the order the slugs are listed', () => {
     expect(BENCH_CARDS.map((card) => card.slug)).toEqual([...CARD_SLUGS]);
-    expect(new Set(CARD_SLUGS).size).toBe(46);
+    expect(new Set(CARD_SLUGS).size).toBe(47);
     // The review route's card sits under the desk question, right after Who opened what, and the job hunt
     // funnel right after it, then time to first touch and the funnel by channel.
     expect(BENCH_CARDS.filter((card) => card.question === 'desk').map((card) => card.slug)).toEqual(
@@ -35,6 +35,7 @@ describe('the workbench (ADR: The Admin tab, as a product, the addendum on the w
         'channels',
         'blog',
         'blogtags',
+        'linkedin',
         'operator',
         'reset',
       ]
@@ -104,7 +105,7 @@ describe('the workbench (ADR: The Admin tab, as a product, the addendum on the w
   });
 
   it('finds cards by every word typed, in the name, the slug or the question', () => {
-    expect(findCards('').length).toBe(46);
+    expect(findCards('').length).toBe(47);
     expect(findCards('timing').map((card) => card.slug)).toEqual(['timing']);
     expect(findCards('SQL').map((card) => card.slug)).toContain('sql');
     expect(findCards('what broke').map((card) => card.slug)).toEqual([
