@@ -91,3 +91,37 @@ public sealed record OutcomeCode(int Id, string Code, string Label, bool IsClose
 
 /// <summary>One reason: its fixed id, its code, its category (Them, Steve, Fit, Any), its label and its cues.</summary>
 public sealed record ReasonCode(int Id, string Code, string Category, string Label, IReadOnlyList<string> Cues);
+
+/// <summary>Where the outcomes pass keeps its files on the share: a few larger files, never one file a row.</summary>
+public static class OutcomePaths
+{
+    /// <summary>The pass's folder.</summary>
+    public const string Folder = "outcomes";
+
+    /// <summary>Worklists the model reads, one pair a worklist call.</summary>
+    public const string Worklist = "outcomes/worklist";
+
+    /// <summary>Worklists a model step has answered.</summary>
+    public const string Answered = "outcomes/worklist/answered";
+
+    /// <summary>Lines a model wrote, waiting for the ingest.</summary>
+    public const string Inbox = "outcomes/inbox";
+
+    /// <summary>Inbox files the ingest read.</summary>
+    public const string Merged = "outcomes/merged";
+
+    /// <summary>Inbox files with no line that read.</summary>
+    public const string Rejected = "outcomes/rejected";
+
+    /// <summary>One line a call.</summary>
+    public const string Log = "outcomes/outcomes.log";
+
+    /// <summary>Company keys joined by prefix or alias.</summary>
+    public const string Merges = "outcomes/merges.tsv";
+
+    /// <summary>What a shadow plan would write.</summary>
+    public const string Shadow = "outcomes/plan-shadow.tsv";
+
+    /// <summary>The numbers any chat reads in one call.</summary>
+    public const string Stats = "outcomes/OUTCOME-STATS.md";
+}

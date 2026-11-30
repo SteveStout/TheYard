@@ -32,6 +32,7 @@ public sealed class OutcomePlanner
     {
         foreach (var opp in opportunities)
         {
+            opp.Changed = false;
             _byKey[opp.Key] = opp;
         }
         foreach (var link in events)
@@ -54,6 +55,10 @@ public sealed class OutcomePlanner
         foreach (var row in rows.Where(r => _linked.ContainsKey(r.Count)))
         {
             Remember(row, _linked[row.Count]);
+            if (_byKey.TryGetValue(_linked[row.Count], out var known) && row.Day is { } seen && seen > known.LastEvent)
+            {
+                known.LastEvent = seen;
+            }
         }
         var batch = rows.Where(r => r.Count > watermark).Take(Math.Max(0, max)).ToList();
         int through = watermark, unlinked = 0;
