@@ -180,7 +180,10 @@ public sealed partial class PersonGate
             ? $"already invited someone there within {RecentDays} days"
             : null;
 
-    /// <summary>True when the tracker already holds this posting as applied, by its id in the link or its title at the company.</summary>
+    /// <summary>
+    /// True when the tracker already holds this posting as applied, by its id in the link or its title at the company.
+    /// A row that opens INBOUND is someone else's first touch and proves no application, however it names the posting.
+    /// </summary>
     /// <param name="company">The company.</param>
     /// <param name="link">The posting's link.</param>
     /// <param name="role">The role's title.</param>
@@ -188,7 +191,7 @@ public sealed partial class PersonGate
     {
         string id = PostingId().Matches(link).Select(m => m.Value).LastOrDefault() ?? link.TrimEnd('/');
         string title = ClosedReqs.Normal(TitleEnd().Split(role)[0]);
-        return rows.Any(row => row.Length >= 7 && ((id.Length > 0 && row[6].Contains(id, StringComparison.OrdinalIgnoreCase))
+        return rows.Any(row => row.Length >= 7 && !FirstTouch().IsMatch(row[6]) && ((id.Length > 0 && row[6].Contains(id, StringComparison.OrdinalIgnoreCase))
             || (title.Length > 0 && (TrackerRows.IsApplication(row) || !TrackerKinds.IsLinkedIn(row)) && ApplicationCap.Same(row[2], company) && $" {ClosedReqs.Normal(row[2] + " " + row[6])} ".Contains($" {title} ", StringComparison.Ordinal))));
     }
 
@@ -205,6 +208,9 @@ public sealed partial class PersonGate
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Space();
+
+    [GeneratedRegex(@"^\W*INBOUND\b", RegexOptions.IgnoreCase)]
+    private static partial Regex FirstTouch();
 
     [GeneratedRegex(@"\s+[-|]\s+")]
     private static partial Regex TitleEnd();
