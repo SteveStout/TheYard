@@ -217,6 +217,18 @@ internal sealed class FakeBrowserCheck(bool ok, string line) : IBrowserCheck
     }
 }
 
+/// <summary>A sent-invitations page with fixed cards, null when it was not read, that counts how often it was read.</summary>
+internal sealed class FakeSentInvites(IReadOnlyList<string>? cards) : ISentInvites
+{
+    public int Reads { get; private set; }
+
+    public Task<IReadOnlyList<string>?> ReadAsync(LaneStart start, CancellationToken ct)
+    {
+        Reads++;
+        return Task.FromResult(cards);
+    }
+}
+
 /// <summary>Everything a whole run stands on, over the fixtures.</summary>
 internal sealed class Morning
 {

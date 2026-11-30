@@ -10,7 +10,11 @@ namespace JobHunt.Server.Domain.Shared.Records;
 /// <param name="Missing">What the evidence lacked, empty when verified.</param>
 /// <param name="Model">The model that ran the lane.</param>
 /// <param name="Screenshot">The screenshot's copy in the run folder.</param>
-public sealed record SendRecord(WorkRow Row, RowResult Reported, string Text, IReadOnlyList<string> Missing, string Model, string Screenshot);
+public sealed record SendRecord(WorkRow Row, RowResult Reported, string Text, IReadOnlyList<string> Missing, string Model, string Screenshot)
+{
+    /// <summary>True when the sent-invitations page proved the send (<see cref="Results.SentPageProof"/>).</summary>
+    public bool OnSentPage { get; init; }
+}
 
 /// <summary>
 /// One new file for tracker-inbox per send, in SHARED-WRITES.md's six columns, one row. The file's name is built from
@@ -44,7 +48,7 @@ public static partial class TrackerRowFile
             WorkAction.Message => "FOLLOW-UP MESSAGE SENT by Claude",
             _ => "APPLICATION SUBMITTED by Claude",
         };
-        string state = record.Missing.Count == 0 ? "Verified" : $"UNVERIFIED, read the page before any further touch ({string.Join("; ", record.Missing)})";
+        string state = record.Missing.Count == 0 ? record.OnSentPage ? "Verified on the sent page (name and Pending)" : "Verified" : $"UNVERIFIED, read the page before any further touch ({string.Join("; ", record.Missing)})";
         RowEvidence? evidence = record.Reported.Evidence;
         var parts = new List<string>
         {
