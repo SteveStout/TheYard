@@ -48,6 +48,13 @@ public static partial class OpportunityKeys
     public static string RoleIn(string? text) =>
         Title().Match(text ?? string.Empty) is { Success: true } match ? match.Value.Trim().TrimEnd(',', '.', ';', ':') : string.Empty;
 
+    /// <summary>The normalised role an opportunity joins on: the middle of a role key, or the role title's for a requisition key.</summary>
+    public static string RoleOf(string key, string? roleTitle, string companyKey)
+    {
+        string[] parts = key.Split('|');
+        return parts.Length == 3 ? parts[1] : NormalRole(OpportunityKeys.RoleIn(roleTitle) is { Length: > 0 } title ? title : roleTitle, companyKey);
+    }
+
     /// <summary>True when an application on <paramref name="day"/> may join an opportunity whose last event fell on <paramref name="lastEvent"/>.</summary>
     public static bool InWindow(DateOnly lastEvent, DateOnly day) => day.DayNumber - lastEvent.DayNumber is >= 0 and <= JoinWindowDays;
 

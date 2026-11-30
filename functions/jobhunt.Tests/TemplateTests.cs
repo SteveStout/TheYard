@@ -22,7 +22,8 @@ public sealed partial class TemplateTests
     /// </summary>
     // TODAY_CARD, FUNNEL, FRESH and POUNCE read unset as on (TodayCardTimer.Mode, FunnelTimer.Mode), so a redeploy that leaves them out cannot stop the morning card, the funnel line, the fresh pass or the pounce.
     // POUNCE_RUN reads unset as dry (PounceHandoff.Mode), so a redeploy that leaves it out can only take the hand-off back to a dry run, never make it send.
-    private static readonly string[] OutOfBand = ["MERGER_ROOT", "NIGHTLY_GITHUB_TOKEN", "NIGHTLY_ANY_HOUR", "GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN", "TRACKER_SHEET_ID", "TODAY_CARD", "FUNNEL", "FRESH", "POUNCE", "POUNCE_RUN"];
+    // OUTCOMES and OUTCOME_SHEET read unset as off (OutcomesTimer.Mode), so a redeploy that leaves them out stops the outcomes pass and its Sheet tabs and changes nothing else; they are set by hand and recorded in SWITCHES.md.
+    private static readonly string[] OutOfBand = ["MERGER_ROOT", "NIGHTLY_GITHUB_TOKEN", "NIGHTLY_ANY_HOUR", "GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN", "TRACKER_SHEET_ID", "TODAY_CARD", "FUNNEL", "FRESH", "POUNCE", "POUNCE_RUN", "OUTCOMES", "OUTCOME_SHEET"];
 
     [Fact]
     public void The_template_turns_the_tracker_merger_on()
