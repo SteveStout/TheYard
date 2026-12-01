@@ -324,3 +324,13 @@ What this does not claim: that the landing check is the whole suite. It leaves o
 - `scripts/promote.sh`, the region `the-landing-check`: the call, the output under `$raw`, the refusal and the clean-tree check.
 - `.github/workflows/gate.yml`: the promote job's setup, its output `landing`, its forty-minute cap, and the said job's branch.
 - `LandingCheckListTests` holds the two lists to the test tree and to promote.sh's allow-list; `PromoteScriptTests` replays both incidents, a check that dirties the tree, a reader red once and a reader red twice, with origin's main where it was; `PromoteWorkflowTests` holds the check's place between the amend and the push and the job's setup; `GateWorkflowTests` holds the said job's branch.
+
+Measured in @VER@, on the first three Gate runs that landed with the check. A version cannot record its own run, so the numbers come one version later. Added seconds are the three steps the promote job gained (the dotnet action, `npm ci`, the test build), from each step's start and end, plus the check's own seconds from its last line:
+
+| Gate run | Version | Setup s | Check s | Total s |
+| --- | --- | --- | --- | --- |
+| 46702942533 | 1.0.5.233 | 55 | 54 | 109 |
+| 46707837279 | 1.0.5.234 | 54 | 65 | 119 |
+| 46717824160 | 1.0.5.235 | 82 | 90 | 172 |
+
+Two of the three are under the 120 s target; the third is 52 s over it on a slower runner (the test build 74 s against 49 and 50, xUnit 76 s against 45 and 50). The check stays: it is the only test of the commit that lands, and a red main costs a whole gate run for every lane behind it. The levers, in order: first, the dotnet job leaves its test build as an artifact for the promote job, so the build, most of the setup, is not paid twice; second, the run records move off main, which removes the fold and this check with it. The first push of 1.0.5.233 (Gate run 46699160251) is not in the table: its check refused it on the byte budget's gate case, before the fix above.
