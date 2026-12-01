@@ -11,7 +11,9 @@ import { headFor, withHead, type PostHead } from './heads';
 import { blogPostFrom } from '../src/app/firstAddress';
 import { RECOMMENDATION_PLACES, recommendationsAnswerFrom } from '../src/lib/recommendations';
 import type { HookPost } from '../src/hooks/useFirstLoad';
-import { keptPost, servedPages, type ServedPage } from './page';
+import { keptDoc, keptPost, servedPages, type ServedPage } from './page';
+import { docKeyForSlug } from '../src/library/addresses';
+import { DOCS } from '../src/library/documents';
 import { inlineScriptHashes, pageNonce, securityHeaders } from './security';
 
 // #region the-renderer
@@ -54,6 +56,7 @@ export function createRenderer(
 ): Render {
   const pageAt = servedPages(read);
   const postAt = keptPost(read);
+  const docAt = keptDoc(read);
   // The API's page changes only with a roll, so its inline scripts' hashes are worked out once for each page read.
   const hashed = new WeakMap<ServedPage, Promise<string[]>>();
   const hashesOf = (page: ServedPage) => {
@@ -87,8 +90,13 @@ export function createRenderer(
     // The first load starts now, beside the read of a named post for the page's head, never after it.
     const loading = loadFirst(search, cookie, apiOrigin, deadlineMs, read, store);
     const named = blogPostFrom(new URLSearchParams(search));
+    const docSlugAsked = new URLSearchParams(search).get('doc');
+    const key = docKeyForSlug(docSlugAsked);
+    // A document's head is read beside the first load too: its H1 and first paragraph name the page (heads.ts).
+    const reading = key && docSlugAsked ? docAt(apiOrigin, docSlugAsked, DOCS[key].url) : null;
     const posts = named ? [await postAt(apiOrigin, named)].filter((post) => post !== null) : [];
-    const head = headFor(search, posts, await recommendationsCount(search, loading));
+    const doc = reading ? await reading : null;
+    const head = headFor(search, posts, await recommendationsCount(search, loading), doc);
     const shell = head ? { ...page, before: withHead(page.before, head) } : page;
     // The post an address names goes into the first load from the posts already read for its head, so its hook is
     // drawn here and the browser asks for nothing to show it (ADR-132).

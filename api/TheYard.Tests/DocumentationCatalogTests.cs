@@ -29,6 +29,26 @@ public class DocumentationCatalogTests(WebApplicationFactory<Program> factory)
         }
     }
 
+    // #region document-canonical-tests
+    [Fact]
+    public async Task Every_markdown_document_names_its_page_as_canonical_and_is_never_kept_from_an_index()
+    {
+        // The markdown stays served for AI tools and llms.txt; a search engine is pointed at the page the rendering
+        // service draws with the document's own head (ADR: Search engines are told about every post, the addendum on
+        // the documents). Not noindex: the page it names is what is listed, and the markdown is still read.
+        foreach (string slug in DocumentationCatalog.Files.Keys.Append("bicep"))
+        {
+            var response = await _client.GetAsync($"/api/docs/{slug}");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal($"<https://theyard.stevenstout.biz/?doc={slug}>; rel=\"canonical\"", string.Join(",", response.Headers.GetValues("Link")));
+            Assert.False(response.Headers.Contains("X-Robots-Tag"), $"{slug} is kept from an index");
+        }
+        Assert.Equal("<https://theyard.stevenstout.biz/?doc=architecture>; rel=\"canonical\"", DocumentationEndpoints.PageLink("https://theyard.stevenstout.biz", "architecture"));
+        // A slug the catalogue does not hold is a 404 that names no page.
+        Assert.False((await _client.GetAsync("/api/docs/nope")).Headers.Contains("Link"));
+    }
+    // #endregion document-canonical-tests
+
     [Theory]
     [InlineData("/api/docs/nope")]
     [InlineData("/api/docs/adr-999")]

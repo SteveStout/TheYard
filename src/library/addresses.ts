@@ -1,7 +1,8 @@
 /**
  * Does:      Turns a document into its address (?doc=slug) and an address back into a document.
  * Does not:  Read or write the address bar (useAddressBar.ts does), or fetch a document.
- * Used by:   useAddressBar.ts, useNavigation.ts, firstAddress.ts, aiTeams.ts, aiTeams.test.ts, reviewStops.test.ts.
+ * Used by:   useAddressBar.ts, useNavigation.ts, firstAddress.ts, heads.ts, render.ts, aiTeams.ts, aiTeams.test.ts,
+ *            reviewStops.test.ts.
  */
 import { DOCS, type DocKey } from './documents';
 

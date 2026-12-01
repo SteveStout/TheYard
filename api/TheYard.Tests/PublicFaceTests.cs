@@ -273,21 +273,67 @@ public class PublicFaceTests
         Assert.Equal(TheYard.Api.Features.Docs.AboutPage.AlumniOf, person.GetProperty("alumniOf").GetProperty("name").GetString());
         Assert.DoesNotContain("postalCode", head, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Home_s_Person_names_his_GitHub_profile_and_the_summary_for_a_reader_without_JavaScript_holds_no_h1()
+    {
+        // The same three /about's Person names, so a search engine joins the person and not only the repository (ADR:
+        // Search engines are told about every post, the addendum on the documents).
+        string head = File.ReadAllText(Path.Combine(Repo.Root(), "index.html"));
+        Match graph = Regex.Match(head, "<script type=\"application/ld\\+json\">(.*?)</script>", RegexOptions.Singleline);
+        using var data = System.Text.Json.JsonDocument.Parse(graph.Groups[1].Value);
+        var person = data.RootElement.GetProperty("@graph").EnumerateArray().Single(node => node.GetProperty("@type").GetString() == "Person");
+        Assert.Equal(TheYard.Api.Features.Docs.AboutPage.SameAs, person.GetProperty("sameAs").EnumerateArray().Select(item => item.GetString()!).ToArray());
+        Assert.Contains("https://github.com/SteveStout", TheYard.Api.Features.Docs.AboutPage.SameAs);
+        // The page's own title is its one h1; the name line in the summary is a paragraph at an h1's size.
+        string summary = Regex.Match(head, "<noscript>(.*?)</noscript>", RegexOptions.Singleline).Groups[1].Value;
+        Assert.Contains("TheYard, by Steven Stout</p>", summary, StringComparison.Ordinal);
+        Assert.DoesNotMatch("<h1\\b", summary);
+    }
     // #region sitemap-both-ways
     [Fact]
-    public void The_sitemap_lists_every_document_the_site_serves_and_nothing_it_does_not()
+    public void The_sitemap_lists_every_document_the_site_serves_at_its_page_and_nothing_it_does_not()
     {
         string sitemap = File.ReadAllText(Path.Combine(Repo.Root(), "public", "sitemap.xml"));
-        var listed = Regex.Matches(sitemap, @"<loc>https://theyard\.stevenstout\.biz/api/docs/([a-z0-9-]+)</loc>")
+        // Each document at its page, /?doc= and its name, which the rendering service draws with the document's own
+        // head; the author's page is About Steven, listed at /?view=about (ADR: Search engines are told about every
+        // post, the addendum on the documents).
+        var listed = Regex.Matches(sitemap, @"<loc>https://theyard\.stevenstout\.biz/\?doc=([a-z0-9-]+)</loc>")
             .Select(match => match.Groups[1].Value)
-            .Where(slug => slug != "resume" && slug != "bicep")
             .ToHashSet(StringComparer.Ordinal);
+        Assert.Contains("<loc>https://theyard.stevenstout.biz/?view=about</loc>", sitemap, StringComparison.Ordinal);
+        Assert.DoesNotContain("author", listed);
 
         // Both directions, so a document cannot be added without being listed or listed after it is gone.
-        string[] unlisted = DocumentationCatalog.Files.Keys.Where(slug => !listed.Contains(slug)).ToArray();
+        string[] unlisted = DocumentationCatalog.Files.Keys.Where(slug => slug != "author" && !listed.Contains(slug)).ToArray();
         string[] gone = listed.Where(slug => !DocumentationCatalog.Files.ContainsKey(slug)).ToArray();
         Assert.True(unlisted.Length == 0, $"public/sitemap.xml does not list {string.Join(", ", unlisted)}");
         Assert.True(gone.Length == 0, $"public/sitemap.xml lists {string.Join(", ", gone)}, which the site no longer serves");
+    }
+
+    [Fact]
+    public void The_sitemap_lists_no_markdown_address_but_the_diagrams_pages_and_never_Admin()
+    {
+        string sitemap = File.ReadAllText(Path.Combine(Repo.Root(), "public", "sitemap.xml"));
+        var locs = Regex.Matches(sitemap, @"<loc>([^<]*)</loc>").Select(match => match.Groups[1].Value).ToList();
+
+        // The markdown stays served for AI tools and names its page as canonical; only a diagram's own page is listed under /api/docs.
+        string[] markdown = locs.Where(loc => loc.Contains("/api/docs/", StringComparison.Ordinal) && !loc.Contains("/api/docs/diagrams/", StringComparison.Ordinal)).ToArray();
+        Assert.True(markdown.Length == 0, $"public/sitemap.xml lists markdown addresses: {string.Join(", ", markdown)}");
+        string[] diagrams = locs
+            .Where(loc => loc.Contains("/api/docs/diagrams/", StringComparison.Ordinal))
+            .Select(loc => loc[(loc.LastIndexOf('/') + 1)..])
+            .ToArray();
+        Assert.NotEmpty(diagrams);
+        Assert.All(diagrams, name => Assert.True(DocumentationCatalog.Diagrams.ContainsKey(name), $"public/sitemap.xml lists the diagram {name}, which the catalogue does not draw"));
+        // The pages a reader is sent to, and the resume at the address the home page links.
+        foreach (string page in new[] { "/?view=about", "/?view=recommendations", "/?view=stack", "/?view=review", "/resume?pdf=1" })
+        {
+            Assert.Contains($"https://theyard.stevenstout.biz{page}", locs);
+        }
+        // Admin's canonical is home and it is the operator's: never listed.
+        Assert.DoesNotContain(locs, loc => loc.Contains("view=admin", StringComparison.Ordinal));
+        Assert.Equal(locs.Count, locs.Distinct(StringComparer.Ordinal).Count());
     }
     // #endregion sitemap-both-ways
 

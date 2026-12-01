@@ -1,13 +1,15 @@
 /**
  * Does:      Reads the page the API serves (index.html, built with the bundle it names) and the build the API runs, keeps
  *            them for a few seconds, and cuts the page at #root, where a drawn page goes; and keeps the published
- *            posts' titles and summaries the same way, for a post's link preview.
+ *            posts' titles, summaries, days and tags the same way, for a post's link preview, and each document's
+ *            title and first paragraph, for its page's head.
  * Does not:  Draw anything (render.ts does) or read a store: it asks the API what any browser can ask it.
  * Used by:   render.ts, render.test.ts.
  */
 
 import type { BlogImage } from '../src/lib/blog';
 import type { PostHead } from './heads';
+import { docHeadFrom, type DocHead } from './docHead';
 
 // #region the-page
 /** The page the API serves, cut where #root's drawing goes, with the build that served it. */
@@ -92,19 +94,48 @@ export function keptPost(read: typeof fetch = fetch) {
       signal: AbortSignal.timeout(2_000),
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((body: (PostHead & { images?: BlogImage[] }) | null) =>
-        body
-          ? {
-              slug: body.slug,
-              title: body.title,
-              summary: body.summary,
-              image: body.images?.[0] ?? null,
-            }
-          : null
+      .then(
+        (
+          body: (PostHead & { images?: BlogImage[]; published_at?: string; tags?: string[] }) | null
+        ) =>
+          body
+            ? {
+                slug: body.slug,
+                title: body.title,
+                summary: body.summary,
+                image: body.images?.[0] ?? null,
+                publishedAt: body.published_at,
+                tags: body.tags ?? [],
+              }
+            : null
       )
       .catch(() => null);
     kept.set(key, { at: Date.now(), post });
     return post;
+  };
+}
+
+/**
+ * The head of the document an address names, its H1 and first paragraph, read from its own route at one API origin at
+ * most once every fifteen seconds, so a document's page carries its own title and description (ADR: Search engines
+ * are told about every post, the addendum on the documents). Null when the API does not answer or has no such
+ * document: the head then names the catalogue's title.
+ */
+export function keptDoc(read: typeof fetch = fetch) {
+  const kept = new Map<string, { at: number; head: Promise<DocHead | null> }>();
+  return (apiOrigin: string, slug: string, url: string): Promise<DocHead | null> => {
+    const key = `${apiOrigin} ${slug}`;
+    const hit = kept.get(key);
+    if (hit && Date.now() - hit.at < KEEP_MS) return hit.head;
+    const head = read(`${apiOrigin}${url}`, {
+      headers: { 'User-Agent': SELF_READ },
+      signal: AbortSignal.timeout(2_000),
+    })
+      .then((r) => (r.ok ? r.text() : null))
+      .then((markdown) => (markdown === null ? null : docHeadFrom(slug, markdown)))
+      .catch(() => null);
+    kept.set(key, { at: Date.now(), head });
+    return head;
   };
 }
 

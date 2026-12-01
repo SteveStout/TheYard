@@ -27,6 +27,7 @@ export function PageHead({
   title,
   titleId,
   titleClass = '',
+  titleLevel = 'h1',
   lede,
   greeting,
   side,
@@ -48,6 +49,8 @@ export function PageHead({
   titleId: string;
   /** A page's own touch on the title (the review route's title fits its words). */
   titleClass?: string;
+  /** h1, unless a document's window is open over the page: then the window's title is the page's one h1. */
+  titleLevel?: 'h1' | 'h2';
   /** The one sentence under the title, when the page has one. */
   lede?: ReactNode;
   /** A row drawn in the lede's place, holding its own PageLede (the home page's photo beside its hello). */
@@ -71,6 +74,7 @@ export function PageHead({
   children: ReactNode;
 }) {
   const Side = sideLabel === undefined ? 'div' : 'aside';
+  const Title = titleLevel;
   return (
     <div
       ref={holder}
@@ -81,9 +85,9 @@ export function PageHead({
     >
       <div className={styles.head}>
         <Eyebrow parts={eyebrow} testId={eyebrowTestId} />
-        <h1 id={titleId} className={`op-title ${titleClass}`} data-mock="title">
+        <Title id={titleId} className={`op-title ${titleClass}`} data-mock="title">
           {title}
-        </h1>
+        </Title>
         {lede !== undefined && <PageLede>{lede}</PageLede>}
         {greeting}
       </div>

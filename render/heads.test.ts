@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import indexHtml from '../index.html?raw';
-import { headFor, withHead, SITE } from './heads';
+import { AUTHOR_ID, headFor, withHead, SITE } from './heads';
+import { clipUnder, docHeadFrom } from './docHead';
+import { DOCS } from '../src/library/documents';
 
 const POSTS = [
   {
@@ -43,6 +45,8 @@ describe('a link preview says what the page is (ADR-053, the addendum of 1.0.5.4
     ['', 'Built with AI. Gated so quality never slides.', '/'],
     ['?r=abc123', 'Built with AI. Gated so quality never slides.', '/'],
     ['?view=recommendations', '13 people who worked with Steven', '/?view=recommendations'],
+    ['?view=stack', 'Tech stack', '/?view=stack'],
+    ['?doc=architecture', DOCS.architecture.title, '/?doc=architecture'],
     [
       '?view=recommendations&r=abc123',
       '13 people who worked with Steven',
@@ -54,7 +58,7 @@ describe('a link preview says what the page is (ADR-053, the addendum of 1.0.5.4
       const head = headFor(search, POSTS, 13);
       expect(head).not.toBeNull();
       const html = withHead(indexHtml, head!);
-      expect(meta(html, read.title)).toContain(title);
+      expect(meta(html, read.title)).toContain(head!.documentTitle ?? title);
       expect(meta(html, read.ogTitle)).toContain(title);
       expect(meta(html, read.twitterTitle)).toContain(title);
       expect(meta(html, read.canonical)).toBe(SITE + path.replace(/&/g, '&amp;'));
@@ -69,6 +73,7 @@ describe('a link preview says what the page is (ADR-053, the addendum of 1.0.5.4
 
   it('leaves every other address, and a post nobody published, with the head the build wrote', () => {
     expect(headFor('?view=inventory', POSTS, 13)).toBeNull();
+    expect(headFor('?doc=no-such-document', POSTS, 13)).toBeNull();
     expect(headFor('?view=blog&post=no-such-post', POSTS, 13)?.title).toBe(
       headFor('?view=blog', POSTS, 13)?.title
     );
@@ -109,6 +114,155 @@ describe('a link preview says what the page is (ADR-053, the addendum of 1.0.5.4
     ]) {
       const head = JSON.stringify(headFor(search, POSTS, 13));
       expect(head).not.toMatch(/hiring manager|recruiter/i);
+    }
+  });
+});
+
+describe('home is found by the words a search is made of (ADR: Search engines are told about every post, the addendum on the documents)', () => {
+  it("titles home's tab with his name and the role, and keeps the hero's words on the preview", () => {
+    const html = withHead(indexHtml, headFor('?r=abc123', POSTS, 13)!);
+    expect(meta(html, read.title)).toBe('Steven Stout, Lead / Staff .NET Engineer (C#, Azure)');
+    expect(meta(html, read.ogTitle)).toBe(
+      'Built with AI. Gated so quality never slides. | Steven Stout'
+    );
+    expect(meta(html, read.twitterTitle)).toBe(
+      'Built with AI. Gated so quality never slides. | Steven Stout'
+    );
+  });
+
+  it("names the GitHub profile in the build's Person, beside LinkedIn and the repository", () => {
+    const graph = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(indexHtml)![1]
+    ) as { '@graph': { '@type': string; '@id'?: string; sameAs?: string[] }[] };
+    const person = graph['@graph'].find((node) => node['@type'] === 'Person')!;
+    expect(person['@id']).toBe(AUTHOR_ID);
+    expect(person.sameAs).toEqual([
+      'https://www.linkedin.com/in/stevenwstout/',
+      'https://github.com/SteveStout/TheYard',
+      'https://github.com/SteveStout',
+    ]);
+  });
+
+  it('draws one h1 for a reader without JavaScript: the name line is a paragraph at the same size', () => {
+    const noscript = /<noscript>([\s\S]*?)<\/noscript>/.exec(indexHtml)![1];
+    expect(noscript).not.toMatch(/<h1\b/);
+    expect(noscript).toContain(
+      '<p style="font-size: 2em; font-weight: 700">TheYard, by Steven Stout</p>'
+    );
+  });
+});
+
+describe("a document's page carries its own head (ADR: Search engines are told about every post, the addendum on the documents)", () => {
+  const MARKDOWN = [
+    '# ADR: The [public](https://example.com) face',
+    '',
+    'Status: accepted, 2026-09-02, shipped as 1.0.0.21.',
+    '',
+    '> A quote is not the description.',
+    '',
+    '- nor is a list',
+    '',
+    '**What a crawler reads** first, with `code`, a [link](/x) and {{live:documents}} counts: '.concat(
+      'every word of it plain, '.repeat(8)
+    ),
+    '',
+    'A second paragraph.',
+  ].join('\n');
+
+  it('reads the H1 as the title and the first paragraph of prose as the description, cut at a word under 160', () => {
+    const head = docHeadFrom('adr-public-face', MARKDOWN)!;
+    expect(head.title).toBe('ADR: The public face');
+    expect(
+      head.description.startsWith(
+        'What a crawler reads first, with code, a link and counts: every word'
+      )
+    ).toBe(true);
+    expect(head.description.length).toBeLessThan(160);
+    expect(head.description.endsWith('...')).toBe(true);
+    expect(head.description).not.toMatch(/[*`[\]{}]/);
+    expect(head.description.slice(0, -3)).toMatch(/\w$/);
+  });
+
+  it('keeps a short paragraph whole and gives no head to a document with no H1', () => {
+    expect(docHeadFrom('x', '# X\n\nShort.\n')!.description).toBe('Short.');
+    expect(docHeadFrom('x', 'No heading at all.')).toBeNull();
+    expect(clipUnder('a '.repeat(100)).length).toBeLessThan(160);
+  });
+
+  it('writes the read title, description and its own address in every tag, the address its markdown names too', () => {
+    const doc = docHeadFrom('architecture', MARKDOWN)!;
+    const html = withHead(indexHtml, headFor('?doc=architecture', POSTS, 13, doc)!);
+    expect(meta(html, read.title)).toBe('ADR: The public face | Steven Stout');
+    expect(meta(html, read.ogTitle)).toBe('ADR: The public face | Steven Stout');
+    expect(meta(html, read.twitterTitle)).toBe('ADR: The public face | Steven Stout');
+    expect(meta(html, read.canonical)).toBe(`${SITE}/?doc=architecture`);
+    expect(meta(html, read.ogUrl)).toBe(`${SITE}/?doc=architecture`);
+    expect(meta(html, read.description)).toBe(doc.description);
+    expect(meta(html, read.ogDescription)).toBe(doc.description);
+    expect(meta(html, read.twitterDescription)).toBe(doc.description);
+  });
+
+  it("falls back to the catalogue's title when the document was not read, and never takes another document's head", () => {
+    const other = { slug: 'readme', title: 'Somebody else', description: 'Not mine.' };
+    const head = headFor('?doc=architecture', POSTS, 13, other)!;
+    expect(head.title).toBe(DOCS.architecture.title);
+    expect(head.path).toBe('/?doc=architecture');
+    expect(head.description.length).toBeLessThan(160);
+  });
+});
+
+describe('a post is an article (ADR: Search engines are told about every post, the addendum on the documents)', () => {
+  const POST = {
+    slug: 'a-post',
+    title: 'A post with a "title" </script>',
+    summary: 'What the post found, in one line.',
+    publishedAt: '2026-11-27T14:25:57.911+00:00',
+    tags: ['azure', 'devops'],
+  };
+
+  it('says article, with the day it was published and changed and a tag line per tag from the store', () => {
+    const html = withHead(indexHtml, headFor('?view=blog&post=a-post', [POST], 13)!);
+    expect(meta(html, /<meta property="og:type" content="([^"]*)"/)).toBe('article');
+    expect(meta(html, /<meta property="article:published_time" content="([^"]*)"/)).toBe(
+      '2026-11-27T14:25:57.911Z'
+    );
+    expect(meta(html, /<meta property="article:modified_time" content="([^"]*)"/)).toBe(
+      '2026-11-27T14:25:57.911Z'
+    );
+    expect(
+      [...html.matchAll(/<meta property="article:tag" content="([^"]*)"/g)].map((m) => m[1])
+    ).toEqual(['azure', 'devops']);
+  });
+
+  it('carries a BlogPosting with its headline, days, picture, address and author by the Person id', () => {
+    const html = withHead(indexHtml, headFor('?view=blog&post=a-post', [POST], 13)!);
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    const posting = blocks
+      .map((block) => JSON.parse(block[1]) as Record<string, unknown>)
+      .find((block) => block['@type'] === 'BlogPosting')!;
+    const address = `${SITE}/?view=blog&post=a-post`;
+    expect(posting).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: POST.title,
+      description: POST.summary,
+      datePublished: '2026-11-27T14:25:57.911Z',
+      dateModified: '2026-11-27T14:25:57.911Z',
+      image: meta(html, /<meta property="og:image" content="([^"]*)"/),
+      url: address,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': address },
+      author: { '@id': 'https://theyard.stevenstout.biz/about#steven-stout' },
+      keywords: 'azure, devops',
+    });
+    // A title cannot close the script it sits in.
+    expect(blocks.every((block) => !block[1].includes('</script'))).toBe(true);
+  });
+
+  it('leaves every page that is not a post a website, with no BlogPosting', () => {
+    for (const search of ['', '?view=blog', '?doc=architecture', '?view=about']) {
+      const html = withHead(indexHtml, headFor(search, [POST], 13)!);
+      expect(meta(html, /<meta property="og:type" content="([^"]*)"/)).toBe('website');
+      expect(html).not.toContain('BlogPosting');
     }
   });
 });

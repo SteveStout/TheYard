@@ -1,29 +1,56 @@
 /**
- * Does:      The head a link preview reads for the pages a reader is sent to (ADR: The public face): home (any address
- *            with no view and no doc, a tagged one too), the review route (and its mirror at for=ai), the blog, one post,
- *            About Steven, the recommendations and Quality each get their own title, description and address in every
- *            tag an unfurler reads, in the pages' own words. Every other address keeps the head the build wrote.
- * Does not:  Read anything itself (the renderer hands it the posts it keeps and the recommendations' count), or touch
- *            the picture: the preview card stays the one the build draws.
+ * Does:      The head a link preview and a search engine read for the pages a reader is sent to (ADR: The public face):
+ *            home (any address with no view and no doc, a tagged one too), the review route (and its mirror at for=ai),
+ *            the blog, one post as an article, About Steven, the recommendations, the stack, Quality and every other
+ *            document each get their own title, description and address in every tag an unfurler reads, in the pages'
+ *            own words (ADR: Search engines are told about every post, the addendum on the documents). Every other
+ *            address keeps the head the build wrote.
+ * Does not:  Read anything itself (the renderer hands it the posts and the document it keeps and the recommendations'
+ *            count), or touch the picture: the preview card stays the one the build draws.
  */
 
 /** The address every canonical link is written against. */
 export const SITE = 'https://theyard.stevenstout.biz';
 
 import type { BlogImage } from '../src/lib/blog';
+import { DOCS, type DocKey } from '../src/library/documents';
+import { docKeyForSlug } from '../src/library/addresses';
+import { clipUnder, type DocHead } from './docHead';
 
-/** What a post lends its preview, and its hook's first image (ADR-132). */
-export type PostHead = { slug: string; title: string; summary: string; image?: BlogImage | null };
+/** What a post lends its preview, its hook's first image (ADR-132), and what it lends its article tags. */
+export type PostHead = {
+  slug: string;
+  title: string;
+  summary: string;
+  image?: BlogImage | null;
+  /** When it was published, as the API writes it: an ISO 8601 instant. */
+  publishedAt?: string;
+  /** Its tags as the blog's store keeps them (blogtags1128): the article's keywords. */
+  tags?: readonly string[];
+};
 
-/** One page's head: its title, a description of 160 characters or fewer, and its own address. */
-export type Head = { title: string; description: string; path: string };
+/** A post's article facts: when it was published and changed, and its keywords. */
+export type Article = { published: string; modified: string; tags: readonly string[] };
 
-/** Home, in the hero's own words; a tagged link (/?r=abc123) is home too. */
+/**
+ * One page's head: its title, a description of 160 characters or fewer, and its own address. A page whose tab says
+ * something else than its preview names it in documentTitle; a post is an article.
+ */
+export type Head = {
+  title: string;
+  description: string;
+  path: string;
+  documentTitle?: string;
+  article?: Article;
+};
+
+/** Home, in the hero's own words; a tagged link (/?r=abc123) is home too. Its tab carries the words a search is made of. */
 const HOME: Head = {
   title: 'Built with AI. Gated so quality never slides.',
   description:
     'Lead / Staff .NET engineer, remote. One engineer, an AI agent and a gate that checks quality on every release. Every result public, the worst days included.',
   path: '/',
+  documentTitle: 'Steven Stout, Lead / Staff .NET Engineer (C#, Azure)',
 };
 
 /** The review route's head; its title is the preview card's headline too (docs/images/og.mjs reads it here). */
@@ -63,6 +90,14 @@ const QUALITY: Head = {
   path: '/?doc=quality',
 };
 
+/** The stack page, titled as the sidebar names it, with its one line and what the table lists. */
+const STACK: Head = {
+  title: 'Tech stack',
+  description:
+    'What TheYard runs on, with the file that proves each line: .NET 11, C#, React, TypeScript, Azure SQL Database and Azure Cosmos DB on Azure.',
+  path: '/?view=stack',
+};
+
 /** The recommendations page, titled as its H1 is, with the count the renderer hands in. */
 const recommendationsHead = (count: number): Head => ({
   title: `${count} people who worked with Steven`,
@@ -78,52 +113,115 @@ function clip(text: string, limit = 160): string {
   return `${cut.slice(0, cut.lastIndexOf(' '))}...`;
 }
 
+/** A post's head: its own title and summary, as an article dated the day it was published. */
+function postHead(post: PostHead): Head {
+  const published = post.publishedAt ? new Date(post.publishedAt) : null;
+  const day = published && !Number.isNaN(published.getTime()) ? published.toISOString() : null;
+  return {
+    title: post.title,
+    description: clip(post.summary),
+    path: `/?view=blog&post=${encodeURIComponent(post.slug)}`,
+    // The store keeps no time a post was last changed: a body saved again is the same post, so modified is published.
+    ...(day ? { article: { published: day, modified: day, tags: post.tags ?? [] } } : {}),
+  };
+}
+
+/** A document's head: its H1 and its first paragraph when the renderer read it, else the catalogue's title. */
+function documentHead(key: DocKey, slug: string, doc: DocHead | null): Head {
+  const read = doc?.slug === slug ? doc : null;
+  return {
+    title: read?.title ?? DOCS[key].title,
+    description:
+      read?.description || clipUnder(`${DOCS[key].title}, a document of TheYard by Steven Stout.`),
+    path: `/?doc=${encodeURIComponent(slug)}`,
+  };
+}
+
 /**
  * The head for an address, or null when the build's own head is right for it.
  * @param search the address's query, with or without its "?"
  * @param posts the published posts the renderer keeps
  * @param recommendations how many recommendations the page draws: the renderer's own read, else the build's count
+ * @param doc the head the renderer read out of the document the address names, or null when it has none
  */
 export function headFor(
   search: string,
   posts: readonly PostHead[],
-  recommendations: number
+  recommendations: number,
+  doc: DocHead | null = null
 ): Head | null {
   const query = new URLSearchParams(search.replace(/^\?/, ''));
   const view = query.get('view');
-  const doc = query.get('doc');
+  const slug = query.get('doc');
   if (view === 'review') return query.get('for') === 'ai' ? REVIEW_AI : REVIEW;
   if (view === 'blog') {
     const post = posts.find((each) => each.slug === query.get('post'));
-    return post
-      ? {
-          title: post.title,
-          description: clip(post.summary),
-          path: `/?view=blog&post=${encodeURIComponent(post.slug)}`,
-        }
-      : BLOG;
+    return post ? postHead(post) : BLOG;
   }
-  if (view === 'about' || doc === 'author') return AUTHOR;
-  if (doc === 'quality') return QUALITY;
+  if (view === 'about' || slug === 'author') return AUTHOR;
+  if (slug === 'quality') return QUALITY;
   if (view === 'recommendations') return recommendationsHead(recommendations);
-  return view === null && doc === null ? HOME : null;
+  if (view === 'stack') return STACK;
+  const key = docKeyForSlug(slug);
+  if (view === null && key !== null && slug !== null) return documentHead(key, slug, doc);
+  return view === null && slug === null ? HOME : null;
 }
 
 const attribute = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/** The id of the Person every page's structured data names (index.html, AboutPage.cs). */
+export const AUTHOR_ID = `${SITE}/about#steven-stout`;
+
+/**
+ * A post's BlogPosting, as a search engine reads an article: its headline, description, the two days, the picture its
+ * preview carries, its own address and its author by the Person's id. Written as JSON with no "<" in it, so no text in
+ * a title can close the script it sits in.
+ */
+export function blogPosting(head: Head & { article: Article }, image: string | null): string {
+  const address = SITE + head.path;
+  const posting = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: head.title,
+    description: head.description,
+    datePublished: head.article.published,
+    dateModified: head.article.modified,
+    ...(image ? { image } : {}),
+    url: address,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': address },
+    author: { '@id': AUTHOR_ID },
+    ...(head.article.tags.length > 0 ? { keywords: head.article.tags.join(', ') } : {}),
+  };
+  return JSON.stringify(posting).replace(/</g, '\\u003c');
+}
+
+/** A post's article tags, written after og:type: the two days, then one tag line per tag. */
+function articleTags(article: Article): string {
+  const tags = article.tags.map(
+    (tag) => `\n    <meta property="article:tag" content="${attribute(tag)}" />`
+  );
+  return (
+    `\n    <meta property="article:published_time" content="${attribute(article.published)}" />` +
+    `\n    <meta property="article:modified_time" content="${attribute(article.modified)}" />` +
+    tags.join('')
+  );
+}
+
 /**
  * The page's head with this page's title, description and address in place of the build's, in the title and in
- * every description, address and title tag an unfurler reads.
+ * every description, address and title tag an unfurler reads; a post's head is an article, with its days, its tags
+ * and its BlogPosting.
  * @param html the page as the API serves it, or the part of it above #root
  * @param head this page's head
  */
 export function withHead(html: string, head: Head): string {
   const title = attribute(`${head.title} | Steven Stout`);
+  const tab = head.documentTitle === undefined ? title : attribute(head.documentTitle);
   const description = attribute(head.description);
   const address = attribute(SITE + head.path);
-  return html
-    .replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`)
+  const drawn = html
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${tab}</title>`)
     .replace(
       /(<meta\s+name="description"\s+content=")[^"]*(")/,
       (_, open: string, close: string) => open + description + close
@@ -151,5 +249,18 @@ export function withHead(html: string, head: Head): string {
     .replace(
       /(<meta\s+name="twitter:description"\s+content=")[^"]*(")/,
       (_, open: string, close: string) => open + description + close
+    );
+  const article = head.article;
+  if (article === undefined) return drawn;
+  const image = /<meta property="og:image" content="([^"]*)"/.exec(drawn)?.[1] ?? null;
+  return drawn
+    .replace(
+      /<meta property="og:type" content="[^"]*" \/>/,
+      () => `<meta property="og:type" content="article" />${articleTags(article)}`
+    )
+    .replace(
+      '</head>',
+      () =>
+        `  <script type="application/ld+json">${blogPosting({ ...head, article }, image)}</script>\n  </head>`
     );
 }

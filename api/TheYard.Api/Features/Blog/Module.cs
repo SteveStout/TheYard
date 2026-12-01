@@ -41,8 +41,6 @@ public sealed class Module : IModule
         // The host's minute-long copy of the list and the posts, dropped on every save, and the pass that derives
         // the posts again after a roll that brought new rules.
         services.AddSingleton<BlogAnswers>();
-        // The origin the blog's sitemap and llms.txt write each post's canonical address against.
-        services.AddSingleton(CanonicalSite.From(configuration));
         services.AddHostedService(provider => new BlogDerivationPass(
             new DerivePostsHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<BlogVocabularyCache>()),
             provider.GetRequiredService<HostPaths>(),

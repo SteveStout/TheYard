@@ -32,6 +32,13 @@ public static class AboutPage
         "https://github.com/SteveStout/TheYard",
     ];
 
+    /// <summary>
+    /// What the structured data's sameAs names: the two profiles the page links, and his GitHub profile itself, so a
+    /// search engine joins the person and not only the repository (ADR: Search engines are told about every post, the
+    /// addendum on the documents). The home page's Person names the same three.
+    /// </summary>
+    public static readonly string[] SameAs = [.. Profiles, "https://github.com/SteveStout"];
+
     /// <summary>What he knows, as the structured data's knowsAbout states it: each on his resume and his profile, and the home page's Person says the same.</summary>
     public static readonly string[] KnowsAbout =
     [
@@ -99,7 +106,7 @@ public static class AboutPage
             ["name"] = "Steven Stout",
             ["jobTitle"] = JobTitle,
             ["url"] = site + "/",
-            ["sameAs"] = Profiles,
+            ["sameAs"] = SameAs,
             ["address"] = new Dictionary<string, string>
             {
                 ["@type"] = "PostalAddress",

@@ -330,7 +330,7 @@ describe('the rendering service', () => {
     const title = (html: string) => /<title>([^<]*)<\/title>/.exec(html)?.[1];
     for (const search of ['', '?r=abc123']) {
       const { html } = await page(search);
-      expect(title(html)).toBe('Built with AI. Gated so quality never slides. | Steven Stout');
+      expect(title(html)).toBe('Steven Stout, Lead / Staff .NET Engineer (C#, Azure)');
     }
     const count = recommendations.recommendations.length;
     const { html } = await page('?view=recommendations&r=abc123');
@@ -338,6 +338,31 @@ describe('the rendering service', () => {
     // A read that fails leaves the build's own count of data/recommendations.json.
     const unread = await page('?view=recommendations', fakeApi(OWN, ['/api/recommendations']));
     expect(title(unread.html)).toBe(`${count} people who worked with Steven | Steven Stout`);
+  });
+
+  it("titles a document's page with its own H1 and first paragraph, read beside the first load (ADR: Search engines are told about every post, the addendum on the documents)", async () => {
+    const { html, asked } = await page('?doc=readme');
+    expect(/<title>([^<]*)<\/title>/.exec(html)?.[1]).toBe('Doc | Steven Stout');
+    expect(asked.filter((read) => read.url === `${API}/api/docs/readme`).length).toBeGreaterThan(0);
+    // The landing drawn behind the window steps its claim down to h2: the document's title is the page's one h1.
+    expect(html.match(/<h1\b/g)?.length).toBe(1);
+    expect(html).toMatch(/<h2 id="landing-title"/);
+    expect((await page('')).html.match(/<h1\b/g)?.length).toBe(1);
+    // A document the API cannot read keeps the catalogue's title, never the build's.
+    const unread = await page('?doc=readme', fakeApi(OWN, ['/api/docs/']));
+    expect(/<title>([^<]*)<\/title>/.exec(unread.html)?.[1]).toBe('README | Steven Stout');
+  });
+
+  it("draws a post's page as an article, its BlogPosting dated by the post", async () => {
+    const { html } = await page(`?view=blog&post=${POST.slug}`);
+    const posting = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
+    expect(posting).not.toBeNull();
+    expect(JSON.parse(posting![1])).toMatchObject({
+      '@type': 'BlogPosting',
+      headline: POST.title,
+      datePublished: '2026-11-18T11:38:00.000Z',
+      author: { '@id': 'https://theyard.stevenstout.biz/about#steven-stout' },
+    });
   });
 
   it('names a document’s cards as the window does, so the Quality page drawn here carries its lede and numbered cards (ADR-130, the addendum on the page in two layers)', async () => {

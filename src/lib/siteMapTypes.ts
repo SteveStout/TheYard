@@ -61,10 +61,11 @@ export type SiteGroupKey = 'built' | 'run' | 'who';
 
 /**
  * A round photograph in a large tile's badge, in place of its icon: a square
- * crop, drawn at 88 px. `credit` is the photograph's line from
+ * crop, drawn at 88 px. `alt` says what the photograph shows, for a screen
+ * reader and an image search. `credit` is the photograph's line from
  * api/TheYard.Api/wwwroot/images/credits.json when it has one.
  */
-export type BadgePhoto = { src: string; srcSet: string; credit?: string };
+export type BadgePhoto = { src: string; srcSet: string; alt: string; credit?: string };
 
 /** One sidebar section as the map holds it: its icon, its group, its one line, and whether it is a large tile. */
 export type SiteSection = {

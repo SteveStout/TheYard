@@ -73,7 +73,7 @@ export function LandingTile({
             sizes={large ? '(max-width: 639.98px) 64px, 88px' : '64px'}
             width={88}
             height={88}
-            alt=""
+            alt={photo.alt}
             title={photo.credit}
             decoding="async"
           />

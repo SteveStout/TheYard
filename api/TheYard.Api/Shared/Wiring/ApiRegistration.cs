@@ -20,6 +20,8 @@ public static class ApiRegistration
     {
         // This site as a visitor reaches it, for the API document's server line; unset, none.
         string? siteUrl = builder.Configuration["Site:Url"];
+        // The public address every canonical link names: a post's in the blog's sitemap, a document's page in its Link header.
+        builder.Services.AddSingleton(CanonicalSite.From(builder.Configuration));
         // No Stock, BidBook or Room in the container. Each
         // backend owns its own three (the room too: one room per store, held in
         // memory for the life of the container, ADR-027), and an endpoint reaches

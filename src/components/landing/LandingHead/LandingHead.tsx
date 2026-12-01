@@ -46,6 +46,7 @@ export function LandingHead({
   onOpenInventory,
   onOpenBlog,
   onBook,
+  titleLevel = 'h1',
 }: {
   /** The page's one /api/recommendations answer, or null before it arrives (the server's draw already has it). */
   recommendations: Recommendation[] | null;
@@ -54,6 +55,8 @@ export function LandingHead({
   onOpenBlog: (slug: string | null) => void;
   /** Opens the booking sheet beside the email app. */
   onBook: () => void;
+  /** h2 while a document's window is open over the page, whose title is then the page's one h1. */
+  titleLevel?: 'h1' | 'h2';
 }) {
   // The holder of the primary move's nudge.
   const [moves] = useFirstSeen<HTMLDivElement>();
@@ -70,6 +73,7 @@ export function LandingHead({
       }
       titleId="landing-title"
       titleClass={verdict.title}
+      titleLevel={titleLevel}
       greeting={<HelloLine />}
       sideLabel="Who vouches for him"
       sideMock="hero-side"

@@ -135,10 +135,29 @@ public static class DocumentationEndpoints
     private static readonly BoundedCache<string, string> Rendered =
         new(64, 16L << 20, TimeSpan.FromMinutes(30), text => text.Length * 2L, comparer: StringComparer.Ordinal);
 
-    private static async Task<Results<ContentHttpResult, ProblemHttpResult>> Document(string slug, ReadDocumentHandler handler, CancellationToken cancellation) =>
-        await handler.HandleAsync(new ReadDocumentQuery(slug), cancellation) is { Kind: ReadingKind.Read, Body: string text }
-            ? TypedResults.Text(text, "text/markdown")
-            : TypedResults.Problem(detail: "No document has that slug.", statusCode: 404, title: "No such document");
+    private static async Task<Results<ContentHttpResult, ProblemHttpResult>> Document(string slug, ReadDocumentHandler handler, HttpContext http, CanonicalSite site, CancellationToken cancellation)
+    {
+        if (await handler.HandleAsync(new ReadDocumentQuery(slug), cancellation) is not { Kind: ReadingKind.Read, Body: string text })
+        {
+            return TypedResults.Problem(detail: "No document has that slug.", statusCode: 404, title: "No such document");
+        }
+        NameItsPage(http, site, slug);
+        return TypedResults.Text(text, "text/markdown");
+    }
+
+    // #region document-canonical
+    /// <summary>
+    /// The markdown stays served for AI tools and llms.txt, and names the page a search engine should list in its place,
+    /// /?doc=&lt;slug&gt;, the address the rendering service draws with this document's own head (ADR: Search engines
+    /// are told about every post, the addendum on the documents).
+    /// </summary>
+    /// <param name="site">The public address every canonical link names, with no trailing slash.</param>
+    /// <param name="slug">The document's slug.</param>
+    public static string PageLink(string site, string slug) => $"<{site}/?doc={Uri.EscapeDataString(slug)}>; rel=\"canonical\"";
+
+    private static void NameItsPage(HttpContext http, CanonicalSite site, string slug) =>
+        http.Response.Headers.Link = PageLink(site.Origin, slug);
+    // #endregion document-canonical
 
     /// <summary>The rendered markdown of the document with this slug, kept once a build, or null when the catalogue has none.</summary>
     /// <param name="slug">The catalogue's slug.</param>
@@ -175,10 +194,10 @@ public static class DocumentationEndpoints
         return TypedResults.PhysicalFile(path, DocImages.ContentType(name));
     }
 
-    private static Results<ContentHttpResult, ProblemHttpResult> Diagram(string name, HostPaths paths) =>
+    private static Results<ContentHttpResult, ProblemHttpResult> Diagram(string name, HostPaths paths, CanonicalSite site) =>
         DocumentationCatalog.Diagrams.TryGetValue(name, out var diagram)
             ? TypedResults.Content(
-                DiagramPage.Render(diagram.Title, File.ReadAllText(Path.Combine(paths.RepoRoot, diagram.File)), diagram.File, SiteFace.StyleFor(paths.AssetsRoot)),
+                DiagramPage.Render(diagram.Title, File.ReadAllText(Path.Combine(paths.RepoRoot, diagram.File)), diagram.File, SiteFace.StyleFor(paths.AssetsRoot), $"{site.Origin}/api/docs/diagrams/{Uri.EscapeDataString(name)}"),
                 "text/html; charset=utf-8")
             : TypedResults.Problem(detail: "No diagram has that name.", statusCode: 404, title: "No such diagram");
 
@@ -202,8 +221,11 @@ public static class DocumentationEndpoints
             ? []
             : new() { ["recommendations"] = reply.Recommendations.Count };
 
-    private static ContentHttpResult Bicep(HostPaths paths) =>
-        TypedResults.Text("# infra/main.bicep" + "\n\nWhat runs, as code: one App Service plan, the one web app that serves both sites and The Shed (the module below it) and the rendering service's web app (infra/render.bicep), with Azure Front Door and the origin lock behind a parameter that stays off while the subscription refuses Front Door. Deployed in incremental mode only; the Hosting overview explains both.\n\n```bicep\n" + File.ReadAllText(Path.Combine(paths.RepoRoot, "infra", "main.bicep")) + "\n```\n\n## infra/appservice.bicep\n\nThe plan and the one web app: the three names it answers to and every setting it carries.\n\n```bicep\n" + File.ReadAllText(Path.Combine(paths.RepoRoot, "infra", "appservice.bicep")) + "\n```\n", "text/markdown");
+    private static ContentHttpResult Bicep(HttpContext http, CanonicalSite site, HostPaths paths)
+    {
+        NameItsPage(http, site, "bicep");
+        return TypedResults.Text("# infra/main.bicep" + "\n\nWhat runs, as code: one App Service plan, the one web app that serves both sites and The Shed (the module below it) and the rendering service's web app (infra/render.bicep), with Azure Front Door and the origin lock behind a parameter that stays off while the subscription refuses Front Door. Deployed in incremental mode only; the Hosting overview explains both.\n\n```bicep\n" + File.ReadAllText(Path.Combine(paths.RepoRoot, "infra", "main.bicep")) + "\n```\n\n## infra/appservice.bicep\n\nThe plan and the one web app: the three names it answers to and every setting it carries.\n\n```bicep\n" + File.ReadAllText(Path.Combine(paths.RepoRoot, "infra", "appservice.bicep")) + "\n```\n", "text/markdown");
+    }
 
     private static Ok<IReadOnlyDictionary<string, int>> Enforced(HttpContext http, HostPaths paths)
     {

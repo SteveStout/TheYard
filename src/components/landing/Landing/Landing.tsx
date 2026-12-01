@@ -84,6 +84,7 @@ export function Landing({
   onOpenBlog,
   onOpenReview,
   build,
+  covered = false,
 }: {
   accountLabel: string;
   onOpenInventory: () => void;
@@ -94,6 +95,8 @@ export function Landing({
   onOpenReview: () => void;
   /** The running build as the API reports it (App.tsx's one read), null until it answers. */
   build: RunningVersion;
+  /** A document's window is open over the page (?doc=), so its title, not the claim, is the page's one h1. */
+  covered?: boolean;
 }) {
   const { doors, explore } = landingTiles();
   const [health, setHealth] = useState<LandingHealth>('reading');
@@ -143,6 +146,7 @@ export function Landing({
           onOpenInventory={onOpenInventory}
           onOpenBlog={onOpenBlog}
           onBook={() => setBooking(true)}
+          titleLevel={covered ? 'h2' : 'h1'}
         />
         <Verified
           testId="landing-verified"
