@@ -53,7 +53,7 @@ public sealed class TodayCardTests
     public void The_card_runs_in_the_plan_s_order_and_shows_every_draft_in_full()
     {
         string card = TodayCard.Render(Inputs());
-        Assert.StartsWith(TodayCard.RulesFirst + "\n\n# TODAY, Tuesday 11/10\n\nWritten 07:30 Central", card, StringComparison.Ordinal);
+        Assert.StartsWith(TodayCard.RulesFirst + "\n\n# TODAY, Tuesday 11/10\n\n" + DarkCounts.Missing + "\n\nWritten 07:30 Central", card, StringComparison.Ordinal);
         string[] order = ["## CRITICAL sends", "## Essays the 6 AM run submitted", "## Replies", "## Calls in the next 72 hours", "## The lanes", "## Left for you", "## One decision", "## Rejection reads"];
         Assert.Equal(order.OrderBy(h => card.IndexOf(h, StringComparison.Ordinal)), order);
         Assert.Contains("1. FIT: NOT CHECKED. CRITICAL, an email under your name to Ann Lee (Acme), a reply on thread: gmail 1a2b. Full text:\n   > Ann,\n   > Tuesday works.\n   Gate: UNANSWERED IN WRITING: range. Draft:", card, StringComparison.Ordinal);

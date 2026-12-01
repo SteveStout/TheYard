@@ -1,0 +1,71 @@
+// The morning card's first line (RULE 86 item 5): what each sending lane sent on its last day against its cap, and the
+// week's booked calls against two, read from the count file dark_lanes.py writes every morning at 07:10. A lane at 0 is
+// DARK in bold, and a file that is missing or more than 26 hours old prints UNKNOWN in bold: an unknown is never shown as fine.
+using System.Globalization;
+using System.Text.RegularExpressions;
+using JobHunt.Domain.Shared.Clock;
+
+namespace JobHunt.Domain.Features.Card;
+
+/// <summary>The SENT YESTERDAY line, drawn from dispatch/DARK-COUNTS.md and the week's booked calls.</summary>
+public static partial class DarkCounts
+{
+    /// <summary>The count file on the share, written whole by J:\dispatch\dark_lanes.py.</summary>
+    public const string Path = "dispatch/DARK-COUNTS.md";
+
+    /// <summary>The line's opening words.</summary>
+    public const string Opening = "SENT YESTERDAY: ";
+
+    /// <summary>The age past which the counts are not trusted: the file is written once a day, so a day and two hours.</summary>
+    public static readonly TimeSpan Stale = TimeSpan.FromHours(26);
+
+    /// <summary>The first calls a week the line measures against (RULE 58: two to three).</summary>
+    public const int BookedTarget = 2;
+
+    /// <summary>The line when no count file was read at all.</summary>
+    public const string Missing = "**" + Opening + "UNKNOWN, counts not written since never: " + Path + " is missing**";
+
+    /// <summary>Each lane as the count file names it, with the word the line gives it, in the line's order.</summary>
+    private static readonly (string Key, string Word)[] Lanes = [("messages", "messages"), ("invites", "invites"), ("apply", "applications"), ("campaign", "emails")];
+
+    /// <summary>When the file says it was written, or null when its title line is not there.</summary>
+    /// <param name="text">The count file's text.</param>
+    public static DateTimeOffset? Written(string text) =>
+        WrittenLine().Match(text ?? string.Empty) is { Success: true } m
+            ? DateTimeOffset.ParseExact(m.Groups[1].Value, "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
+            : null;
+
+    /// <summary>
+    /// The card's first line: each lane's count against its target, **DARK** before a lane at 0, then the week's booked
+    /// calls; or the bold UNKNOWN line when the file is missing, has no written time, or is older than <see cref="Stale"/>.
+    /// </summary>
+    /// <param name="text">The count file's text, or null when it is not on the share.</param>
+    /// <param name="now">When the card is drawn.</param>
+    /// <param name="booked">The calls booked this week, from the funnel log.</param>
+    public static string Line(string? text, DateTimeOffset now, long booked)
+    {
+        if (text is null)
+        {
+            return Missing;
+        }
+        if (Written(text) is not { } written)
+        {
+            return $"**{Opening}UNKNOWN, counts not written since never: {Path} has no written time**";
+        }
+        if (now - written > Stale)
+        {
+            return $"**{Opening}UNKNOWN, counts not written since {CentralClock.Local(written).ToString("ddd M/d HH:mm", CultureInfo.InvariantCulture)} CST**";
+        }
+        var counts = Count().Matches(text).ToDictionary(m => m.Groups["lane"].Value, m => (N: long.Parse(m.Groups["n"].Value, CultureInfo.InvariantCulture), Cap: m.Groups["cap"].Value), StringComparer.Ordinal);
+        var parts = Lanes.Select(l => counts.TryGetValue(l.Key, out var c)
+            ? $"{l.Word} {(c.N == 0 ? "**DARK** " : string.Empty)}{c.N}/{c.Cap}"
+            : $"{l.Word} **UNKNOWN**");
+        return Opening + string.Join(" | ", parts) + $" | interviews booked this week {booked}/{BookedTarget}";
+    }
+
+    [GeneratedRegex(@"^# DARK COUNTS, written by dark_lanes\.py (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", RegexOptions.Multiline)]
+    private static partial Regex WrittenLine();
+
+    [GeneratedRegex(@"^(?<lane>[a-z]+): yesterday (?<n>\d+)/(?<cap>\d+|\?) \|", RegexOptions.Multiline)]
+    private static partial Regex Count();
+}
