@@ -487,7 +487,7 @@ describe('the rendering service', () => {
     expect(html).toContain('data-testid="landing-name"');
     expect(html).toContain('Built with AI. Gated so quality never slides.');
     expect(html).toContain('Check my work in 2 minutes');
-    expect(html).toContain('or browse the live auction');
+    expect(html).toContain('Browse the live auction');
     // Start here: the review route, then the author, the inventory and the resume (ADR-082's addendum).
     const at = [
       'landing-banner-review',

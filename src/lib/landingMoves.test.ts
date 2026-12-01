@@ -16,7 +16,7 @@ describe('the home page’s own words (ADR-082, the addendum on the home page’
       'Check my work in 2 minutes',
       'Resume (PDF)',
       'Book 20 minutes',
-      'or browse the live auction',
+      'Browse the live auction',
     ]);
     expect(START_HERE).toBe('Start here');
     expect(LANDING_CLOSE).toEqual({

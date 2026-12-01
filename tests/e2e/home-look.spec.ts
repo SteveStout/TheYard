@@ -98,6 +98,26 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
         Math.abs(door.height - firstRow[0].height),
         `${at}: doors share a height`
       ).toBeLessThanOrEqual(1);
+    // 17. The four moves stand on the proof tiles' left and right edges; from 1280, beside the side, the side ends on
+    // the moves' bottom line (squaremoves1201).
+    // The pills themselves, so a row that is wider than its last pill does not pass.
+    const proof = (await page.locator('[data-mock="home-proof"]').boundingBox())!;
+    const row = (await page.locator('[data-mock="home-moves"]').boundingBox())!;
+    const pills = await boxes(page, '[data-mock="home-moves"] > a');
+    const left = Math.min(...pills.map((pill) => pill.left));
+    const right = Math.max(...pills.map((pill) => pill.right));
+    expect(Math.abs(left - proof.x), `${at}: the moves' left edge`).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(right - (proof.x + proof.width)),
+      `${at}: the moves' right edge`
+    ).toBeLessThanOrEqual(2);
+    if (width >= 1280) {
+      const side = (await page.locator('[data-mock="hero-side"]').boundingBox())!;
+      expect(
+        Math.abs(side.y + side.height - (row.y + row.height)),
+        `${at}: the side ends on the moves' bottom`
+      ).toBeLessThanOrEqual(2);
+    }
     // 15. Nothing scrolls sideways at any width.
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -219,27 +239,26 @@ for (const [width, height] of [
       /^Check my work in 2 minutes/,
       /Resume \(PDF\)$/,
       'Book 20 minutes',
-      'or browse the live auction',
+      'Browse the live auction',
     ]);
     await expect(moves.nth(2)).toHaveAttribute('href', '/api/go/book');
     await expect(moves.nth(2)).toHaveClass(/op-pill-secondary/);
+    await expect(moves.nth(3)).toHaveAttribute('href', '/?view=inventory');
+    await expect(moves.nth(3)).toHaveClass(/op-pill-secondary/);
     const rowBox = (await row.boundingBox())!;
-    // Each button a thumb tall; on a phone the text link too.
-    for (const [index, move] of (await moves.all()).entries()) {
+    // Each of the four buttons a thumb tall.
+    for (const move of await moves.all()) {
       const box = (await move.boundingBox())!;
-      if (index < 3 || width === 390)
-        expect(box.height, 'a move is a thumb tall').toBeGreaterThanOrEqual(44);
+      expect(box.height, 'a move is a thumb tall').toBeGreaterThanOrEqual(44);
       if (width === 390)
         expect(Math.abs(box.width - rowBox.width), 'each move the row’s width').toBeLessThanOrEqual(
           1
         );
     }
     if (width === 1440) {
-      // The three buttons share the first line under the head's tiles, the text link the second (profileaudit1127).
+      // The four buttons share one line under the head's tiles (squaremoves1201).
       const tops = await moves.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().top));
-      expect(Math.abs(tops[0] - tops[1])).toBeLessThanOrEqual(4);
-      expect(Math.abs(tops[0] - tops[2])).toBeLessThanOrEqual(4);
-      expect(tops[3]).toBeGreaterThan(tops[0] + 20);
+      for (const top of tops.slice(1)) expect(Math.abs(tops[0] - top)).toBeLessThanOrEqual(4);
     }
 
     const band = page.getByTestId('pulse-band');

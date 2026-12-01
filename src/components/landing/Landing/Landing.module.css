@@ -37,6 +37,17 @@
   width: 100%;
 }
 
+/* Beside the body from 1280 up, the side ends on the moves' bottom line; the newest post takes the height. */
+@media (min-width: 1280px) {
+  .heroSide {
+    align-self: stretch;
+  }
+
+  .heroSide [data-testid='landing-newest'] {
+    flex: 1 1 auto;
+  }
+}
+
 /* ---- the first screen's moves, in the head's body ---- */
 .moves {
   display: flex;
@@ -60,7 +71,7 @@
   min-height: var(--control-height-lg);
 }
 
-/* The one primary move carries the review route's gold ring and stands a step larger. */
+/* The one primary move carries the review route's gold ring, and on a phone stands a step larger. */
 .primaryMove {
   min-height: var(--control-height-lg);
   padding: 0 var(--space-6);
@@ -71,11 +82,30 @@
     0 10px 24px color-mix(in srgb, var(--color-teal-deep) 28%, transparent);
 }
 
-.textLink {
-  color: var(--color-accent);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  text-underline-offset: 3px;
+/* From 640 up the four moves are one grid whose edges are the proof tiles' edges, two by two under the two tiles and
+   one size each; the gold resume takes the same size through the row's own rule. */
+@media (min-width: 640px) {
+  .moves {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: stretch;
+  }
+
+  .moves > a {
+    min-height: var(--control-height-lg);
+    padding: 0 var(--space-3);
+    font-size: var(--text-md);
+    white-space: nowrap;
+    justify-content: center;
+  }
+}
+
+/* Four across from 1280 up: auto tracks stretch to fill the row exactly, so it ends on the tiles' right edge. */
+@media (min-width: 1280px) {
+  .moves {
+    grid-template-columns: repeat(4, auto);
+  }
 }
 
 /* ---- the sections under the first screen: one heading shape (the site's own), one width, one gap ---- */
@@ -174,8 +204,7 @@
   text-decoration: none;
 }
 
-.allRecs:focus-visible,
-.textLink:focus-visible {
+.allRecs:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
@@ -608,16 +637,9 @@
     gap: var(--space-3);
   }
 
-  /* Each move the row's width, the text link's words at its left, as the picture draws them. */
+  /* Each move the row's width, one under the other, as the picture draws them. */
   .moves > a {
     width: 100%;
-  }
-
-  /* A thumb tall, as every control on these pages is on a phone. */
-  .moves .textLink {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
   }
 
   .doors {
