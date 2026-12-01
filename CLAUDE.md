@@ -139,14 +139,21 @@ lane takes the gate lock: the number is assigned inside the group, one run at a 
 landed or skipped** (the status named `cop`): "landed as <version>, main <sha8>" is done; "skipped: <reason>" (a
 rebase conflict outside the changelog, two commits, a filled top line, an older gate.yml) or "red gate: <checks>" is
 the lane's to fix, rebase and push as a new ready branch. Nobody retries for it. **Red means a check failed:** a skip
-tested nothing and ends green. **The queue's order is GitHub's and is not promised**; two pushes seconds apart still land
+tested nothing and ends green. **The landing check** (ADR-098, the addendum "main only moves to a commit tested as it lands"): after promote.sh folds
+the run's results into the tested commit, `scripts/landing_check.sh` runs the tests that read a folded file on that
+commit before main moves, and a red one refuses with main where it was. "red gate as <version>: landing; <test>: <first
+line>" is that refusal: if your commit changed the failing test, a reader or a script the fold runs, fix it and push a
+new ready branch; if not, the fold is broken for every lane and a retry fails the same way, so push no retry, write the
+failing line in your DONE note as a wall, and the fix is a lane of its own (it lands like any version, because the
+promote job runs the scripts of the commit it lands). **The queue's order is GitHub's and is not promised**; two pushes seconds apart still land
 as N and N+1. **gate/* is closed:** the cop refuses it red once main carries the cop.
 
 **A version that changes a workflow lands through the cop like any other.** The promote job pushes with the secret
 PROMOTE_TOKEN (fine-grained, SteveStout/TheYard only, Contents and Workflows read and write, expires 2027-11-19), so
 the push itself rolls the site, and the run calls no deploy a second time, for every version. If the secret is missing
 or its push is refused, the run ends green, the commit reads "green as <version>, needs a hand promote", and a person
-promotes it by hand, holding the gate lock so two hand promotes never run at once:
+promotes it by hand, holding the gate lock so two hand promotes never run at once. promote.sh runs the landing check,
+so the machine needs the .NET SDK global.json names and `npm ci` done in the checkout first:
 
 ```
 run=<the Gate run>; v=<its version>; ready=<the ready commit>

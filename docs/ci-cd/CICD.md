@@ -120,7 +120,12 @@ and ends the run green.
 **The lane reads what became of its branch on its own commit**, the status named `cop` that
 `scripts/cop_status.sh` posts: "landed as <version>, main <sha8>", "green as <version>, needs a hand promote",
 "red gate: <checks>; <first failing line>" or "skipped: <reason>", each linked to its run. Anything but landed is
-the lane's to fix and push as a new ready branch; nobody retries for it. The after-roll deletes a ready branch
+the lane's to fix and push as a new ready branch; nobody retries for it. **The landing check** (ADR-098, the addendum
+of @VER@): promote.sh folds the run's results into the tested commit, then runs the tests that read a folded file on
+that commit (`scripts/landing_check.sh`: the em dash scan, the xUnit reader classes on SQLite and all of Vitest)
+before main moves, and a red one refuses with main where it was. Its status reads "red gate as <version>: landing;
+<test>: <first line>": a lane whose own change touched that test, a reader or a script the fold runs fixes it and
+pushes again; otherwise the fold is broken for every lane, a retry fails the same way, and the fix is a lane of its own. The after-roll deletes a ready branch
 once landed is there. No lane takes the gate lock: `scripts/gate_lock.sh` is kept for a hand promote, where it
 stops two promotes at once. `gate/*` is refused red since 1.0.5.99. A hand promote of a cop run fetches the
 filled commit from the run's bundle first; the steps are in CLAUDE.md, Shipping.

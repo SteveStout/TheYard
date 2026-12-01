@@ -703,12 +703,13 @@ jobs:
   # The run's own promotion: only after the gate and The Shed are both green and CodeRabbit's review has been
   # read, and the only job that may write, to fast-forward main without force. Before it moves anything,
   # promote.sh's line-stop waits up to twenty minutes for main's own proof, CI on main and the after-roll for
-  # main's commit; thirty minutes holds that wait and the promote itself (ADR-098, the addendum on the gate
-  # freeing at live).
+  # main's commit (ADR-098, the addendum on the gate freeing at live); after the fold, the landing check runs the
+  # tests that read a folded file on the commit about to land, bounded at five minutes, and the push takes up to
+  # three more. Forty minutes holds all three (ADR-098, the addendum of @VER@).
   promote:
     needs: [cop, gate, shed, coderabbit]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     permissions:
       contents: write
       # Read this run and main's runs, and start CI on main for the promoted commit.
@@ -721,6 +722,8 @@ jobs:
       functions: ${{ steps.promote.outputs.functions }}
       promoted: ${{ steps.promote.outputs.promoted }}
       by_push: ${{ steps.promote.outputs.by_push }}
+      # The test the landing check refused on and its first line, empty unless it refused (ADR-137, rule 5).
+      landing: ${{ steps.promote.outputs.landing }}
     env:
       # Whether the commit signing key exists, never its value: the signing step runs only when it does (ADR-147).
       HAS_COMMIT_SIGNING_KEY: ${{ secrets.COMMIT_SIGNING_KEY != '' }}
@@ -740,6 +743,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+      # #region the-landing-setup
+      # What the landing check needs (scripts/landing_check.sh): the SDK global.json names, the npm packages for
+      # Vitest, and the test project built, so the check's own dotnet test only confirms the build. No job leaves its
+      # build for another, so this one pays for it (ADR-098, the addendum of @VER@).
+      - uses: ./.github/actions/dotnet
+      - run: npm ci
+      - name: The landing check's build
+        run: dotnet build api/TheYard.Tests -c Debug
+      # #endregion the-landing-setup
       - uses: actions/download-artifact@v7
         with:
           name: gate-raw
@@ -843,6 +856,7 @@ jobs:
           FIRST: ${{ needs.gate.outputs.first }}
           VERSION: ${{ needs.cop.outputs.version }}
           SHA: ${{ needs.promote.outputs.sha }}
+          LANDING: ${{ needs.promote.outputs.landing }}
         run: |
           if [ "$PROMOTED" = true ]; then
             bash scripts/cop_status.sh "$GITHUB_SHA" success "landed as $VERSION, main ${SHA:0:8}"
@@ -850,6 +864,9 @@ jobs:
             bash scripts/cop_status.sh "$GITHUB_SHA" pending "green as $VERSION, needs a hand promote (CLAUDE.md, Shipping)"
           elif [ "$GATE" = failure ]; then
             bash scripts/cop_status.sh "$GITHUB_SHA" failure "red gate as $VERSION: ${RED:-a check}${FIRST:+; $FIRST}"
+          elif [ "$PROMOTE" = failure ] && [ -n "$LANDING" ]; then
+            # The landing check is a check that failed, on the commit as it would land: a red gate named landing.
+            bash scripts/cop_status.sh "$GITHUB_SHA" failure "red gate as $VERSION: landing; $LANDING"
           else
             bash scripts/cop_status.sh "$GITHUB_SHA" failure "not landed: the gate was $GATE and the promote $PROMOTE"
           fi

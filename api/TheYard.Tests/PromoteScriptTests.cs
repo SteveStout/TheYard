@@ -9,9 +9,9 @@ namespace TheYard.Tests;
 /// <para>The text of the script is held elsewhere (PromoteWorkflowTests). Text survives a check weakened to
 /// <c>|| true</c>, so these cases run it: a run whose checks were red, a commit the run did not test, a commit that
 /// does not sit on main, two commits ahead of main, a version that goes down, a stray file beside the results, and a
-/// Cloud card that answers with a page instead of JSON. <c>gh</c>, <c>curl</c>, <c>node</c> and <c>python3</c> are
-/// stand-ins on the path: the run's answer, a Cloud card that does not answer (or answers a page), and the two results
-/// writers, which this test does not judge.</para>
+/// Cloud card that answers with a page instead of JSON. <c>gh</c>, <c>curl</c>, <c>node</c>, <c>python3</c>,
+/// <c>dotnet</c> and <c>npx</c> are stand-ins on the path: the run's answer, a Cloud card that does not answer (or
+/// answers a page), the two results writers, which this test does not judge, and the landing check's two runners.</para>
 /// </summary>
 public sealed partial class PromoteScriptTests : IDisposable
 {
@@ -72,7 +72,7 @@ public sealed partial class PromoteScriptTests : IDisposable
     private static string Changelog(params string[] versions) =>
         "# Changelog\n\n" + string.Concat(versions.Select(v => $"- **{v}** (2026-10-27): a line.\n"));
 
-    /// <summary>Main on 1.0.4.105 in a bare origin, a clone of it, and the four stand-ins on the path.</summary>
+    /// <summary>Main on 1.0.4.105 in a bare origin, a clone of it, and the six stand-ins on the path.</summary>
     private void Main()
     {
         Directory.CreateDirectory(_root);
@@ -88,7 +88,7 @@ public sealed partial class PromoteScriptTests : IDisposable
         Directory.CreateDirectory(Path.Combine(Work, Path.GetDirectoryName(resume)!));
         File.Copy(Path.Combine(Repo.Root(), resume), Path.Combine(Work, resume));
         Directory.CreateDirectory(Path.Combine(Work, "scripts"));
-        foreach (string script in new[] { "promote.sh", "versions.sh", "gate_feed.sh", "pr_size.sh" })
+        foreach (string script in new[] { "promote.sh", "versions.sh", "gate_feed.sh", "pr_size.sh", "landing_check.sh", "emdash_scan.sh" })
         {
             File.Copy(Path.Combine(Repo.Root(), "scripts", script), Path.Combine(Work, "scripts", script));
         }
@@ -119,7 +119,11 @@ public sealed partial class PromoteScriptTests : IDisposable
         File.WriteAllText(Path.Combine(bin, "curl"), "#!/usr/bin/env bash\n[ -n \"$FAKE_CARD\" ] || exit 22\nprintf '%s' \"$FAKE_CARD\"\n");
         File.WriteAllText(Path.Combine(bin, "node"), "#!/usr/bin/env bash\nexit 0\n");
         File.WriteAllText(Path.Combine(bin, "python3"), "#!/usr/bin/env bash\nexit 0\n");
-        Assert.Equal(0, Run(bin, "chmod", "+x gh curl node python3").Code);
+        // The landing check's two runners: green unless a case plants an answer (PromoteScriptTests.Landing.cs), so no
+        // case starts a real test run inside a test.
+        File.WriteAllText(Path.Combine(bin, "dotnet"), Standin("DOTNET"));
+        File.WriteAllText(Path.Combine(bin, "npx"), Standin("NPX"));
+        Assert.Equal(0, Run(bin, "chmod", "+x gh curl node python3 dotnet npx").Code);
         Directory.CreateDirectory(Path.Combine(_root, "raw"));
         File.WriteAllText(Path.Combine(_root, "raw", "dotnet.result"), "oncosmos=0\n");
     }
