@@ -231,10 +231,12 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // after every merge and checks the whole file on the first pass of each Central day; anything else is off. The
         // CSV stays the master either way.
         { name: 'TRACKER_SQL', value: 'on' }
-        // The Sheet mirror (functions/JobHunt.Application/Features/Sheet): 'shadow' writes its plan to the share beside the records
-        // run's and adds nothing; 'on' appends the master's missing rows to the Sheet and checks the read-back;
-        // anything else is off. The Google client, its refresh token and the Sheet's id are set out of band.
-        { name: 'SHEET_MIRROR', value: 'shadow' }
+        // The Sheet mirror (functions/JobHunt.Application/Features/Sheet): 'shadow' writes its plan to the share and adds
+        // nothing; 'on' appends the master's missing rows to the Sheet and checks the read-back; anything else is off.
+        // On since 12/1 (Steve 11:51 CST: "On and make sure no bugs"): the mirror is the only writer of
+        // new rows to Sheet1, so a redeploy keeps it on. The Google client, its refresh token and the Sheet's id are set
+        // out of band.
+        { name: 'SHEET_MIRROR', value: 'on' }
         // The watch (functions/jobhunt/WatchTimer.cs, at 13, 28, 43 and 58 past): 'shadow' reads every test's real source and
         // writes J:\dispatch\WATCH.md, healing nothing; 'on' also runs the heal ladder; anything else is off.
         { name: 'WATCH', value: 'shadow' }

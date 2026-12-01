@@ -7,7 +7,8 @@ namespace JobHunt.Application.Features.Sheet;
 /// One pass of the Sheet mirror: the master CSV on the share against Sheet1, the plan SheetPlan makes,
 /// written to sheet-mirror/last-plan.tsv every pass and logged to sheet-mirror/mirror.log. In shadow
 /// it stops there, so its plan can be set beside the records run's sheet-plan.tsv; on, it appends the
-/// planned rows, reads the grid back and checks the count, the numbering and every added cell.
+/// planned rows, reads the grid back and checks the count, the numbering and every added cell; an append
+/// or read-back that throws is logged as FAILED and the next pass plans from the Sheet as it then reads.
 /// It never edits a cell: the only write it can make to the Sheet is ISheetGrid.AppendAsync.
 /// </summary>
 public sealed class SheetMirror(IMergeStore store, ISheetGrid grid, TimeProvider time)
@@ -26,7 +27,7 @@ public sealed class SheetMirror(IMergeStore store, ISheetGrid grid, TimeProvider
     /// <param name="ct">Stops the pass.</param>
     public async Task<string> RunAsync(SheetMode mode, CancellationToken ct)
     {
-        var master = TrackerCsvText.Parse(TrackerCsvText.Decode(await store.ReadAsync(MergePaths.Master, ct)));
+        var master = TrackerCsvText.ParseExact(TrackerCsvText.Decode(await store.ReadAsync(MergePaths.Master, ct)));
         var before = await grid.ReadAsync(ct);
         var plan = SheetPlan.Plan(master, before);
         await store.EnsureFolderAsync(Folder, ct);
@@ -36,8 +37,18 @@ public sealed class SheetMirror(IMergeStore store, ISheetGrid grid, TimeProvider
             + (plan.Reason is null ? "" : $" STOPPED at {plan.StoppedAt?.ToString(CultureInfo.InvariantCulture) ?? "the start"}: {plan.Reason}");
         if (mode == SheetMode.On && plan.Appends.Count > 0)
         {
-            await grid.AppendAsync(plan.Appends, ct);
-            line += " | " + Check(plan, await grid.ReadAsync(ct));
+            try
+            {
+                await grid.AppendAsync(plan.Appends, ct);
+                line += " | " + Check(plan, await grid.ReadAsync(ct));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Some, all or none of the rows may have landed. Nothing is sent again here: the next pass reads
+                // the Sheet first and plans from the rows it really holds, so no row can be appended twice.
+                await store.AppendAsync(Log, TrackerCsvText.Encode($"{Now():yyyy-MM-dd HH:mm:ss} {line} | FAILED after the plan: {ex.GetType().Name}: {ex.Message}; the next pass reads the Sheet again before it adds anything\r\n"), ct);
+                throw;
+            }
         }
         await store.AppendAsync(Log, TrackerCsvText.Encode($"{Now():yyyy-MM-dd HH:mm:ss} {line}\r\n"), ct);
         return line;
