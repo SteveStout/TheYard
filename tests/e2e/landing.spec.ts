@@ -438,6 +438,8 @@ test('asks for no catalogue until the inventory opens', async ({ page }) => {
  * The Tech stack table on the home page (ADR: Technology versions, the addendum on the home page's
  * table): drawn from the generated table, every row with a version and a link to the file that proves
  * it on GitHub, a piece on an older .NET than the site flagged, and on a phone every row stacked with no sideways scroll.
+ * Each row also names its AWS twin, a mapping and never a claim that AWS was run: the band says so on both pages,
+ * and on a phone every AWS cell carries its own label (ADR: The stack has a page of its own, the On AWS addendum).
  */
 for (const viewport of [
   { width: 1440, height: 900 },
@@ -455,6 +457,9 @@ for (const viewport of [
     await expect(build.getByTestId('landing-stack-link')).toHaveAttribute('href', '/?view=stack');
     await expect(page.getByTestId('landing-stack-table')).toHaveCount(0);
     await expect(page.getByTestId('landing').locator('table')).toHaveCount(0);
+    await expect(build.locator('[data-mock=stack-aws-note]')).toContainText(
+      'Mapped, not yet run on AWS.'
+    );
     const proof = await page.getByTestId('landing-proof').boundingBox();
     const summary = await build.getByTestId('landing-stack-summary').boundingBox();
     expect(summary!.y).toBeGreaterThan(proof!.y);
@@ -474,6 +479,22 @@ for (const viewport of [
       expect(href).toMatch(/^https:\/\/github\.com\/SteveStout\/TheYard\/(blob|tree)\/main\//);
     }
     await expect(stack.getByTestId('stack-backend')).toContainText('.NET and ASP.NET Core');
+    // The On AWS column: one twin per row, the band's line that it is mapped and not run, and on a phone the
+    // label in every cell, because the header that names the column is hidden there.
+    const versions = await table.getByTestId('stack-version').count();
+    await expect(table.locator('td[data-mock=stack-aws]')).toHaveCount(versions);
+    await expect(stack.locator('[data-mock=stack-aws-note]')).toContainText(
+      'Mapped, not yet run on AWS.'
+    );
+    if (viewport.width >= 1440) {
+      await expect(table.locator('thead th[data-mock=stack-aws-head]')).toBeVisible();
+      await expect(table.locator('thead th[data-mock=stack-aws-head]')).toHaveText('On AWS');
+    } else {
+      const label = table.locator('[data-mock=stack-aws-label]').first();
+      await label.scrollIntoViewIfNeeded();
+      await expect(label).toBeVisible();
+      await expect(label).toHaveText('On AWS, mapped');
+    }
     await expect(page.getByTestId('stack-page').getByRole('heading', { level: 1 })).toHaveText(
       'What it runs on, with the file that proves each line.'
     );

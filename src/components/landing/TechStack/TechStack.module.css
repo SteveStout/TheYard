@@ -1,7 +1,7 @@
 /**
- * Does:      Draws the Tech stack panel: the band and chips, the five-column table with a rule per layer,
+ * Does:      Draws the Tech stack panel: the band and chips, the six-column table with a rule per layer,
  *            versions in pills, a piece on an older .NET than the site flagged, and on a phone every row stacked, no sideways scroll.
- * Does not:  Decide a row or a version (scripts/stack.mjs writes them) or lay out the home page.
+ * Does not:  Decide a row or a version (scripts/stack.mjs writes them), draw the On AWS column (TechStackAws.module.css does) or lay out the home page.
  * Used by:   TechStack.tsx.
  */
 .stack {
@@ -227,7 +227,7 @@
   box-shadow: 0 0 0 3px var(--color-success-soft);
 }
 
-/* The layer column shows only when the panel fits five; narrower, the bar over its rows carries it. */
+/* The layer column shows only when the panel fits six; narrower, the bar over its rows carries it. */
 .layer,
 .layerHead {
   display: none;

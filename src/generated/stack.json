@@ -28,6 +28,10 @@
           "tech": ".NET and ASP.NET Core",
           "note": null,
           "where": "App Service, the API container",
+          "aws": {
+            "text": "Same code; ECS Fargate",
+            "pill": true
+          },
           "version": "10.0",
           "style": "version",
           "proof": {
@@ -39,6 +43,10 @@
           "tech": "Entity Framework Core",
           "note": "SQL Server",
           "where": "App Service, talking to Azure SQL",
+          "aws": {
+            "text": "Same code; RDS for SQL Server",
+            "pill": true
+          },
           "version": "10.0.12",
           "style": "version",
           "proof": {
@@ -50,6 +58,10 @@
           "tech": "Identity with JWT bearer auth",
           "note": null,
           "where": "App Service, the API container",
+          "aws": {
+            "text": "Same code; Cognito only if managed",
+            "pill": true
+          },
           "version": "10.0.12",
           "style": "version",
           "proof": {
@@ -61,6 +73,10 @@
           "tech": "OpenAPI with Scalar API docs",
           "note": null,
           "where": "App Service, /api docs",
+          "aws": {
+            "text": "Same code",
+            "pill": false
+          },
           "version": "2.17.13",
           "style": "version",
           "proof": {
@@ -80,6 +96,10 @@
           "tech": "React",
           "note": null,
           "where": "Your browser",
+          "aws": {
+            "text": "Same",
+            "pill": false
+          },
           "version": "19.3",
           "style": "version",
           "proof": {
@@ -91,6 +111,10 @@
           "tech": "TypeScript",
           "note": null,
           "where": "Your browser",
+          "aws": {
+            "text": "Same",
+            "pill": false
+          },
           "version": "7.0",
           "style": "version",
           "proof": {
@@ -102,6 +126,10 @@
           "tech": "Vite",
           "note": null,
           "where": "Build step, in the container image",
+          "aws": {
+            "text": "Same",
+            "pill": false
+          },
           "version": "8.3",
           "style": "version",
           "proof": {
@@ -113,6 +141,10 @@
           "tech": "Server-side rendering on Node",
           "note": null,
           "where": "App Service, the renderer container",
+          "aws": {
+            "text": "Same code; ECS Fargate",
+            "pill": true
+          },
           "version": "24",
           "style": "version",
           "proof": {
@@ -132,6 +164,10 @@
           "tech": "Azure SQL Database",
           "note": null,
           "where": "Azure, managed SQL",
+          "aws": {
+            "text": "RDS for SQL Server",
+            "pill": true
+          },
           "version": "EF Core 10.0.12",
           "style": "version",
           "proof": {
@@ -143,6 +179,10 @@
           "tech": "Azure Cosmos DB",
           "note": null,
           "where": "Azure, NoSQL",
+          "aws": {
+            "text": "DynamoDB, a new adapter behind the same port",
+            "pill": true
+          },
           "version": "SDK 3.63.2",
           "style": "version",
           "proof": {
@@ -162,6 +202,10 @@
           "tech": "App Service and Container Registry",
           "note": "Linux container",
           "where": "Azure App Service and ACR",
+          "aws": {
+            "text": "ECS Fargate and ECR",
+            "pill": true
+          },
           "version": "live resource",
           "style": "service",
           "proof": {
@@ -173,6 +217,10 @@
           "tech": "Front Door (written, switched off)",
           "note": null,
           "where": "Off: the subscription refuses Front Door, so the Netlify edge stands in front today",
+          "aws": {
+            "text": "CloudFront",
+            "pill": true
+          },
           "version": "off",
           "style": "service",
           "proof": {
@@ -184,6 +232,10 @@
           "tech": "Application Insights with OpenTelemetry",
           "note": null,
           "where": "Azure Monitor",
+          "aws": {
+            "text": "CloudWatch and X-Ray; the OpenTelemetry code stays",
+            "pill": true
+          },
           "version": "1.6.0",
           "style": "version",
           "proof": {
@@ -195,6 +247,10 @@
           "tech": "Communication Services email",
           "note": null,
           "where": "Azure Communication Services",
+          "aws": {
+            "text": "SES",
+            "pill": true
+          },
           "version": "1.1.0",
           "style": "version",
           "proof": {
@@ -206,6 +262,10 @@
           "tech": "Azure Functions, Flex Consumption",
           "note": "clock, snapshot, tracker merger, Sheet mirror, ATS sweep, daily card",
           "where": "func-jobhunt-ss, Flex Consumption",
+          "aws": {
+            "text": "Lambda on .NET 10, on EventBridge schedules and function URLs",
+            "pill": true
+          },
           "version": ".NET 10 isolated",
           "style": "version",
           "proof": {
@@ -217,6 +277,10 @@
           "tech": "Bicep for every resource it deploys",
           "note": null,
           "where": "Deployed from the repository",
+          "aws": {
+            "text": "CloudFormation or CDK",
+            "pill": true
+          },
           "version": "8 Bicep files",
           "style": "service",
           "proof": {
@@ -236,6 +300,10 @@
           "tech": "Netlify edge in front of the site",
           "note": null,
           "where": "Netlify edge network",
+          "aws": {
+            "text": "Same; or CloudFront",
+            "pill": false
+          },
           "version": "live resource",
           "style": "service",
           "proof": {
@@ -255,6 +323,10 @@
           "tech": "xUnit",
           "note": null,
           "where": "GitHub Actions runners",
+          "aws": {
+            "text": "Same",
+            "pill": false
+          },
           "version": "2.9.3",
           "style": "version",
           "proof": {
@@ -266,6 +338,10 @@
           "tech": "NetArchTest architecture rules",
           "note": null,
           "where": "GitHub Actions runners",
+          "aws": {
+            "text": "Same",
+            "pill": false
+          },
           "version": "1.4.5",
           "style": "version",
           "proof": {
@@ -277,6 +353,10 @@
           "tech": "Vitest",
           "note": null,
           "where": "GitHub Actions runners",
+          "aws": {
+            "text": "Same",
+            "pill": false
+          },
           "version": "5.0",
           "style": "version",
           "proof": {
@@ -288,6 +368,10 @@
           "tech": "Playwright with axe accessibility checks",
           "note": null,
           "where": "GitHub Actions runners, against the built site",
+          "aws": {
+            "text": "Same",
+            "pill": false
+          },
           "version": "1.63",
           "style": "version",
           "proof": {
@@ -299,6 +383,10 @@
           "tech": "oxlint and Prettier",
           "note": null,
           "where": "GitHub Actions runners",
+          "aws": {
+            "text": "Same",
+            "pill": false
+          },
           "version": "1.86 and 3.9",
           "style": "version",
           "proof": {
@@ -310,6 +398,10 @@
           "tech": "Stryker mutation testing",
           "note": null,
           "where": "a shipping machine, over the threshold files; never in the gate",
+          "aws": {
+            "text": "Same",
+            "pill": false
+          },
           "version": "10.1",
           "style": "version",
           "proof": {
@@ -329,6 +421,10 @@
           "tech": "GitHub Actions",
           "note": "after-roll, azure-read, blog-post, ci, deploy-function, deploy-render, deploy, edge-branch, gate, nightly",
           "where": "GitHub",
+          "aws": {
+            "text": "Same, with OIDC into an AWS role",
+            "pill": true
+          },
           "version": "10 workflows",
           "style": "version",
           "proof": {
@@ -340,6 +436,10 @@
           "tech": "Built with Claude Code under the test gate",
           "note": null,
           "where": "Developer machine, then the gate",
+          "aws": {
+            "text": "Same",
+            "pill": false
+          },
           "version": "every push",
           "style": "service",
           "proof": {
@@ -351,6 +451,10 @@
           "tech": "Claude Code on GitHub Actions runs the job hunt's nightly lanes",
           "note": null,
           "where": "GitHub Actions runners, on the Azure share",
+          "aws": {
+            "text": "Same; the Azure Files share becomes S3",
+            "pill": true
+          },
           "version": "4 AM and every 4 h",
           "style": "service",
           "proof": {

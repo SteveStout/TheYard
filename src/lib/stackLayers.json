@@ -8,6 +8,10 @@
       {
         "tech": ".NET and ASP.NET Core",
         "where": "App Service, the API container",
+        "aws": {
+          "text": "Same code; ECS Fargate",
+          "pill": true
+        },
         "version": {
           "framework": "api/TheYard.Api/TheYard.Api.csproj"
         },
@@ -17,6 +21,10 @@
         "tech": "Entity Framework Core",
         "note": "SQL Server",
         "where": "App Service, talking to Azure SQL",
+        "aws": {
+          "text": "Same code; RDS for SQL Server",
+          "pill": true
+        },
         "version": {
           "nuget": [
             "api/TheYard.Infrastructure/TheYard.Infrastructure.csproj",
@@ -28,6 +36,10 @@
       {
         "tech": "Identity with JWT bearer auth",
         "where": "App Service, the API container",
+        "aws": {
+          "text": "Same code; Cognito only if managed",
+          "pill": true
+        },
         "version": {
           "nuget": [
             "api/TheYard.Api/TheYard.Api.csproj",
@@ -39,6 +51,10 @@
       {
         "tech": "OpenAPI with Scalar API docs",
         "where": "App Service, /api docs",
+        "aws": {
+          "text": "Same code",
+          "pill": false
+        },
         "version": {
           "nuget": [
             "api/TheYard.Api/TheYard.Api.csproj",
@@ -58,6 +74,10 @@
       {
         "tech": "React",
         "where": "Your browser",
+        "aws": {
+          "text": "Same",
+          "pill": false
+        },
         "version": {
           "npm": "react"
         },
@@ -66,6 +86,10 @@
       {
         "tech": "TypeScript",
         "where": "Your browser",
+        "aws": {
+          "text": "Same",
+          "pill": false
+        },
         "version": {
           "npm": "typescript"
         },
@@ -74,6 +98,10 @@
       {
         "tech": "Vite",
         "where": "Build step, in the container image",
+        "aws": {
+          "text": "Same",
+          "pill": false
+        },
         "version": {
           "npm": "vite"
         },
@@ -82,6 +110,10 @@
       {
         "tech": "Server-side rendering on Node",
         "where": "App Service, the renderer container",
+        "aws": {
+          "text": "Same code; ECS Fargate",
+          "pill": true
+        },
         "version": {
           "docker": [
             "render/Dockerfile",
@@ -101,6 +133,10 @@
       {
         "tech": "Azure SQL Database",
         "where": "Azure, managed SQL",
+        "aws": {
+          "text": "RDS for SQL Server",
+          "pill": true
+        },
         "version": {
           "nuget": [
             "api/TheYard.Infrastructure/TheYard.Infrastructure.csproj",
@@ -113,6 +149,10 @@
       {
         "tech": "Azure Cosmos DB",
         "where": "Azure, NoSQL",
+        "aws": {
+          "text": "DynamoDB, a new adapter behind the same port",
+          "pill": true
+        },
         "version": {
           "nuget": [
             "api/TheYard.Infrastructure.Cosmos/TheYard.Infrastructure.Cosmos.csproj",
@@ -135,6 +175,10 @@
         "note": "Linux container",
         "also": "and Container Registry",
         "where": "Azure App Service and ACR",
+        "aws": {
+          "text": "ECS Fargate and ECR",
+          "pill": true
+        },
         "version": {
           "text": "live resource"
         },
@@ -147,6 +191,10 @@
       {
         "tech": "Front Door (written, switched off)",
         "where": "Off: the subscription refuses Front Door, so the Netlify edge stands in front today",
+        "aws": {
+          "text": "CloudFront",
+          "pill": true
+        },
         "version": {
           "text": "off"
         },
@@ -160,6 +208,10 @@
       {
         "tech": "Application Insights with OpenTelemetry",
         "where": "Azure Monitor",
+        "aws": {
+          "text": "CloudWatch and X-Ray; the OpenTelemetry code stays",
+          "pill": true
+        },
         "version": {
           "nuget": [
             "api/TheYard.Api/TheYard.Api.csproj",
@@ -171,6 +223,10 @@
       {
         "tech": "Communication Services email",
         "where": "Azure Communication Services",
+        "aws": {
+          "text": "SES",
+          "pill": true
+        },
         "version": {
           "nuget": [
             "api/TheYard.Api/TheYard.Api.csproj",
@@ -183,6 +239,10 @@
         "tech": "Azure Functions, Flex Consumption",
         "note": "clock, snapshot, tracker merger, Sheet mirror, ATS sweep, daily card",
         "where": "func-jobhunt-ss, Flex Consumption",
+        "aws": {
+          "text": "Lambda on .NET 10, on EventBridge schedules and function URLs",
+          "pill": true
+        },
         "version": {
           "framework": "functions/jobhunt/JobHunt.Functions.csproj",
           "words": "isolated"
@@ -196,6 +256,10 @@
       {
         "tech": "Bicep for every resource it deploys",
         "where": "Deployed from the repository",
+        "aws": {
+          "text": "CloudFormation or CDK",
+          "pill": true
+        },
         "version": {
           "bicep": true
         },
@@ -213,6 +277,10 @@
       {
         "tech": "Netlify edge in front of the site",
         "where": "Netlify edge network",
+        "aws": {
+          "text": "Same; or CloudFront",
+          "pill": false
+        },
         "version": {
           "text": "live resource"
         },
@@ -233,6 +301,10 @@
       {
         "tech": "xUnit",
         "where": "GitHub Actions runners",
+        "aws": {
+          "text": "Same",
+          "pill": false
+        },
         "version": {
           "nuget": [
             "api/TheYard.Tests/TheYard.Tests.csproj",
@@ -244,6 +316,10 @@
       {
         "tech": "NetArchTest architecture rules",
         "where": "GitHub Actions runners",
+        "aws": {
+          "text": "Same",
+          "pill": false
+        },
         "version": {
           "nuget": [
             "api/TheYard.Tests/TheYard.Tests.csproj",
@@ -255,6 +331,10 @@
       {
         "tech": "Vitest",
         "where": "GitHub Actions runners",
+        "aws": {
+          "text": "Same",
+          "pill": false
+        },
         "version": {
           "npm": "vitest"
         },
@@ -263,6 +343,10 @@
       {
         "tech": "Playwright with axe accessibility checks",
         "where": "GitHub Actions runners, against the built site",
+        "aws": {
+          "text": "Same",
+          "pill": false
+        },
         "version": {
           "npm": "@playwright/test"
         },
@@ -271,6 +355,10 @@
       {
         "tech": "oxlint and Prettier",
         "where": "GitHub Actions runners",
+        "aws": {
+          "text": "Same",
+          "pill": false
+        },
         "version": {
           "npmPair": [
             "oxlint",
@@ -282,6 +370,10 @@
       {
         "tech": "Stryker mutation testing",
         "where": "a shipping machine, over the threshold files; never in the gate",
+        "aws": {
+          "text": "Same",
+          "pill": false
+        },
         "version": {
           "npm": "@stryker-mutator/core"
         },
@@ -302,6 +394,10 @@
       {
         "tech": "GitHub Actions",
         "where": "GitHub",
+        "aws": {
+          "text": "Same, with OIDC into an AWS role",
+          "pill": true
+        },
         "version": {
           "workflows": true
         },
@@ -311,6 +407,10 @@
       {
         "tech": "Built with Claude Code under the test gate",
         "where": "Developer machine, then the gate",
+        "aws": {
+          "text": "Same",
+          "pill": false
+        },
         "version": {
           "text": "every push"
         },
@@ -323,6 +423,10 @@
       {
         "tech": "Claude Code on GitHub Actions runs the job hunt's nightly lanes",
         "where": "GitHub Actions runners, on the Azure share",
+        "aws": {
+          "text": "Same; the Azure Files share becomes S3",
+          "pill": true
+        },
         "version": {
           "text": "4 AM and every 4 h"
         },

@@ -1,15 +1,18 @@
 /**
- * The Tech stack panel: one table of what TheYard runs on, where it runs, the version as
+ * The Tech stack panel: one table of what TheYard runs on, where it runs, its AWS twin, the version as
  * built and the file that proves it, drawn only from the generated table in src/lib/techStack.ts.
- * A dark band with the gold bar and four headline chips, then Layer, What we use, Where it runs,
+ * A dark band with the gold bar and four headline chips, then Layer, What we use, Where it runs, On AWS,
  * Version and Proof where the panel has room; narrower, each layer is a bar over its rows; on a phone each
  * row stacks under its layer. The stack page draws it whole; the home page draws its summary, the band and
  * its chips with a link to the stack page, and no element of the table (ADR: The stack has a page of its own).
+ * The On AWS column is a mapping, never a claim that AWS was run: the band says "Mapped, not yet run on AWS"
+ * and on a phone every AWS cell carries its own "On AWS, mapped" label.
  */
 import { MENUS } from '../../../library/sections';
 import { STACK, rowSpan } from '../../../lib/techStack';
 import summary from './TechStackSummary.module.css';
 import styles from './TechStack.module.css';
+import aws from './TechStackAws.module.css';
 
 /** The band: what the panel says above its table, and the one line the summary closes on. */
 function Band({ more = false }: { more?: boolean }) {
@@ -18,8 +21,12 @@ function Band({ more = false }: { more?: boolean }) {
     <div className={styles.band}>
       <p className={styles.eyebrow}>Read from the build, never typed by hand</p>
       <h3 className={styles.title}>What TheYard runs on</h3>
-      <p className={styles.lede}>
-        What we use, where it runs, the version as built, and the file that proves it.
+      <p className={styles.lede} data-mock="stack-lede">
+        What we use, where it runs, its AWS twin, the version as built, and the file that proves it.
+      </p>
+      <p className={aws.awsNote} data-mock="stack-aws-note">
+        Cloud patterns, not one vendor: every Azure piece in this stack has a named AWS twin.
+        Mapped, not yet run on AWS.
       </p>
       <ul className={styles.chips} aria-label="The headline facts">
         {STACK.chips.map((chip) => (
@@ -63,6 +70,9 @@ export function TechStack({ headingClass }: { headingClass: string }) {
               </th>
               <th scope="col">What we use</th>
               <th scope="col">Where it runs</th>
+              <th scope="col" data-mock="stack-aws-head">
+                On AWS
+              </th>
               <th scope="col">Version</th>
               <th scope="col">Proof</th>
             </tr>
@@ -75,7 +85,7 @@ export function TechStack({ headingClass }: { headingClass: string }) {
             >
               {/* The layer as a bar over its rows, where the panel is too narrow for its own column. */}
               <tr className={styles.layerBar}>
-                <th scope="rowgroup" colSpan={5}>
+                <th scope="rowgroup" colSpan={6}>
                   {layer.label}
                   {layer.sub !== '' && <small>{layer.sub}</small>}
                 </th>
@@ -93,6 +103,23 @@ export function TechStack({ headingClass }: { headingClass: string }) {
                     {row.note !== null && <em> ({row.note})</em>}
                   </td>
                   <td className={styles.where}>{row.where}</td>
+                  <td
+                    className={aws.aws}
+                    data-mock="stack-aws"
+                    data-twin={row.aws.pill ? 'aws' : 'same'}
+                  >
+                    <span className={aws.awsLabel} data-mock="stack-aws-label">
+                      On AWS, mapped
+                    </span>
+                    {row.aws.pill && (
+                      <span className={aws.awsPill} data-mock="stack-aws-pill">
+                        AWS
+                      </span>
+                    )}
+                    <span className={aws.awsTwin} data-mock="stack-aws-twin">
+                      {row.aws.text}
+                    </span>
+                  </td>
                   <td>
                     <span className={styles[row.style]} data-testid="stack-version">
                       {row.version}
@@ -110,10 +137,15 @@ export function TechStack({ headingClass }: { headingClass: string }) {
         </table>
         <p className={styles.foot}>
           <span className={styles.dot} aria-hidden="true" />
-          <span>
+          <span className={aws.footText}>
             <b>Generated, not typed.</b> A build step reads the project files, package.json, the
             Dockerfiles, the Bicep and the workflows; a test fails CI when this table drifts from
             the repository.
+            <span className={aws.awsFoot} data-mock="stack-aws-foot">
+              {' '}
+              The On AWS column is the one column written by hand: a mapping kept beside each row in
+              stackLayers.json, and a test fails CI when a row has none.
+            </span>
           </span>
         </p>
       </div>

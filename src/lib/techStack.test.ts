@@ -73,6 +73,25 @@ describe('the Tech stack table', () => {
     expect(STACK.chips[0].figure).toBe(`.NET ${site}`);
   });
 
+  it('every row names its AWS twin', () => {
+    for (const layer of STACK.layers) {
+      for (const row of layer.rows) {
+        expect(row.aws.text.trim(), row.tech).not.toBe('');
+        if (layer.key === 'data' || layer.key === 'azure')
+          expect(row.aws.pill, row.tech).toBe(true);
+      }
+    }
+  });
+
+  it('the AWS column never claims AWS was run', () => {
+    for (const row of STACK.layers.flatMap((layer) => layer.rows)) {
+      expect(row.aws.text).not.toMatch(/\b(runs?|running|ran|deployed)\s+(on|to)\s+AWS\b/i);
+      expect(row.aws.text).not.toMatch(/AWS experience/i);
+      // App Runner closed to new customers on 2026-04-30, so a move today could not pick it.
+      expect(row.aws.text).not.toMatch(/App Runner/i);
+    }
+  });
+
   it('says what the site runs as the project file says it, not as anybody remembers it', () => {
     const backend = STACK.layers.find((layer) => layer.key === 'backend');
     const framework = (/<TargetFramework>net([\d.]+)</.exec(
