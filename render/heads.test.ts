@@ -183,6 +183,24 @@ describe("a document's page carries its own head (ADR: Search engines are told a
     expect(head.description.slice(0, -3)).toMatch(/\w$/);
   });
 
+  it('passes over readings, datelines, lead-ins and italic notes to the paragraph that says what the document is', () => {
+    const says =
+      'The site ships as one container image that runs both the server code and the pages.';
+    for (const before of [
+      'Date: 2026-08-31 Status: Accepted',
+      'Current level: 0',
+      'Read on 1 December 2026.',
+      'For Steve, when he is fresh, in this order:',
+      '*How the look is built is on its own page: [UI architecture](/?doc=ui).*',
+    ]) {
+      expect(docHeadFrom('x', `# X\n\n${before}\n\n${says}\n`)!.description).toBe(says);
+    }
+    // A paragraph with emphasis inside it is still prose.
+    expect(docHeadFrom('x', `# X\n\n*One* engine, ${says}\n`)!.description).toBe(
+      `One engine, ${says}`
+    );
+  });
+
   it('keeps a short paragraph whole and gives no head to a document with no H1', () => {
     expect(docHeadFrom('x', '# X\n\nShort.\n')!.description).toBe('Short.');
     expect(docHeadFrom('x', 'No heading at all.')).toBeNull();
