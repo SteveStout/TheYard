@@ -248,18 +248,19 @@ public static class ClaudeArguments
     /// each outcome is reported. A freeze, a click that opened nothing, or a note box or Send neither reader can see fails
     /// the canary, because the morning's send would then fall back to the capture that freezes. A Connect click that sent
     /// an invitation with no note is reported by fixed words, so the program can say it to a person. It overrides the lane
-    /// doc's Dry run section, which says the tool list holds no click.
+    /// doc's Dry run section, which says the tool list holds no click. Of the two Connects `find` lists it clicks the
+    /// profile card's, and a click on the scroll bar's copy, which opens a new tab, is closed and taken once on the card's.
     /// </summary>
     public const string DialogCheck =
         " Canary: this one row is the note dialog check, and it overrides the lane doc's Dry run section. Your tool list holds `computer` for this alone."
-        + " Open the row's profile. Find Connect with `find`; when it is not on the page, find the profile's More button, click it by its reference, then find Connect in the open menu and click it by its reference."
+        + " Open the row's profile. Find Connect with `find`; when it is not on the page, find the profile's More button, click it by its reference, then find Connect in the open menu and click it by its reference. `find` lists the profile's Connect and More twice: the profile card's, named in \"Message More\", and a copy in the bar that shows only once the page scrolls, named in \"<the person's name> More Message ...\", whose click lands on the page's top navigation and opens a new tab; click the one `find` names in \"Message More\" and not hidden, never the bar's copy."
         + " In the dialog that opens, find Add a note with `find`, then click Add a note by its reference."
         + " Take no screenshot while a menu or a dialog is open."
         + " With `find`, look for four things in the open dialog: the note box, LinkedIn's character counter, Send, and the dialog's Dismiss (X). For any of the four `find` does not return, call `read_page` once and look there; say for each control which of the two saw it."
         + " Then press Escape, or click Dismiss by its reference, until `find` sees no dialog; then take one `computer` screenshot at scale 0.5 and read the profile once more."
         + " That screenshot is best effort: when it times out, say so in the reason and report the row as below all the same."
         + " Never type a character, never click Send or Send without a note, and click nothing else on the page."
-        + " If the Connect click opened no dialog, read the profile once with `get_page_text`: when it now reads Pending, the click sent an invitation with no note, so report the row `failed` with a reason that starts exactly \"canary: SENT WITHOUT A NOTE to <the person's name>\", click nothing else, and close the tab."
+        + " If the Connect click opened no dialog, read the profile once with `get_page_text`: when it now reads Pending, the click sent an invitation with no note, so report the row `failed` with a reason that starts exactly \"canary: SENT WITHOUT A NOTE to <the person's name>\", click nothing else, and close the tab. When it still reads Connect and the click opened a new tab and no dialog, close that new tab with `tabs_close_mcp`, click the card's copy by its reference once, go on as above, and say in the reason that the first click opened a new tab; only a second click that opens no dialog fails the row as below."
         + " Report the row `skipped`, reason \"canary: Add a note opened and closed, nothing typed; find saw <the four, or the ones it missed, and what read_page saw of those>\", when the dialog closed;"
         + " `skipped`, reason \"canary: no Connect on the profile\", when the profile shows no Connect anywhere (Pending or Message), opening nothing;"
         + " `failed`, reason \"canary: find and read_page both missed <the note box | Send>\", when neither tool can see the note box or neither can see Send (a counter or a Dismiss neither tool sees is said in the reason and fails nothing);"
