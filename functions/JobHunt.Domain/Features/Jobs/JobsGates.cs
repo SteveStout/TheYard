@@ -53,6 +53,9 @@ public sealed record Verdict(Candidate Candidate, string? Failed, string BandFla
 
     /// <summary>What the posting's application form asks that no bank answers (FormNotes), empty when nothing or when unread.</summary>
     public string Form { get; init; } = "";
+
+    /// <summary>Where the role was first discovered (DiscoverySources), set by the picker; empty until it is.</summary>
+    public string DiscoverySource { get; init; } = "";
 }
 
 /// <summary>

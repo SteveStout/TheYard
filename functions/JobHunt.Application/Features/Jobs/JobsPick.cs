@@ -11,7 +11,8 @@ namespace JobHunt.Application.Features.Jobs;
 /// supply line first and every failure at its foot. With the postings tables not yet published it writes from the
 /// alert leads alone and its line says so; a tracker copy that cannot be read falls back to the share's CSV, named on
 /// the line. Each passed posting the scan read has its application form read from its board, four at a time, and
-/// what the form requires that no bank answers goes in its Form cell. It writes nothing else.
+/// what the form requires that no bank answers goes in its Form cell. Every row, passed or failed, carries where it was
+/// first discovered (DiscoverySources), a seeded board read from the imported boards-inbox files. It writes nothing else.
 /// </summary>
 public sealed class JobsPick(IMergeStore store, IJobsPostings postings, ITrackerRows tracker, IPostingForms forms, TimeProvider time)
 {
@@ -51,6 +52,9 @@ public sealed class JobsPick(IMergeStore store, IJobsPostings postings, ITracker
             .OrderBy(v => JobsGates.Arrangement(v.Remote)).ThenBy(v => v.Candidate.Confirmed == "feed" ? 0 : 1).ThenBy(v => v.DaysOld).ToList();
         passed = await FormsAsync(passed, ct);
         var failed = all.Where(v => v.Failed is not null).ToList();
+        var seeded = await SeededAsync(ct);
+        passed = [.. passed.Select(v => v with { DiscoverySource = DiscoverySources.Of(v.Candidate, seeded) })];
+        failed = [.. failed.Select(v => v with { DiscoverySource = DiscoverySources.Of(v.Candidate, seeded) })];
         int boards = feed.Select(f => f.Candidate.Source + "|" + f.Candidate.Company).Distinct(StringComparer.Ordinal).Count();
         int confirmed = passed.Count(v => v.Candidate.Confirmed == "feed");
         string supply = $"scanned {feed.Count} postings from {boards} boards, {alerts.Count} alert leads; {passed.Count} passed the gates; {confirmed} confirmed by the feeds"
@@ -78,6 +82,17 @@ public sealed class JobsPick(IMergeStore store, IJobsPostings postings, ITracker
             }
         });
         return [.. noted];
+    }
+
+    /// <summary>The boards a seed brought onto the watchlist, read from the imported boards-inbox files.</summary>
+    private async Task<IReadOnlyDictionary<(string Kind, string Token), string>> SeededAsync(CancellationToken ct)
+    {
+        var texts = new List<string>();
+        foreach (var entry in (await store.ListFilesAsync(DiscoverySources.SeedFolder, ct)).Where(e => e.Name.EndsWith(".tsv", StringComparison.Ordinal)))
+        {
+            texts.Add(TrackerCsvText.Decode(await store.ReadAsync($"{DiscoverySources.SeedFolder}/{entry.Name}", ct)));
+        }
+        return DiscoverySources.SeededBoards(texts);
     }
 
     private async Task<(IReadOnlyList<string[]> Rows, string Word)> MasterAsync(CancellationToken ct)
