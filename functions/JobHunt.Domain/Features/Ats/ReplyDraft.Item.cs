@@ -21,7 +21,8 @@ public static partial class ReplyDraft
     /// <param name="live">True when the Function will put the draft into Gmail; false writes it to the DONE note only.</param>
     /// <param name="at">When the pass found it.</param>
     /// <param name="fix">The reason the placer refused the first draft, for the item written again; null for the first item.</param>
-    public static string Item(WaitingReply reply, bool live, DateTimeOffset at, string? fix = null)
+    /// <param name="call">The call watch's class when the message cancelled or moved a booked call (CallChange), else null.</param>
+    public static string Item(WaitingReply reply, bool live, DateTimeOffset at, string? fix = null, string? call = null)
     {
         string lane = fix is null ? Lane(reply.Id) : FixLane(reply.Id);
         string stamp = at.UtcDateTime.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "Z";
@@ -32,6 +33,10 @@ public static partial class ReplyDraft
         bool linkedIn = IsLinkedIn(reply.To);
         string thread = $"/mnt/j/{ThreadTexts}/{reply.ThreadId}.txt";
         var item = new StringBuilder();
+        if (call is not null)
+        {
+            item.Append($"CLASS: call {call}\n");
+        }
         if (fix is not null)
         {
             item.Append($"Fix: needs fix: {fix}\n");
@@ -67,6 +72,12 @@ public static partial class ReplyDraft
         steps.Add($"Read the person's newest tracker rows and the thread ({(linkedIn ? thread : "the marker's text")}) before drafting. When Steve's own send in the thread is newer than this message, write no draft and no TODAY.md line, and close the item as answered: the DONE note says `answered`, with the time of his send.");
         steps.Add("When the honest reply is no reply (a machine sender, nothing to answer), write NO draft file and no TODAY.md line, and close with the DONE note saying `no reply: <reason>`.");
         steps.Add("Never ask a question the thread already answered.");
+        if (call is not null)
+        {
+            steps.Add(call == CallChange.Cancelled
+                ? $"{CallStep} This message cancelled a booked call: no \"looking forward\", and no thank-you for a call that did not happen. Thank them for letting him know, put one door-opening ask on its own line (the next seat, a person to talk to), and leave the standing links to the Function."
+                : $"{CallStep} This message moved a booked call: no \"looking forward\", and no thank-you for a call that did not happen. Confirm the new day and time in bold (`**Thursday 12/3 at 2:00 PM Central**`) and nothing else, and write the `NO-LINKS:` header line (the 10/29 logistics carve-out). When the message names no new time, the draft is one line asking which day and time suit them, still with no links.");
+        }
         steps.Add($"{IdentityStep} When the message asks for a Social Security number or its last four, a date of birth, a driver's license, a passport, ID.me or another identity check, or references, before a specific role is named: his standing answer, in his words of 11/30, is that identity details and references wait until a specific role is on the table (\"I don't feel comfortable at this stage\"). The draft says so, asks which role and what salary range, and waits for his send like any reply. It never states or confirms any identity detail.");
         steps.Add("When the other person offered an intro, a referral or a named person, draft \"Could you put me in touch with ...\" now, and never hold the reply behind an application.");
         steps.Add("Never a note to Steve in the draft: no `[Note to Steve: ...]`, no `[Steve: ...]`, no internal line below the greeting. A question the banks do not answer is left OUT of the reply: write the best reply the banks support, and put the question as one line under `## LEFT FOR STEVE` in your DONE note with the default you took (`default: sent without a rate line`). The Function refuses a draft that holds a note.");
@@ -89,6 +100,9 @@ public static partial class ReplyDraft
 
     /// <summary>The words the item's screening step opens with, which ReplyDraftTests pins ahead of every reading for voice.</summary>
     public const string FitStep = "Before any reading for voice, the fit line and the red flag line.";
+
+    /// <summary>The words the call watch's step opens with.</summary>
+    public const string CallStep = "A booked call changed.";
 
     /// <summary>The words the identity-ask step opens with.</summary>
     public const string IdentityStep = "An identity ask before a named role.";

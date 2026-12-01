@@ -23,7 +23,11 @@ public interface IReplyDraftWriter
 /// <param name="Mismatch">Queued rows the files contradicted (placed or stale on the share), each moved to match.</param>
 /// <param name="SqlError">SQL calls that failed; the pass went on on its files.</param>
 /// <param name="Screened">Messages the reply screen held, or in shadow would have held.</param>
-public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Already, int Placed, int Skipped = 0, int Rows = 0, int Mismatch = 0, int SqlError = 0, int Screened = 0);
+public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Already, int Placed, int Skipped = 0, int Rows = 0, int Mismatch = 0, int SqlError = 0, int Screened = 0)
+{
+    /// <summary>Messages the call watch read as a booked call cancelled or moved.</summary>
+    public int CallChanges { get; init; }
+}
 
 /// <summary>
 /// A reply reaches Steve with a draft (ReplyDraft): every firing reads the inbox of the last two hours for a message a
@@ -39,6 +43,8 @@ public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Alrea
 /// for the whole pass after a SQL error (ReplyDraftLedger). Before any marker or item, every person's message passes the
 /// reply screen (ReplyScreen): with <see cref="ScreenOn"/>, a screened one gets no item, no draft and no card line, one
 /// logged reason, a tracker row and the archive; in shadow the pass writes what it would screen and carries on as before.
+/// With <see cref="Calls"/> set, every message read is first shown to the call watch (CallWatchPass), and an item for a
+/// cancelled or moved call carries its class.
 /// </summary>
 /// <param name="store">The job-hunt share.</param>
 /// <param name="inbox">The inbox, read only.</param>
@@ -74,6 +80,9 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
 
     /// <summary>The inbox's archive, for a screened message; null leaves it in the inbox and the screened line says so.</summary>
     public IMessageArchive? Archive { get; init; }
+
+    /// <summary>The call watch, which sees every message read before any other check; null watches nothing.</summary>
+    public CallWatchPass? Calls { get; init; }
 
     /// <summary>One pass: queue an item for each waiting message, then place the drafts the items wrote.</summary>
     public async Task<ReplyDraftPass> RunAsync(CancellationToken ct)
@@ -145,6 +154,9 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             {
                 continue;
             }
+            // Before the draft and answered checks: a thread holding a day-before draft is the one a cancellation must reach.
+            known ??= Calls is null ? null : ReplyDraft.Known(await screen.TrackerAsync(ct));
+            var change = Calls is null ? null : await Calls.SeeAsync(message, ReplyDraft.IsJobThread(message.Address, known!), await screen.TrackerAsync(ct), now, ct);
             if (await inbox.ThreadHasDraftAsync(message.ThreadId, ct)
                 || await inbox.ThreadNewestSenderAsync(message.ThreadId, ct) is { } newest && Mail.Address(newest) == HumanMail.Steve)
             {
@@ -208,7 +220,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             // means the item is in the queue.
             await EnsureFolderAsync(ct);
             await store.EnsureFolderAsync(ReplyDraft.Ready, ct);
-            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now)), ct);
+            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now, call: change?.Class)), ct);
             await store.WriteAsync(ReplyDraft.MarkerTempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.MarkerText(reply, now, verdict.Flags)), ct);
             await store.ReplaceAsync(ReplyDraft.MarkerTempPath(reply.Id), ReplyDraft.Marker(reply.Id), ct);
             await store.ReplaceAsync(ReplyDraft.TempPath(reply.Id), ReplyDraft.ReadyPath(reply.Id), ct);
@@ -228,10 +240,10 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
         }
         if (Rows is null)
         {
-            return new ReplyDraftPass(read, waiting, queued, already, placed, skipped) { Screened = screen.Screened };
+            return new ReplyDraftPass(read, waiting, queued, already, placed, skipped) { Screened = screen.Screened, CallChanges = Calls?.Found ?? 0 };
         }
         Rows.Settle(window.Select(w => w.Id).Distinct(StringComparer.Ordinal).Count(withRow.Contains));
-        return new ReplyDraftPass(read, waiting, queued, already, placed, skipped, Rows.Rows, Rows.Mismatch, Rows.SqlErrors, screen.Screened);
+        return new ReplyDraftPass(read, waiting, queued, already, placed, skipped, Rows.Rows, Rows.Mismatch, Rows.SqlErrors, screen.Screened) { CallChanges = Calls?.Found ?? 0 };
     }
 
     private bool folderMade;

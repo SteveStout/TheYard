@@ -7,7 +7,14 @@ namespace JobHunt.Infrastructure.Features.Card;
 /// <summary>One call as the card prints it, with the addresses of the people on the event other than Steve.</summary>
 /// <param name="Line">The card's line.</param>
 /// <param name="Attendees">The organizer's and attendees' addresses, Steve's own left out, lower case.</param>
-public sealed record CalendarCall(string Line, IReadOnlyList<string> Attendees);
+public sealed record CalendarCall(string Line, IReadOnlyList<string> Attendees)
+{
+    /// <summary>Its start, Central time.</summary>
+    public DateTime At { get; init; }
+
+    /// <summary>The event's title.</summary>
+    public string Summary { get; init; } = "";
+}
 
 /// <summary>
 /// The next seven days of Steve's calendar as the card needs them (the automation plan's fifth
@@ -64,6 +71,41 @@ public static partial class CalendarWeek
         }
     }
 
+    /// <summary>
+    /// The calls between two times for the call watch, or null when the calendar was not read (no settings, no scope, an
+    /// error): the watch then matches on the calls it read before. With <paramref name="deleted"/> the cancelled events
+    /// come too, for the replay, because Google takes an event off the calendar once its organizer cancels it.
+    /// </summary>
+    /// <param name="http">The client factory.</param>
+    /// <param name="from">From when.</param>
+    /// <param name="to">Until when.</param>
+    /// <param name="deleted">Whether cancelled events are listed.</param>
+    /// <param name="ct">Cancels the read.</param>
+    public static async Task<IReadOnlyList<CalendarCall>?> ReadRangeAsync(IHttpClientFactory http, DateTimeOffset from, DateTimeOffset to, bool deleted, CancellationToken ct)
+    {
+        if (GoogleCredentials.FromEnvironment() is not { } google)
+        {
+            return null;
+        }
+        try
+        {
+            using var client = await google.ClientAsync(http, ct);
+            string min = Uri.EscapeDataString(from.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
+            string max = Uri.EscapeDataString(to.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
+            using var answer = await client.GetAsync($"https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&timeMin={min}&timeMax={max}&maxResults=250&showDeleted={(deleted ? "true" : "false")}", ct);
+            if (!answer.IsSuccessStatusCode)
+            {
+                return null;
+            }
+            using var json = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(ct));
+            return Calls(json.RootElement);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or JsonException or InvalidOperationException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The card's lines for the events Google Calendar answered, soonest first.</summary>
     /// <param name="events">The events.list answer (singleEvents, ordered by start time).</param>
     public static IReadOnlyList<string> Lines(JsonElement events) => [.. Calls(events).Select(c => c.Line)];
@@ -96,7 +138,7 @@ public static partial class CalendarWeek
             bool call = Spoken().IsMatch(summary + " " + description) || people.Any(p => CompanyKey.Of(p) is { Length: > 0 } key && !PersonalDomains.All.Contains(key));
             calls.Add(new(how is not null ? $"{day}, {summary.Trim()}: {how}"
                 : call ? $"STOP: {day}, {summary.Trim()}: no join link or number on the event"
-                : $"{day}, {summary.Trim()}: not a call, so no join link is needed", people));
+                : $"{day}, {summary.Trim()}: not a call, so no join link is needed", people) { At = at, Summary = summary.Trim() });
         }
         return calls;
     }

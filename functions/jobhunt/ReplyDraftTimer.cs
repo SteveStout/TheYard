@@ -23,7 +23,10 @@ namespace JobHunt.Functions;
 /// the share, so a pass that starts asking it for every file again is seen on the next line. REPLY_SCREEN picks the
 /// reply screen's mode (ReplyScreen): "on" holds a screened message back and archives it; anything else, unset included,
 /// is shadow, which writes what it would screen to inbox-pass/would-screen and changes nothing; the run line counts
-/// screened or would_screen.
+/// screened or would_screen. CALL_WATCH picks the call watch's mode (CallWatchPass): "on" mails Steve's own address a
+/// booked call an email cancelled or moved, deletes the Function's own untouched drafts to that person and rows it;
+/// anything else, unset included, is shadow, which writes dispatch/CALL-CHANGES.md and the would-mail text only; the run
+/// line counts call_changes or would_call_changes.
 /// </remarks>
 public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, TimeProvider time, ILogger<ReplyDraftTimer> log)
 {
@@ -57,7 +60,15 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             var share = new CountingStore(store);
             var gmail = new GmailInbox(http, google, time);
             bool screenOn = ReplyScreen.Mode(Environment.GetEnvironmentVariable(ReplyScreen.Setting)) == ReplyScreen.On;
-            var pass = await new ReplyDrafts(share, gmail, drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail }.RunAsync(ct);
+            // The call watch: on mails his own address through the card's sender behind the no-email-day gate (his own
+            // address passes it) and deletes only with the live draft writer; shadow writes what it would do.
+            bool watchOn = CallChange.Mode(Environment.GetEnvironmentVariable(CallChange.Setting)) == CallChange.On;
+            var calls = new CallWatchPass(share, new GoogleCallCalendar(http), watchOn)
+            {
+                Mail = watchOn ? new NoEmailDayGate(new GmailSender(http, google), await NoEmailDayGate.ReadAsync(store, ct), time, HumanMail.Steve) : null,
+                Drafts = gmailDrafts is null ? null : new WatchDrafts(gmailDrafts),
+            };
+            var pass = await new ReplyDrafts(share, gmail, drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail, Calls = calls }.RunAsync(ct);
             backfilled |= rows is { Broken: false };
             // After the reply drafts are placed, the drop folder's requests, live only: one listing a pass.
             var drop = await new DraftDropPass(share, gmail, gmailDrafts is null ? null : new DropDrafts(gmailDrafts)).RunAsync(time.GetUtcNow(), ct);
@@ -65,7 +76,7 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             {
                 log.LogWarning(failed, "reply drafts: a SQL call failed, so this firing decided from its files");
             }
-            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened);
+            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened).Count(watchOn ? "call_changes" : "would_call_changes", pass.CallChanges);
             if (gmailDrafts is not null)
             {
                 run.Count("drop_placed", drop.Placed).Count("drop_refused", drop.Refused).Count("drop_deleted", drop.Deleted).Count("drop_wrapped", drop.Wrapped);
@@ -115,6 +126,20 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             (await drafts.CreateDraftAsync(new DraftMail(reply.Thread, reply.To, reply.Subject, mail.Text, mail.Html, Header(reply.InReplyTo), Header(reply.References)), ct)).DraftId;
 
         private static string? Header(string value) => value.Length == 0 ? null : value;
+    }
+
+    /// <summary>The network log's drafts as the call watch asks them: the list to a person, a read-back and a delete, nothing sent.</summary>
+    private sealed class WatchDrafts(GmailDrafts drafts) : ICallDrafts
+    {
+        /// <inheritdoc />
+        public async Task<IReadOnlyList<DraftSeen>> ToAsync(string address, CancellationToken ct) =>
+            [.. (await drafts.DraftsToAsync(address, ct)).Select(d => new DraftSeen(d.DraftId, d.ThreadId, d.Snippet, d.At))];
+
+        /// <inheritdoc />
+        public Task<string?> ReadHtmlAsync(string draftId, CancellationToken ct) => drafts.ReadHtmlAsync(draftId, ct);
+
+        /// <inheritdoc />
+        public Task DeleteDraftAsync(string draftId, CancellationToken ct) => drafts.DeleteDraftAsync(draftId, ct);
     }
 
     /// <summary>The network log's draft writer as the drop folder asks it: a draft, its read-back and a delete, nothing sent.</summary>

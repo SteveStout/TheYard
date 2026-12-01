@@ -53,6 +53,9 @@ public sealed record TodayInputs(
     /// <summary>The DARK lines of dispatch/NOT-WORKING.md (the watch's dark-lane alarm), which are the card's first lines.</summary>
     public IReadOnlyList<string> Dark { get; init; } = [];
 
+    /// <summary>The last 72 hours of dispatch/CALL-CHANGES.md (TodayCallChanges.Recent), newest first, printed beside the DARK lines.</summary>
+    public IReadOnlyList<string> CallChanges { get; init; } = [];
+
     /// <summary>The tracker's rows, which say when Steve last sent to the person a reply draft answers.</summary>
     public IReadOnlyList<string[]> Tracker { get; init; } = [];
 
