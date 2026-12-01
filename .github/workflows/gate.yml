@@ -184,7 +184,7 @@ jobs:
           read code s < <(t bash -c 'dotnet build api/TheYard.Database/TheYard.Database.sqlproj -c Debug > "$RAW/sqlproj.txt" 2>&1 && dotnet build functions/JobHunt.Database/JobHunt.Database.sqlproj -c Debug >> "$RAW/sqlproj.txt" 2>&1')
           echo "sqlproj=$code" >> "$r"; echo "sqlproj_s=$s" >> "$r"
           # The job hunt's Function's own suite, so a version that breaks it never reaches main.
-          read code s < <(t bash -c 'dotnet test functions/jobhunt.Tests > "$RAW/functions.txt" 2>&1')
+          read code s < <(t bash -c 'dotnet restore functions/jobhunt > "$RAW/functions.txt" 2>&1 && dotnet test functions/jobhunt.Tests >> "$RAW/functions.txt" 2>&1')
           echo "functions=$code" >> "$r"; echo "functions_s=$s" >> "$r"
           # The machine lanes' own suite, the third process (ADR-119, the addendum on the third process).
           read code s < <(t bash -c 'dotnet test server/JobHunt.Server.Tests > "$RAW/server.txt" 2>&1')

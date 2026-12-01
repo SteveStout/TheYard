@@ -96,3 +96,16 @@ What stopped being true: that the site runs EF Core 10 and Azure.Identity 1.17.1
 ## Addendum, 2026-12-01 (1.0.5.235): ship 3, the third-party packages, and OpenAPI 3.2
 
 The packages that are not the framework's, each read on nuget.org or npm on 1 December 2026 and moved one family at a time with its suite: Microsoft.Azure.Cosmos 3.64.0, Scalar.AspNetCore 3.4.1 (a major, published that day), Microsoft.NET.Test.Sdk 18.12.0, Microsoft.Build.Sql 2.4.0, and on npm only patch releases (react and react-dom 19.3.1, @types/react 19.3.3, concurrently 10.0.7, sharp 0.35.6); every minor release waits for a version of its own. Microsoft.Agents.AI, Azure.Communication.Email, Azure.Monitor.OpenTelemetry.AspNetCore and NetArchTest had nothing newer. Scalar 3 needed no change to the code that configures it. G3 said the document moves to OpenAPI 3.2 only once the reference page draws it: with 3.2 set, the reference page's browser spec passed twice with no retry, so ApiDocument.Configure writes 3.2 and ApiDocumentTests holds it. The pins stay: coverlet.collector 6.0.4 and xunit 2.9.3 are a lane of their own.
+
+## Addendum, @DATE@ (@VER@): ship 4, the job hunt's Function on .NET 11
+
+What stopped being true: that the Function runs .NET 10. Every project under functions/ targets net11.0; the host project builds on Azure.Functions.Sdk 1.1.0, the project SDK the isolated worker needs for .NET 11, in place of the Microsoft.Azure.Functions.Worker.Sdk package (Worker 2.52.0 stays, above the 2.50.0 it asks); Microsoft.Data.SqlClient moves to 7.1.1 with Microsoft.Data.SqlClient.Extensions.Azure 7.1.1 for the campaign database's managed identity sign-in, Azure.Storage.Files.Shares to 12.28.1, and infra/jobhunt.bicep names dotnet-isolated 11.0. The deploy sets the Flex runtime from the project before the zip (ADR-098, its addendum of this version), so the Function's rollback is a redeploy of an older commit.
+
+What the move needed, and what found it:
+
+- **G7 caught the new SDK.** Azure.Functions.Sdk writes no functions.metadata: the host asks the worker for its functions at start (worker indexing). The deploy's shape check, written in ship 1 to read that file, would have stopped this deploy with all 25 functions missing, which is what it is for. It now reads the published assembly when the file is absent (scripts/function_triggers.cs, a file-based C# program on the Web SDK, attributes read as data), and still reads the file for an older commit's build. Read on the box: 25 of 25, the same list Azure has.
+- **G1 on the Function.** With the sign-in package removed, SqlSignInTests went red and CampaignSqlTests passed.
+- **Two NuGet rules.** On net11.0 the framework carries System.Security.Cryptography.Pkcs, so naming it in a project that has the ASP.NET Core framework is refused (NU1510); the test project, which has not, still names it at 11.0.0 to keep SqlClient 7.1.1's Pkcs 9.0.18 and its two advisories out.
+- **The SDK's restore hook.** Restored through the test project, the Function's build warns AZFW0108; CI and the gate restore the Function itself first.
+
+The home page's tech stack table flagged the Function's row from ship 2 to this version, and clears it here by itself, as ADR-089's addendum of 1.0.4.71 says it will.
