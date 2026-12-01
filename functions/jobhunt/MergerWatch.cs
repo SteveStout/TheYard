@@ -3,6 +3,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using JobHunt.Domain.Features.Watch;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Logging;
@@ -13,8 +14,8 @@ namespace JobHunt.Functions;
 /// <summary>
 /// Answers whether the tracker merger is keeping up, in counts and ages only (how many lane files wait, how many
 /// past five and ten minutes, how old merge.log is), the switches by name, and whether today is a no-email day with
-/// the day of the next campaign send the gate lets through, for the Admin tab's cards; the one file it reads is
-/// dispatch/NO-EMAIL-DAYS.txt, with the mail gate's own reader.
+/// the day of the next campaign send the gate lets through, and the watch's newest W19 reading, for the Admin tab's cards;
+/// the two files it reads are dispatch/NO-EMAIL-DAYS.txt, with the mail gate's own reader, and dispatch/watch/function-code.tsv.
 /// </summary>
 // #endregion summary
 /// <remarks>
@@ -22,7 +23,9 @@ namespace JobHunt.Functions;
 /// The Admin tab's nightly card reads it once a minute. It is anonymous because the site holds no
 /// key to this app and gets none: the answer is counts and ages only, the same figures the card
 /// shows the public, and it lists two folders and reads no file but dispatch/NO-EMAIL-DAYS.txt, whose dates it answers
-/// as two fields only (no_email_today, next_email_day) so the campaign card holds on a listed day. It also names the
+/// as two fields only (no_email_today, next_email_day) so the campaign card holds on a listed day, and the watch's W19
+/// line (function_code: its word, the two commits and the read time), so the card shows the code the Function runs
+/// beside main's functions code. It also names the
 /// commit the running build was published from, so a deploy can prove the new code is the code answering
 /// rather than only that the publish step exited zero, which a warm instance of the old build would also
 /// let it believe (ADR-098).
@@ -37,10 +40,12 @@ public sealed class MergerWatch(IMergeStore store, TimeProvider time, ILogger<Me
         var run = new RunLine("MergerHealth", time.GetUtcNow());
         MergerHealth health;
         (bool? Today, string? Next) mail;
+        JsonObject? code;
         try
         {
             health = await MergerHealth.ReadAsync(store, time.GetUtcNow(), ct);
             mail = await MailDaysAsync(store, time.GetUtcNow(), ct);
+            code = await CodeAsync(store, ct);
             run.Count("waiting", health.Waiting).Count("past_5", health.WaitingOver5).Count("past_10", health.WaitingOver10);
             if (health.LogAgeSeconds is { } age)
             {
@@ -67,21 +72,39 @@ public sealed class MergerWatch(IMergeStore store, TimeProvider time, ILogger<Me
         var response = request.CreateResponse(HttpStatusCode.OK);
         response.Headers.Add("Content-Type", "application/json; charset=utf-8");
         response.Headers.Add("Cache-Control", "no-store");
-        await response.WriteStringAsync(Answer(health, mail).ToJsonString(), ct);
+        await response.WriteStringAsync(Answer(health, mail, code).ToJsonString(), ct);
         return response;
     }
 
     /// <summary>The route's answer: the merger's counts, the switches, the commit, and the two no-email-day fields, null when the file did not read.</summary>
     /// <param name="health">The merger's counts and ages.</param>
     /// <param name="mail">Whether today is listed and the next send's day, from <see cref="MailDaysAsync"/>.</param>
-    public static JsonObject Answer(MergerHealth health, (bool? Today, string? Next) mail)
+    /// <param name="code">The watch's newest W19 reading, from <see cref="CodeAsync"/>; null when there is none.</param>
+    public static JsonObject Answer(MergerHealth health, (bool? Today, string? Next) mail, JsonObject? code = null)
     {
         var answer = JsonSerializer.SerializeToNode(health)!.AsObject();
         answer["switches"] = JsonSerializer.SerializeToNode(Switches());
         answer["commit"] = Commit;
         answer["no_email_today"] = mail.Today;
         answer["next_email_day"] = mail.Next;
+        answer["function_code"] = code;
         return answer;
+    }
+
+    /// <summary>
+    /// The watch's newest W19 line (<see cref="FunctionCode.Row"/>) as the route answers it: word, running, main and read,
+    /// null when the watch has written none or the line is not that shape.
+    /// </summary>
+    /// <param name="share">The job-hunt folder.</param>
+    /// <param name="ct">Stops the read.</param>
+    public static async Task<JsonObject?> CodeAsync(IMergeStore share, CancellationToken ct)
+    {
+        if (!await share.ExistsAsync(FunctionCode.File, ct))
+        {
+            return null;
+        }
+        string[] cells = TrackerCsvText.Decode(await share.ReadAsync(FunctionCode.File, ct)).TrimEnd('\n', '\r').Split('\t');
+        return cells.Length == 4 ? new JsonObject { ["word"] = cells[0], ["running"] = cells[1], ["main"] = cells[2], ["read"] = cells[3] } : null;
     }
 
     /// <summary>

@@ -45,7 +45,13 @@ public sealed class WatchPass(IMergeStore store, Func<string, string?> setting, 
     /// <summary>Runs one tick in a mode; off reads nothing and writes nothing.</summary>
     /// <param name="mode">The WATCH switch's mode.</param>
     /// <param name="ct">Stops the tick.</param>
-    public async Task<WatchPassResult> RunAsync(WatchMode mode, CancellationToken ct)
+    public Task<WatchPassResult> RunAsync(WatchMode mode, CancellationToken ct) => RunAsync(mode, null, ct);
+
+    /// <summary>Runs one tick in a mode with W19, the Function's code, read and healed by <paramref name="code"/>.</summary>
+    /// <param name="mode">The WATCH switch's mode.</param>
+    /// <param name="code">W19's reader and heal; null leaves W19 out.</param>
+    /// <param name="ct">Stops the tick.</param>
+    public async Task<WatchPassResult> RunAsync(WatchMode mode, FunctionCodeWatch? code, CancellationToken ct)
     {
         if (mode == WatchMode.Off)
         {
@@ -78,6 +84,10 @@ public sealed class WatchPass(IMergeStore store, Func<string, string?> setting, 
         }
         results.AddRange(WatchBeats.Slots(local, await NewestAsync($"nightly/{day:yyyy-MM-dd}", "0400-reply-", "DONE.md", ct), await WrittenAsync($"nightly/{day:yyyy-MM-dd}/0600-card.md", ct),
             web is null ? null : await RunTodayAsync(web, "NetworkLogPass", day, ct), web is null ? null : await RunTodayAsync(web, "TodayCard", day, ct)));
+        if (code is not null)
+        {
+            results.Add(await code.ReadAsync(now, ct));
+        }
         results.Add(WatchJudge.HealBudget(await TextAsync(Healed, ct), day));
         results.AddRange(WatchJudge.Canaries(await TextAsync("dispatch/canary.log", ct), local));
         results.Add(WatchJudge.Reached(await TextAsync("TODAY.md", ct)));
@@ -92,7 +102,7 @@ public sealed class WatchPass(IMergeStore store, Func<string, string?> setting, 
         {
             await store.AppendAsync(log, TrackerCsvText.Encode(changes), ct);
         }
-        int heals = mode == WatchMode.On ? (await new WatchHeal(store, mail).RunAsync(results, before + changes, now, ct)).Items.Count : 0;
+        int heals = mode == WatchMode.On ? (await new WatchHeal(store, mail, code).RunAsync(results, before + changes, now, ct)).Items.Count : 0;
         // The dark-lane alarm tells in shadow too: a lane that sent nothing for three days is the card's first line, because a quiet lane read as routine (11/24).
         await new WatchDark(store).RunAsync(now, ct);
         await store.WriteAsync(MergePaths.Temp(WatchTick.File), TrackerCsvText.Encode(WatchTick.Render(local, mode, results)), ct);

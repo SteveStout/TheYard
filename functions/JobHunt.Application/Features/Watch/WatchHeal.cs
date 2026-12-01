@@ -16,7 +16,8 @@ namespace JobHunt.Application.Features.Watch;
 /// </summary>
 /// <param name="store">The share.</param>
 /// <param name="mail">The card's own sender behind the no-email-day gate; null sends nothing.</param>
-public sealed class WatchHeal(IMergeStore store, IMailSender? mail = null)
+/// <param name="code">W19's heal, a deploy rather than a heal item; null heals nothing for W19.</param>
+public sealed class WatchHeal(IMergeStore store, IMailSender? mail = null, FunctionCodeWatch? code = null)
 {
     /// <summary>His own address, the only one the NOT WORKING mail goes to (the card's, TodayMail.To).</summary>
     public const string Own = "stevenstout11@gmail.com";
@@ -45,7 +46,13 @@ public sealed class WatchHeal(IMergeStore store, IMailSender? mail = null)
                 open.Add(name);
             }
         }
-        var plan = HealLadder.Plan(results, changeLog, await TextAsync(Healed, ct), await TextAsync("dispatch/PLAYBOOK.md", ct), open, await LiveAsync(ct), now);
+        bool live = await LiveAsync(ct);
+        var plan = HealLadder.Plan(results, changeLog, await TextAsync(Healed, ct), await TextAsync("dispatch/PLAYBOOK.md", ct), open, live, now);
+        if (code is not null)
+        {
+            var (deployed, told) = await code.HealAsync(results, live, now, ct);
+            plan = plan with { Healed = [.. plan.Healed, .. deployed], NotWorking = [.. plan.NotWorking, .. told] };
+        }
         foreach (HealItem item in plan.Items)
         {
             await store.EnsureFolderAsync("dispatch/heal-fixtures", ct);

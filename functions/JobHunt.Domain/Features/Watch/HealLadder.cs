@@ -63,7 +63,8 @@ public static partial class HealLadder
         var notWorking = new List<string>();
         var items = new List<HealItem>();
         int code = HealCount.CodeHealsToday(before, local.ToString("yyyy-MM-dd", Inv));
-        foreach (WatchResult r in results.Where(r => r.Pass == false))
+        // W19's heal is a deploy of main's functions commit, which WatchHeal starts; it never opens a heal item.
+        foreach (WatchResult r in results.Where(r => r.Pass == false && r.Test != FunctionCode.Test))
         {
             string task = $"{r.Test} {r.Name}", sig = $"watch:{Key(task)}", reason = $"{r.Number} ({r.Source})";
             string since = Since(changeLog, r, local).ToString("M/d HH:mm", Inv);
@@ -174,10 +175,11 @@ public static partial class HealLadder
     public static IReadOnlyList<string> Cleared(string notWorking, IReadOnlyList<WatchResult> results, string changeLog, DateTime local)
     {
         var cleared = new List<string>();
-        foreach (string line in (notWorking ?? string.Empty).Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.StartsWith("NOT WORKING: W", StringComparison.Ordinal)))
+        foreach (string line in (notWorking ?? string.Empty).Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.StartsWith("NOT WORKING: W", StringComparison.Ordinal) || l.StartsWith(FunctionCode.NotWorkingStart, StringComparison.Ordinal)))
         {
             int since = line.IndexOf(" since ", StringComparison.Ordinal);
-            string task = since > 0 ? line["NOT WORKING: ".Length..since] : string.Empty;
+            string task = line.StartsWith(FunctionCode.NotWorkingStart, StringComparison.Ordinal) ? $"{FunctionCode.Test} {FunctionCode.Name}"
+                : since > 0 ? line["NOT WORKING: ".Length..since] : string.Empty;
             if (results.FirstOrDefault(r => $"{r.Test} {r.Name}" == task) is { Pass: true } passing
                 && Last(changeLog, passing, local) is ("pass", { } at) && local - at >= TimeSpan.FromMinutes(15))
             {
