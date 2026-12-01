@@ -170,6 +170,11 @@ public sealed class OutcomeAdmissionTests
         Assert.Equal("(24) the booked call went ahead: Count 26 is dated after the notice, on or after the call's day", verdict.Why);
         var cancelled = rows.Take(3).Append(R(26, "9/2/2026", "Screen CANCELLED on their side; the role is closed.")).ToArray();
         Assert.True(OutcomeAdmission.Judge(line, Context(rows: cancelled, messages: [notice])).Admitted);
+        var unlinked = rows.Take(3).Append(R(27, "9/2/2026", "THANK-YOU SENT BY STEVE HIMSELF after this morning's screen.")).ToArray();
+        var byPerson = OutcomeAdmission.Judge(line with { Counts = [20, 24, 25] }, Context(rows: unlinked, messages: [notice]) with { LinkedCounts = new HashSet<int> { 20, 24, 25 } });
+        Assert.Equal("(24) the booked call went ahead: Count 27 is dated after the notice, on or after the call's day", byPerson.Why);
+        var stranger = rows.Take(3).Append(OutcomeRow.Read(["28", "Bo Lin", "Zentrix", "Email", "9/2/2026", "", "EMAIL SENT about another role."])!).ToArray();
+        Assert.True(OutcomeAdmission.Judge(line with { Counts = [20, 24, 25] }, Context(rows: stranger, messages: [notice]) with { LinkedCounts = new HashSet<int> { 20, 24, 25 } }).Admitted);
     }
 
     [Fact]

@@ -195,13 +195,25 @@ public static partial class OutcomeAdmission
         return null;
     }
 
-    /// <summary>A linked row dated after the pull's day, on the booked call's day or the two after, that says nothing ended: the call went ahead.</summary>
+    /// <summary>
+    /// A row dated after the pull's day, on the booked call's day or the two after, that says nothing ended: the call went
+    /// ahead. The row is linked, or names in its Person cell someone a linked row names (the recruiter who booked it), so
+    /// a confirmation or a thank-you no rule linked still counts.
+    /// </summary>
     private static int? WentAhead(DateTimeOffset call, DateTimeOffset pulled, HashSet<int> linked, AdmissionContext context)
     {
         var callDay = DateOnly.FromDateTime(OutcomeClock.Local(call));
         var pullDay = DateOnly.FromDateTime(OutcomeClock.Local(pulled));
-        return context.Rows.Where(r => linked.Contains(r.Key) && r.Value.Day is { } d && d > pullDay && d >= callDay && d.DayNumber - callDay.DayNumber <= 2 && !r.Value.HasEndingWords)
+        var people = linked.Where(context.Rows.ContainsKey).Select(c => Person(context.Rows[c].Person)).Where(p => p.Length > 0).ToHashSet(StringComparer.Ordinal);
+        return context.Rows.Where(r => (linked.Contains(r.Key) || people.Contains(Person(r.Value.Person))) && r.Value.Day is { } d && d > pullDay && d >= callDay
+                && d.DayNumber - callDay.DayNumber <= 2 && !r.Value.HasEndingWords)
             .Select(r => (int?)r.Key).Min();
+    }
+
+    private static string Person(string cell)
+    {
+        string name = Whitespace().Replace((cell ?? string.Empty).Trim().ToLowerInvariant(), " ");
+        return name is "" or "na" or "n/a" or "application" or "none" or "steve" || !name.Contains(' ', StringComparison.Ordinal) ? "" : name;
     }
 
     private static (DateTimeOffset? At, MessageFacts? Message, string? Why) Pulled(string evidence, HashSet<int> linked, HashSet<string> named, AdmissionContext context)
@@ -260,4 +272,7 @@ public static partial class OutcomeAdmission
 
     [GeneratedRegex(@"\[[^\]]*\]")]
     private static partial Regex Stamps();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
 }
