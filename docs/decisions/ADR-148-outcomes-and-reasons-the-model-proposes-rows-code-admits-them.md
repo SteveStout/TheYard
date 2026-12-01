@@ -81,3 +81,7 @@ What stopped being true: that a message from them saying the role is gone, sent 
 ## Addendum, 2026-11-30 (1.0.5.212): the went-ahead check reads the people, not only the links
 
 The rows that prove a call went ahead are often not linked: a confirmation or a thank-you on the call's day, at a company with more than one open application, meets no linking rule. From this version the check reads, beside the linked rows, any row whose Person cell names someone a linked row names (the recruiter who booked the call), dated after the notice and on the call's day or the two after, with no ending wording. Rows about other people at the same company still do not count. `OutcomeAdmissionTests` holds both cases.
+
+## Addendum, 2026-11-30 (1.0.5.214): a quiet hour skips the refresh
+
+The first live tick after the backfill came "unchanged" and still took 50 seconds, most of it reading the views (the coverage view reads the tracker's SQL copy whole) to find that nothing had changed. On a Function past its free grant that is about 25 GB-s an hour for nothing. From this version the hourly tick redraws the tabs and the stats file only when its plan, worklist or ingest changed something, and at the first tick after midnight Central, so the headline's six-month window and the refresh date still roll every day. The route's step=refresh is unchanged. `OutcomeTabsTests` holds the rule.
