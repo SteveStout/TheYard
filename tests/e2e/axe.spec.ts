@@ -177,6 +177,14 @@ test.describe('WCAG 2.1 AA, on every view', () => {
     });
   }
 
+  // The Tech stack page (ADR: The stack has a page of its own): the whole table, with the On AWS column's gold pill
+  // and its muted twins, so their contrast is gated rather than hoped for.
+  test('the tech stack page', async ({ page }) => {
+    await openTheYard(page, '/?view=stack');
+    await expect(page.locator('[data-mock=stack-aws-pill]').first()).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+
   test('the account view, signed out', async ({ page }) => {
     await openTheYard(page, '/?view=account');
     await expect(page.getByRole('heading', { name: 'Sign in to bid' })).toBeVisible();

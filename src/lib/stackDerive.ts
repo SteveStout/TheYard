@@ -3,7 +3,8 @@
  * the addendum on the home page's table). deriveStack takes the files as text keyed by their path from
  * the root and returns the table: every version is read from a project file, package-lock.json, a
  * Dockerfile or the workflow folder, and a row whose proof is not in the repository is left out rather
- * than claimed. scripts/stack.mjs runs it over the disk and writes src/generated/stack.json;
+ * than claimed. A row's AWS twin is the one field written by hand, kept beside the row in
+ * stackLayers.json and copied as it is. scripts/stack.mjs runs it over the disk and writes src/generated/stack.json;
  * techStack.test.ts runs it over the same files and fails when that file is stale. Imports only the
  * table's shape, stackLayers.json.
  */
@@ -14,6 +15,7 @@ export interface StackRow {
   tech: string;
   note: string | null;
   where: string;
+  aws: { text: string; pill: boolean };
   version: string;
   style: 'version' | 'service' | 'flag';
   proof: { label: string; href: string };
@@ -56,6 +58,7 @@ interface RowSpec {
   note?: string;
   also?: string;
   where: string;
+  aws: { text: string; pill: boolean };
   version: VersionSpec;
   proof: string;
   tree?: boolean;
@@ -201,6 +204,7 @@ export function deriveStack(files: Files): Stack {
           tech: row.tech + (row.also ? ` ${row.also}` : ''),
           note: names ? names.join(', ') : (row.note ?? null),
           where: row.where,
+          aws: { text: row.aws.text, pill: row.aws.pill },
           version: v.text,
           style: v.style,
           proof: {

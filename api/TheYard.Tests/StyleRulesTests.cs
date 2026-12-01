@@ -419,6 +419,7 @@ public class StyleRulesTests
         ["src/library/AuthorPage.module.css"] = "the Author page: the tick on a panel's rule, the title's underline, the ring round the first button, the top edge of every other headed block",
         ["src/components/landing/Landing/Landing.module.css"] = "the landing title's underline, the ring round each tile's icon",
         ["src/components/landing/TechStack/TechStack.module.css"] = "the Tech stack panel: the rule under the table's head, the Delivery layer's edge, the chips' outline and the eyebrow on the dark band, as the approved preview draws them",
+        ["src/components/landing/TechStack/TechStackAws.module.css"] = "the On AWS column: the gold note on the dark band (6.71 on the dark green) and the AWS pill on the gold button's face with its dark ink, as the awsmap1130 picture draws them",
         ["src/components/admin/CloudChart/CloudChart.module.css"] = "a deploy's line on a Cloud card's chart, in the bar's dark tone, about 6 to 1 on white, as the approved mockups draw it",
         ["src/components/admin/CloudDial/CloudDial.module.css"] = "the dot at a dial's 30-day 95th, in the bar's dark tone, as the approved mockups draw it",
         ["src/styles/pills.css"] = "the resume button's gold face and its dark gold edge, the one gold fill, as the quality1120 picture draws it",
