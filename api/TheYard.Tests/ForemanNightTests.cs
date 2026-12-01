@@ -263,7 +263,7 @@ public sealed class ForemanNightTests
     {
         var (handler, store) = Night_(Recorded());
         await handler.HandleAsync(new RunForemanNightCommand(false), CancellationToken.None);
-        var pages = new ForemanNightPages(store, new Traces(), new NoHosted(), new NoScore(), new Clock(Now));
+        var pages = new ForemanNightPages(store, new Traces(), new ForemanPageReads(new NoHosted(), new NoScore(), new NoGrades()), new Clock(Now));
         var page = await pages.NewestAsync(CancellationToken.None);
         Assert.Equal([100, 101, 102], page!.Agent!.Claims.Select(claim => claim.Id));
         Assert.Equal("recorded", page.Trace!.TraceId);
@@ -274,9 +274,9 @@ public sealed class ForemanNightTests
     [Fact]
     public async Task With_no_kept_night_or_a_store_that_throws_the_page_is_rung_0s_computed_now()
     {
-        Assert.Null(await new ForemanNightPages(new Store(), new Traces(), new NoHosted(), new NoScore(), new Clock(Now)).NewestAsync(CancellationToken.None));
-        Assert.Null(await new ForemanNightPages(new Broken(), new Traces(), new NoHosted(), new NoScore(), new Clock(Now)).NewestAsync(CancellationToken.None));
-        var page = await new ReadForemanHandler(new Readings(Moved), new ForemanNightPages(new Broken(), new Traces(), new NoHosted(), new NoScore(), new Clock(Now))).HandleAsync(new ReadForemanQuery(), CancellationToken.None);
+        Assert.Null(await new ForemanNightPages(new Store(), new Traces(), new ForemanPageReads(new NoHosted(), new NoScore(), new NoGrades()), new Clock(Now)).NewestAsync(CancellationToken.None));
+        Assert.Null(await new ForemanNightPages(new Broken(), new Traces(), new ForemanPageReads(new NoHosted(), new NoScore(), new NoGrades()), new Clock(Now)).NewestAsync(CancellationToken.None));
+        var page = await new ReadForemanHandler(new Readings(Moved), new ForemanNightPages(new Broken(), new Traces(), new ForemanPageReads(new NoHosted(), new NoScore(), new NoGrades()), new Clock(Now))).HandleAsync(new ReadForemanQuery(), CancellationToken.None);
         Assert.Null(page.Night);
         Assert.StartsWith("No cause with confidence.", page.Cause, StringComparison.Ordinal);
     }
@@ -292,6 +292,15 @@ public sealed class ForemanNightTests
     private sealed class NoHosted : IForemanHosted
     {
         public Task<ForemanHosted?> HostedAsync(CancellationToken cancellation) => throw new HttpRequestException("403");
+    }
+
+    private sealed class NoGrades : IForemanGrades
+    {
+        public Task<bool> GradeAsync(int findingId, string verdict, string? realCause, long atMs, CancellationToken cancellation) => Task.FromResult(false);
+
+        public Task<ForemanGraded> CountsAsync(CancellationToken cancellation) => Task.FromResult(new ForemanGraded(0, 0, 0, 0, 0));
+
+        public Task<IReadOnlyList<ForemanGradedFinding>> GradedAsync(CancellationToken cancellation) => Task.FromResult<IReadOnlyList<ForemanGradedFinding>>([]);
     }
 
     private sealed class NoScore : IForemanEvaluated

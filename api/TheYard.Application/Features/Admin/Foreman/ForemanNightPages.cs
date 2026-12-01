@@ -9,10 +9,9 @@ namespace TheYard.Application.Features.Admin.Foreman;
 /// </summary>
 /// <param name="store">The kept nights.</param>
 /// <param name="traces">The trace reader.</param>
-/// <param name="hosted">The Hosted tile's reading.</param>
-/// <param name="evaluated">The Evaluated tile's reading.</param>
+/// <param name="reads">The Hosted and Evaluated tiles' readings and the grades.</param>
 /// <param name="clock">The clock the night is read on.</param>
-public sealed class ForemanNightPages(IForemanStore store, IForemanTraces traces, IForemanHosted hosted, IForemanEvaluated evaluated, TimeProvider clock)
+public sealed class ForemanNightPages(IForemanStore store, IForemanTraces traces, ForemanPageReads reads, TimeProvider clock)
 {
     /// <summary>The newest kept night's page, or null when no night is kept or the store does not answer.</summary>
     /// <param name="cancellation">The request's cancellation.</param>
@@ -42,7 +41,8 @@ public sealed class ForemanNightPages(IForemanStore store, IForemanTraces traces
         return page with
         {
             Trace = newest.TraceId is { } id ? await traces.ReadAsync(id, cancellation) : null,
-            Proof = ForemanProofs.All(await HostedAsync(cancellation), evaluated.Evaluated(), monitored),
+            Proof = ForemanProofs.All(await HostedAsync(cancellation), reads.Evaluated.Evaluated(), monitored),
+            Graded = await GradedAsync(cancellation),
         };
     }
 
@@ -50,7 +50,7 @@ public sealed class ForemanNightPages(IForemanStore store, IForemanTraces traces
     {
         try
         {
-            return await hosted.HostedAsync(cancellation);
+            return await reads.Hosted.HostedAsync(cancellation);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellation.IsCancellationRequested)
         {
@@ -58,5 +58,23 @@ public sealed class ForemanNightPages(IForemanStore store, IForemanTraces traces
             return null;
         }
     }
+
+    private async Task<ForemanGraded?> GradedAsync(CancellationToken cancellation)
+    {
+        try
+        {
+            return await reads.Grades.CountsAsync(cancellation) with { Golden = reads.Evaluated.Evaluated()?.Total ?? 0 };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellation.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
 }
+
+/// <summary>What the page reads beside the kept nights.</summary>
+/// <param name="Hosted">The Hosted tile's reading.</param>
+/// <param name="Evaluated">The Evaluated tile's reading.</param>
+/// <param name="Grades">A person's grades.</param>
+public sealed record ForemanPageReads(IForemanHosted Hosted, IForemanEvaluated Evaluated, IForemanGrades Grades);
 // #endregion foreman-night-pages

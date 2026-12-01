@@ -94,6 +94,37 @@ public interface IForemanStore
     Task KeepPricesAsync(ForemanPrices prices, CancellationToken cancellation);
 }
 
+/// <summary>One graded finding, as the grades script turns it into a golden case.</summary>
+/// <param name="FindingId">The finding.</param>
+/// <param name="Night">Its night, yyyy-MM-dd.</param>
+/// <param name="Text">The sentence.</param>
+/// <param name="CitationsJson">What it cited, JSON.</param>
+/// <param name="Verdict">agree, wrong or not_incident.</param>
+/// <param name="RealCause">The real cause, for wrong.</param>
+/// <param name="AtMs">When it was graded.</param>
+/// <param name="PageJson">The night's page, whose readings the case is built from.</param>
+public sealed record ForemanGradedFinding(int FindingId, string Night, string Text, string CitationsJson, string Verdict, string? RealCause, long AtMs, string? PageJson);
+
+/// <summary>Port: a person's grades of the agent's findings (ADR: The Foreman gets a model, rung 4).</summary>
+public interface IForemanGrades
+{
+    /// <summary>Keeps a grade of a kept finding; false when no kept finding has the id.</summary>
+    /// <param name="findingId">The finding.</param>
+    /// <param name="verdict">agree, wrong or not_incident.</param>
+    /// <param name="realCause">The real cause, for wrong.</param>
+    /// <param name="atMs">When.</param>
+    /// <param name="cancellation">The request's cancellation.</param>
+    Task<bool> GradeAsync(int findingId, string verdict, string? realCause, long atMs, CancellationToken cancellation);
+
+    /// <summary>Findings graded, each counted once by its newest grade.</summary>
+    /// <param name="cancellation">The request's cancellation.</param>
+    Task<ForemanGraded> CountsAsync(CancellationToken cancellation);
+
+    /// <summary>Every graded finding by its newest grade, newest first, with its night's page.</summary>
+    /// <param name="cancellation">The request's cancellation.</param>
+    Task<IReadOnlyList<ForemanGradedFinding>> GradedAsync(CancellationToken cancellation);
+}
+
 /// <summary>Port: the Azure Retail Prices API's three meters for the deployment.</summary>
 public interface IForemanPriceList
 {
