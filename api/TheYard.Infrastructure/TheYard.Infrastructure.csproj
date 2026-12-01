@@ -5,8 +5,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -14,8 +14,13 @@
          keeps its data; SQLite is what a developer and a CI runner get, because
          neither has an Azure credential and neither should need one
          (ADR: The SQL Server backend). -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+    <!-- The managed identity sign-in. From SqlClient 7, which EF Core 11 brings at 7.1.1, the Entra providers behind
+         Authentication=Active Directory Managed Identity live in this package and not in the driver; without it the
+         connection string parses and the first open fails on the live site (ADR: Moving to .NET 11 in four ships, G1,
+         and SqlSignInTests). Its version is the driver's. It asks Azure.Identity 1.18.0, which is why the pin moved. -->
+    <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="7.1.1" />
     <!-- Named only to raise a version. SQL Server's client (Microsoft.Data.SqlClient 6.1.6, under the provider
          above) brings System.Security.Cryptography.Pkcs 9.0.11, which two advisories of 13 October 2026 cover
          (GHSA-846f-f764-76mx, high; GHSA-2fmv-rv2c-59x7, moderate), and NuGet's audit is a warning and every
@@ -27,7 +32,7 @@
          Foundry package, whose stable line stopped at 1.5.0; Azure.Identity at the one version the repository pins. -->
     <PackageReference Include="Microsoft.Agents.AI" Version="1.28.0" />
     <PackageReference Include="Microsoft.Agents.AI.OpenAI" Version="1.28.0" />
-    <PackageReference Include="Azure.Identity" Version="1.17.1" />
+    <PackageReference Include="Azure.Identity" Version="1.18.0" />
   </ItemGroup>
 
   <PropertyGroup>

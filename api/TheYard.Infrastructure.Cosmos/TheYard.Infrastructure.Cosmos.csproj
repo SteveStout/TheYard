@@ -22,13 +22,15 @@
     <!-- The container's managed identity, or the developer's signed-in Azure
          CLI session. No key exists on the account to fall back to.
 
-         Pinned at 1.17.1, not the newest: SqlClient takes its managed identity
-         token through the same library, and 1.21.0 takes longer than
-         SqlClient's thirty seconds to find the identity endpoint, so the SQL
-         connection is cancelled and the site serves from files. PackagePinTests
-         holds the pin (ADR: A second store on Cosmos DB, and what it costs,
-         addendum). -->
-    <PackageReference Include="Azure.Identity" Version="1.17.1" />
+         Pinned, not the newest: SqlClient takes its managed identity token
+         through the same library, and 1.21.0 took longer than SqlClient's
+         thirty seconds to find the identity endpoint, so the SQL connection was
+         cancelled and the site served from files. Pinned at 1.18.0, the floor
+         of the sign-in package SqlClient 7 needs, from EF Core 11 on; it moves
+         only with a live read that the site is on Azure SQL Database.
+         PackagePinTests holds the pin (ADR: A second store on Cosmos DB, and
+         what it costs, addendum; ADR: Moving to .NET 11 in four ships). -->
+    <PackageReference Include="Azure.Identity" Version="1.18.0" />
   </ItemGroup>
 
   <PropertyGroup>

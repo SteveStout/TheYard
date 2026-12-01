@@ -10,8 +10,13 @@ namespace TheYard.Tests;
 /// SqlClient's managed identity token wait overran its thirty seconds on
 /// Container Instances, so the live site came up on files with the database
 /// online (ADR: A second store on Cosmos DB, the addendum on the version
-/// bump). The pin in the project file says why it is 1.17.1; this test says
-/// so the day something moves it, in the gate rather than on the live site.
+/// bump). The pin in the project file says why it is the version it is; this test
+/// says so the day something moves it, in the gate rather than on the live site.
+///
+/// <para>Moved once, from 1.17.1 to 1.18.0, with EF Core 11: its SqlClient keeps the
+/// managed identity sign-in in Microsoft.Data.SqlClient.Extensions.Azure, every 7.x of
+/// which asks 1.18.0, and the move was proven the way the pin was set, by the live site
+/// answering on Azure SQL Database after the roll (ADR: Moving to .NET 11 in four ships).</para>
 /// </summary>
 public class PackagePinTests
 {
@@ -28,7 +33,7 @@ public class PackagePinTests
             ?? assembly.GetName().Version?.ToString()
             ?? "";
 
-        Assert.StartsWith("1.17.1", version, StringComparison.Ordinal);
+        Assert.StartsWith("1.18.0", version, StringComparison.Ordinal);
     }
     // #endregion pin
 }
