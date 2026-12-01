@@ -30,6 +30,7 @@ public sealed class Module : IModule
             services.AddSingleton<IForemanSources>(provider => provider.GetRequiredService<RecordedNight>());
             services.AddSingleton<IForemanTraces>(provider => provider.GetRequiredService<RecordedNight>());
             services.AddSingleton<IForemanPriceList>(provider => provider.GetRequiredService<RecordedNight>());
+            services.AddSingleton<IForemanHosted>(provider => provider.GetRequiredService<RecordedNight>());
             services.AddSingleton<IReasoner>(provider => GoldenCase.Read(ForemanMode.RecordedPath(provider.GetRequiredService<HostPaths>().RepoRoot)).Reasoner());
         }
         else
@@ -40,6 +41,10 @@ public sealed class Module : IModule
                 provider.GetRequiredService<ICloudCards>(), provider.GetRequiredService<IIncidentsReader>(), provider.GetRequiredService<ICodeRegions>(), provider.GetRequiredService<HostPaths>().RepoRoot));
             string clientId = AzureIds.ClientId(configuration);
             services.AddSingleton<IForemanTraces>(provider => new WorkspaceTraces(provider.GetRequiredService<ITraceSpans>()));
+            // The Hosted tile reads the resource with the site's identity, which holds Reader on its resource group.
+            string account = $"/subscriptions/{AzureIds.SubscriptionId(configuration)}/resourceGroups/{configuration["Azure:Resources:Group"]}/providers/Microsoft.CognitiveServices/accounts/{configuration["Foreman:Account"]}";
+            services.AddSingleton<IForemanHosted>(provider => new FoundryHosted(provider.GetRequiredService<IAzureReads>(), account, configuration["Foreman:Deployment"] ?? "",
+                configuration["Foreman:SitePrincipalId"] ?? "", TimeProvider.System));
             if (mode == ForemanMode.Off)
             {
                 services.AddSingleton<OffNight>();
@@ -55,7 +60,9 @@ public sealed class Module : IModule
                     CosmosConnection.CredentialFor(CosmosConnection.ManagedIdentity, clientId), AgentReasoner.FoundryScope, TelemetrySampling.ForemanSource));
             }
         }
-        services.AddScoped(provider => new ForemanNightPages(provider.GetRequiredService<IForemanStore>(), provider.GetRequiredService<IForemanTraces>()));
+        services.AddSingleton<IForemanEvaluated>(provider => new ScoreFiles(Path.GetDirectoryName(provider.GetRequiredService<HostPaths>().DataPath)!));
+        services.AddScoped(provider => new ForemanNightPages(provider.GetRequiredService<IForemanStore>(), provider.GetRequiredService<IForemanTraces>(),
+            provider.GetRequiredService<IForemanHosted>(), provider.GetRequiredService<IForemanEvaluated>(), TimeProvider.System));
         services.AddScoped(provider => new ReadForemanHandler(provider.GetRequiredService<IForemanReadings>(), provider.GetRequiredService<ForemanNightPages>()));
         services.AddScoped(provider => new RunForemanNightHandler(
             new ForemanNightParts(provider.GetRequiredService<IForemanReadings>(), provider.GetRequiredService<IForemanSources>(), provider.GetRequiredService<IReasoner>(), provider.GetRequiredService<IForemanPriceList>()),

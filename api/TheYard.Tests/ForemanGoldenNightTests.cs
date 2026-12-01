@@ -1,5 +1,6 @@
 using TheYard.Api.Features.Admin.Foreman;
 using TheYard.Application.Features.Admin.Foreman;
+using TheYard.Infrastructure.Features.Admin.Foreman;
 
 namespace TheYard.Tests;
 

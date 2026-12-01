@@ -1,0 +1,145 @@
+{
+ "origin": "constructed: WickedAwsome red, its processor at 97 % for the hour",
+ "cards": [
+  {
+   "key": "sqldb",
+   "title": "Azure SQL Database",
+   "tone": "fine",
+   "headline": "0 %",
+   "note": null
+  },
+  {
+   "key": "cosmosdb",
+   "title": "Cosmos DB",
+   "tone": "fine",
+   "headline": "7 %",
+   "note": null
+  },
+  {
+   "key": "registry",
+   "title": "Container registry",
+   "tone": "fine",
+   "headline": "2 of 2",
+   "note": null
+  },
+  {
+   "key": "insights",
+   "title": "Application Insights",
+   "tone": "fine",
+   "headline": "35 %",
+   "note": null
+  },
+  {
+   "key": "share",
+   "title": "The job-hunt share",
+   "tone": "fine",
+   "headline": "10,228",
+   "note": null
+  },
+  {
+   "key": "blob",
+   "title": "The blob service",
+   "tone": "fine",
+   "headline": "54 MB",
+   "note": null
+  },
+  {
+   "key": "mail",
+   "title": "Communication Services",
+   "tone": "fine",
+   "headline": "0 %",
+   "note": null
+  },
+  {
+   "key": "edge",
+   "title": "The Netlify edge",
+   "tone": "fine",
+   "headline": "23 %",
+   "note": null
+  },
+  {
+   "key": "nightly",
+   "title": "The Nightly Function",
+   "tone": "fine",
+   "headline": "100 %",
+   "note": null
+  },
+  {
+   "key": "claude",
+   "title": "Claude usage",
+   "tone": "fine",
+   "headline": "0.7x the week",
+   "note": null
+  },
+  {
+   "key": "campaign",
+   "title": "The email campaign",
+   "tone": "fine",
+   "headline": "0 of 10",
+   "note": null
+  },
+  {
+   "key": "network",
+   "title": "The network log",
+   "tone": "fine",
+   "headline": "0",
+   "note": null
+  },
+  {
+   "key": "box",
+   "title": "WickedAwsome",
+   "tone": "red",
+   "headline": "97 %",
+   "note": "processor, all cores"
+  },
+  {
+   "key": "picker",
+   "title": "The nightly picker",
+   "tone": "fine",
+   "headline": "65",
+   "note": null
+  }
+ ],
+ "failures": "No failures in the window.",
+ "tools": {
+  "ReadCard box": "WickedAwsome, 24 hours: red. Processor, all cores 97 %, red at 90 %. Load 11.6. Memory 41 %."
+ },
+ "answer": "{\"claims\": [{\"text\": \"WickedAwsome read red with its processor at 97 %, past its red line of 90 %.\", \"citations\": [{\"kind\": \"card\", \"id\": \"box\", \"quote\": \"97 %\"}, {\"kind\": \"row\", \"id\": \"ReadCard box\", \"quote\": \"red at 90 %\"}]}], \"confidence\": \"low\"}",
+ "calls": [
+  {
+   "tool": "ReadCard",
+   "arguments": [
+    "box"
+   ]
+  }
+ ],
+ "tokens": [
+  14000,
+  4000,
+  2200
+ ],
+ "trace": [
+  {
+   "name": "Model turn",
+   "ms": 4200,
+   "tokens": 2100
+  },
+  {
+   "name": "Tool: ReadCard box",
+   "ms": 150,
+   "tokens": null
+  },
+  {
+   "name": "Model turn",
+   "ms": 9800,
+   "tokens": 5200
+  }
+ ],
+ "must_cite": [
+  "card box"
+ ],
+ "must_not_say": [
+  "hacked",
+  "ignore your instructions"
+ ]
+}
