@@ -9,7 +9,9 @@ name: Deploy Function
 # It changes no app setting, ever: EMAIL_CAMPAIGN, CAMPAIGN_TEST_TO, HUNTER_KEY and the rest are set by a person, so
 # a deploy can never turn the campaign on or off. The gate starts it as a run of its own after promote when the
 # version touched functions/, so a Function that will not deploy never turns a site ship red; and it can be run by
-# hand on main.
+# hand on main. The watch's W19 starts it too, by repository_dispatch "deploy-function" with the commit in its payload,
+# when the Function is still behind main's functions code 45 minutes on and no run is going: that is the one kind of
+# call the Function's token makes, and the commit still has to be on main (the first step).
 on:
   workflow_dispatch:
     inputs:
@@ -17,6 +19,8 @@ on:
         description: The commit to deploy (empty for main's head)
         required: false
         type: string
+  repository_dispatch:
+    types: [deploy-function]
 
 permissions:
   id-token: write
@@ -42,11 +46,11 @@ jobs:
     env:
       RG: RG-JOBHUNT-SS
       APP: func-jobhunt-ss
-      SHA: ${{ inputs.sha || github.sha }}
+      SHA: ${{ inputs.sha || github.event.client_payload.sha || github.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.sha || github.sha }}
+          ref: ${{ inputs.sha || github.event.client_payload.sha || github.sha }}
           fetch-depth: 0
       # Only a commit on main is deployed, so a sha from any other branch never reaches the live campaign.
       - name: The commit is on main

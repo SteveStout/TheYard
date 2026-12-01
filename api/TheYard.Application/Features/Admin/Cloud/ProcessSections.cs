@@ -27,7 +27,8 @@ public static class ProcessSections
     /// <param name="summary">Each process's summary paragraph, by its key.</param>
     /// <param name="allHref">Each process's link to every run, by its key.</param>
     /// <param name="now">The moment the card is built, UTC.</param>
-    public static IReadOnlyList<CloudProcess> Build(ProcessFold fold, IReadOnlyDictionary<string, string>? switches, Func<string, string> summary, Func<string, string?> allHref, DateTimeOffset now)
+    /// <param name="code">The watch's W19 through the health route, both commits in one sentence; null when it did not say.</param>
+    public static IReadOnlyList<CloudProcess> Build(ProcessFold fold, IReadOnlyDictionary<string, string>? switches, Func<string, string> summary, Func<string, string?> allHref, DateTimeOffset now, string? code = null)
     {
         var today = DateOnly.FromDateTime(NightlySlots.Local(now));
         return [.. FunctionProcesses.All.Select(process =>
@@ -47,7 +48,7 @@ public static class ProcessSections
                 process.Schedule,
                 [
                     new CloudFigure(process.Key == "MergerHealth" ? "Last answer" : "Last run", LastRun(last, fold), last is { HasLine: false } ? "Application Insights, the request row" : RunSource),
-                    Second(process, last, health),
+                    Second(process, last, health, code),
                     new CloudFigure("30 days", fold.Available ? ProcessWords.ThirtyDays(process, month) : "not read", FoldSource),
                     new CloudFigure("Next", FunctionProcesses.ByHand(process) ? "on request" : NextWords(FunctionProcesses.Next(process, now), now), process.Key switch
                     {
@@ -94,11 +95,14 @@ public static class ProcessSections
         last is null ? fold.Available ? "no run in 30 days" : fold.Note ?? "not read"
             : $"{ProcessWords.Clock(last.At)} Central · {ProcessWords.Took(last.TookMs)} · {ProcessWords.Came(last)}";
 
-    /// <summary>The second figure: what the last run read and wrote, or for the merger and its health route, the health route's own counts.</summary>
-    private static CloudFigure Second(FunctionProcess process, ProcessRun? last, ProcessRun? health) => process.Key switch
+    /// <summary>
+    /// The second figure: what the last run read and wrote; for the merger, the health route's own counts; for the health
+    /// route, the code the Function runs beside main's functions code, the watch's W19 (the counts are the merger's).
+    /// </summary>
+    private static CloudFigure Second(FunctionProcess process, ProcessRun? last, ProcessRun? health, string? code) => process.Key switch
     {
         "Merger" => new("Keeping up", health is null ? "not read" : ProcessWords.Sentence("MergerHealth", health), "the Function's health route, counts and ages only"),
-        "MergerHealth" => new("It answered", health is null ? "not read" : ProcessWords.Sentence("MergerHealth", health), "the route's own counts"),
+        "MergerHealth" => new("Its code", code ?? "not read", "the watch's W19 through the health route: the commit it was published from against main's newest functions commit"),
         _ => new("It read and wrote", last is null ? "not read" : ProcessWords.Sentence(process.Key, last), "the run line, counts only"),
     };
 

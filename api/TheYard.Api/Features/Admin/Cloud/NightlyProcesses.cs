@@ -22,7 +22,7 @@ public sealed class NightlyProcesses(IProcessRunsReader runs, Func<CancellationT
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private (DateTimeOffset At, ProcessFold Fold, IReadOnlyDictionary<string, string>? Switches)? _held;
-    private (DateTimeOffset At, IReadOnlyDictionary<string, string>? Switches)? _switches;
+    private (DateTimeOffset At, IReadOnlyDictionary<string, string>? Switches, string? Code)? _switches;
 
     /// <summary>How long a fold is kept before it is read again.</summary>
     public static readonly TimeSpan Keep = TimeSpan.FromMinutes(2);
@@ -56,7 +56,7 @@ public sealed class NightlyProcesses(IProcessRunsReader runs, Func<CancellationT
             Description = new CloudDescription(
                 descriptions.Function(),
                 $"the Function's own summary comments, read from the repository at the version deployed ({version}) · the switches from the app's settings, read live through the Function's health route"),
-            Processes = ProcessSections.Build(fold, switches, descriptions.For, runs.ProcessHref, now),
+            Processes = ProcessSections.Build(fold, switches, descriptions.For, runs.ProcessHref, now, _switches?.Code),
         };
     }
 
@@ -73,7 +73,8 @@ public sealed class NightlyProcesses(IProcessRunsReader runs, Func<CancellationT
             var fold = await runs.FoldAsync(now - NightlySlots.StartOfCentralDay(now.AddDays(1 - ProcessSections.StripDays)), cancellation);
             if (_switches is not { } kept || now - kept.At >= SwitchesKeep)
             {
-                _switches = (now, await host(cancellation) is { Length: > 0 } name ? await SwitchesAsync(name, cancellation) : null);
+                var health = await host(cancellation) is { Length: > 0 } name ? await HealthAsync(name, cancellation) : null;
+                _switches = (now, health?.Switches, health?.Code);
             }
             var switches = _switches.Value.Switches;
             _held = (now, fold, switches);

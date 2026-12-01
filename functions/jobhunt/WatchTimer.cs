@@ -52,7 +52,10 @@ public sealed class WatchTimer(IMergeStore store, IHttpClientFactory http, TimeP
             IMailSender? mail = mode == WatchMode.On && GoogleCredentials.FromEnvironment() is { } google
                 ? new NoEmailDayGate(new GmailSender(http, google), await NoEmailDayGate.ReadAsync(store, ct), time, WatchHeal.Own)
                 : null;
-            var result = await new WatchPass(store, Environment.GetEnvironmentVariable, time, new JobHunt.Infrastructure.Features.Watch.WatchWeb(http), mail).RunAsync(mode, ct);
+            var web = new JobHunt.Infrastructure.Features.Watch.WatchWeb(http);
+            // W19 compares the commit this build was published from, the one the health route answers, with main's functions code.
+            var code = new FunctionCodeWatch(store, web, new JobHunt.Infrastructure.Features.Watch.FunctionDeploy(http, Environment.GetEnvironmentVariable("NIGHTLY_GITHUB_TOKEN"), Environment.GetEnvironmentVariable("NIGHTLY_REPO") ?? "SteveStout/TheYard"), MergerWatch.Commit);
+            var result = await new WatchPass(store, Environment.GetEnvironmentVariable, time, web, mail).RunAsync(mode, code, ct);
             run.Count("pass", result.Results.Count(r => r.Pass == true)).Count("fail", result.Results.Count(r => r.Pass == false))
                 .Count("not_read", result.Results.Count(r => r.Pass is null)).Count("heals", result.Heals).Came("success", mode == WatchMode.On ? "on" : "shadow");
             log.LogInformation("watch tick: {Pass} pass, {Fail} fail", run.Counts["pass"], run.Counts["fail"]);
