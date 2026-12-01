@@ -10,7 +10,9 @@ What that is worth: a developer sees how to make a JavaScript app readable to to
 
 ## What a crawler reads
 
-A search engine renders the app the way a browser does; most AI tools do not run JavaScript at all and read only the HTML the server sends. So the site speaks to both. The home page's head carries a title, a description written for a search result, a canonical address, Open Graph and Twitter tags for a link preview, and structured data. Its body carries, for a reader with no JavaScript, a short summary: the author's name, what TheYard is, and links to the page about him, the README and the documents, as plain HTML.
+A search engine renders the app the way a browser does; most AI tools do not run JavaScript at all and read only the HTML the server sends. So the site speaks to both. The home page's head carries a title made of the words a search for him is made of ("Steven Stout, Lead / Staff .NET Engineer (C#, Azure)"), a description written for a search result, a canonical address, Open Graph and Twitter tags for a link preview, and structured data. Its body carries, for a reader with no JavaScript, a short summary: the author's name, what TheYard is, and links to the page about him, the README and the documents, as plain HTML. Each page has one h1.
+
+Every document's page, `/?doc=` and its name, is drawn on the server with a head of its own: the document's H1 as its title, its first paragraph as its description, and its own address as its canonical, so a search engine lists each document as itself rather than as another copy of the home page. A blog post's head says it is an article, with the day it was published and its tags, and carries a `BlogPosting` that names its author by the same id as his `Person`.
 
 ## robots.txt
 
@@ -18,7 +20,7 @@ Every crawler is welcome everywhere but one address: the endpoint that throws on
 
 ## The sitemap
 
-Every document the site serves is in the sitemap, {{live:documents}} of them, each at the address it is served from as markdown (`/api/docs/` and its name), which any crawler reads whether or not it runs JavaScript, beside the home page, the API reference, the diagrams and the page about the author. A test reads the sitemap against the catalogue the documents are served from, so a document cannot be added without being listed, or listed after it is gone. The page about the author carries a `lastmod` the image build writes on the day it is built, so the date is never one somebody typed.
+Every document the site serves is in the sitemap, {{live:documents}} of them, each at its page (`/?doc=` and its name), which the server draws whole with the document's own head, beside the home page, the review route, the recommendations, the stack, About, the API reference, the diagrams, the page about the author and the resume at `/resume?pdf=1`. The markdown each page is drawn from stays served at `/api/docs/` and its name for AI tools, and answers with a `Link` header that names the page as its canonical, so a search engine that finds it lists the page instead. Admin is not listed. A test reads the sitemap against the catalogue the documents are served from, so a document cannot be added without being listed, or listed after it is gone. The page about the author carries a `lastmod` the image build writes on the day it is built, so the date is never one somebody typed.
 
 The blog has a sitemap of its own, [`/sitemap-blog.xml`](https://theyard.stevenstout.biz/sitemap-blog.xml), written from the blog's store when it is asked for: the blog's address and every post at the address its page names as canonical, each with the day it was published, so a post is listed the moment it is saved, with no release. When a post's body is saved by its workflow, the workflow also tells IndexNow, which Bing and the other engines that read it hear at once instead of at their next crawl ([ADR: Search engines are told about every post](https://theyard.stevenstout.biz/?doc=adr-search-engines-are-told-about-every-post)).
 
@@ -28,7 +30,7 @@ The blog has a sitemap of its own, [`/sitemap-blog.xml`](https://theyard.stevens
 
 ## Structured data
 
-Both `/about` and the home page describe the author in schema.org's vocabulary as a `Person`: his name, the resume's title line, the site, the two profiles that are him, which is what lets a search engine connect this site to his LinkedIn, what he knows and where he studied. His city is there and nothing more personal: no street, no postcode, no email, no phone. A test holds that. The home page adds the code itself as `SoftwareSourceCode`, with the repository and its author.
+Both `/about` and the home page describe the author in schema.org's vocabulary as a `Person`: his name, the resume's title line, the site, his LinkedIn, his GitHub profile and the repository, which is what lets a search engine connect this site to his LinkedIn, what he knows and where he studied. His city is there and nothing more personal: no street, no postcode, no email, no phone. A test holds that. The home page adds the code itself as `SoftwareSourceCode`, with the repository and its author.
 
 ## For AI tools
 
@@ -45,4 +47,5 @@ The activity card groups where readers came from, and search engines are one of 
 ## The decisions behind it
 
 - [ADR-053, The public face](https://theyard.stevenstout.biz/?doc=adr-public-face)
+- [ADR: Search engines are told about every post](https://theyard.stevenstout.biz/?doc=adr-search-engines-are-told-about-every-post), the addendum on the documents
 - [ADR-020, Every diagram opens on its own page](https://theyard.stevenstout.biz/?doc=adr-diagrams), the addendum on the page about the author

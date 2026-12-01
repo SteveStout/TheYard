@@ -145,6 +145,7 @@ export const SITE_MAP: { sections: readonly SiteSection[]; actions: readonly Sit
       badgePhoto: {
         src: '/api/images/badges/steve-176.jpg',
         srcSet: '/api/images/badges/steve-176.webp 176w, /api/images/badges/steve-264.webp 264w',
+        alt: 'Steven Stout',
       },
     },
     {
@@ -202,6 +203,7 @@ export const SITE_MAP: { sections: readonly SiteSection[]; actions: readonly Sit
         src: '/api/images/badges/inventory-176.jpg',
         srcSet:
           '/api/images/badges/inventory-176.webp 176w, /api/images/badges/inventory-264.webp 264w',
+        alt: 'A Nissan Fairlady Z sports car',
         credit:
           'Nissan Fairlady Z photograph by Kazyakuruma, CC BY-SA 4.0, from Wikimedia Commons.',
       },

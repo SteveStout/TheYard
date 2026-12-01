@@ -18,12 +18,21 @@ public static class DiagramPage
     /// the site's own ground, the green grey to white gradient, with the site's teal for a link. The tab carries the site's own icon, the one index.html and the reference page
     /// carry, so a browser does not go looking for /favicon.ico and log a 404 (read in Chrome at 390, 1400 and 1406).
     /// </summary>
-    public static string Render(string title, string svg, string sourcePath, string face = "")
+    /// <param name="title">The drawing's name, the tab's title and the page's heading.</param>
+    /// <param name="svg">The drawing, as the repository holds it.</param>
+    /// <param name="sourcePath">Where the repository holds it, for the Source link.</param>
+    /// <param name="face">The site's type, inline (SiteFace).</param>
+    /// <param name="address">The page's own public address, its canonical; none is written when empty.</param>
+    public static string Render(string title, string svg, string sourcePath, string face = "", string address = "")
     {
         // A standalone SVG file may open with an XML prolog, which HTML must not carry.
         int start = svg.IndexOf("<svg", StringComparison.OrdinalIgnoreCase);
         string inline = start > 0 ? svg[start..] : svg;
         string safeTitle = WebUtility.HtmlEncode(title);
+        // What a search result says under the title, and the address it lists (ADR: Search engines are told about every
+        // post, the addendum on the documents): the diagram pages stay in the sitemap, each naming itself.
+        string description = WebUtility.HtmlEncode(Description(title));
+        string canonical = address.Length > 0 ? $"<link rel=\"canonical\" href=\"{WebUtility.HtmlEncode(address)}\">" : "";
         return $$"""
             <!doctype html>
             <html lang="en">
@@ -31,6 +40,8 @@ public static class DiagramPage
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>{{safeTitle}}</title>
+            <meta name="description" content="{{description}}">
+            {{canonical}}
             <link rel="icon" href="{{ApiDocument.Favicon}}">
             {{face}}
             <style>
@@ -64,4 +75,12 @@ public static class DiagramPage
             """;
     }
     // #endregion page
+
+    /// <summary>The page's description: which drawing it is and whose, in one sentence under 160 characters.</summary>
+    /// <param name="title">The drawing's name.</param>
+    public static string Description(string title)
+    {
+        string sentence = $"{title}, one of the diagrams of TheYard, Steven Stout's .NET and React platform on Azure, drawn from the repository.";
+        return sentence.Length < 160 ? sentence : $"{title}, a diagram of TheYard by Steven Stout.";
+    }
 }

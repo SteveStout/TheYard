@@ -32,6 +32,11 @@ public class DiagramPageTests(WebApplicationFactory<Program> factory)
             // the ERD arrived with an apostrophe and the assertion fell over.
             Assert.Contains($"<title>{WebUtility.HtmlEncode(diagram.Title)}</title>", body);
             Assert.Contains("name=\"viewport\"", body);
+            // A search result's line under the title, and the page naming itself (ADR: Search engines are told about
+            // every post, the addendum on the documents): the diagram pages stay in the sitemap as they are.
+            Assert.Contains($"<meta name=\"description\" content=\"{WebUtility.HtmlEncode(DiagramPage.Description(diagram.Title))}\">", body);
+            Assert.InRange(DiagramPage.Description(diagram.Title).Length, 40, 159);
+            Assert.Contains($"<link rel=\"canonical\" href=\"https://theyard.stevenstout.biz/api/docs/diagrams/{name}\">", body);
             Assert.Contains("<svg", body);
             Assert.Contains("</svg>", body);
             Assert.DoesNotContain("<?xml", body);
@@ -116,7 +121,9 @@ public class DiagramPageTests(WebApplicationFactory<Program> factory)
         Assert.Equal("Person", root.GetProperty("@type").GetString());
         Assert.Equal("Steven Stout", root.GetProperty("name").GetString());
         Assert.Equal(AboutPage.JobTitle, root.GetProperty("jobTitle").GetString());
-        Assert.Equal(AboutPage.Profiles, root.GetProperty("sameAs").EnumerateArray().Select(item => item.GetString()!).ToArray());
+        // The profiles the page links, and his GitHub profile itself, so a search engine joins the person and not only the repository.
+        Assert.Equal(AboutPage.SameAs, root.GetProperty("sameAs").EnumerateArray().Select(item => item.GetString()!).ToArray());
+        Assert.Equal([.. AboutPage.Profiles, "https://github.com/SteveStout"], AboutPage.SameAs);
         // What he knows and where he studied, both on his resume (ADR: Search engines are told about every post).
         Assert.Equal(AboutPage.KnowsAbout, root.GetProperty("knowsAbout").EnumerateArray().Select(item => item.GetString()!).ToArray());
         Assert.Equal("CollegeOrUniversity", root.GetProperty("alumniOf").GetProperty("@type").GetString());

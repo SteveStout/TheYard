@@ -149,8 +149,9 @@
         "Every package the build uses has a row in the versions record with the version in use, and a row that is behind says why",
         "Code shown in a document is read from the build at request time, never pasted",
         "The record count on every living document, and the README's xUnit and Playwright counts, are the counts the build declares",
-        "The sitemap lists every document the catalogue serves and nothing else, and llms.txt links only to what the site serves",
+        "The sitemap lists every document the catalogue serves at its page, /?doc= and its name, and nothing else, no markdown address but the diagrams' pages, the resume at /resume?pdf=1 and never Admin; every markdown document names its page in a Link rel=canonical header; and llms.txt links only to what the site serves",
         "The blog's sitemap and llms.txt are written from the store when asked, each post once at the canonical address the page's head names and never with a tagged code, robots.txt names both sitemaps, and the IndexNow key file holds the key the blog workflow pings with",
+        "A document's page carries its own title, description and canonical from its H1 and first paragraph, the stack page its own, a post previews as an article with its days, its tags and a BlogPosting naming the Person's id, home's tab names the role, and a page drawn on the server has one h1",
         "The Cloud infrastructure drawing names every card the rail lists under it",
         "/about is a served page with its own head, its Person names only his name, title, profiles, city, what he knows and where he studied, the sitemap lists it with the build's day, and the verification tag is written only when it is given",
         "The slug, the catalog and the sidebar offer the same documents",
@@ -166,7 +167,7 @@
         "Nothing that holds a word or an image is faded, a quiet word is never on the bare ground, and the browser suite and the token test that hold those are still there",
         "The Author page holds no address, phone number, email address, age, wedding or engagement, and none of the private names and dates kept off it, which are held as digests so the test does not publish them",
         "Every photograph the Author page serves is a file with no metadata, of the width its `srcset` claims, 1920 wide or with its reason written down, with an alt text, in the one frame; the headed blocks alternate by order; nothing else is in the folder",
-        "The resume at /resume is the locked resume, byte for byte, inline under his name and the lock's date, and the door in its link is recorded as one allowed word, never the query",
+        "The resume at /resume is the locked resume, byte for byte, inline under his name and the lock's date, its text holds no ligature character and says Staff, and the door in its link is recorded as one allowed word, never the query",
         "Every review tour stop opens an address this site serves, never a page elsewhere, and its cell carries the stop's one line",
         "The words a process section prints are the code's own: each timer's summary and the Function's paragraph are read from the repository at the version deployed, and the schedule table holds the Function's own cron strings"
       ]

@@ -176,6 +176,7 @@ export default function App() {
           onOpenBlog={go.openBlog}
           onOpenReview={go.openReview}
           build={build}
+          covered={address.openDocKey !== null}
         />
       ) : inventory.loadState === 'loading' ? (
         <InventoryLoading />

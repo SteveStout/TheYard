@@ -2,15 +2,19 @@
 <!--
   Every view of this application is a GET URL (ADR: Navigation is the URL), so
   the interesting ones can be listed here rather than hidden behind a router
-  that a crawler cannot drive. The documents are served as markdown from the
-  API and are worth listing for the same reason: they are the substance.
-  Every document in the catalogue (DocumentationCatalog.cs) is listed at the address it
-  is served from as markdown, which a crawler reads without running the app;
+  that a crawler cannot drive. The documents are the substance, and each is
+  listed at its page, /?doc= and its name, which the rendering service draws
+  with the document's own title, description and canonical; the markdown at
+  /api/docs/ stays served for AI tools and names that page as its canonical
+  (ADR: Search engines are told about every post, the addendum on the
+  documents). Every document in the catalogue (DocumentationCatalog.cs) is
+  listed but the author's, whose page is About Steven at /?view=about;
   PublicFaceTests holds this list to the catalogue in both directions. Every
-  diagram the catalogue draws is listed too, at the page it opens on.
-  /about is who built it, for a reader who searched his name. Its lastmod is
-  the day the image was built: the Dockerfile writes it in place of the
-  placeholder, so this file never carries a date somebody typed.
+  diagram the catalogue draws is listed too, at the page it opens on, and the
+  resume at the address the home page links. Admin is the operator's and is
+  not listed. /about is who built it, for a reader who searched his name. Its
+  lastmod is the day the image was built: the Dockerfile writes it in place of
+  the placeholder, so this file never carries a date somebody typed.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
@@ -30,8 +34,18 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/?view=admin</loc>
-    <changefreq>daily</changefreq>
+    <loc>https://theyard.stevenstout.biz/?view=recommendations</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://theyard.stevenstout.biz/resume?pdf=1</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://theyard.stevenstout.biz/?view=stack</loc>
+    <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
@@ -40,17 +54,17 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/readme</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=readme</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/architecture</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=architecture</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/ai-development</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=ai-development</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -130,947 +144,947 @@
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/clean-architecture</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=clean-architecture</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/solid</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=solid</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/start-here</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=start-here</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/vscode</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=vscode</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/dataflow</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=dataflow</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/sql-vs-cosmos</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=sql-vs-cosmos</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/projects</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=projects</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/hosting</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=hosting</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/what-is-watched</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=what-is-watched</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-origin</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-origin</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-docker</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-docker</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-naming</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-naming</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-pivots</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-pivots</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-edge-economics</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-edge-economics</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-linux</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-linux</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/cicd</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=cicd</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-pipeline</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-pipeline</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/practices</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=practices</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/sealed</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=sealed</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/memory</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=memory</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/onion</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=onion</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/cqrs</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=cqrs</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-versioning</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-versioning</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-docs</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-docs</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-observability</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-observability</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-phone</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-phone</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/changelog</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=changelog</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-changelog</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-changelog</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-sidebar</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-sidebar</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-live-samples</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-live-samples</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-caching</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-caching</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-palette</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-palette</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-review</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-review</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-program</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-program</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-react</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-react</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-diagrams</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-diagrams</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-tests</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-tests</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-grouping</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-grouping</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-errors</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-errors</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-telemetry</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-telemetry</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-search</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-search</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-keyboard</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-keyboard</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-bidders</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-bidders</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-style</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-style</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-records</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-records</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-exceptions</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-exceptions</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-version-source</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-version-source</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-method</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-method</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-store</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-store</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-ef</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-ef</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-a11y-check</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-a11y-check</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-photos</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-photos</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-accounts</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-accounts</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-identity</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-identity</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-sql-server</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-sql-server</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-data-first</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-data-first</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-providers</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-providers</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-exemptions</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-exemptions</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-sql-visible</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-sql-visible</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-interceptors</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-interceptors</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-self-review</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-self-review</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-name</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-name</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-second-manifest</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-second-manifest</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-reset</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-reset</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-room-account</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-room-account</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-lockout</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-lockout</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-coverage</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-coverage</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-where-gates-live</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-where-gates-live</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-public-face</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-public-face</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-one-write</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-one-write</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-broken-windows</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-broken-windows</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-stale-listing</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-stale-listing</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-record-address</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-record-address</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-partition-key</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-partition-key</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-second-store</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-second-store</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-ports-wait</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-ports-wait</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-accounts-documents</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-accounts-documents</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-store-visible</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-store-visible</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-backends</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-backends</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-measuring-stores</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-measuring-stores</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-cosmos-explained</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-cosmos-explained</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-one-container</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-one-container</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-proof</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-proof</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-five-minute-gate</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-five-minute-gate</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-second-address</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-second-address</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-three-readers</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-three-readers</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-activity</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-activity</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-secrets</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-secrets</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-kept-logs</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-kept-logs</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-highlighting</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-highlighting</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-rules</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-rules</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-openapi</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-openapi</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-page-status</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-page-status</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-machines</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-machines</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-one-plan</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-one-plan</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-admin-product</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-admin-product</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-glass-look</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-glass-look</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-landing-page</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-landing-page</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-tweaks</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-tweaks</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-component-folders</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-component-folders</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-kept-awake</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-kept-awake</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-composition-root</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-composition-root</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-azure-costs</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-azure-costs</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-onion-and-solid</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-onion-and-solid</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-technology-versions</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-technology-versions</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-dotnet-10</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-dotnet-10</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-docs-folders</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-docs-folders</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-render-at-build-time</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-render-at-build-time</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-request-pipeline</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-request-pipeline</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-compiled-before-it-ships</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-compiled-before-it-ships</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-blue-green-measured-and-held</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-blue-green-measured-and-held</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-a-rendering-service-beside-the-api</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-a-rendering-service-beside-the-api</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-editor-is-set-up-by-the-repository</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-editor-is-set-up-by-the-repository</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-gate-runs-where-the-memory-is</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-gate-runs-where-the-memory-is</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-one-reading-for-the-first-screen</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-one-reading-for-the-first-screen</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-app-service-plan-read-every-minute</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-app-service-plan-read-every-minute</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-one-frame-for-every-resource</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-one-frame-for-every-resource</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-store-does-the-work</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-store-does-the-work</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-memory-follows-traffic</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-memory-follows-traffic</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-one-web-app-for-every-net-process</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-one-web-app-for-every-net-process</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-unused-resources-are-deleted</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-unused-resources-are-deleted</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-onion-cut-into-vertical-slices</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-onion-cut-into-vertical-slices</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-host-root-holds-one-file</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-host-root-holds-one-file</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-a-request-is-a-query-or-a-command</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-a-request-is-a-query-or-a-command</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-people-who-have-visited-counted-once</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-people-who-have-visited-counted-once</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-one-host-per-process-the-rings-under-them</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-one-host-per-process-the-rings-under-them</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-campaign-sends-the-model-writes-rows</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-campaign-sends-the-model-writes-rows</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-modular-monolith</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-modular-monolith</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-a-red-that-lasts-an-hour-gets-a-postmortem</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-a-red-that-lasts-an-hour-gets-a-postmortem</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-foreman-a-place-to-start</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-foreman-a-place-to-start</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-numbers-that-may-only-fall</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-numbers-that-may-only-fall</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-ten-minutes-seven-stops</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-ten-minutes-seven-stops</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-network-log-drafts-steve-sends</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-network-log-drafts-steve-sends</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-nightly-picker-code-gates-and-the-model-ranks</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-nightly-picker-code-gates-and-the-model-ranks</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-recommendations-have-a-page</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-recommendations-have-a-page</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-box-reports-itself</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-box-reports-itself</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-live-dials-where-the-source-allows</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-live-dials-where-the-source-allows</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-coderabbit-one-rung-at-a-time</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-coderabbit-one-rung-at-a-time</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-quality-you-can-watch</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-quality-you-can-watch</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-library-docs-at-the-pinned-version</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-library-docs-at-the-pinned-version</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-a-hook-on-every-page</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-a-hook-on-every-page</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-one-sql-database-one-schema-per-area</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-one-sql-database-one-schema-per-area</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-a-byte-budget-for-the-first-load</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-a-byte-budget-for-the-first-load</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-an-empty-run-is-a-failed-run</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-an-empty-run-is-a-failed-run</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-a-pull-request-of-ai-written-code-is-sized-to-the-gate</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-a-pull-request-of-ai-written-code-is-sized-to-the-gate</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-one-traffic-cop-for-main</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-one-traffic-cop-for-main</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-review-route-gives-a-reason-before-it-asks</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-review-route-gives-a-reason-before-it-asks</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-system-watches-its-scheduled-tasks-and-heals-what-it-may</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-system-watches-its-scheduled-tasks-and-heals-what-it-may</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-stack-has-a-page-of-its-own</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-stack-has-a-page-of-its-own</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-automated-tests-never-touch-a-real-database-or-permanent-storage</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-automated-tests-never-touch-a-real-database-or-permanent-storage</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-sales-pages-set-the-sites-look</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-sales-pages-set-the-sites-look</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-search-engines-are-told-about-every-post</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-search-engines-are-told-about-every-post</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-old-folders-are-zipped-not-kept</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-old-folders-are-zipped-not-kept</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-tags-and-synonyms-are-data</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-tags-and-synonyms-are-data</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-linkedin-posting-through-the-self-serve-api</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-linkedin-posting-through-the-self-serve-api</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-commits-on-main-are-signed-in-the-promote-job</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-commits-on-main-are-signed-in-the-promote-job</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-outcomes-and-reasons-the-model-proposes-rows-code-admits-them</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-outcomes-and-reasons-the-model-proposes-rows-code-admits-them</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-reply-pass-screens-before-it-drafts</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-reply-pass-screens-before-it-drafts</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-foreman-gets-a-model</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-foreman-gets-a-model</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-moving-to-dotnet-11-in-four-ships</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-moving-to-dotnet-11-in-four-ships</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/incidents</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=incidents</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/inc-001-the-share-that-billed-for-looking</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=inc-001-the-share-that-billed-for-looking</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-tagged-links-who-opened-what</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-tagged-links-who-opened-what</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-nightly-function-on-the-admin-tab</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-nightly-function-on-the-admin-tab</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-one-working-lock-for-the-whole-site-after-half-a-second</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-one-working-lock-for-the-whole-site-after-half-a-second</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-tracker-merger-runs-in-azure</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-tracker-merger-runs-in-azure</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-every-claude-lane-reports-its-usage</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-every-claude-lane-reports-its-usage</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-every-linkedin-post-is-also-a-blog-post</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-every-linkedin-post-is-also-a-blog-post</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/adr-the-resume-has-an-address</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-the-resume-has-an-address</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/style-guide</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=style-guide</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/color-style</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=color-style</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/background-ribbon</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=background-ribbon</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/ui-architecture</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=ui-architecture</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/document-style</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=document-style</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/author</loc>
+    <loc>https://theyard.stevenstout.biz/?view=about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/security</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=security</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/react-server-rendering</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=react-server-rendering</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/ahead-of-time-compilation</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=ahead-of-time-compilation</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/built-with-ai</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=built-with-ai</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/quality</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=quality</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/infrastructure-overview</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=infrastructure-overview</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/web-overview</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=web-overview</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/performance</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=performance</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/site-traffic</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=site-traffic</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/traffic-who</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=traffic-who</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/traffic-kept</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=traffic-kept</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/traffic-found</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=traffic-found</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/traffic-search-console</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=traffic-search-console</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/docs/style</loc>
+    <loc>https://theyard.stevenstout.biz/?doc=style</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
