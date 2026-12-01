@@ -109,4 +109,24 @@ public sealed class ForemanRouteTests(WebApplicationFactory<Program> factory) : 
         Assert.Equal("text/markdown", markdown.Content.Headers.ContentType?.MediaType);
         Assert.StartsWith("# The Foreman, ", await markdown.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
+
+    [Fact]
+    [Covers("POST", "/api/admin/foreman/run", 401)]
+    public async Task The_operators_run_refuses_anybody_without_the_key()
+    {
+        using var client = factory.CreateClient();
+        var refused = await client.PostAsync("/api/admin/foreman/run", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+    }
+
+    [Fact]
+    public async Task Off_azure_the_page_says_no_night_has_run_its_fields_null_until_their_rung()
+    {
+        using var client = factory.CreateClient();
+        using var body = JsonDocument.Parse(await client.GetStringAsync("/api/admin/foreman"));
+        foreach (string field in new[] { "night", "agent", "trace", "proof", "graded" })
+        {
+            Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty(field).ValueKind);
+        }
+    }
 }

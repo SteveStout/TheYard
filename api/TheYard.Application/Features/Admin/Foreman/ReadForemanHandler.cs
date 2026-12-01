@@ -67,7 +67,23 @@ public sealed record ForemanStart(string Card, string Record, string File, strin
 /// <param name="Start">Where to start, a row a card that moved.</param>
 /// <param name="CouldNotRead">What it could not read, so the gap is visible.</param>
 /// <param name="Markdown">The page as docs/foreman keeps it.</param>
-public sealed record ForemanPage(long AsOfMs, string Version, string What, IReadOnlyList<ForemanCard> Readings, string Cause, IReadOnlyList<ForemanStart> Start, IReadOnlyList<string> CouldNotRead, string Markdown);
+public sealed record ForemanPage(long AsOfMs, string Version, string What, IReadOnlyList<ForemanCard> Readings, string Cause, IReadOnlyList<ForemanStart> Start, IReadOnlyList<string> CouldNotRead, string Markdown)
+{
+    /// <summary>The night the page is for, yyyy-MM-dd, or null for a page computed on the request (ADR: The Foreman gets a model).</summary>
+    public string? Night { get; init; }
+
+    /// <summary>What the agent wrote and code admitted, or null when no sentence held or no night ran.</summary>
+    public ForemanAgentView? Agent { get; init; }
+
+    /// <summary>Last night's trace, or null.</summary>
+    public ForemanTrace? Trace { get; init; }
+
+    /// <summary>The three proofs, or null until all three have a reading.</summary>
+    public ForemanProof? Proof { get; init; }
+
+    /// <summary>What a person graded, or null.</summary>
+    public ForemanGraded? Graded { get; init; }
+}
 
 /// <summary>Asks for the Foreman's page.</summary>
 public sealed record ReadForemanQuery;
@@ -77,13 +93,15 @@ public sealed record ReadForemanQuery;
 /// readings and the failures Application Insights kept; nothing is typed by hand, and nothing is acted on.
 /// </summary>
 /// <param name="readings">The cards, the failures and the build.</param>
-public sealed class ReadForemanHandler(IForemanReadings readings) : IQueryHandler<ReadForemanQuery, ForemanPage>
+/// <param name="nights">The kept nights, or null where no store holds them; the newest kept night is the page when there is one.</param>
+public sealed class ReadForemanHandler(IForemanReadings readings, ForemanNightPages? nights = null) : IQueryHandler<ReadForemanQuery, ForemanPage>
 {
-    /// <summary>The page.</summary>
+    /// <summary>The page: the newest kept night's, or rung 0's computed now when no night is kept.</summary>
     /// <param name="query">The query; it carries nothing.</param>
     /// <param name="cancellation">The request's cancellation.</param>
     public async Task<ForemanPage> HandleAsync(ReadForemanQuery query, CancellationToken cancellation) =>
-        ForemanPages.Compose(await readings.CardsAsync(cancellation), await readings.FailuresAsync(cancellation), readings.Build());
+        (nights is null ? null : await nights.NewestAsync(cancellation))
+        ?? ForemanPages.Compose(await readings.CardsAsync(cancellation), await readings.FailuresAsync(cancellation), readings.Build());
 }
 
 /// <summary>The page from its readings: pure, so a recorded night reads back to the same page.</summary>
@@ -120,7 +138,7 @@ public static class ForemanPages
         long failuresWeek = failures.Rows.Sum(row => row.Count), failuresHour = failures.Rows.Where(row => row.LastMs >= lastHour).Sum(row => row.Count);
         long sinceStart = build.NowMs - build.StartedMs;
 
-        string what = $"In the 24 hours to {Central(build.NowMs)} Central, {red} of {cards.Count} Cloud infrastructure cards read red, {amber} amber and {unread} unread; "
+        string what = $"In the 24 hours to {Central(build.NowMs)} Central, {red} of {cards.Count} Cloud infrastructure cards read red" + (unread > 0 ? $", {amber} amber and {unread} unread; " : $" and {amber} amber; ")
             + (failures.Available ? $"Application Insights kept {Plural(failuresWeek, "failure")} in 7 days, {failuresHour} in the last hour; " : "Application Insights was not read; ")
             + $"this process has run {build.Version} since {Central(build.StartedMs)} Central.";
 
@@ -168,6 +186,24 @@ public static class ForemanPages
         page.Append("## What it could not read\n\n");
         page.Append(couldNot.Count == 0 ? "Nothing: every card and Application Insights answered.\n" : string.Concat(couldNot.Select(line => $"- {line}\n")));
         return page.ToString();
+    }
+
+    /// <summary>The page with the agent's sentences in its cause and its gaps, the markdown rewritten to match.</summary>
+    /// <param name="page">Rung 0's page for the night.</param>
+    /// <param name="night">The night.</param>
+    /// <param name="agent">What the agent wrote and code admitted, or null.</param>
+    /// <param name="gaps">What the night could not read beyond the cards: the model, the price, the month's stop.</param>
+    public static ForemanPage WithAgent(ForemanPage page, string night, ForemanAgentView? agent, IReadOnlyList<string> gaps)
+    {
+        var couldNot = page.CouldNotRead.Concat(gaps).ToList();
+        string cause = agent is null ? page.Cause
+            : $"Written by the agent, confidence {agent.Confidence}, {Plural(agent.SourcesChecked, "source")} checked.\n\n" + (agent.Lead is null ? "" : agent.Lead + "\n\n")
+              + string.Concat(agent.Claims.Select((claim, at) => $"{at + 1}. {claim.Text} ({string.Join("; ", claim.Citations.Select(cite => $"{cite.Kind}: {cite.Label}"))})\n"));
+        string markdown = page.Markdown.Replace($"## The likely cause\n\n{page.Cause}\n\n", $"## The likely cause\n\n{cause.TrimEnd('\n')}\n\n", StringComparison.Ordinal);
+        int gapsAt = markdown.IndexOf("## What it could not read\n\n", StringComparison.Ordinal);
+        markdown = markdown[..gapsAt] + "## What it could not read\n\n"
+            + (couldNot.Count == 0 ? "Nothing: every card, Application Insights and the model answered.\n" : string.Concat(couldNot.Select(line => $"- {line}\n")));
+        return page with { CouldNotRead = couldNot, Markdown = markdown, Night = night, Agent = agent };
     }
 
     private static readonly TimeZoneInfo CentralZone = TimeZoneInfo.FindSystemTimeZoneById("America/Chicago");

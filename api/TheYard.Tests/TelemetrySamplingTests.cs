@@ -155,7 +155,9 @@ public sealed partial class TelemetrySamplingTests
             .Select(path => Path.GetRelativePath(api, path).Replace('\\', '/'))
             .Order(StringComparer.Ordinal)
             .ToList();
-        Assert.Equal(["Features/Admin/Cloud/InsightsProcessRuns.cs", "Features/Admin/Cloud/InsightsSource.cs"], readers);
+        Assert.Equal(["Features/Admin/Cloud/InsightsProcessRuns.cs", "Features/Admin/Cloud/InsightsSource.cs", "Features/Admin/Cloud/InsightsSpans.cs"], readers);
+        // The Foreman's trace reads its own spans by their operation, every one of which the sampler keeps.
+        Assert.Contains("where OperationId ==", InsightsSpans.Kusto("0", []), StringComparison.Ordinal);
 
         Assert.Contains("summarize items = sum(ItemCount) by AppRoleName", InsightsSource.Reporters, StringComparison.Ordinal);
         Assert.DoesNotContain("count()", InsightsSource.Reporters, StringComparison.Ordinal);

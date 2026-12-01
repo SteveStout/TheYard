@@ -227,7 +227,7 @@ export function AdminBenchCard(props: AdminBenchCardProps) {
       case 'incidents':
         return <IncidentsCard tick={tick} />;
       case 'foreman':
-        return <ForemanCard tick={tick} />;
+        return <ForemanCard tick={tick} adminKey={adminKey} />;
       case 'errors':
         return <ErrorsCard errors={props.errors} tick={tick} />;
       case 'log':

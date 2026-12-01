@@ -186,6 +186,12 @@ public sealed class Module : IModule
             return new InsightsIncidents(new AzureMetrics(clientId, configured: identity.OnAppService, identity: identity), workspace, provider.GetRequiredService<HostPaths>().RepoRoot, TimeProvider.System);
         });
         services.AddScoped<ReadIncidentsHandler>();
+        // One operation's spans from the same workspace, which the Foreman reads its night's trace through (ADR: The Foreman gets a model).
+        services.AddSingleton<ITraceSpans>(provider =>
+        {
+            var identity = provider.GetRequiredService<HostIdentity>();
+            return new InsightsSpans(new AzureMetrics(clientId, configured: identity.OnAppService, identity: identity), workspace);
+        });
         // #endregion resource-wiring
     }
 

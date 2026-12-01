@@ -25,9 +25,10 @@ public sealed record ModelAnswer(IReadOnlyList<ModelClaim> Claims, string Confid
 public sealed record ForemanCite(string Kind, string Label);
 
 /// <summary>One kept sentence.</summary>
+/// <param name="Ordinal">Its place in the model's answer, from 1.</param>
 /// <param name="Text">The sentence.</param>
 /// <param name="Citations">Its resolved sources.</param>
-public sealed record ForemanClaim(string Text, IReadOnlyList<ForemanCite> Citations);
+public sealed record ForemanClaim(int Ordinal, string Text, IReadOnlyList<ForemanCite> Citations);
 
 /// <summary>What the check admitted: the sentences kept, the confidence code set, and what it dropped and why.</summary>
 /// <param name="Confidence">high, medium or low, code's.</param>
@@ -88,7 +89,7 @@ public static partial class ForemanCheck
         var kept = new List<ForemanClaim>();
         var sources = new HashSet<(string Kind, string Id)>();
         var reasons = new List<string>();
-        string readings = Plain(night.Text + " " + string.Join(" ", night.Cards.Select(Line)));
+        var readings = Numbers(night.Text + " " + string.Join(" ", night.Cards.Select(Line))).ToHashSet(StringComparer.Ordinal);
         var visitors = calls.Where(call => call.Found && call.Tool == "ReadFailures").Select(call => Words(call.Text)).ToList();
         foreach (var (claim, index) in answer.Claims.Select((claim, index) => (claim, index)))
         {
@@ -105,8 +106,8 @@ public static partial class ForemanCheck
                 ? $"the quote \"{missed.Quote}\" is not in {missed.Kind} {missed.Id}"
                 : null;
             var held = resolved.Where(item => item.Source is not null).Select(item => item.Source!.Value).ToList();
-            string cited = Plain(string.Join(" ", held.Select(source => source.Text)));
-            why ??= Numbers(text).FirstOrDefault(number => !cited.Contains(number, StringComparison.Ordinal) && !readings.Contains(number, StringComparison.Ordinal)) is { } stray
+            var cited = Numbers(string.Join(" ", held.Select(source => source.Text))).ToHashSet(StringComparer.Ordinal);
+            why ??= Numbers(text).FirstOrDefault(number => !cited.Contains(number) && !readings.Contains(number)) is { } stray
                 ? $"the figure {stray} is in no source it cites"
                 : null;
             if (why is not null)
@@ -114,7 +115,7 @@ public static partial class ForemanCheck
                 reasons.Add($"sentence {index + 1}: {why}");
                 continue;
             }
-            kept.Add(new ForemanClaim(text, [.. held.Select(source => new ForemanCite(source.Kind, source.Label)).Distinct()]));
+            kept.Add(new ForemanClaim(index + 1, text, [.. held.Select(source => new ForemanCite(source.Kind, source.Label)).Distinct()]));
             sources.UnionWith(held.Select(source => (source.Kind, source.Key)));
         }
         int dropped = reasons.Count;
