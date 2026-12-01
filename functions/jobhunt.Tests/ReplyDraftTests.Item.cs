@@ -3,9 +3,11 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// The reply-draft item's steps, which keep a draft in Steve's voice and off questions already answered: the three CONVENTIONS fragments, no contractions, the tracker rows and
-/// the thread before a draft (none when Steve's own send is newer), no question the thread answered, the intro asked for
-/// now, and check_draft.py before the card names it, in that order; a LinkedIn item holds chrome and linkedin and reads
+/// The reply-draft item's steps, which keep a draft in Steve's voice and off questions already answered: the four CONVENTIONS fragments, no contractions, the tracker rows and
+/// the thread before a draft (none when Steve's own send is newer), no draft at all when the honest reply is none, no question
+/// the thread answered, the intro asked for now, no note to Steve (the question goes to the DONE note with its default), the
+/// greeting, Remote role and one-question shape, prose with no link, the Thanks and Steve sign-off, and check_draft.py before
+/// the card names it, in that order; a LinkedIn item holds chrome and linkedin and reads
 /// the live thread first, an email item opens no browser. Made-up people; the item is text, nothing is read or written.
 /// </summary>
 public sealed partial class ReplyDraftTests
@@ -21,14 +23,25 @@ public sealed partial class ReplyDraftTests
         string item = ReplyDraft.Item(Waiting("sam@acme.test"), live: true, Found);
         string[] order =
         [
-            "Read the CONVENTIONS.md fragments 20261119-133302Z, 20261124-134700Z and 20261124-142100Z before drafting",
+            "Read the CONVENTIONS.md fragments 20261119-133302Z, 20261124-134700Z, 20261124-142100Z and 20261128-225800Z-chat1128-blog-link before drafting",
             "No contractions anywhere in the draft.",
             "Read the person's newest tracker rows and the thread (the marker's text) before drafting. When Steve's own send in the thread is newer than this message, write no draft and no TODAY.md line, and close the item as answered",
+            "When the honest reply is no reply (a machine sender, nothing to answer), write NO draft file and no TODAY.md line, and close with the DONE note saying `no reply: <reason>`.",
             "Never ask a question the thread already answered.",
             "When the other person offered an intro, a referral or a named person, draft \"Could you put me in touch with ...\" now, and never hold the reply behind an application.",
-            "Write the reply's body, and nothing else, to /mnt/j/inbox-pass/reply-drafts/m9.draft.md.tmp",
+            "Never a note to Steve in the draft: no `[Note to Steve: ...]`, no `[Steve: ...]`, no internal line below the greeting. A question the banks do not answer is left OUT of the reply",
+            "put the question as one line under `## LEFT FOR STEVE` in your DONE note with the default you took (`default: sent without a rate line`)",
+            "the line after it is the greeting his models use, `Good morning!` or `Good afternoon!` by the Central hour, and on a Monday `I hope you had a wonderful weekend.` after it",
+            "the role is named once, led by Remote",
+            "a reply that is not a plain decline holds exactly one question, on its own line, that asks for the next door",
+            "no sentence that only says he understands.",
+            "No link and no link line: write prose only.",
+            "Sign every email `Thanks,` and then `Steve` on the next line, with nothing after it.",
+            "Write the draft to /mnt/j/inbox-pass/reply-drafts/m9.draft.md.tmp",
+            "the `OBJECTIVE:` line check_draft.py asks for, and a `NO-LINKS:` line only for the 10/29 logistics carve-out",
             "Run `python3 /mnt/j/check_draft.py /mnt/j/inbox-pass/reply-drafts/m9.draft.md` and fix every finding before the draft is named on the card",
             "Append one line to /mnt/j/TODAY.md: `- REPLY DRAFT",
+            "each question the banks did not answer, one line with its default.",
         ];
         int at = 0;
         foreach (string line in order)
@@ -38,9 +51,13 @@ public sealed partial class ReplyDraftTests
             at = found;
         }
         Assert.Contains("\n2. Read the CONVENTIONS.md fragments", item, StringComparison.Ordinal);
-        Assert.Contains("\n9. Append one line to /mnt/j/TODAY.md", item, StringComparison.Ordinal);
+        Assert.Contains("\n14. Append one line to /mnt/j/TODAY.md", item, StringComparison.Ordinal);
+        Assert.Contains("a draft waits in that Gmail thread for your send", item, StringComparison.Ordinal);
         Assert.Contains("check_draft.py's last result", item, StringComparison.Ordinal);
         Assert.Contains("send nothing", item, StringComparison.Ordinal);
+        Assert.DoesNotContain("bracketed note to Steve", item, StringComparison.Ordinal);
+        Assert.DoesNotContain("Fix:", item, StringComparison.Ordinal);
+        Assert.Equal("20261128-225800Z-chat1128-blog-link", ReplyDraft.Fragments[^1]);
         Assert.DoesNotContain((char)0x2014, item);
     }
 

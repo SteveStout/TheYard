@@ -16,6 +16,9 @@ public sealed partial class ReplyDraftTests
 
     private static Inbox Mailbox() => new(Mails());
 
+    /// <summary>The Portfolio block's plain part as a placed draft carries it, its code shown as CODE.</summary>
+    private static string Block => string.Join("\n", Portfolio.Lines("CODE"));
+
     private static Mail1[] Mails() => [
         new Mail1("m1", "t1", "Dana Whitfield <dana@zephyrlabs.com>", "Re: Staff Software Engineer - Web", Now.AddMinutes(-4), "Thanks Steve, do you have time Thursday?") { MessageId = "<dana-1@zephyrlabs.com>", References = "<steve-0@mail.gmail.com>" },
         new Mail1("m0", "t1", "Steve Stout <stevenstout11@gmail.com>", "Staff Software Engineer - Web", Now.AddDays(-1), "Hi Dana"),
@@ -73,7 +76,7 @@ public sealed partial class ReplyDraftTests
     {
         using var scratch = new Scratch();
         scratch.Master(Tracker);
-        scratch.Write("inbox-pass/reply-drafts/m6.draft.md", "Pat,\n\nThanks.\n\nSteve\n");
+        scratch.Write("inbox-pass/reply-drafts/m6.draft.md", "Pat,\n\nThanks.\n\nThanks,\nSteve\n");
         var writer = new Drafts();
 
         var pass = await new ReplyDrafts(scratch.Store, Mailbox(), writer, new Fixed(Now)).RunAsync(CancellationToken.None);
@@ -93,7 +96,7 @@ public sealed partial class ReplyDraftTests
         using var scratch = new Scratch();
         scratch.Master(Tracker);
         await new ReplyDrafts(scratch.Store, Mailbox(), null, new Fixed(Now)).RunAsync(CancellationToken.None);
-        scratch.Write("inbox-pass/reply-drafts/m1.draft.md", "Dana,\n\nThursday works. 2 PM Central?\n\nSteve\n");
+        scratch.Write("inbox-pass/reply-drafts/m1.draft.md", "Dana,\n\nThursday works. 2 PM Central?\n\nThanks,\nSteve\n");
 
         var dry = await new ReplyDrafts(scratch.Store, Mailbox(), null, new Fixed(Now.AddMinutes(5))).RunAsync(CancellationToken.None);
         Assert.Equal(0, dry.Placed);
@@ -102,7 +105,7 @@ public sealed partial class ReplyDraftTests
         var writer = new Drafts();
         var live = await new ReplyDrafts(scratch.Store, Mailbox(), writer, new Fixed(Now.AddMinutes(10))).RunAsync(CancellationToken.None);
         Assert.Equal(1, live.Placed);
-        Assert.Equal(["t1|dana@zephyrlabs.com|Re: Staff Software Engineer - Web|<dana-1@zephyrlabs.com>|<steve-0@mail.gmail.com> <dana-1@zephyrlabs.com>|Dana,\n\nThursday works. 2 PM Central?\n\nSteve"], writer.Made);
+        Assert.Equal(["t1|dana@zephyrlabs.com|Re: Staff Software Engineer - Web|<dana-1@zephyrlabs.com>|<steve-0@mail.gmail.com> <dana-1@zephyrlabs.com>|Dana,\n\nThursday works. 2 PM Central?\n\n" + Block + "\n\nThanks,\nSteve"], writer.Made);
         Assert.StartsWith("r-1 ", scratch.Text("inbox-pass/reply-drafts/m1.placed"), StringComparison.Ordinal);
 
         await new ReplyDrafts(scratch.Store, Mailbox(), writer, new Fixed(Now.AddMinutes(15))).RunAsync(CancellationToken.None);
@@ -167,12 +170,20 @@ public sealed partial class ReplyDraftTests
 
     private sealed class Drafts : IReplyDraftWriter
     {
+        /// <summary>Each draft as thread, recipient, subject, the two reply headers and the plain part, the block's code shown as CODE.</summary>
         public List<string> Made { get; } = [];
 
-        public Task<string> CreateDraftAsync(ThreadReply reply, string text, CancellationToken ct)
+        /// <summary>Each draft's two parts as the writer was handed them.</summary>
+        public List<ReplyMail> Mails { get; } = [];
+
+        public Task<string> CreateDraftAsync(ThreadReply reply, ReplyMail mail, CancellationToken ct)
         {
-            Made.Add($"{reply.Thread}|{reply.To}|{reply.Subject}|{reply.InReplyTo}|{reply.References}|{text}");
+            Mails.Add(mail);
+            Made.Add($"{reply.Thread}|{reply.To}|{reply.Subject}|{reply.InReplyTo}|{reply.References}|{Coded().Replace(mail.Text, "r=CODE")}");
             return Task.FromResult($"r-{Made.Count}");
         }
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex("r=[a-z0-9]{6}")]
+    private static partial System.Text.RegularExpressions.Regex Coded();
 }

@@ -8,8 +8,8 @@ namespace JobHunt.Application.Features.Ats;
 /// </summary>
 public interface IReplyDraftWriter
 {
-    /// <summary>Writes the draft into the thread, with the reply headers that keep it there, and answers its id.</summary>
-    Task<string> CreateDraftAsync(ThreadReply reply, string text, CancellationToken ct);
+    /// <summary>Writes the draft, its plain and HTML parts, into the thread with the reply headers that keep it there, and answers its id.</summary>
+    Task<string> CreateDraftAsync(ThreadReply reply, ReplyMail mail, CancellationToken ct);
 }
 
 /// <summary>What one reply pass did.</summary>
@@ -17,7 +17,7 @@ public interface IReplyDraftWriter
 /// <param name="Waiting">Of them, from a person on a job thread (the tracker knows the address or the work domain) with no draft and no answer from Steve.</param>
 /// <param name="Queued">Items queued this pass.</param>
 /// <param name="Already">Messages an earlier pass queued.</param>
-/// <param name="Placed">Drafts the items wrote that this pass put into Gmail.</param>
+/// <param name="Placed">Drafts the items wrote that this pass put into Gmail, or made ready for LinkedIn.</param>
 /// <param name="Skipped">Messages this pass found on a thread the tracker does not know, which get no item and no draft.</param>
 /// <param name="Rows">With the rows on, the window's ids that have a row in jobhunt.ReplyDrafts.</param>
 /// <param name="Mismatch">Queued rows the files contradicted (placed or stale on the share), each moved to match.</param>
@@ -76,6 +76,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
         var threads = new HashSet<string>(StringComparer.Ordinal);
         var window = await inbox.FindInThreadsAsync(SearchAt(now), Most, ct);
         var placer = new ReplyDraftPlacer(store, inbox, Rows, EnsureFolderAsync);
+        var people = new OpenReplies(store);
         IReadOnlySet<string>? names = Rows is not null && Backfill ? await placer.BackfillAsync(now, ct) : null;
         // The rows of the window's ids, one query; null with the rows off or after a SQL error, and then the files decide.
         var settled = Rows is null ? null : await Rows.FindAsync([.. window.Select(w => w.Id).Distinct(StringComparer.Ordinal)], ct);
@@ -160,8 +161,20 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
                 skipped++;
                 continue;
             }
-            waiting++;
             var reply = new WaitingReply(message.Id, message.ThreadId, message.Address, message.Name, message.Subject, message.At, message.Text, message.MessageId, message.References);
+            // One conversation, one item: a second message from a person whose item is still open joins that item's marker.
+            if (await people.FindAsync(reply.To, reply.Name, now, ct) is { } open)
+            {
+                await EnsureFolderAsync(ct);
+                await store.AppendAsync(ReplyDraft.Marker(open), TrackerCsvText.Encode(OpenReplies.Joined(reply)), ct);
+                await store.WriteAsync(ReplyDraft.SkippedPath(reply.Id), TrackerCsvText.Encode($"joined {open} {now:O}\n"), ct);
+                await NoteAsync(new ReplyDraftRow(reply.Id, reply.ThreadId, ReplyDraftRow.Skipped, $"joined the open item of {open}"), now, ct);
+                withRow.Add(reply.Id);
+                log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} joined {reply.Id} to the open item of {open}, the same person's; no second item\n");
+                already++;
+                continue;
+            }
+            waiting++;
             // The item first, under a name the dispatcher does not read, then the marker, written aside and renamed over its
             // name in one step, then the item's rename: a pass that stops before the marker is in place starts over, and one
             // that stops after it finds the item waiting and renames it, once. The row comes last, so a queued row always
@@ -174,6 +187,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             await store.ReplaceAsync(ReplyDraft.TempPath(reply.Id), ReplyDraft.ReadyPath(reply.Id), ct);
             await NoteAsync(new ReplyDraftRow(reply.Id, reply.ThreadId, ReplyDraftRow.Queued), now, ct);
             withRow.Add(reply.Id);
+            people.Add(reply);
             queued++;
             log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} queued {ReplyDraft.ReadyPath(reply.Id)} ({(drafts is null ? "dry" : "live")})\n");
         }
