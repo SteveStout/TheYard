@@ -59,7 +59,7 @@ flowchart LR
 
 
   subgraph box["Inside the container"]
-    API["ASP.NET Core minimal API, .NET 10"]
+    API["ASP.NET Core minimal API, .NET 11"]
     SPA["React 19 bundle, served as static files"]
     SEED[("data/vehicles.json<br/>200 records, seeds the database on first boot")]
     FILE[("JSON seed in memory<br/>until the store attaches; no bids kept")]

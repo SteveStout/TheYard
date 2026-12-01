@@ -1,6 +1,6 @@
 # CQRS, the practices
 
-TheYard is a used-vehicle auction platform built in the open: a .NET 10 API, a React front end, and
+TheYard is a used-vehicle auction platform built in the open: a .NET 11 API, a React front end, and
 two databases underneath it. Every request its API answers is either a query or a command, and the
 record of that decision, with what was weighed and what was left out, is
 [ADR: A request is a query or a command](https://theyard.stevenstout.biz/?doc=adr-a-request-is-a-query-or-a-command).

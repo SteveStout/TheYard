@@ -1,6 +1,6 @@
 # Sealed by default
 
-TheYard is a used-vehicle auction platform built in the open: a .NET 10 API, a React front end, and
+TheYard is a used-vehicle auction platform built in the open: a .NET 11 API, a React front end, and
 two databases underneath it. A class in it is sealed unless something in the solution derives from it.
 That is the default rather than a decision taken class by class, and the one class that had slipped
 past it was found by counting, not by review, which is the argument for the test at the bottom of this

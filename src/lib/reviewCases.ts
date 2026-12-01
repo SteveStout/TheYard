@@ -124,7 +124,7 @@ export const REVIEW_CASES: readonly ReviewCase[] = [
     eyebrow: 'TheYard · This site, built and run solo',
     heading: null,
     bullets: [
-      'A .NET 10 API and a React front end over Azure SQL and Cosmos DB, side by side.',
+      'A .NET 11 API and a React front end over Azure SQL and Cosmos DB, side by side.',
       'Every version passes one gate: unit, browser and architecture tests. CodeRabbit is asked to read every ship.',
       'Fifteen code-quality numbers that may only improve, measured on every version.',
     ],

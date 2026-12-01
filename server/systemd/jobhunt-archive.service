@@ -12,6 +12,6 @@ Type=oneshot
 ExecStart=%h/.local/share/jobhunt-server/JobHunt.Server archive
 WorkingDirectory=%h/.local/share/jobhunt-server
 Environment=TZ=America/Chicago
-Environment=DOTNET_ROOT=/usr/lib/dotnet
+Environment=DOTNET_ROOT=%h/.dotnet
 Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
 TimeoutStartSec=1h

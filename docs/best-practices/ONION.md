@@ -1,6 +1,6 @@
 # Onion architecture, the practices
 
-TheYard is a used-vehicle auction platform built in the open: a .NET 10 API, a React front end, and
+TheYard is a used-vehicle auction platform built in the open: a .NET 11 API, a React front end, and
 two databases underneath it. Its server is built as an onion, and the record of that decision, with
 every ring, every rule the build runs and what each one stops, is
 [ADR: Onion and SOLID, how this codebase holds them](https://theyard.stevenstout.biz/?doc=adr-onion-and-solid).
