@@ -102,10 +102,11 @@ public static class ApiDocument
     {
         options.ShouldInclude = IsPublic;
 
-        // The specification's version is chosen here, not left to the framework: ASP.NET Core 11 writes OpenAPI 3.2 by
-        // default, and the reference page and every client generator read this field first. It moves only in a version
-        // that has shown the reference page renders the newer one (ADR: Moving to .NET 11 in four ships, G3).
-        options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
+        // The specification's version is chosen here, not left to the framework: the reference page and every client
+        // generator read this field first. It moves only in a version that has shown the reference page renders the
+        // newer one: 3.1 until Scalar 3.4.1 drew 3.2 and the reference page's browser spec passed on it, twice, with
+        // no retry (ADR: Moving to .NET 11 in four ships, G3, the addendum on ship 3).
+        options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_2;
 
         options.AddDocumentTransformer((document, _, _) =>
         {

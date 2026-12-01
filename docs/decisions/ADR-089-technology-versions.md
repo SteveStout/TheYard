@@ -17,22 +17,22 @@ Every "latest stable" below was read live on 2026-10-03 from nuget.org, the npm 
 | Package | In use | Latest stable | Why behind |
 | --- | --- | --- | --- |
 | Microsoft.AspNetCore.Authentication.JwtBearer | 11.0.0 | 11.0.0 | |
-| Microsoft.AspNetCore.OpenApi | 11.0.0 | 11.0.0 | The document stays OpenAPI 3.1, set in the code, until the reference page is shown to draw 3.2. |
+| Microsoft.AspNetCore.OpenApi | 11.0.0 | 11.0.0 | |
 | Microsoft.AspNetCore.Identity.EntityFrameworkCore | 11.0.0 | 11.0.0 | |
 | Microsoft.EntityFrameworkCore.Design | 11.0.0 | 11.0.0 | |
 | Microsoft.EntityFrameworkCore.SqlServer | 11.0.0 | 11.0.0 | |
 | Microsoft.EntityFrameworkCore.Sqlite | 11.0.0 | 11.0.0 | |
 | Microsoft.Data.SqlClient.Extensions.Azure | 7.1.1 | 8.0.0 | The managed identity sign-in for SqlClient 7.1.1, the version EF Core 11 brings; 8.x pairs only with SqlClient 8. |
 | Microsoft.AspNetCore.Mvc.Testing | 11.0.0 | 11.0.0 | |
-| Scalar.AspNetCore | 2.17.13 | 2.17.13 | |
-| Microsoft.Azure.Cosmos | 3.63.2 | 3.63.2 | |
+| Scalar.AspNetCore | 3.4.1 | 3.4.1 | |
+| Microsoft.Azure.Cosmos | 3.64.0 | 3.64.0 | |
 | Newtonsoft.Json | 13.0.4 | 13.0.4 | |
 | Azure.Identity | 1.18.0 | 1.21.0 | Pinned. 1.21.0 broke the managed-identity token for SQL Server in the container, and PackagePinTests holds the pin (ADR: A second store on Cosmos DB, and what it costs). 1.18.0 is the floor of SqlClient 7's sign-in package, moved with EF Core 11 and proven live (ADR: Moving to .NET 11 in four ships). |
 | Azure.Communication.Email | 1.1.0 | 1.1.0 | |
 | Azure.Monitor.OpenTelemetry.AspNetCore | 1.6.0 | 1.6.0 | |
 | Microsoft.Agents.AI | 1.28.0 | 1.28.0 | |
 | Microsoft.Agents.AI.OpenAI | 1.28.0 | 1.28.0 | |
-| Microsoft.NET.Test.Sdk | 18.10.1 | 18.10.1 | |
+| Microsoft.NET.Test.Sdk | 18.12.0 | 18.12.0 | |
 | coverlet.collector | 6.0.4 | 10.1.0 | Measured both on the same code: 10.1.0 counts branches differently and reported 66.0% where 6.0.4 reported 67.4%, which would move CI's coverage floor with no change to a test. Run by hand on 3 October, CI read 67.7% of branches on 6.0.4, under its 68% floor; the floor is now 90% of lines and 75% of branches with generated code left out (ADR: Counting what the tests cover, the addendum on generated code). Moving to 10.1.0 is its own change, with the floor set again from a measured run. |
 | xunit | 2.9.3 | 2.9.3 | The last v2 release. xUnit v3 is 4.0.1 and changes the test platform (ADR: Staying on .NET 10, and on xUnit v2 for now). |
 | xunit.runner.visualstudio | 3.1.5 | 4.0.0 | 4.0.0 is the runner for xUnit v3; 3.1.5 is the newest for v2. |
@@ -44,15 +44,15 @@ Every "latest stable" below was read live on 2026-10-03 from nuget.org, the npm 
 | Package | In use | Latest stable | Why behind |
 | --- | --- | --- | --- |
 | .NET SDK and runtime | 11.0.100 | 11.0.100 | |
-| Microsoft.Build.Sql | 2.3.0 | 2.3.0 | |
+| Microsoft.Build.Sql | 2.4.0 | 2.4.0 | |
 | node (Docker build stage and CI) | 24 | 26 (Current); 24 is the newest LTS | The build stays on a long-term support line; 26 becomes LTS on 28 October 2026. |
 
 ## Front-end packages
 
 | Package | In use | Latest stable | Why behind |
 | --- | --- | --- | --- |
-| react | 19.3.0 | 19.3.0 | |
-| react-dom | 19.3.0 | 19.3.0 | |
+| react | 19.3.1 | 19.3.1 | |
+| react-dom | 19.3.1 | 19.3.1 | |
 | marked | 18.0.14 | 18.0.14 | |
 | highlight.js | 11.12.0 | 11.12.0 | |
 | vite | 8.3.2 | 8.3.2 | |
@@ -64,12 +64,12 @@ Every "latest stable" below was read live on 2026-10-03 from nuget.org, the npm 
 | @axe-core/playwright | 4.13.0 | 4.13.0 | |
 | @stryker-mutator/core | 10.1.1 | 10.1.1 | |
 | @stryker-mutator/vitest-runner | 10.1.1 | 10.1.1 | |
-| @types/react | 19.3.0 | 19.3.0 | |
+| @types/react | 19.3.3 | 19.3.3 | |
 | @types/react-dom | 19.3.0 | 19.3.0 | |
 | oxlint | 1.86.0 | 1.86.0 | |
 | prettier | 3.9.9 | 3.9.9 | |
-| sharp | 0.35.5 | 0.35.5 | |
-| concurrently | 10.0.5 | 10.0.5 | |
+| sharp | 0.35.6 | 0.35.6 | |
+| concurrently | 10.0.7 | 10.0.7 | |
 
 ## C# 14, where it landed
 
