@@ -6,15 +6,14 @@ namespace JobHunt.Domain.Features.Sheet;
 /// Which master rows the Sheet lacks and may take now (sheet-procedure.md, "SHEET COUNT IS
 /// DISPLAY-ONLY"): Sheet row N+1 holds the master's Nth data row in Count order, column A is the
 /// display number 1..N, and the next rows are appended numbered from N+1. The rules are the ones the
-/// records run applied by hand. The Sheet must still line up with the master at its tail; a row the
-/// tracker gate bans, or whose Communication is not a channel name, stops the append there, because
-/// the Sheet is in Count order and every later row waits behind it.
+/// records run applied by hand. Every Sheet row must still line up with the master row at its place in
+/// Person, Company, Communication and Date, so a row the merger moved out or fixed in place stops the
+/// pass before anything is added one row off; a row the tracker gate bans, or whose Communication is
+/// not a channel name, stops the append there, because the Sheet is in Count order and every later
+/// row waits behind it.
 /// </summary>
 public static class SheetPlan
 {
-    /// <summary>How many of the Sheet's last rows are compared with the master before anything is added.</summary>
-    public const int TailChecked = 5;
-
     /// <summary>
     /// The plan for one pass.
     /// </summary>
@@ -39,12 +38,12 @@ public static class SheetPlan
                 return SheetPlanResult.Stop(n, ordered.Count, null, $"Sheet row {i + 2} has display number '{Cell(sheet[i], 0)}' where {i + 1} belongs: the numbering is not 1..N, so nothing is added");
             }
         }
-        for (int i = Math.Max(0, n - TailChecked); i < n; i++)
+        for (int i = 0; i < n; i++)
         {
             var row = ordered[i];
-            if (!Same(Cell(sheet[i], 1), row[1]) || !Same(Cell(sheet[i], 2), row[2]) || !Same(Cell(sheet[i], 4), row[4]))
+            if (!Same(Cell(sheet[i], 1), row[1]) || !Same(Cell(sheet[i], 2), row[2]) || !Same(Cell(sheet[i], 3), row[3]) || !SameDate(Cell(sheet[i], 4), row[4]))
             {
-                return SheetPlanResult.Stop(n, ordered.Count, null, $"Sheet display {i + 1} ({Cell(sheet[i], 1)}, {Cell(sheet[i], 2)}, {Cell(sheet[i], 4)}) is not master Count {row[0]} ({row[1]}, {row[2]}, {row[4]}): the two records have drifted, so nothing is added");
+                return SheetPlanResult.Stop(n, ordered.Count, null, $"Sheet display {i + 1} ({Cell(sheet[i], 1)}, {Cell(sheet[i], 2)}, {Short(Cell(sheet[i], 3))}, {Cell(sheet[i], 4)}) is not master Count {row[0]} ({row[1]}, {row[2]}, {Short(row[3])}, {row[4]}): the two records have drifted (a row moved out, or one fixed in place in Person, Company, Communication or Date), so nothing is added");
             }
         }
         var appends = new List<IReadOnlyList<string>>();
@@ -78,6 +77,16 @@ public static class SheetPlan
 
     /// <summary>Two cells read as the same text: trimmed, case kept.</summary>
     private static bool Same(string sheet, string? master) => string.Equals(sheet.Trim(), (master ?? string.Empty).Trim(), StringComparison.Ordinal);
+
+    /// <summary>
+    /// Two Date cells read as the same day: the same text, or the same date written M/d/yyyy on one side and
+    /// yyyy-MM-dd on the other (older Sheet rows carry the second form for the master's first).
+    /// </summary>
+    private static bool SameDate(string sheet, string? master) =>
+        Same(sheet, master) || (Day(sheet) is { } a && Day(master) is { } b && a == b);
+
+    private static DateOnly? Day(string? cell) =>
+        DateOnly.TryParseExact((cell ?? string.Empty).Trim(), ["M/d/yyyy", "yyyy-MM-dd"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
 
     private static string Short(string? cell) => (cell ?? string.Empty).Length <= 50 ? cell ?? string.Empty : cell![..50] + "...";
 }
