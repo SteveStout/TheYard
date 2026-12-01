@@ -30,6 +30,9 @@ public sealed record InboxMessage(string Id, string ThreadId, string From, strin
     /// <summary>The first calendar part (an invite or a cancel notice) as text, or empty.</summary>
     public string Calendar { get; init; } = "";
 
+    /// <summary>Gmail's labels on the message (SPAM among them for a message Gmail filed there), or empty when not read.</summary>
+    public IReadOnlyList<string> Labels { get; init; } = [];
+
     /// <summary>The address in the From header, lower case.</summary>
     public string Address => Mail.Address(From);
 

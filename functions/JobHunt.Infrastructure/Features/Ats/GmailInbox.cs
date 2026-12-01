@@ -66,6 +66,7 @@ public sealed partial class GmailInbox(IHttpClientFactory http, GoogleCredential
         {
             Lines = Lines(payload), Html = Html(payload), MessageId = Header(payload, "Message-ID"), References = Header(payload, "References"),
             DateHeader = Header(payload, "Date"), Calendar = InlineCalendar(payload),
+            Labels = root.TryGetProperty("labelIds", out var labels) ? [.. labels.EnumerateArray().Select(l => l.GetString() ?? "")] : [],
         };
     }
 

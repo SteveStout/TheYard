@@ -19,7 +19,10 @@ namespace JobHunt.Functions;
 /// ATS sweep uses; without them the pass is blocked and says so. No model runs here. Once jobhunt.ReplyDrafts exists on
 /// the campaign's database (CAMPAIGN_SQL) the rows decide and the run line gains rows, mismatch and sql_error; until
 /// then, and for a pass whose SQL fails, the files decide. Every run line says share_calls, the calls the pass made to
-/// the share, so a pass that starts asking it for every file again is seen on the next line.
+/// the share, so a pass that starts asking it for every file again is seen on the next line. REPLY_SCREEN picks the
+/// reply screen's mode (ReplyScreen): "on" holds a screened message back and archives it; anything else, unset included,
+/// is shadow, which writes what it would screen to inbox-pass/would-screen and changes nothing; the run line counts
+/// screened or would_screen.
 /// </remarks>
 public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, TimeProvider time, ILogger<ReplyDraftTimer> log)
 {
@@ -50,13 +53,15 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             IReplyDraftWriter? drafts = mode == PounceHandoff.Live ? new ThreadDrafts(new GmailDrafts(http, google, time)) : null;
             var (rows, probeError) = await RowsAsync(ct);
             var share = new CountingStore(store);
-            var pass = await new ReplyDrafts(share, new GmailInbox(http, google, time), drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled }.RunAsync(ct);
+            var gmail = new GmailInbox(http, google, time);
+            bool screenOn = ReplyScreen.Mode(Environment.GetEnvironmentVariable(ReplyScreen.Setting)) == ReplyScreen.On;
+            var pass = await new ReplyDrafts(share, gmail, drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail }.RunAsync(ct);
             backfilled |= rows is { Broken: false };
             if (rows?.FirstError is { } failed)
             {
                 log.LogWarning(failed, "reply drafts: a SQL call failed, so this firing decided from its files");
             }
-            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped);
+            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened);
             if (rows is not null || probeError > 0)
             {
                 run.Count("rows", pass.Rows).Count("mismatch", pass.Mismatch).Count("sql_error", pass.SqlError + probeError);

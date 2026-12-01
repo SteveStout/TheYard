@@ -50,8 +50,8 @@ public sealed partial class ReplyDraftTests
             Assert.True(found > at, $"not in order or missing: {line}");
             at = found;
         }
-        Assert.Contains("\n2. Read the CONVENTIONS.md fragments", item, StringComparison.Ordinal);
-        Assert.Contains("\n14. Append one line to /mnt/j/TODAY.md", item, StringComparison.Ordinal);
+        Assert.Contains("\n3. Read the CONVENTIONS.md fragments", item, StringComparison.Ordinal);
+        Assert.Contains("\n16. Append one line to /mnt/j/TODAY.md", item, StringComparison.Ordinal);
         Assert.Contains("a draft waits in that Gmail thread for your send", item, StringComparison.Ordinal);
         Assert.Contains("check_draft.py's last result", item, StringComparison.Ordinal);
         Assert.Contains("send nothing", item, StringComparison.Ordinal);
@@ -77,13 +77,13 @@ public sealed partial class ReplyDraftTests
         Assert.Contains("If the browser answers and the thread does not read, write no draft and no TODAY.md line", linkedIn, StringComparison.Ordinal);
         Assert.DoesNotContain("If the browser cannot be reached or the thread does not read", linkedIn, StringComparison.Ordinal);
         Assert.Contains("the thread (/mnt/j/networklog/linkedin-inbox/text/t9.txt) before drafting", linkedIn, StringComparison.Ordinal);
-        Assert.Contains("\n2. Read /mnt/j/writing-samples.md", linkedIn, StringComparison.Ordinal);
+        Assert.Contains("\n3. Read /mnt/j/writing-samples.md", linkedIn, StringComparison.Ordinal);
         Assert.Equal("networklog/linkedin-inbox/text", ReplyDraft.ThreadTexts);
 
         string email = ReplyDraft.Item(Waiting("sam@acme.test"), live: true, Found);
         Assert.Contains("\nHolds:\nNeeds: jdrive\n", email, StringComparison.Ordinal);
         Assert.DoesNotContain("chrome", email, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("\n1. Read /mnt/j/writing-samples.md", email, StringComparison.Ordinal);
+        Assert.Contains("\n2. Read /mnt/j/writing-samples.md", email, StringComparison.Ordinal);
         Assert.Contains("You open no browser and no mailbox", email, StringComparison.Ordinal);
         Assert.DoesNotContain("NOT-RUN", email, StringComparison.Ordinal);
         Assert.True(ReplyDraft.IsLinkedIn(" Notes@LinkedIn.com "));
