@@ -5924,6 +5924,31 @@
       "prs": [
         344
       ]
+    },
+    {
+      "version": "1.0.5.235",
+      "pr": 346,
+      "sha": "a9dce310",
+      "level": 0,
+      "at": "2026-12-01T18:47:33Z",
+      "waited_seconds": 266,
+      "review_seconds": 263,
+      "conclusion": "success",
+      "reviewed": "full",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 0,
+        "minor": 1,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        346
+      ]
     }
   ]
 }

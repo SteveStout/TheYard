@@ -24,7 +24,7 @@ against the project files and fails when a row that is behind gives no reason.
 | --- | --- | --- | --- |
 | .NET SDK and ASP.NET Core runtime images | 11.0 | 11.0 | |
 | Microsoft.AspNetCore.Mvc.Testing | 11.0.0 | 11.0.0 | |
-| Microsoft.NET.Test.Sdk | 18.10.1 | 18.10.1 | |
+| Microsoft.NET.Test.Sdk | 18.12.0 | 18.12.0 | |
 | NetArchTest.eNhancedEdition | 1.4.5 | 1.4.5 | |
 | xunit | 2.9.3 | 2.9.3 | The last v2 release. v3 changes how tests are run, and TheYard moves first. |
 | xunit.runner.visualstudio | 3.1.5 | 4.0.0 | 4.0.0 is the runner for xUnit v3; 3.1.5 is the newest for v2. |

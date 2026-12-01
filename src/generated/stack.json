@@ -77,7 +77,7 @@
             "text": "Same code",
             "pill": false
           },
-          "version": "2.17.13",
+          "version": "3.4.1",
           "style": "version",
           "proof": {
             "label": "TheYard.Api.csproj",
@@ -183,7 +183,7 @@
             "text": "DynamoDB, a new adapter behind the same port",
             "pill": true
           },
-          "version": "SDK 3.63.2",
+          "version": "SDK 3.64.0",
           "style": "version",
           "proof": {
             "label": "TheYard.Infrastructure.Cosmos.csproj",
