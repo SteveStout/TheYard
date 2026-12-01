@@ -196,7 +196,8 @@ public sealed class DarkLaneTests
         { Dark = TodayCard.DarkLines(file) };
         string[] card = TodayCard.Render(inputs).Split('\n');
         Assert.StartsWith("# TODAY, ", card[2], StringComparison.Ordinal);
-        Assert.Equal(dark[0], card[4]);
+        Assert.Equal(DarkCounts.Missing, card[4]);
+        Assert.Equal(dark[0], card[6]);
     }
 
     [Theory]
@@ -276,7 +277,8 @@ public sealed class DarkLaneTests
         var inputs = new TodayInputs(new DateTime(2026, 11, 25, 7, 30, 0), null, string.Empty, new Dictionary<string, string>(), new HashSet<string>(),
             new Dictionary<string, string>(), string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null, string.Empty, string.Empty, []);
         string[] card = TodayCard.Render(inputs).Split('\n');
-        Assert.StartsWith("Written 07:30 Central by the job hunt's Function", card[4], StringComparison.Ordinal);
+        Assert.Equal(DarkCounts.Missing, card[4]);
+        Assert.StartsWith("Written 07:30 Central by the job hunt's Function", card[6], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -307,15 +309,16 @@ public sealed class DarkLaneTests
         var inputs = await source.ReadAsync(default);
         Assert.Equal(TodayCard.DarkLines(file), inputs.Dark);
         string[] card = TodayCard.Render(inputs).Split('\n');
-        Assert.StartsWith("DARK: LinkedIn messages (6 AM): 0 sent in 12 days.", card[4], StringComparison.Ordinal);
+        Assert.Equal(DarkCounts.Missing, card[4]);
+        Assert.StartsWith("DARK: LinkedIn messages (6 AM): 0 sent in 12 days.", card[6], StringComparison.Ordinal);
 
         // canary.py writes an expired sign-in: the next shadow tick puts it first, and the card leads with it.
         s.Write(DarkLanes.SignInPath, Expired);
         await new WatchPass(s.Store, _ => null, new At(now.AddMinutes(30))).RunAsync(WatchMode.Shadow, default);
         file = s.Text(WatchDark.Path);
         card = TodayCard.Render(await source.ReadAsync(default)).Split('\n');
-        Assert.StartsWith("DARK: the claude sign-in on WickedAwsome: expired since 2026-11-24 08:58 CST", card[4], StringComparison.Ordinal);
-        Assert.StartsWith("DARK: LinkedIn messages (6 AM):", card[5], StringComparison.Ordinal);
+        Assert.StartsWith("DARK: the claude sign-in on WickedAwsome: expired since 2026-11-24 08:58 CST", card[6], StringComparison.Ordinal);
+        Assert.StartsWith("DARK: LinkedIn messages (6 AM):", card[7], StringComparison.Ordinal);
     }
 
     [Theory]

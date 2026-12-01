@@ -85,6 +85,16 @@ public static partial class FunnelWeek
         return text.ToString();
     }
 
+    /// <summary>The calls booked over the week holding <paramref name="through"/>, Monday through that day, each day its latest line.</summary>
+    /// <param name="log">nightly/funnel.log.</param>
+    /// <param name="through">The last day counted: the day before the card.</param>
+    public static long Booked(string log, DateOnly through)
+    {
+        var days = Days(log);
+        var monday = Monday(through);
+        return days.Where(d => d.Key >= monday && d.Key <= through).Sum(d => d.Value.Day.Booked);
+    }
+
     /// <summary>A card with its funnel line put in: the old line replaced where it stands, else the line set under the "Written" line.</summary>
     /// <param name="card">TODAY.md.</param>
     /// <param name="line">The weekly line.</param>

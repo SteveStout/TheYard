@@ -47,6 +47,9 @@ public sealed record TodayInputs(
     /// <summary>The high-value roles only he can unblock (TodayUnblock), which lead the card.</summary>
     public IReadOnlyList<UnblockRow> Unblock { get; init; } = [];
 
+    /// <summary>The card's first line (DarkCounts.Line): each sending lane's last day against its cap; UNKNOWN until it is read.</summary>
+    public string SentYesterday { get; init; } = DarkCounts.Missing;
+
     /// <summary>The DARK lines of dispatch/NOT-WORKING.md (the watch's dark-lane alarm), which are the card's first lines.</summary>
     public IReadOnlyList<string> Dark { get; init; } = [];
 

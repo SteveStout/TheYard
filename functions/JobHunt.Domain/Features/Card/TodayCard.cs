@@ -175,7 +175,9 @@ public static class TodayCard
         var head = new StringBuilder();
         head.Append(RulesFirst).Append("\n\n");
         head.Append(CultureInfo.InvariantCulture, $"# TODAY, {inputs.At:dddd M/d}\n\n");
-        // A lane that sent nothing for three days with work due or a hold on it is the first thing he reads.
+        // RULE 86 item 5: what each sending lane sent, against its cap, is the first line, ahead of everything else.
+        head.Append(inputs.SentYesterday).Append("\n\n");
+        // A lane the watch reads as dark, with work due or a hold on it, comes next.
         foreach (string dark in inputs.Dark)
         {
             head.Append(dark).Append('\n');
