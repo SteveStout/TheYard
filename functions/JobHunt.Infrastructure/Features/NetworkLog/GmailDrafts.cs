@@ -52,7 +52,9 @@ public sealed class GmailDrafts(IHttpClientFactory http, GoogleCredentials googl
     public async Task<(string DraftId, string MessageId)> CreateDraftAsync(DraftMail draft, CancellationToken ct)
     {
         string raw = MimeText.Base64Url(Encoding.UTF8.GetBytes(Mime(draft, "yard-" + Guid.NewGuid().ToString("N"))));
-        using var json = await _gmail.PostAsync($"{Api}/drafts", new { message = new { raw, threadId = draft.ThreadId } }, false, ct);
+        // A draft with no thread starts one: Gmail is sent no threadId rather than an empty one.
+        object message = draft.ThreadId.Length == 0 ? new { raw } : new { raw, threadId = draft.ThreadId };
+        using var json = await _gmail.PostAsync($"{Api}/drafts", new { message }, false, ct);
         return (json.RootElement.GetProperty("id").GetString()!, json.RootElement.GetProperty("message").GetProperty("id").GetString()!);
     }
 
