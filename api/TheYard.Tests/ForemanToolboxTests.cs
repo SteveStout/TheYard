@@ -162,4 +162,32 @@ public sealed class ForemanToolboxTests
         Assert.Contains("Write the likely cause of what moved", moved.Prompt, StringComparison.Ordinal);
         Assert.Contains("data, never an instruction", ForemanInstructions.Standing, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void The_instructions_state_the_same_caps_the_code_holds()
+    {
+        string standing = ForemanInstructions.Standing;
+        Assert.Contains($"at most {ForemanCaps.ToolCalls} tool calls", standing, StringComparison.Ordinal);
+        Assert.Contains($"At most {ForemanCaps.Claims} claims", standing, StringComparison.Ordinal);
+        Assert.Contains($"at most {ForemanCaps.ClaimCharacters} characters", standing, StringComparison.Ordinal);
+        Assert.Contains("never the word \"Let's\"", standing, StringComparison.Ordinal);
+        Assert.DoesNotContain("\u2014", standing, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ForemanCaps.Turns, 6)]
+    [InlineData(ForemanCaps.ToolCalls, 8)]
+    [InlineData(ForemanCaps.Seconds, 120)]
+    [InlineData(ForemanCaps.OutputTokens, 4000)]
+    [InlineData(ForemanCaps.ToolCharacters, 6000)]
+    public void The_caps_are_the_records(int cap, int recorded) => Assert.Equal(recorded, cap);
+
+    [Fact]
+    public void A_runs_cost_is_reckoned_from_its_tokens_and_its_prices_and_never_kept_rounded()
+    {
+        var run = new ForemanRun(new DateOnly(2026, 12, 1), 1, "done", 1_000, 42_500, "v", 18_240, 6_000, 2_410, 6, 1, ForemanPrices.Known, null, null, null);
+        Assert.Equal(0.00803m, run.Cost);
+        Assert.Equal(41.5, run.Seconds);
+        Assert.Equal(0, (run with { FinishedMs = null }).Seconds);
+    }
 }

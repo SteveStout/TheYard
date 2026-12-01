@@ -39,7 +39,19 @@ export type {
 export type { ExperimentRow, Experiment } from './wire/experimentWire'; // GET /api/admin/experiment
 export type { ProofCell, ProofRow, ProofResult, Proof } from './wire/proofWire'; // GET /api/admin/proof
 export type { IncidentRow, FailureRow, IncidentsReport } from './wire/incidentsWire'; // GET /api/admin/incidents
-export type { ForemanCardReading, ForemanStart, ForemanPage } from './wire/foremanWire'; // GET /api/admin/foreman
+export type {
+  ForemanCardReading,
+  ForemanStart,
+  ForemanPage,
+  ForemanAgent,
+  ForemanClaim,
+  ForemanCite,
+  ForemanTrace,
+  ForemanTraceStep,
+  ForemanProof,
+  ForemanTone,
+  ForemanGraded,
+} from './wire/foremanWire'; // GET /api/admin/foreman
 
 /**
  * A card's data: nothing yet, the value, or the word that the last fetch failed,

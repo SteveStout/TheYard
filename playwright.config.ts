@@ -89,6 +89,8 @@ export default defineConfig({
         Admin__Key: 'e2e-admin-key',
         Admin__VisitorRows: 'true',
         Logs__DrainSeconds: '2',
+        // The Foreman's one golden night, with no network (ADR: The Foreman gets a model).
+        Foreman__Mode: 'recorded',
       },
       url: 'http://localhost:5210/api/facets',
       reuseExistingServer: true,

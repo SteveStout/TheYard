@@ -1,0 +1,251 @@
+/**
+ * Does:      Styles the Foreman card, ported rule by rule from the model rung's mockup with the site's own tokens: the sub
+ *            line, the three proof tiles with their pills, ring and cost line, the cause box with its chips, the graded
+ *            box, the four boxes of how a night runs, and the card's section headings.
+ * Does not:  Style the tables (DataTable stacks its own rows on a narrow card, which the mockup's static copy wrote out
+ *            by hand) or the card's frame (card.module.css).
+ * Used by:   ForemanCard.tsx, ForemanCause.tsx, ForemanNight.tsx, ForemanProof.tsx.
+ */
+
+.sub {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--card-quiet-size);
+}
+
+.proof {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 1023.98px) {
+  .proof {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tile {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-3) var(--space-4);
+}
+
+.tile h4 {
+  margin: 0;
+  font-size: var(--readout-size);
+  letter-spacing: var(--readout-tracking);
+  text-transform: uppercase;
+  color: var(--color-mark-axis);
+  font-weight: var(--weight-semibold);
+}
+
+.big {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.big b {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  color: var(--color-heading);
+}
+
+.tile p {
+  margin: 0;
+  font-size: var(--card-quiet-size);
+  color: var(--color-text);
+}
+
+.tile .quiet {
+  color: var(--color-text-muted);
+}
+
+.tile a {
+  color: var(--color-accent);
+}
+
+.pill {
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--badge-weight);
+  padding: 1px 10px;
+  display: inline-block;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent);
+}
+
+.pill.amber {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 30%, transparent);
+}
+
+.pill.red {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 30%, transparent);
+}
+
+.pill.blue {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+
+.card h3 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-lg);
+  color: var(--color-heading);
+}
+
+.model {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: var(--rule-width) solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-surface) 50%, transparent);
+}
+
+.model p {
+  margin: 0;
+}
+
+.cite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--card-quiet-size);
+}
+
+.cite li {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 1px 10px;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+}
+
+.claims {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 0 0 var(--space-5);
+}
+
+.claims li > p {
+  margin: 0 0 var(--space-1);
+}
+
+.tile .mono {
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  font-size: var(--card-quiet-size);
+  color: var(--color-text-muted);
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.spark {
+  width: 100%;
+  height: 28px;
+  display: block;
+}
+
+.spark polyline {
+  fill: none;
+  stroke: var(--color-mark-teal);
+  stroke-width: var(--icon-stroke);
+  vector-effect: non-scaling-stroke;
+}
+
+.graded {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--rule-width) solid var(--color-gold);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-surface) 50%, transparent);
+}
+
+.graded p {
+  margin: 0;
+}
+
+.how {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: fm;
+}
+
+@media (max-width: 1023.98px) {
+  .how {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .how {
+    grid-template-columns: 1fr;
+  }
+}
+
+.how li {
+  counter-increment: fm;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--card-quiet-size);
+  background: color-mix(in srgb, var(--color-surface) 50%, transparent);
+}
+
+.how li::before {
+  content: counter(fm, decimal-leading-zero);
+  display: block;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  letter-spacing: var(--readout-tracking);
+}
+
+.how b {
+  display: block;
+  color: var(--color-heading);
+}
+
+/* The grade controls, drawn only for the operator: small, quiet, under the sentence's chips. */
+.grade {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-1);
+  font-size: var(--card-quiet-size);
+}
+
+.grade input {
+  flex: 1 1 16rem;
+  min-width: 0;
+}

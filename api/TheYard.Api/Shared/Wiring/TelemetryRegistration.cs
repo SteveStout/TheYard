@@ -32,6 +32,9 @@ public static class TelemetryRegistration
             // Two in three of the site's successful dependency calls stay out of the workspace, the one kept standing for
             // three (TelemetrySampling); added before the distro, as its documentation says, so it runs before the exporter.
             builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(new TelemetrySampling()));
+            // The Foreman's agent, its model turns and its tools (ADR: The Foreman gets a model): names, times and token
+            // counts; the framework's switch for prompts and answers is left off.
+            builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource(TelemetrySampling.ForemanSource));
             builder.Services.AddOpenTelemetry().UseAzureMonitor(options =>
             {
                 options.ConnectionString = telemetryConnection;

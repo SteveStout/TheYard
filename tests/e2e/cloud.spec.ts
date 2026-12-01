@@ -401,7 +401,8 @@ test('a name longer than the line wraps in its card, so the page never scrolls s
 
   await page.setViewportSize({ width: 375, height: 812 });
   await openTheYard(page, '/?view=admin&card=foreman');
-  const cause = page.getByTestId('foreman-cause');
+  // The cause is a box; its first sentence is the one a long name lands in.
+  const cause = page.getByTestId('foreman-cause').locator('p').first();
   await expect(cause).toBeVisible({ timeout: 30_000 });
   await cause.evaluate((p, name) => {
     p.textContent = `Nearest: the newest failure, ${name}, in AtsSweep.`;

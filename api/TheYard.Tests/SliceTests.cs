@@ -264,6 +264,7 @@ public sealed class SliceTests
         ["BlogDerivationPass"] = "derives the blog's posts again after a roll that brought new rules, then stops",
         ["CatalogueWarm"] = "warms each store's catalogue once at start",
         ["CloudRecorder"] = "reads and keeps the resource cards' minutes and hours",
+        ["ForemanNightly"] = "the Foreman's night: one run a night, leased by its row in schema foreman (ADR: The Foreman gets a model)",
         ["LiveSampler"] = "runs each live source while its card is open, at the source's own grain",
         ["CostRecorder"] = "reads Cost Management once an hour and keeps the answer",
         ["ErrorRingKeeping"] = "keeps the error rings across a restart",
