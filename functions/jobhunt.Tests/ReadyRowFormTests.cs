@@ -110,9 +110,9 @@ public sealed class ReadyRowFormTests
         };
 
         var result = await new JobsPick(scratch.Store, postings, new NoTracker(), forms, new At(new DateTimeOffset(2026, 11, 9, 8, 0, 0, TimeSpan.Zero))).RunAsync(CancellationToken.None);
-        var rows = scratch.Text(result.Path).Split('\n').Skip(2).TakeWhile(l => l != "# FAILED").Select(l => l.Split('\t')).ToDictionary(r => r[1], r => r[JobsFiles.Columns.Count - 1]);
+        var rows = scratch.Text(result.Path).Split('\n').Skip(2).TakeWhile(l => l != "# FAILED").Select(l => l.Split('\t')).ToDictionary(r => r[1], r => r[JobsFiles.Columns.ToList().IndexOf("Form")]);
 
-        Assert.Equal("Form", JobsFiles.Columns[^1]);
+        Assert.Equal(["Form", "DiscoverySource"], JobsFiles.Columns.TakeLast(2));
         Assert.Equal("FORM: essay required", rows["MOXFIVE"]);
         Assert.Equal("FORM: acknowledgement Reference Check Policy: " + HomeboundReferences, rows["Homebound"]);
         Assert.Equal("FORM: not read", rows["Acme"]);
