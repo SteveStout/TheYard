@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.Build.Sql/2.3.0">
+<Project Sdk="Microsoft.Build.Sql/2.4.0">
 
   <!-- The job hunt's schemas (ADR: The campaign sends, the model writes rows):
        campaign, card and jobhunt, which live in the site's database, sqldb-theyard-ss-basic, beside the site's own
