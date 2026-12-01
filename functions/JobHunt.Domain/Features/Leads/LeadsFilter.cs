@@ -1,12 +1,12 @@
 using System.Text.RegularExpressions;
+using JobHunt.Domain.Shared.Postings;
 
 namespace JobHunt.Domain.Features.Leads;
 
 /// <summary>
-/// The rules a lead passes before any model reads it (the automation plan's fourth increment): remote
-/// only (the word remote anywhere in the location or title, or a location that names the country alone, "United
-/// States", "US", "USA" or "Anywhere in the US", which is how LinkedIn's alert prints a role it shows as
-/// "United States (Remote)"), not already applied to (the same company with the title in an application row's note), and
+/// The rules a lead passes before any model reads it (the automation plan's fourth increment): a US role, remote or
+/// not (RULE 76 as amended: a location never fails a US role, and a lead fails "outside the US" only when
+/// its location places it abroad, UsPlace), not already applied to (the same company with the title in an application row's note), and
 /// clear of RULE 50 (ApplicationCap: three in 60 days, the do-not-apply list), and, ahead of every other rule, not a
 /// company or a posting BLACKLIST.md blocks. One lead per job link.
 /// What passes goes to the scoring lane; what fails says which rule, so nothing is dropped unseen.
@@ -29,9 +29,9 @@ public static partial class LeadsFilter
 
     private static string? Failed(Lead lead, List<string[]> applications, IReadOnlyList<string[]> master, IReadOnlyList<DoNotApply> list, DateOnly today)
     {
-        if (!IsRemote(lead))
+        if (UsPlace.Of(lead.Location) == Placed.Abroad)
         {
-            return "not remote: " + lead.Location;
+            return "outside the US: " + lead.Location.Trim();
         }
         if (BoardAlerts.TopOfBand(lead.Band) is { } top && top < Floor)
         {

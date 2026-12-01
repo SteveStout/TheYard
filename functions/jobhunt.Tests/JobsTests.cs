@@ -72,8 +72,9 @@ public sealed partial class JobsTests
     [InlineData("United States", "Unknown", "country only, remote unsaid")]
     [InlineData("St. Louis, MO", "Hybrid", "hybrid, days unknown")]
     [InlineData("Clayton, MO (Hybrid, one day a week)", "Hybrid", "St. Louis hybrid, 1 day")]
-    [InlineData("Chicago, IL", "Hybrid", "hybrid outside St. Louis: Chicago, IL")]
-    [InlineData("Boston, MA", "Onsite", "onsite")]
+    [InlineData("Chicago, IL", "Hybrid", "hybrid: Chicago, IL")]
+    [InlineData("Boston, MA", "Onsite", "onsite: Boston, MA")]
+    [InlineData("", "Onsite", "onsite")]
     [InlineData("Boston, MA", "Unknown", "not remote: Boston, MA")]
     [InlineData("Anywhere in the US", "Unknown", "remote")]
     [InlineData("Chesterfield, MO (1 day per week in office)", "Hybrid", "St. Louis hybrid, 1 day")]
@@ -89,9 +90,10 @@ public sealed partial class JobsTests
     [InlineData("United States", "Onsite", null)]
     [InlineData("Warsaw, Poland", "Hybrid", "outside the US: Warsaw, Poland")]
     [InlineData("Hyderabad, Telangana, India", "Hybrid", "outside the US: Hyderabad, Telangana, India")]
-    [InlineData("", "Onsite", "onsite")]
-    [InlineData("Berkeley", "Unknown", "not remote: Berkeley")]
-    public void Rule_76_a_US_hybrid_or_onsite_role_passes_and_one_abroad_or_with_no_US_place_fails(string location, string stance, string? failed) =>
+    [InlineData("", "Onsite", null)]
+    [InlineData("Berkeley", "Unknown", null)]
+    [InlineData("Paris", "Onsite", "outside the US: Paris")]
+    public void Rule_76_a_US_hybrid_or_onsite_role_passes_and_one_abroad_fails(string location, string stance, string? failed) =>
         Assert.Equal(failed, Fail(Role(location: location, stance: stance)));
 
     [Fact]
@@ -105,7 +107,8 @@ public sealed partial class JobsTests
     [InlineData("remote", 0)]
     [InlineData("St. Louis hybrid, 1 day", 1)]
     [InlineData("hybrid, days unknown", 1)]
-    [InlineData("hybrid outside St. Louis: Chicago, IL", 2)]
+    [InlineData("hybrid: Chicago, IL", 2)]
+    [InlineData("onsite: Chicago", 2)]
     [InlineData("onsite", 2)]
     [InlineData("country only, remote unsaid", 2)]
     public void Rule_76_ranks_remote_first_St_Louis_hybrid_second_and_every_other_US_role_third(string remote, int rank) =>

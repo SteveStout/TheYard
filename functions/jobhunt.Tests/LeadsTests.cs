@@ -62,14 +62,14 @@ public sealed class LeadsTests
         {
             new Lead("Acme", "Principal Engineer", "Remote", "https://l/1/", "m"),
             new Lead("Acme", "Principal Engineer", "Remote", "https://l/1/", "m2"),
-            new Lead("Globex", "Staff Engineer", "Berkeley", "https://l/2/", "m"),
+            new Lead("Globex", "Staff Engineer", "London, United Kingdom", "https://l/2/", "m"),
             new Lead("Initech", "Staff Engineer", "Remote, US", "https://l/3/", "m"),
             new Lead("Umbrella Corp", "Principal", "Remote", "https://l/4/", "m"),
         };
         var judged = LeadsFilter.Judge(leads, master, [], today);
         Assert.Equal(4, judged.Count);
         Assert.Null(judged[0].Failed);
-        Assert.StartsWith("not remote", judged[1].Failed, StringComparison.Ordinal);
+        Assert.Equal("outside the US: London, United Kingdom", judged[1].Failed);
         Assert.Equal("applied already, Count 1", judged[2].Failed);
         Assert.StartsWith("RULE 50: Umbrella Corp: 3 applications", judged[3].Failed, StringComparison.Ordinal);
     }

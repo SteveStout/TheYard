@@ -13,7 +13,7 @@ public sealed class InboxPassTests
 {
     private static readonly DateTimeOffset Morning = new(2026, 10, 23, 14, 20, 0, TimeSpan.Zero);
 
-    private const string Whole = "Your job alert for lead engineer\nManage your job alerts: https://www.linkedin.com/comm/jobs/alerts?x=1\n\nLead Engineer\nAcme\nUnited States (Remote)\nView job: https://www.linkedin.com/comm/jobs/view/111/?trk=x\n\n---------------------------------------------------------\n\nStaff Engineer\nGlobex\nBerkeley\nView job: https://www.linkedin.com/comm/jobs/view/222/?trk=y\n";
+    private const string Whole = "Your job alert for lead engineer\nManage your job alerts: https://www.linkedin.com/comm/jobs/alerts?x=1\n\nLead Engineer\nAcme\nUnited States (Remote)\nView job: https://www.linkedin.com/comm/jobs/view/111/?trk=x\n\n---------------------------------------------------------\n\nStaff Engineer\nGlobex\nToronto, ON\nView job: https://www.linkedin.com/comm/jobs/view/222/?trk=y\n";
 
     private const string Broken = "Your job alert for lead engineer\nManage your job alerts: https://www.linkedin.com/comm/jobs/alerts?x=1\n\nLead Engineer\nView job: https://www.linkedin.com/comm/jobs/view/333/?trk=z\n";
 
@@ -35,7 +35,7 @@ public sealed class InboxPassTests
         string leads = File.ReadAllText(Path.Combine(scratch.Root, "nightly", "leads-2026-10-23.md"));
         Assert.Contains("## a1 | LinkedIn digest, jobalerts-noreply@linkedin.com", leads, StringComparison.Ordinal);
         Assert.Contains("| Acme | Lead Engineer | United States (Remote) | https://www.linkedin.com/jobs/view/111/ | a1 | pass |", leads, StringComparison.Ordinal);
-        Assert.Contains("| Globex | Staff Engineer | Berkeley | https://www.linkedin.com/jobs/view/222/ | a1 | no: not remote: Berkeley |", leads, StringComparison.Ordinal);
+        Assert.Contains("| Globex | Staff Engineer | Toronto, ON | https://www.linkedin.com/jobs/view/222/ | a1 | no: outside the US: Toronto, ON |", leads, StringComparison.Ordinal);
         Assert.DoesNotContain("## a2", leads, StringComparison.Ordinal);
         Assert.DoesNotContain("## a4", leads, StringComparison.Ordinal);
         Assert.StartsWith("ON alerts 4,", line, StringComparison.Ordinal);
