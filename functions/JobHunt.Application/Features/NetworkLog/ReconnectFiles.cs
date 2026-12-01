@@ -63,14 +63,8 @@ public sealed class ReconnectFiles(IMergeStore share)
     }
 
     /// <summary>The code's row in the link-tokens spool, for a draft written or a send read back.</summary>
-    public async Task SpoolCodeAsync(Conversation row, string code, string threadId, DateTimeOffset at, CancellationToken ct)
-    {
-        var inv = CultureInfo.InvariantCulture;
-        string stamp = at.UtcDateTime.ToString("yyyyMMdd-HHmmss", inv) + "Z";
-        await share.EnsureFolderAsync(RefCodes.Spool, ct);
-        await share.WriteAsync($"{RefCodes.Spool}/{stamp}-{RefCodes.Lane}-{code}.csv", TrackerCsvText.Encode(
-            RefCodes.Header + "\r\n" + TrackerCsvText.Line([code, row.FullName, row.Company ?? row.CompanyKey ?? "", "Email", "", threadId, at.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss", inv) + "Z", RefCodes.Lane]) + "\r\n"), ct);
-    }
+    public Task SpoolCodeAsync(Conversation row, string code, string threadId, DateTimeOffset at, CancellationToken ct) =>
+        new LinkCodes(share).SpoolAsync(code, row.FullName, row.Company ?? row.CompanyKey ?? "", "Email", threadId, RefCodes.Lane, at, ct);
 
     /// <summary>The day's held and failed rows, every reason on each line, appended so a second pass the same day adds to it.</summary>
     public async Task HeldAsync(DateOnly day, IReadOnlyList<(Conversation Row, IReadOnlyList<string> Reasons)> held, CancellationToken ct)
@@ -91,15 +85,7 @@ public sealed class ReconnectFiles(IMergeStore share)
     }
 
     /// <summary>Every code link-tokens.csv and its spool hold, so a new one is new.</summary>
-    public async Task<HashSet<string>> TakenAsync(CancellationToken ct)
-    {
-        var taken = new HashSet<string>(RefCodes.In(await TextAsync(RefCodes.Tokens, ct)), StringComparer.Ordinal);
-        foreach (var entry in (await share.ListFilesAsync(RefCodes.Spool, ct)).Where(e => e.Name.EndsWith(".csv", StringComparison.Ordinal)))
-        {
-            taken.UnionWith(RefCodes.In(TrackerCsvText.Decode(await share.ReadAsync($"{RefCodes.Spool}/{entry.Name}", ct))));
-        }
-        return taken;
-    }
+    public Task<HashSet<string>> TakenAsync(CancellationToken ct) => new LinkCodes(share).TakenAsync(ct);
 
     private async Task<string> TextAsync(string path, CancellationToken ct) =>
         await share.ExistsAsync(path, ct) ? TrackerCsvText.Decode(await share.ReadAsync(path, ct)) : string.Empty;

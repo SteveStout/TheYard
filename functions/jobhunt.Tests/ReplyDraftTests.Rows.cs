@@ -30,7 +30,7 @@ public sealed partial class ReplyDraftTests
         Assert.Equal(ReplyDraftRow.Skipped, rows.Kept["m6"].Status);
         Assert.Equal(3, rows.Kept.Count);
 
-        scratch.Write("inbox-pass/reply-drafts/m1.draft.md", "Dana,\n\nThursday works.\n\nSteve\n");
+        scratch.Write("inbox-pass/reply-drafts/m1.draft.md", "Dana,\n\nThursday works.\n\nThanks,\nSteve\n");
         var live = await new ReplyDrafts(scratch.Store, Mailbox(), new Drafts(), new Fixed(Now.AddMinutes(5))) { Rows = new ReplyDraftLedger(rows) }.RunAsync(CancellationToken.None);
 
         Assert.Equal((1, 3, 0, 0), (live.Placed, live.Rows, live.Mismatch, live.SqlError));
@@ -68,7 +68,7 @@ public sealed partial class ReplyDraftTests
         var rows = new Rows();
         var writer = new Drafts();
         await new ReplyDrafts(scratch.Store, Mailbox(), writer, new Fixed(Now)) { Rows = new ReplyDraftLedger(rows), Backfill = true }.RunAsync(CancellationToken.None);
-        scratch.Write("inbox-pass/reply-drafts/m1.draft.md", "Dana,\n\nThursday works.\n\nSteve\n");
+        scratch.Write("inbox-pass/reply-drafts/m1.draft.md", "Dana,\n\nThursday works.\n\nThanks,\nSteve\n");
 
         var placing = new CountingStore(scratch.Store);
         var placed = await new ReplyDrafts(placing, Mailbox(), writer, new Fixed(Now.AddMinutes(5))) { Rows = new ReplyDraftLedger(rows) }.RunAsync(CancellationToken.None);
@@ -88,7 +88,7 @@ public sealed partial class ReplyDraftTests
         using var scratch = new Scratch();
         scratch.Master(Tracker);
         await new ReplyDrafts(scratch.Store, Mailbox(), null, new Fixed(Now)).RunAsync(CancellationToken.None);  // queued before the rows
-        scratch.Write("inbox-pass/reply-drafts/m1.draft.md", "Dana,\n\nThursday works.\n\nSteve\n");
+        scratch.Write("inbox-pass/reply-drafts/m1.draft.md", "Dana,\n\nThursday works.\n\nThanks,\nSteve\n");
         var rows = new Rows();
         var writer = new Drafts();
 

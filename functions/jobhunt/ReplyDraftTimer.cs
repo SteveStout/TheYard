@@ -94,12 +94,12 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
         }
     }
 
-    /// <summary>The network log's draft writer as the reply pass asks it: one plain draft into the thread, nothing sent.</summary>
+    /// <summary>The network log's draft writer as the reply pass asks it: one draft, its plain and HTML parts, into the thread, nothing sent.</summary>
     private sealed class ThreadDrafts(IDraftWriter drafts) : IReplyDraftWriter
     {
         /// <inheritdoc />
-        public async Task<string> CreateDraftAsync(ThreadReply reply, string text, CancellationToken ct) =>
-            (await drafts.CreateDraftAsync(new DraftMail(reply.Thread, reply.To, reply.Subject, text, System.Net.WebUtility.HtmlEncode(text).Replace("\n", "<br>", StringComparison.Ordinal), Header(reply.InReplyTo), Header(reply.References)), ct)).DraftId;
+        public async Task<string> CreateDraftAsync(ThreadReply reply, ReplyMail mail, CancellationToken ct) =>
+            (await drafts.CreateDraftAsync(new DraftMail(reply.Thread, reply.To, reply.Subject, mail.Text, mail.Html, Header(reply.InReplyTo), Header(reply.References)), ct)).DraftId;
 
         private static string? Header(string value) => value.Length == 0 ? null : value;
     }
