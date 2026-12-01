@@ -47,7 +47,7 @@
             "text": "Same code; RDS for SQL Server",
             "pill": true
           },
-          "version": "10.0.15",
+          "version": "11.0.0",
           "style": "version",
           "proof": {
             "label": "TheYard.Infrastructure.csproj",
@@ -168,7 +168,7 @@
             "text": "RDS for SQL Server",
             "pill": true
           },
-          "version": "EF Core 10.0.15",
+          "version": "EF Core 11.0.0",
           "style": "version",
           "proof": {
             "label": "TheYard.Infrastructure.csproj",
