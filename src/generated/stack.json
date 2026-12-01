@@ -2,7 +2,7 @@
   "chips": [
     {
       "figure": ".NET 11",
-      "words": "9 projects"
+      "words": "14 projects"
     },
     {
       "figure": "React 19.3",
@@ -263,11 +263,11 @@
           "note": "clock, snapshot, tracker merger, Sheet mirror, ATS sweep, daily card",
           "where": "func-jobhunt-ss, Flex Consumption",
           "aws": {
-            "text": "Lambda on .NET 10, on EventBridge schedules and function URLs",
+            "text": "Lambda on .NET 11, on EventBridge schedules and function URLs",
             "pill": true
           },
-          "version": ".NET 10 isolated",
-          "style": "flag",
+          "version": ".NET 11 isolated",
+          "style": "version",
           "proof": {
             "label": "JobHunt.Functions.csproj",
             "href": "https://github.com/SteveStout/TheYard/blob/main/functions/jobhunt/JobHunt.Functions.csproj"
