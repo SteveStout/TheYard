@@ -50,11 +50,11 @@ public sealed partial class TemplateTests
     }
 
     [Fact]
-    public void The_template_keeps_the_sheet_mirror_in_a_mode_it_runs_in()
+    public void The_template_keeps_the_sheet_mirror_on_because_it_is_the_sheet_s_only_writer()
     {
         var settings = Settings();
         Assert.True(settings.ContainsKey("SHEET_MIRROR"), "infra/jobhunt.bicep has no SHEET_MIRROR setting: a redeploy would stop the Sheet mirror");
-        Assert.Contains(settings["SHEET_MIRROR"], new[] { "shadow", "on" });
+        Assert.Equal("on", settings["SHEET_MIRROR"]);
     }
 
     [Fact]
