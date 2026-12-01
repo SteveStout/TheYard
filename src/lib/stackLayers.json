@@ -240,7 +240,7 @@
         "note": "clock, snapshot, tracker merger, Sheet mirror, ATS sweep, daily card",
         "where": "func-jobhunt-ss, Flex Consumption",
         "aws": {
-          "text": "Lambda on .NET 10, on EventBridge schedules and function URLs",
+          "text": "Lambda on .NET 11, on EventBridge schedules and function URLs",
           "pill": true
         },
         "version": {

@@ -1,6 +1,6 @@
 name: Deploy Function
 
-# The job hunt's Function (func-jobhunt-ss, Flex Consumption, .NET 10), deployed from a commit on main with no
+# The job hunt's Function (func-jobhunt-ss, Flex Consumption, .NET 11), deployed from a commit on main with no
 # machine (ADR: The gate runs where the memory is, the addendum of 1.0.4.105). These are the steps the laptop's
 # deploy script ran under the owner's az sign-in: publish, zip, config-zip, then read the functions, the runtime
 # and the health route back. The health route names the commit it was published from, so the deploy is done only
@@ -89,15 +89,42 @@ jobs:
           [ -s "$RUNNER_TEMP/before.txt" ] || { echo "::error::the function list before the deploy is empty, so nothing could be compared"; exit 1; }
           # #region the-function-shape
           # The build is held to that list before anything is deployed: every function Azure lists now must be in the
-          # publish's functions.metadata, with a trigger. A new Functions SDK or a new .NET can build green and generate
+          # published build, with a trigger. A new Functions SDK or a new .NET can build green and generate
           # no metadata, or lose a trigger, and the zip would then deploy an app that runs nothing on its timers
           # (ADR: Moving to .NET 11 in four ships, G7).
-          jq -r '.[] | select([.bindings[].type | test("Trigger$")] | any) | .name' "$RUNNER_TEMP/publish/functions.metadata" | sed "s#^#$APP/#" | sort > "$RUNNER_TEMP/built.txt"
+          # A build on Microsoft.Azure.Functions.Worker.Sdk writes functions.metadata; one on Azure.Functions.Sdk (from .NET
+          # 11) writes none, because the host asks the worker at start, so its assembly is read instead. Both stay, so a
+          # redeploy of an older commit is held the same way.
+          if [ -f "$RUNNER_TEMP/publish/functions.metadata" ]; then
+            jq -r '.[] | select([.bindings[].type | test("Trigger$")] | any) | .name' "$RUNNER_TEMP/publish/functions.metadata" > "$RUNNER_TEMP/names.txt"
+          else
+            dotnet run scripts/function_triggers.cs -- "$RUNNER_TEMP/publish/JobHunt.Functions.dll" > "$RUNNER_TEMP/names.txt"
+          fi
+          sed "s#^#$APP/#" "$RUNNER_TEMP/names.txt" | sort > "$RUNNER_TEMP/built.txt"
           echo "the build exposes $(wc -l < "$RUNNER_TEMP/built.txt") functions with a trigger; Azure lists $(wc -l < "$RUNNER_TEMP/before.txt")"
           unbuilt=$(comm -23 "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/built.txt")
           [ -z "$unbuilt" ] || { echo "::error::Azure lists functions this build does not expose, so the zip is not deployed: $unbuilt"; exit 1; }
           # #endregion the-function-shape
           az resource show --ids "$(az functionapp show -g "$RG" -n "$APP" --query id -o tsv)" --api-version 2024-04-01 --query "properties.functionAppConfig.runtime" -o json
+      # #region the-runtime
+      # The Flex app's runtime is the one the project targets, set before the zip lands: a zip built for one .NET on an
+      # app set to another does not start, and a redeploy of an older commit sets that commit's runtime back with it
+      # (ADR: Moving to .NET 11 in four ships, ship 4). This is the app's runtime configuration, not an app setting;
+      # the settings this workflow never touches stay untouched (ADR-098, the addendum on the runtime).
+      - name: The runtime the project targets
+        run: |
+          want=$(sed -n 's#.*<TargetFramework>net\([0-9][0-9]*\.[0-9]\)</TargetFramework>.*#\1#p' functions/jobhunt/JobHunt.Functions.csproj | head -n 1)
+          [ -n "$want" ] || { echo "::error::functions/jobhunt/JobHunt.Functions.csproj names no netN.N TargetFramework"; exit 1; }
+          id=$(az functionapp show -g "$RG" -n "$APP" --query id -o tsv)
+          has=$(az resource show --ids "$id" --api-version 2024-04-01 --query "properties.functionAppConfig.runtime.version" -o tsv)
+          if [ "$has" != "$want" ]; then
+            echo "the app runs dotnet-isolated $has and the project targets $want: setting $want before the zip"
+            az functionapp runtime config set -g "$RG" -n "$APP" --runtime-version "$want" -o none
+            has=$(az resource show --ids "$id" --api-version 2024-04-01 --query "properties.functionAppConfig.runtime.version" -o tsv)
+          fi
+          [ "$has" = "$want" ] || { echo "::error::the app runs dotnet-isolated $has after the set, not $want; the zip is not deployed"; exit 1; }
+          echo "the app runs dotnet-isolated $has, the version the project targets"
+      # #endregion the-runtime
       - name: Zip deploy
         run: az functionapp deployment source config-zip -g "$RG" -n "$APP" --src "$RUNNER_TEMP/function.zip" -o none
       - name: After
