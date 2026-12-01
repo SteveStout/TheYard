@@ -19,6 +19,7 @@
         "The gate on GitHub Actions runs every check the laptop's gate ran, writes every report the results writer reads, turns red when any check fails, runs The Shed's suites on Windows, and runs only on `gate/` branches with no permission to write",
         "Every test class that bids, buys, resets, runs the room or runs the proof through the booted host is in the shared bid store's collection, so no two write the shared Cosmos DB test database at once",
         "A promotion moves main only for a run whose gate and Shed jobs are green on the commit it promotes, one commit on main, its version up by one in the fourth number; and no deploy rolls a commit main has left",
+        "After the results are folded into the commit and before main moves, the tests that read a folded file run on that commit, and a red one refuses the promote with main where it was",
         "The box's test runner skips a suite whose source folder the branch does not carry and says so, runs one that is there, and a red suite beside a skipped one still fails the run",
         "Every CI and gate job installs .NET through .github/actions/dotnet, which tries the download twice a minute apart and then uses the runner image's own .NET 10 SDK, failing only when there is none",
         "Every quality number the ratchet file holds has a row in the record that explains what it counts, both workflows run the scanner against that file, the gate's verdict reads its result, and the coverage floor stays at ninety and seventy-five",

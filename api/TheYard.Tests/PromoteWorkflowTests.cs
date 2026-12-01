@@ -319,15 +319,21 @@ public class PromoteWorkflowTests
     }
 
     /// <summary>
-    /// The promote job holds the line-stop's twenty-minute wait inside a thirty-minute cap, and starts CI on main for
-    /// the promoted commit in a step of its own that never fails the job: main has already moved by then, and the two
-    /// deploys need the job green. A push with PROMOTE_TOKEN started CI itself, so it starts none then.
+    /// The promote job holds the line-stop's twenty-minute wait, the landing check's five and the push's three inside a
+    /// forty-minute cap (ADR-098, the addendum of @VER@), and starts CI on main for the promoted commit in a step of its
+    /// own that never fails the job: main has already moved by then, and the two deploys need the job green. A push
+    /// with PROMOTE_TOKEN started CI itself, so it starts none then.
     /// </summary>
     [Fact]
     public void The_promote_job_waits_inside_its_cap_and_starts_ci_on_main_without_ever_failing()
     {
         string promote = Job("promote");
-        Assert.Contains("\n    timeout-minutes: 30\n", promote, StringComparison.Ordinal);
+        Assert.Contains("\n    timeout-minutes: 40\n", promote, StringComparison.Ordinal);
+        string check = File.ReadAllText(Path.Combine(Repo.Root(), "scripts", "landing_check.sh"));
+        Assert.Contains("${LANDING_CHECK_SECONDS:-300}", check, StringComparison.Ordinal);
+        // The promote job builds no site, so Vitest runs with no gate ref and the byte budget is not judged, as on CI on
+        // main; with the ref, the budget's gate case is red on a tree with no build (the first landing, 1 December).
+        Assert.Contains("env -u GITHUB_REF npx vitest run", check, StringComparison.Ordinal);
         Assert.Contains("\n      actions: write\n", promote, StringComparison.Ordinal);
         Assert.Contains("${LINE_STOP_SECONDS:-1200}", Promote(), StringComparison.Ordinal);
 
@@ -337,6 +343,34 @@ public class PromoteWorkflowTests
         Assert.Contains("if: steps.promote.outputs.promoted == 'true' && steps.promote.outputs.by_push != 'true'", step, StringComparison.Ordinal);
         Assert.Contains("run: gh workflow run ci.yml --ref main -f sha=\"$SHA\" || echo \"::warning::", step, StringComparison.Ordinal);
         Assert.DoesNotContain("continue-on-error: false", step, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The landing check runs on the commit as it would land (ADR-098, the addendum of @VER@): in promote.sh after the
+    /// results are amended into the commit and before the push that moves main, and the promote job has what it runs
+    /// with, the SDK through the one action, the npm packages and the test project built, before the Promote step.
+    /// </summary>
+    [Fact]
+    public void The_landing_check_runs_after_the_fold_and_before_main_moves_with_its_setup_in_the_job()
+    {
+        string script = Promote();
+        int amend = script.IndexOf("git commit -q --amend --no-edit", StringComparison.Ordinal);
+        int check = script.IndexOf("bash scripts/landing_check.sh", StringComparison.Ordinal);
+        int push = script.IndexOf("git push -q origin \"HEAD:refs/heads/main\"", StringComparison.Ordinal);
+        Assert.True(amend > 0 && check > amend && push > check, "the landing check should run after the amend and before the push to main");
+        Assert.Contains("echo \"landing=$(", script, StringComparison.Ordinal);
+        Assert.Contains("refuse \"the commit as it would land fails $said\"", script, StringComparison.Ordinal);
+        Assert.Contains("refuse \"the landing check changed the tree: $changed\"", script, StringComparison.Ordinal);
+
+        string promote = Job("promote");
+        Assert.Contains("      landing: ${{ steps.promote.outputs.landing }}\n", promote, StringComparison.Ordinal);
+        int filled = promote.IndexOf("- uses: ./.github/actions/filled", StringComparison.Ordinal);
+        int dotnet = promote.IndexOf("- uses: ./.github/actions/dotnet\n", StringComparison.Ordinal);
+        int npm = promote.IndexOf("- run: npm ci\n", StringComparison.Ordinal);
+        int build = promote.IndexOf("run: dotnet build api/TheYard.Tests -c Debug\n", StringComparison.Ordinal);
+        int step = promote.IndexOf("- name: Promote\n", StringComparison.Ordinal);
+        Assert.True(filled > 0 && dotnet > filled && npm > dotnet && build > npm && step > build, "the promote job should set up the SDK, npm ci and the test build after the filled commit and before Promote");
+        Assert.Contains("node-version: 24\n          cache: npm\n", promote, StringComparison.Ordinal);
     }
 
     /// <summary>
