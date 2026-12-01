@@ -163,6 +163,25 @@ public sealed class CanaryTests
         Assert.Contains("both missed", prompt, StringComparison.Ordinal);
     }
 
+    // 12/1 05:16 and 05:17: `find` listed Connect twice, the scroll bar's copy ("in \"Sameer Chowdhury More Message Invite
+    // Sameer Chowd…\"") first and the profile card's ("in \"Message More\"") below it. Both tries clicked the bar's, which
+    // opened a Campaign Manager tab and no dialog, so the canary failed twice and held a lane whose card Connect works (the
+    // 11/30 06:00 run met the same new tab on Anna Salonga, clicked the card's copy and sent 14).
+    [Fact]
+    public async Task The_invites_canary_clicks_the_profile_card_s_Connect_and_a_click_that_opened_a_new_tab_is_closed_and_tries_the_card_s_once()
+    {
+        (_, Morning morning) = await InvitesCanary(Row("skipped"));
+
+        string prompt = LaneRequest(morning).Arguments[1];
+        Assert.Contains("click the one `find` names in \"Message More\"", prompt, StringComparison.Ordinal);
+        Assert.Contains("never the bar's copy", prompt, StringComparison.Ordinal);
+        Assert.Contains("opened a new tab and no dialog, close that new tab with `tabs_close_mcp`", prompt, StringComparison.Ordinal);
+        Assert.Contains("click the card's copy by its reference once", prompt, StringComparison.Ordinal);
+        int retry = prompt.IndexOf("close that new tab", StringComparison.Ordinal);
+        Assert.True(prompt.IndexOf("SENT WITHOUT A NOTE", StringComparison.Ordinal) > 0 && prompt.IndexOf("read the profile once with `get_page_text`", StringComparison.Ordinal) < retry, "the profile is read for Pending before the card's copy is clicked");
+        Assert.Contains("a second click that opens no dialog", prompt, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
