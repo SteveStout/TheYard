@@ -22,7 +22,8 @@ public interface IReplyDraftWriter
 /// <param name="Rows">With the rows on, the window's ids that have a row in jobhunt.ReplyDrafts.</param>
 /// <param name="Mismatch">Queued rows the files contradicted (placed or stale on the share), each moved to match.</param>
 /// <param name="SqlError">SQL calls that failed; the pass went on on its files.</param>
-public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Already, int Placed, int Skipped = 0, int Rows = 0, int Mismatch = 0, int SqlError = 0);
+/// <param name="Screened">Messages the reply screen held, or in shadow would have held.</param>
+public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Already, int Placed, int Skipped = 0, int Rows = 0, int Mismatch = 0, int SqlError = 0, int Screened = 0);
 
 /// <summary>
 /// A reply reaches Steve with a draft (ReplyDraft): every firing reads the inbox of the last two hours for a message a
@@ -35,7 +36,9 @@ public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Alrea
 /// a thread Steve has answered or that holds another draft since gets no draft, and the written one is marked stale. A
 /// dry pass leaves the draft on the share. With <see cref="Rows"/> set, the rows decide: an id with a row costs the share
 /// nothing, a draft is looked for only while its row is queued, and the files decide only for an id with no row, or
-/// for the whole pass after a SQL error (ReplyDraftLedger).
+/// for the whole pass after a SQL error (ReplyDraftLedger). Before any marker or item, every person's message passes the
+/// reply screen (ReplyScreen): with <see cref="ScreenOn"/>, a screened one gets no item, no draft and no card line, one
+/// logged reason, a tracker row and the archive; in shadow the pass writes what it would screen and carries on as before.
 /// </summary>
 /// <param name="store">The job-hunt share.</param>
 /// <param name="inbox">The inbox, read only.</param>
@@ -66,6 +69,12 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
     /// </summary>
     public bool Backfill { get; init; }
 
+    /// <summary>True when REPLY_SCREEN reads on: a screened message is held back. False, shadow: it is only written down.</summary>
+    public bool ScreenOn { get; init; }
+
+    /// <summary>The inbox's archive, for a screened message; null leaves it in the inbox and the screened line says so.</summary>
+    public IMessageArchive? Archive { get; init; }
+
     /// <summary>One pass: queue an item for each waiting message, then place the drafts the items wrote.</summary>
     public async Task<ReplyDraftPass> RunAsync(CancellationToken ct)
     {
@@ -75,7 +84,8 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
         KnownContacts? known = null;
         var threads = new HashSet<string>(StringComparer.Ordinal);
         var window = await inbox.FindInThreadsAsync(SearchAt(now), Most, ct);
-        var placer = new ReplyDraftPlacer(store, inbox, Rows, EnsureFolderAsync);
+        var screen = new ReplyScreenPass(store, inbox, Archive, ScreenOn);
+        var placer = new ReplyDraftPlacer(store, inbox, Rows, EnsureFolderAsync) { Screen = screen };
         var people = new OpenReplies(store);
         IReadOnlySet<string>? names = Rows is not null && Backfill ? await placer.BackfillAsync(now, ct) : null;
         // The rows of the window's ids, one query; null with the rows off or after a SQL error, and then the files decide.
@@ -150,8 +160,25 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
                 skipped++;
                 continue;
             }
-            known ??= await KnownAsync(ct);
-            if (!ReplyDraft.IsJobThread(message.Address, known))
+            known ??= ReplyDraft.Known(await screen.TrackerAsync(ct));
+            bool job = ReplyDraft.IsJobThread(message.Address, known);
+            var (judged, verdict) = await screen.JudgeAsync(message, job, ct);
+            if (verdict.Screened)
+            {
+                string done = await screen.RecordAsync(message.Id, judged, verdict, now, ct);
+                if (screen.On)
+                {
+                    await EnsureFolderAsync(ct);
+                    await store.WriteAsync(ReplyDraft.SkippedPath(message.Id), TrackerCsvText.Encode($"screened {now:O}\n"), ct);
+                    await NoteAsync(new ReplyDraftRow(message.Id, message.ThreadId, ReplyDraftRow.Skipped, ReplyDraft.Clip($"screened: {verdict.Reason}")), now, ct);
+                    withRow.Add(message.Id);
+                    log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} screened {message.Id}: {verdict.Reason}; {done}; no item, no draft\n");
+                    skipped++;
+                    continue;
+                }
+                log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} would screen {message.Id}: {verdict.Reason} (REPLY_SCREEN shadow), the pass carries on as before\n");
+            }
+            if (!job)
             {
                 await EnsureFolderAsync(ct);
                 await store.WriteAsync(ReplyDraft.SkippedPath(message.Id), TrackerCsvText.Encode($"{now:O}\n"), ct);
@@ -182,7 +209,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             await EnsureFolderAsync(ct);
             await store.EnsureFolderAsync(ReplyDraft.Ready, ct);
             await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now)), ct);
-            await store.WriteAsync(ReplyDraft.MarkerTempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.MarkerText(reply, now)), ct);
+            await store.WriteAsync(ReplyDraft.MarkerTempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.MarkerText(reply, now, verdict.Flags)), ct);
             await store.ReplaceAsync(ReplyDraft.MarkerTempPath(reply.Id), ReplyDraft.Marker(reply.Id), ct);
             await store.ReplaceAsync(ReplyDraft.TempPath(reply.Id), ReplyDraft.ReadyPath(reply.Id), ct);
             await NoteAsync(new ReplyDraftRow(reply.Id, reply.ThreadId, ReplyDraftRow.Queued), now, ct);
@@ -201,10 +228,10 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
         }
         if (Rows is null)
         {
-            return new ReplyDraftPass(read, waiting, queued, already, placed, skipped);
+            return new ReplyDraftPass(read, waiting, queued, already, placed, skipped) { Screened = screen.Screened };
         }
         Rows.Settle(window.Select(w => w.Id).Distinct(StringComparer.Ordinal).Count(withRow.Contains));
-        return new ReplyDraftPass(read, waiting, queued, already, placed, skipped, Rows.Rows, Rows.Mismatch, Rows.SqlErrors);
+        return new ReplyDraftPass(read, waiting, queued, already, placed, skipped, Rows.Rows, Rows.Mismatch, Rows.SqlErrors, screen.Screened);
     }
 
     private bool folderMade;
@@ -231,9 +258,5 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
 
     /// <summary>Writes a decision's row when the rows are on; the file it sits beside is already written.</summary>
     private Task NoteAsync(ReplyDraftRow row, DateTimeOffset now, CancellationToken ct) => Rows?.NoteAsync(row, now, ct) ?? Task.CompletedTask;
-
-    /// <summary>The addresses and work domains the tracker holds; an absent tracker knows no one, so nothing is a job thread.</summary>
-    private async Task<KnownContacts> KnownAsync(CancellationToken ct) =>
-        ReplyDraft.Known(await store.ExistsAsync(MergePaths.Master, ct) ? TrackerCsvText.Parse(TrackerCsvText.Decode(await store.ReadAsync(MergePaths.Master, ct))) : []);
 
 }

@@ -64,4 +64,7 @@ public sealed record TodayInputs(
 
     /// <summary>LinkedIn posting's status as the site answered it (TodayLinkedIn), or null when it was not read.</summary>
     public LinkedInPosting? LinkedIn { get; init; }
+
+    /// <summary>The reply screen's lines of yesterday and today (TodayScreened.Path), for the card's closing tally, or empty.</summary>
+    public string Screened { get; init; } = "";
 }
