@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace JobHunt.Domain.Features.NetworkLog;
+namespace JobHunt.Domain.Shared.Mail;
 
 /// <summary>
 /// A link code the make_ref.py way (ADR-108): six characters from its alphabet, drawn until none of the codes already

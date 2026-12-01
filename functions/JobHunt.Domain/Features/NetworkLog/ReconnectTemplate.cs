@@ -36,18 +36,9 @@ public static class ReconnectTemplate
     /// <summary>The question every reconnect asks first.</summary>
     public const string StayInContact = "Is it a bad idea to stay in contact?";
 
-    /// <summary>The seven links in their order, Blog after About, each carrying the code.</summary>
+    /// <summary>The seven links in their order, Blog after About, each carrying the code: the shared Portfolio block's.</summary>
     /// <param name="code">The send's six-character code.</param>
-    public static IReadOnlyList<(string Label, string Url)> Links(string code) =>
-    [
-        ("Resume", $"{BlogLine.Site}/?view=review&r={code}"),
-        ("Site", $"{BlogLine.Site}/?r={code}"),
-        ("GitHub", $"{BlogLine.Site}/api/go/github?r={code}"),
-        ("LinkedIn ✓ identity verified", $"{BlogLine.Site}/api/go/linkedin?r={code}"),
-        ("About", $"{BlogLine.Site}/?doc=author&r={code}"),
-        ("Blog", $"{BlogLine.Site}/?view=blog&r={code}"),
-        ("Recommendations", $"{BlogLine.Site}/api/go/linkedin-recs?r={code}"),
-    ];
+    public static IReadOnlyList<(string Label, string Url)> Links(string code) => Portfolio.Links(code);
 
     /// <summary>The reconnect for a person, a topic, the thread's subject, the second question and the send's code.</summary>
     public static FollowUpDraft Render(string firstName, string topicLine, string subject, ReconnectQuestion question, string code)
@@ -55,13 +46,10 @@ public static class ReconnectTemplate
         string name = (firstName ?? string.Empty).Trim();
         string topic = (topicLine ?? string.Empty).Trim().TrimEnd('.', '!', '?', ';', ',').Trim();
         string second = question == ReconnectQuestion.Status ? StatusQuestion : RemoteQuestion;
-        var links = Links(code);
         string[] head = [$"{name},", "", $"It's been a few weeks since we talked about {topic}.", "", StayInContact, "", second, ""];
         string[] tail = ["", "Thanks,", "Steve"];
-        string text = string.Join("\n", [.. head, "Portfolio", .. links.Select(l => $"{l.Label} -> {l.Url}"), .. tail]);
-        string html = string.Concat(head.Select(Div)) + "<div><b>Portfolio</b></div><ul>"
-            + string.Concat(links.Select(Item)) + "</ul>"
-            + string.Concat(tail.Select(Div));
+        string text = string.Join("\n", [.. head, .. Portfolio.Lines(code), .. tail]);
+        string html = string.Concat(head.Select(Portfolio.Div)) + Portfolio.Html(code) + string.Concat(tail.Select(Portfolio.Div));
         return new FollowUpDraft(DraftTemplate.Subject(subject), text, html);
     }
 
@@ -85,20 +73,6 @@ public static class ReconnectTemplate
     }
 
     private static int Count(string cell) => int.TryParse(cell.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
-
-    /// <summary>
-    /// One link as a bulleted bold label: a label with a check mark ("LinkedIn ✓ identity verified") links its first word
-    /// alone and the words after the mark read as plain text after the link.
-    /// </summary>
-    private static string Item((string Label, string Url) link)
-    {
-        int mark = link.Label.IndexOf(" ✓ ", StringComparison.Ordinal);
-        string linked = mark < 0 ? link.Label : link.Label[..mark];
-        string after = mark < 0 ? string.Empty : WebUtility.HtmlEncode(link.Label[mark..]);
-        return $"<li><a href=\"{WebUtility.HtmlEncode(link.Url)}\"><b>{linked}</b></a>{after}</li>";
-    }
-
-    private static string Div(string line) => line.Length == 0 ? "<div><br></div>" : $"<div>{WebUtility.HtmlEncode(line)}</div>";
 
     /// <summary>Every check the reconnect fails, empty when it may go: FOLLOWUP-v1's dash, tell, blank and subject checks, two questions, and every link carrying the code.</summary>
     /// <param name="draft">The rendered reconnect.</param>

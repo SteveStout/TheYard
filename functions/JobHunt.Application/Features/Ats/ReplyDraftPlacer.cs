@@ -13,6 +13,11 @@ namespace JobHunt.Application.Features.Ats;
 /// <param name="ensureFolder">Makes the reply-drafts folder before the first write of the pass.</param>
 public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, ReplyDraftLedger? rows, Func<CancellationToken, Task> ensureFolder)
 {
+    private readonly LinkCodes codes = new(store);
+
+    /// <summary>The codes taken, read once a pass and only when a draft is placed.</summary>
+    private HashSet<string>? taken;
+
     /// <summary>
     /// Writes a queued row for every marker with no placed, stale or skipped file and no row, from one listing of the
     /// folder; answers the names it listed, so placing in the same pass lists nothing again.
@@ -99,12 +104,15 @@ public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, Repl
 
     /// <summary>
     /// One written draft into its thread, after the thread is read again: a thread Steve has answered or that holds
-    /// another draft since is marked stale instead. Answers whether the draft was placed.
+    /// another draft since is marked stale instead. Only the draft from its greeting on is placed, with the Portfolio block
+    /// built here under one new code; a draft ReplyDraftBody refuses is not placed (RefuseAsync), and a LinkedIn relay's
+    /// gets no Gmail draft, its text made ready to paste instead. Answers whether the draft was placed or made ready.
     /// </summary>
     private async Task<bool> PlaceOneAsync(IReplyDraftWriter writer, string id, StringBuilder log, DateTimeOffset now, CancellationToken ct)
     {
-        if (ReplyDraft.ReadMarker(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct))) is not { } to
-            || ReplyDraft.Body(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.DraftPath(id), ct))) is not { } body)
+        string marker = TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct));
+        if (ReplyDraft.ReadMarker(marker) is not { } to
+            || ReplyDraftBody.Read(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.DraftPath(id), ct))) is not { } reply)
         {
             return false;
         }
@@ -116,12 +124,58 @@ public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, Repl
             log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} not placed the draft for {id}: {why}\n");
             return false;
         }
-        string draftId = await writer.CreateDraftAsync(to, body, ct);
+        if (reply.Refused is { } refused)
+        {
+            await RefuseAsync(id, marker, to, refused, log, now, ct);
+            return false;
+        }
+        bool linkedIn = ReplyDraft.IsLinkedIn(to.To);
+        string? code = reply.NoLinks ? null : RefCodes.New(taken ??= await codes.TakenAsync(ct));
+        var mail = ReplyDraftBody.Mail(reply, code);
+        if (code is not null)
+        {
+            string person = ReplyDraft.MarkerFields(marker).GetValueOrDefault("name") is { Length: > 0 } name ? name : to.To;
+            await codes.SpoolAsync(code, person, "", linkedIn ? "LinkedIn" : "Email", to.Thread, ReplyDraft.CodeLane, now, ct);
+        }
+        if (linkedIn)
+        {
+            await store.WriteAsync(ReplyDraft.LinkedInPath(id), TrackerCsvText.Encode(mail.Text + "\n"), ct);
+            await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"{ReplyDraft.LinkedInReady} {now:O}\n"), ct);
+            await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Placed, ReplyDraft.LinkedInReady), now, ct);
+            log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} {ReplyDraft.LinkedInReady} for {id} at {ReplyDraft.LinkedInPath(id)}, no Gmail draft\n");
+            return true;
+        }
+        string draftId = await writer.CreateDraftAsync(to, mail, ct);
         await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"{draftId} {now:O}\n"), ct);
         await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Placed, DraftId: draftId), now, ct);
         log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} placed the draft for {id} in its thread, not sent\n");
         return true;
     }
+
+    /// <summary>
+    /// A refused draft is not placed. The first time, the item is written again once with the reason as its first line,
+    /// then the draft is moved aside for it to read, and the row stays queued reading "needs fix: reason"; the second
+    /// time, the message closes "not placed: reason" (a stale file and row) and nothing reaches the card.
+    /// </summary>
+    private async Task RefuseAsync(string id, string marker, ThreadReply to, string reason, StringBuilder log, DateTimeOffset now, CancellationToken ct)
+    {
+        string at = CentralClock.Local(now).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        if (await store.ExistsAsync(ReplyDraft.RefusedPath(id), ct) || ReplyDraft.ReadWaiting(marker) is not { } waiting)
+        {
+            string closed = $"not placed: {reason}";
+            await store.WriteAsync(ReplyDraft.StalePath(id), TrackerCsvText.Encode($"{closed} {now:O}\n"), ct);
+            await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Stale, closed), now, ct);
+            log.Append($"{at} {closed}, the draft for {id} was refused a second time and closes; nothing reaches the card\n");
+            return;
+        }
+        await store.EnsureFolderAsync(ReplyDraft.Ready, ct);
+        await store.WriteAsync(ReplyDraft.FixTempPath(id), TrackerCsvText.Encode(ReplyDraft.Item(waiting, live: true, now, reason)), ct);
+        await store.ReplaceAsync(ReplyDraft.FixTempPath(id), ReplyDraft.FixReadyPath(id), ct);
+        await store.ReplaceAsync(ReplyDraft.DraftPath(id), ReplyDraft.RefusedPath(id), ct);
+        await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Queued, $"needs fix: {reason}"), now, ct);
+        log.Append($"{at} needs fix: {reason}, the draft for {id} was not placed; {ReplyDraft.FixReadyPath(id)} is written once\n");
+    }
+
     /// <summary>Why a written draft is no longer wanted, read from the thread right before it would be placed, or null.</summary>
     private async Task<string?> StaleAsync(string thread, CancellationToken ct) =>
         await inbox.ThreadHasDraftAsync(thread, ct) ? "another draft is in the thread"
