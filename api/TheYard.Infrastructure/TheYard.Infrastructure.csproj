@@ -22,6 +22,12 @@
          warning is red. 10.0.13 is the patched release; nothing here calls it (ADR: Technology versions, the
          addendum of 14 October). -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <!-- The Foreman's agent (ADR: The Foreman gets a model): Microsoft Agent Framework over the OpenAI client, pointed
+         at the Foundry deployment with a bearer token from the managed identity. The stable OpenAI adapter and not the
+         Foundry package, whose stable line stopped at 1.5.0; Azure.Identity at the one version the repository pins. -->
+    <PackageReference Include="Microsoft.Agents.AI" Version="1.28.0" />
+    <PackageReference Include="Microsoft.Agents.AI.OpenAI" Version="1.28.0" />
+    <PackageReference Include="Azure.Identity" Version="1.17.1" />
   </ItemGroup>
 
   <PropertyGroup>
