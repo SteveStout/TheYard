@@ -6,13 +6,14 @@
 #            version goes up by one in its fourth number, the locked resume, and the Cloud roles; writes
 #            data/test-results.json and the README's figures from the run's reports in <raw>, adds CodeRabbit's row
 #            to data/coderabbit-findings.json and this version's row to data/quality-history.json, folds them into the
-#            commit, and fast-forwards main to it. Before it writes anything, the line-stop: origin/main's commit must
+#            commit, runs the landing check on that folded commit (scripts/landing_check.sh: the tests that read a
+#            folded file), and fast-forwards main to it. Before it writes anything, the line-stop: origin/main's commit must
 #            be proven by a green CI run and a green after-roll run named for it, waited on up to LINE_STOP_SECONDS
 #            (twenty minutes), and a red one refuses unless the commit carries "Fixes-main: <that commit>". A version
 #            that moves the first three numbers is promoted only by hand, with OWNER_YES naming it. Never
 #            force-pushes. Writes sha, version, functions, promoted and by_push to $GITHUB_OUTPUT when it runs in
-#            the gate.
-# Does not:  Run a check (the gate did), roll the site (the gate calls Deploy and Deploy Render, or the push does
+#            the gate, and landing when the landing check refuses.
+# Does not:  Run the gate's checks (the gate did; the landing check runs only the readers of the folded files), roll the site (the gate calls Deploy and Deploy Render, or the push does
 #            when a personal token made it), read the roll back (after-roll.yml does), or read, print or pass a
 #            token value: a version that changes a
 #            workflow is carried by the secret PROMOTE_TOKEN the promote job checks out with, and where that
@@ -317,6 +318,28 @@ GIT_COMMITTER_NAME="$(git log -1 --format=%an)" GIT_COMMITTER_EMAIL="$(git log -
 sha=$(git rev-parse HEAD)
 echo "the results folded into the commit: ${sha:0:8}"
 # #endregion the-results
+
+# #region the-landing-check
+# The commit about to land is not the one the gate tested: the results above were folded into it, and twice a folded
+# file turned main red on a test that reads it (1.0.4.122, 1.0.5.100). So the tests that read a folded file run on
+# this commit before main moves (ADR-098, the addendum of @VER@), and a red one refuses with main where it was. Its
+# output goes to a file under $raw, outside the worktree; in the gate the failing test leaves as the job's output
+# "landing", and the said job posts it as a red gate named landing (ADR-137, rule 5).
+landing="$raw/landing-check.txt"
+if ! bash scripts/landing_check.sh > "$landing" 2>&1; then
+  tail -n 40 "$landing"
+  said=$(sed -n 's/^the landing check: red: //p' "$landing" | tail -n 1)
+  [ -n "$said" ] || said="the landing check: $(grep -v '^ *$' "$landing" | tail -n 1)"
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "landing=$(tr -d '\r\n"'"'"'' <<< "$said" | cut -c1-90)" >> "$GITHUB_OUTPUT"; fi
+  refuse "the commit as it would land fails $said"
+fi
+cat "$landing"
+# The check reads the tree and writes outside it: a check that moved HEAD or left a file behind would push what
+# nothing tested.
+[ "$(git rev-parse HEAD)" = "$sha" ] || refuse "the landing check moved HEAD from ${sha:0:8}"
+changed=$(git status --porcelain -uall | cut -c4- | tr '\n' ' ')
+[ -z "$changed" ] || refuse "the landing check changed the tree: $changed"
+# #endregion the-landing-check
 
 # Every promoted version rolls: the results file and the README are folded into its commit above, and the site
 # serves the results file (TestSummary, AboutPage), so even a version of the job hunt's files alone changes what
