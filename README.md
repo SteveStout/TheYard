@@ -43,7 +43,7 @@ One hundred and fifty-one decision records carry the trade-off and the number be
 
 ## Stack
 
-- **API:** .NET 10 and C#, minimal APIs in an onion (Data, Domain, Application, Infrastructure, Api), its rings held by tests the build runs ([ADR-088, Onion and SOLID](https://theyard.stevenstout.biz/?doc=adr-onion-and-solid)).
+- **API:** .NET 11 and C#, minimal APIs in an onion (Data, Domain, Application, Infrastructure, Api), its rings held by tests the build runs ([ADR-088, Onion and SOLID](https://theyard.stevenstout.biz/?doc=adr-onion-and-solid)).
 - **Front end:** React and TypeScript on Vite.
 - **Stores:** Azure SQL Database and Azure Cosmos DB, chosen per request; SQLite locally.
 - **Hosting:** Azure, described in Bicep.
@@ -51,7 +51,7 @@ One hundred and fifty-one decision records carry the trade-off and the number be
 
 ## Run it locally
 
-Requires [Node 24](https://nodejs.org) and the [.NET 10 SDK](https://dotnet.microsoft.com/download), and Chrome for the browser suite. From a clean clone:
+Requires [Node 24](https://nodejs.org) and the [.NET 11 SDK](https://dotnet.microsoft.com/download), and Chrome for the browser suite. From a clean clone:
 
 ```
 npm ci
@@ -90,7 +90,7 @@ TheYard is my portfolio implementation of a used-vehicle auction platform: brows
 inventory, inspect a vehicle in detail, and place bids against a simulated room of other
 bidders. It began as my submission to a company's take-home hiring exercise, in a fork
 of their starter repository, and everything described below was built on that start (ADR:
-The name, and how a rename was done without losing the history, says which and when). The frontend is a React app backed by a .NET 10 REST API that owns the data, the
+The name, and how a rename was done without losing the history, says which and when). The frontend is a React app backed by a .NET 11 REST API that owns the data, the
 search, and the auction rules, storing accounts and bids in Azure SQL Database or Azure
 Cosmos DB, both reached with the container's managed identity, so what the container holds
 for either store is an address and an authentication mode and nothing worth stealing.
@@ -264,7 +264,7 @@ walkthrough can happen without leaving it.
   test, the watermark at its worst included. How it looks, and the rules that keep it
   looking that way, are the Style section in the sidebar (`docs/style/COLOR-STYLE.md`), with
   swatches drawn from the token sheet and the rules held by `StyleRulesTests` in the gate, and IBM Plex Sans, the one face since 1.0.3.19, served from the site's own `/assets`, with a system fallback; no external asset.
-- **Backend:** .NET 10 minimal API in onion architecture (`api/`): `TheYard.Data`
+- **Backend:** .NET 11 minimal API in onion architecture (`api/`): `TheYard.Data`
   (the pure data records, no dependencies), `TheYard.Domain` (photo selection, auction
   schedule, filter, bid and standing rules), `TheYard.Application` (one handler per
   request, each a query or a command, over `Stock`, `BidBook` and `Room`, each behind a reading and a writing

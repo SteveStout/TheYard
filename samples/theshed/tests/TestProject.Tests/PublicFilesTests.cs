@@ -42,7 +42,7 @@ public sealed class PublicFilesTests : IDisposable
         Assert.Contains("<a href=\"https://theyard.stevenstout.biz/?doc=author\">About Steven</a>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("doc=about", page, StringComparison.Ordinal);
         using HttpClient client = _factory.CreateClient();
-        JsonElement catalogue = JsonDocument.Parse(await client.GetStringAsync("/api/docs")).RootElement;
+        JsonElement catalogue = JsonElement.Parse(await client.GetStringAsync("/api/docs"));
         Assert.DoesNotContain(catalogue.EnumerateArray(), entry => entry.GetProperty("slug").GetString() == "about");
         Assert.False(File.Exists(Path.Combine(ProjectFolder.Root(), "docs", "ABOUT.md")));
     }

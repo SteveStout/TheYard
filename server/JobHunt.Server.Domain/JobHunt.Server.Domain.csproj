@@ -2,7 +2,7 @@
   <!-- The machine lanes' rules (ADR-119, the addendum on the third process): no I/O, no clock read, no setting
        read; references no project at all. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

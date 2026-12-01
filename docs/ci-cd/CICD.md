@@ -26,7 +26,7 @@ the Admin tab. The same suites then run again on GitHub's runners for every
 push to main, where anybody can read the result without a login, and for a
 pull request from anybody else, which has had no gate. Every one of those jobs
 installs .NET through one step, `.github/actions/dotnet`, which tries the
-download twice and then builds with the runner's own .NET 10 SDK, so a failed
+download twice and then builds with the runner's own .NET SDK when it satisfies global.json, so a failed
 download cannot turn a good version red (ADR-068, the addendum of 1.0.4.72).
 
 **A ship is a push of `ready/<lane>-<sha8>`, numbered at landing** (ADR-137, One traffic cop for

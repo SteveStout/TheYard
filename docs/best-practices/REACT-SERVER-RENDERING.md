@@ -1,6 +1,6 @@
 # React server rendering, explained
 
-TheYard is a used-vehicle auction platform built in the open: a .NET 10 API, a React front end, and two databases underneath it. Since 1.0.3.104 its pages are drawn on a server for every visitor, by a small service that stands beside the API and asks it for data like any other client. The record of that decision, with every placement and what was rejected, is [ADR: A rendering service beside the API](https://theyard.stevenstout.biz/?doc=adr-a-rendering-service-beside-the-api). This page is the teaching half: what server rendering is, what each piece of this one does, and the number that decided each piece. Each section has an address of its own, so a link can land on it.
+TheYard is a used-vehicle auction platform built in the open: a .NET 11 API, a React front end, and two databases underneath it. Since 1.0.3.104 its pages are drawn on a server for every visitor, by a small service that stands beside the API and asks it for data like any other client. The record of that decision, with every placement and what was rejected, is [ADR: A rendering service beside the API](https://theyard.stevenstout.biz/?doc=adr-a-rendering-service-beside-the-api). This page is the teaching half: what server rendering is, what each piece of this one does, and the number that decided each piece. Each section has an address of its own, so a link can land on it.
 
 ## In plain words
 

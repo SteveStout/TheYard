@@ -21,7 +21,7 @@ commit: [/api/version](https://theshed.stevenstout.biz/api/version).
 
 ## Run it
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), the same as TheYard,
+Requires the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), the same as TheYard,
 and, for the TypeScript build and its tests, Node 24, the version TheYard builds with.
 
 ```
@@ -38,8 +38,8 @@ It browses `sample-home/` until you point it at a folder of your own:
 FILES__HOME=C:\some\folder dotnet run
 ```
 
-or set `Files:Home` in `appsettings.json`. Visual Studio 2026 or newer (the first with the .NET 10
-SDK), Rider and VS Code open `TestProject.sln`.
+or set `Files:Home` in `appsettings.json`. Visual Studio 2026 or newer (with the .NET 11
+SDK installed), Rider and VS Code open `TestProject.sln`.
 
 **In VS Code:** open this folder, accept the extensions it recommends, press F5. The folder carries its
 own `.vscode/`: the build, the TypeScript build, both test suites as tasks, and a launch configuration
@@ -169,7 +169,7 @@ The Shed is a sample, and the parts worth keeping go back to the project it sits
   is the first thing to add here. TheYard's gate already runs 144 Playwright specs, with axe holding eleven
   views to WCAG 2.1 AA: [The accessibility check](https://theyard.stevenstout.biz/?doc=adr-a11y-check).
 
-Each step is something TheYard already does at full size (.NET 10 and React, Azure SQL and Cosmos
+Each step is something TheYard already does at full size (.NET 11 and React, Azure SQL and Cosmos
 DB, 90 records, about 2,100 test runs per gate): paging 100,000 vehicles behind Load more
 ([the API reference](https://theyard.stevenstout.biz/api/reference)), and keeping every request and
 error for three years ([Logs that outlive the container](https://theyard.stevenstout.biz/?doc=adr-kept-logs)).

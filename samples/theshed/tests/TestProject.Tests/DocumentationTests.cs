@@ -94,7 +94,7 @@ public sealed partial class DocumentationTests : IDisposable
     public async Task The_catalogue_serves_every_record_and_every_guide()
     {
         using HttpClient client = _factory.CreateClient();
-        JsonElement catalogue = JsonDocument.Parse(await client.GetStringAsync("/api/docs")).RootElement;
+        JsonElement catalogue = JsonElement.Parse(await client.GetStringAsync("/api/docs"));
         List<string> slugs = catalogue.EnumerateArray().Select(entry => entry.GetProperty("slug").GetString()!).ToList();
         foreach (string file in Records())
         {
@@ -162,7 +162,7 @@ public sealed partial class DocumentationTests : IDisposable
     public async Task The_version_is_the_changelog_top_line()
     {
         using HttpClient client = _factory.CreateClient();
-        JsonElement version = JsonDocument.Parse(await client.GetStringAsync("/api/version")).RootElement;
+        JsonElement version = JsonElement.Parse(await client.GetStringAsync("/api/version"));
         string expected = VersionReader.VersionFrom(Path.Combine(_docs, "CHANGELOG.md"));
         Assert.NotEqual(VersionReader.Unknown, expected);
         Assert.Equal(expected, version.GetProperty("version").GetString());

@@ -67,6 +67,10 @@ The separate web apps were the design for increased load and separation down the
 
 What did not change: this app's Program.cs, its four registrations, its pipeline, its controllers, its documents and its tests are as they were, and a reader still starts it on their own machine with `dotnet run`. What changed is where it runs. TheYard's image publishes it to a folder of its own, `/app/shed`, and TheYard's process starts this same application from that folder, with its own builder and its own service container, and hands it every request that arrives on `theshed.stevenstout.biz`. Its own web app, its template (`infra/site.bicep`) and its own deploy are retired; its domain is bound to the one web app with a managed certificate. One build setting changed here: static web assets are off, so the page in `wwwroot` is served from the folder and is not handed to TheYard's API, which references this project for its assembly.
 
+## Addendum, 1 December 2026: net11.0
+
+The target follows TheYard, as above: from TheYard's move to .NET 11 it is `net11.0`, still the framework TheYard is on (ADR-014, its addendum of the same day).
+
 ## Where it sits
 
 This record touches no ring: it sets the project file and the starter's shape, which every folder sits inside.
