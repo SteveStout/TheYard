@@ -18,15 +18,16 @@ Every "latest stable" below was read live on 2026-10-03 from nuget.org, the npm 
 | --- | --- | --- | --- |
 | Microsoft.AspNetCore.Authentication.JwtBearer | 11.0.0 | 11.0.0 | |
 | Microsoft.AspNetCore.OpenApi | 11.0.0 | 11.0.0 | The document stays OpenAPI 3.1, set in the code, until the reference page is shown to draw 3.2. |
-| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.15 | 11.0.0 | Held on the newest .NET 10 patch, which runs on 11: EF Core 11 brings SqlClient 7, whose Azure sign-in package asks Azure.Identity 1.18.0, above the pin below, so it moves in a version of its own proven live (ADR: Moving to .NET 11 in four ships). |
-| Microsoft.EntityFrameworkCore.Design | 10.0.15 | 11.0.0 | Held on the newest .NET 10 patch, which runs on 11: EF Core 11 brings SqlClient 7, whose Azure sign-in package asks Azure.Identity 1.18.0, above the pin below, so it moves in a version of its own proven live (ADR: Moving to .NET 11 in four ships). |
-| Microsoft.EntityFrameworkCore.SqlServer | 10.0.15 | 11.0.0 | Held on the newest .NET 10 patch, which runs on 11: EF Core 11 brings SqlClient 7, whose Azure sign-in package asks Azure.Identity 1.18.0, above the pin below, so it moves in a version of its own proven live (ADR: Moving to .NET 11 in four ships). |
-| Microsoft.EntityFrameworkCore.Sqlite | 10.0.15 | 11.0.0 | Held on the newest .NET 10 patch, which runs on 11: EF Core 11 brings SqlClient 7, whose Azure sign-in package asks Azure.Identity 1.18.0, above the pin below, so it moves in a version of its own proven live (ADR: Moving to .NET 11 in four ships). |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 11.0.0 | 11.0.0 | |
+| Microsoft.EntityFrameworkCore.Design | 11.0.0 | 11.0.0 | |
+| Microsoft.EntityFrameworkCore.SqlServer | 11.0.0 | 11.0.0 | |
+| Microsoft.EntityFrameworkCore.Sqlite | 11.0.0 | 11.0.0 | |
+| Microsoft.Data.SqlClient.Extensions.Azure | 7.1.1 | 8.0.0 | The managed identity sign-in for SqlClient 7.1.1, the version EF Core 11 brings; 8.x pairs only with SqlClient 8. |
 | Microsoft.AspNetCore.Mvc.Testing | 11.0.0 | 11.0.0 | |
 | Scalar.AspNetCore | 2.17.13 | 2.17.13 | |
 | Microsoft.Azure.Cosmos | 3.63.2 | 3.63.2 | |
 | Newtonsoft.Json | 13.0.4 | 13.0.4 | |
-| Azure.Identity | 1.17.1 | 1.21.0 | Pinned. 1.21.0 broke the managed-identity token for SQL Server in the container, and PackagePinTests holds the pin (ADR: A second store on Cosmos DB, and what it costs). |
+| Azure.Identity | 1.18.0 | 1.21.0 | Pinned. 1.21.0 broke the managed-identity token for SQL Server in the container, and PackagePinTests holds the pin (ADR: A second store on Cosmos DB, and what it costs). 1.18.0 is the floor of SqlClient 7's sign-in package, moved with EF Core 11 and proven live (ADR: Moving to .NET 11 in four ships). |
 | Azure.Communication.Email | 1.1.0 | 1.1.0 | |
 | Azure.Monitor.OpenTelemetry.AspNetCore | 1.6.0 | 1.6.0 | |
 | Microsoft.Agents.AI | 1.28.0 | 1.28.0 | |
