@@ -18,6 +18,9 @@ namespace TheYard.Api.Shared.Observability;
 /// </summary>
 public sealed class TelemetrySampling : BaseProcessor<Span>
 {
+    /// <summary>The Foreman's OpenTelemetry source: its agent's, its model turns' and its tools' spans, all kept.</summary>
+    public const string ForemanSource = "TheYard.Foreman";
+
     /// <summary>One successful dependency kept in this many.</summary>
     public const int KeepOneIn = 3;
 
@@ -32,6 +35,11 @@ public sealed class TelemetrySampling : BaseProcessor<Span>
     /// <param name="data">The call, as it ends.</param>
     public override void OnEnd(Span data)
     {
+        if (data.Source.Name == ForemanSource)
+        {
+            // The Foreman's spans are its trace on the card: every one is kept (ADR: The Foreman gets a model).
+            return;
+        }
         if (Cancelled(data.Kind, data.Status, data.GetTagItem("error.type") as string))
         {
             data.SetTag(CancelledTag, "timed out");

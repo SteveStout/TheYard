@@ -349,7 +349,9 @@ adapter's root), and in the host that folder holds the feature's
 endpoints and a `Module.cs` that registers and maps it:
 `Features/Accounts`, `Features/Bids`, `Features/Blog`, `Features/Docs`, `Features/Health`, `Features/Links`,
 `Features/Vehicles`, `Features/Visitors` and the Admin tab's `Features/Admin/Operations`, `Features/Admin/Plan`, `Features/Admin/Cloud` and, from 1.0.4.82,
-`Features/Admin/Foreman`. What
+`Features/Admin/Foreman`, whose nightly agent (from the version that records ADR: The Foreman gets a model) runs on
+Microsoft Agent Framework in this process over a Foundry deployment, with its port in Application and its adapter in
+Infrastructure. What
 every feature shares is in `Shared/`. `Program.cs` registers the shared parts by name and loops over
 the modules, and `SliceTests` fails the gate when a slice reaches into another. The shape is drawn on
 [its own page](https://theyard.stevenstout.biz/api/docs/diagrams/vertical-slices) and argued in

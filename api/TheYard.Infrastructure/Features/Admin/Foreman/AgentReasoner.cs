@@ -82,6 +82,7 @@ public sealed class AgentReasoner(ChatClient chat, TryCounter tries, string sour
                 },
                 clientFactory: inner => inner.AsBuilder()
                     .UseFunctionInvocation(configure: invoking => invoking.MaximumIterationsPerRequest = ForemanCaps.Turns)
+                    .UseOpenTelemetry(sourceName: sourceName)
                     .Use(next => turns.Wrap(next))
                     .Build())
             .AsBuilder()

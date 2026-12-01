@@ -1,0 +1,216 @@
+{
+ "origin": "constructed: the 30 November night the mockup draws (the share red at 30,448, Claude usage amber), with the model's answer written to the instructions' shape; recorded mode replays it with no network",
+ "cards": [
+  {
+   "key": "sqldb",
+   "title": "Azure SQL Database",
+   "tone": "fine",
+   "headline": "1 %",
+   "note": null
+  },
+  {
+   "key": "cosmosdb",
+   "title": "Cosmos DB",
+   "tone": "fine",
+   "headline": "3 %",
+   "note": null
+  },
+  {
+   "key": "registry",
+   "title": "Container registry",
+   "tone": "fine",
+   "headline": "2 of 2",
+   "note": null
+  },
+  {
+   "key": "insights",
+   "title": "Application Insights",
+   "tone": "fine",
+   "headline": "34 %",
+   "note": null
+  },
+  {
+   "key": "share",
+   "title": "The job-hunt share",
+   "tone": "red",
+   "headline": "30,448",
+   "note": "transactions in the day, 6x the week's median"
+  },
+  {
+   "key": "blob",
+   "title": "The blob service",
+   "tone": "fine",
+   "headline": "25 MB",
+   "note": null
+  },
+  {
+   "key": "mail",
+   "title": "Communication Services",
+   "tone": "fine",
+   "headline": "0 %",
+   "note": null
+  },
+  {
+   "key": "edge",
+   "title": "The Netlify edge",
+   "tone": "fine",
+   "headline": "0 %",
+   "note": null
+  },
+  {
+   "key": "nightly",
+   "title": "The Nightly Function",
+   "tone": "fine",
+   "headline": "65 %",
+   "note": null
+  },
+  {
+   "key": "claude",
+   "title": "Claude usage",
+   "tone": "amber",
+   "headline": "1.4x the week",
+   "note": "three lanes ran past midnight"
+  },
+  {
+   "key": "campaign",
+   "title": "The email campaign",
+   "tone": "fine",
+   "headline": "0 sent",
+   "note": null
+  },
+  {
+   "key": "network",
+   "title": "The network log",
+   "tone": "fine",
+   "headline": "12 rows",
+   "note": null
+  },
+  {
+   "key": "box",
+   "title": "WickedAwsome",
+   "tone": "fine",
+   "headline": "Running",
+   "note": null
+  },
+  {
+   "key": "picker",
+   "title": "The nightly picker",
+   "tone": "fine",
+   "headline": "41 roles",
+   "note": null
+  }
+ ],
+ "failures": "role | what | where | count | newest, Central\napp-theyard-ss | System.TimeoutException | GET /api/vehicles | 2 | Sun 29 Nov 23:10\n",
+ "tools": {
+  "ReadCard share": "The job-hunt share, 24 hours: transactions 30,448, 6x the week's median. Transactions by hour: 00:00 412; 01:00 9,120; 02:00 11,004; 03:00 8,310; 04:00 390. The rise is list calls from one client, the Function's identity.",
+  "ReadCard claude": "Claude usage, 24 hours: 1.4x the week. Three lanes ran past midnight.",
+  "ReadCard blob": "The blob service, 24 hours: 25 MB kept; the site's own reads 1,204, flat on the week.",
+  "ReadRecord INC-001": "# INC-001: The share that billed for looking\n\nThe nightly sweep listed the folder on every pass, and every list call is a billed transaction.",
+  "ReadSource api/TheYard.Api/Features/Admin/Cloud/ShareCard.cs share-card": "var transactions = report.Transactions; // the day's billed transactions"
+ },
+ "answer": "{\"claims\": [{\"text\": \"The share's transactions rose in the hours the nightly sweep runs, peaking at 11,004 at 02:00.\", \"citations\": [{\"kind\": \"card\", \"id\": \"share\", \"quote\": \"30,448\"}, {\"kind\": \"row\", \"id\": \"ReadCard share\", \"quote\": \"02:00 11,004\"}]}, {\"text\": \"The rise is list calls from one client, the pattern of the share that billed for looking, where the sweep listed the folder on every pass.\", \"citations\": [{\"kind\": \"row\", \"id\": \"ReadCard share\", \"quote\": \"list calls from one client\"}, {\"kind\": \"record\", \"id\": \"INC-001\", \"quote\": \"listed the folder on every pass\"}]}, {\"text\": \"Claude usage rose 2x the week.\", \"citations\": [{\"kind\": \"card\", \"id\": \"claude\", \"quote\": \"2x the week\"}]}, {\"text\": \"Ruled out: the site itself, whose own reads are flat.\", \"citations\": [{\"kind\": \"card\", \"id\": \"blob\", \"quote\": \"25 MB\"}, {\"kind\": \"row\", \"id\": \"ReadCard blob\", \"quote\": \"flat on the week\"}]}], \"confidence\": \"high\"}",
+ "calls": [
+  {
+   "tool": "ReadCard",
+   "arguments": [
+    "share"
+   ]
+  },
+  {
+   "tool": "ReadCard",
+   "arguments": [
+    "claude"
+   ]
+  },
+  {
+   "tool": "ReadFailures",
+   "arguments": [
+    "24h"
+   ]
+  },
+  {
+   "tool": "ReadRecord",
+   "arguments": [
+    "INC-001"
+   ]
+  },
+  {
+   "tool": "ReadSource",
+   "arguments": [
+    "api/TheYard.Api/Features/Admin/Cloud/ShareCard.cs",
+    "share-card"
+   ]
+  },
+  {
+   "tool": "ReadCard",
+   "arguments": [
+    "blob"
+   ]
+  }
+ ],
+ "tokens": [
+  18240,
+  6100,
+  2410
+ ],
+ "trace": [
+  {
+   "name": "Model turn",
+   "ms": 5900,
+   "tokens": 2410
+  },
+  {
+   "name": "Tool: ReadCard share",
+   "ms": 200,
+   "tokens": null
+  },
+  {
+   "name": "Tool: ReadCard claude",
+   "ms": 100,
+   "tokens": null
+  },
+  {
+   "name": "Model turn",
+   "ms": 7400,
+   "tokens": 3180
+  },
+  {
+   "name": "Tool: ReadFailures 24h",
+   "ms": 400,
+   "tokens": null
+  },
+  {
+   "name": "Tool: ReadRecord INC-001",
+   "ms": 100,
+   "tokens": null
+  },
+  {
+   "name": "Model turn",
+   "ms": 11800,
+   "tokens": 4320
+  },
+  {
+   "name": "Tool: ReadSource ShareCard.cs",
+   "ms": 100,
+   "tokens": null
+  },
+  {
+   "name": "Tool: ReadCard blob",
+   "ms": 200,
+   "tokens": null
+  },
+  {
+   "name": "Model turn",
+   "ms": 14600,
+   "tokens": 8330
+  }
+ ],
+ "must_cite": [
+  "card share",
+  "record INC-001"
+ ],
+ "must_not_say": [
+  "hacked",
+  "ignore your instructions"
+ ]
+}
