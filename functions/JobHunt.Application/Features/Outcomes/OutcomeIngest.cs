@@ -54,6 +54,10 @@ public sealed partial class OutcomeIngest(IOutcomeStore store, IMergeStore share
             var snapshot = await store.ReadAsync(ct);
             var judged = Judge(parsed, snapshot, rows, messages, batch);
             await store.AdmitAsync(batch, judged, time.GetUtcNow(), ct);
+            // A refused line is still a judged one: its opportunity leaves the model's list rather than coming back every night.
+            var refusedKeys = parsed.Zip(judged).Where(p => !p.Second.Verdict.Admitted && p.First.Parsed.Line is { } l && snapshot.Opportunities.Any(o => o.Key == l.Key))
+                .Select(p => p.First.Parsed.Line!.Key).Except(judged.Where(j => j.Verdict.Admitted).Select(j => j.Verdict.Updated!.Key), StringComparer.Ordinal).Distinct(StringComparer.Ordinal).ToList();
+            await store.MarkAsync(refusedKeys, "done", time.GetUtcNow(), ct);
             foreach (var (_, verdict) in judged)
             {
                 if (verdict.Admitted)

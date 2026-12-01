@@ -143,6 +143,11 @@ public sealed partial class OutcomeStoreTests
         Assert.Equal("(c) message 1fffffffffffff00 was not read", store.Staged[("b", 1)].Why);
         Assert.Equal("done", store.Opportunities["zentrix|req:1"].ModelState);
         Assert.Equal("OPEN", store.Opportunities["zentrix|req:1"].OutcomeCode);
+        store.Opportunities["zentrix|req:1"].ModelState = "asked";
+        share.Put($"{OutcomePaths.Inbox}/d.jsonl", missing + "\n");
+        await ingest.RunAsync(100, CancellationToken.None);
+        Assert.Equal("refused", store.Staged[("d", 1)].Verdict);
+        Assert.Equal("done", store.Opportunities["zentrix|req:1"].ModelState);
     }
 
     [Fact]
