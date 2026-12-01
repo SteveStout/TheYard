@@ -10,7 +10,8 @@ namespace JobHunt.Functions;
 /// domain a tracker row holds, and queues one dispatcher item for
 /// each that writes a draft reply in Steve's voice to the share and one line on TODAY.md (ReplyDrafts). When POUNCE_RUN
 /// says live it puts each written draft into its thread's Gmail drafts with the network log's draft writer, which has no
-/// send. Nothing here sends: the draft waits for Steve's own "send".
+/// send. Then, live only, it places the requests sessions wrote to the drop folder outbox/drafts (DraftDropPass), each
+/// once, with the same writer. Nothing here sends: the draft waits for Steve's own "send".
 /// </summary>
 // #endregion summary
 /// <remarks>
@@ -50,23 +51,30 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
                 run.Came("blocked", "no_gmail");
                 return;
             }
-            IReplyDraftWriter? drafts = mode == PounceHandoff.Live ? new ThreadDrafts(new GmailDrafts(http, google, time)) : null;
+            var gmailDrafts = mode == PounceHandoff.Live ? new GmailDrafts(http, google, time) : null;
+            IReplyDraftWriter? drafts = gmailDrafts is null ? null : new ThreadDrafts(gmailDrafts);
             var (rows, probeError) = await RowsAsync(ct);
             var share = new CountingStore(store);
             var gmail = new GmailInbox(http, google, time);
             bool screenOn = ReplyScreen.Mode(Environment.GetEnvironmentVariable(ReplyScreen.Setting)) == ReplyScreen.On;
             var pass = await new ReplyDrafts(share, gmail, drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail }.RunAsync(ct);
             backfilled |= rows is { Broken: false };
+            // After the reply drafts are placed, the drop folder's requests, live only: one listing a pass.
+            var drop = await new DraftDropPass(share, gmail, gmailDrafts is null ? null : new DropDrafts(gmailDrafts)).RunAsync(time.GetUtcNow(), ct);
             if (rows?.FirstError is { } failed)
             {
                 log.LogWarning(failed, "reply drafts: a SQL call failed, so this firing decided from its files");
             }
             run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened);
+            if (gmailDrafts is not null)
+            {
+                run.Count("drop_placed", drop.Placed).Count("drop_refused", drop.Refused).Count("drop_deleted", drop.Deleted).Count("drop_wrapped", drop.Wrapped);
+            }
             if (rows is not null || probeError > 0)
             {
                 run.Count("rows", pass.Rows).Count("mismatch", pass.Mismatch).Count("sql_error", pass.SqlError + probeError);
             }
-            run.Came(pass.Queued + pass.Placed > 0 ? "success" : "unchanged");
+            run.Came(pass.Queued + pass.Placed + drop.Placed > 0 ? "success" : "unchanged");
         }
         catch (Exception ex)
         {
@@ -105,6 +113,22 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
         /// <inheritdoc />
         public async Task<string> CreateDraftAsync(ThreadReply reply, ReplyMail mail, CancellationToken ct) =>
             (await drafts.CreateDraftAsync(new DraftMail(reply.Thread, reply.To, reply.Subject, mail.Text, mail.Html, Header(reply.InReplyTo), Header(reply.References)), ct)).DraftId;
+
+        private static string? Header(string value) => value.Length == 0 ? null : value;
+    }
+
+    /// <summary>The network log's draft writer as the drop folder asks it: a draft, its read-back and a delete, nothing sent.</summary>
+    private sealed class DropDrafts(IDraftWriter drafts) : IDropDraftWriter
+    {
+        /// <inheritdoc />
+        public Task<(string DraftId, string MessageId)> CreateDraftAsync(ThreadReply reply, ReplyMail mail, CancellationToken ct) =>
+            drafts.CreateDraftAsync(new DraftMail(reply.Thread, reply.To, reply.Subject, mail.Text, mail.Html, Header(reply.InReplyTo), Header(reply.References)), ct);
+
+        /// <inheritdoc />
+        public Task<string?> ReadHtmlAsync(string draftId, CancellationToken ct) => drafts.ReadHtmlAsync(draftId, ct);
+
+        /// <inheritdoc />
+        public Task DeleteDraftAsync(string draftId, CancellationToken ct) => drafts.DeleteDraftAsync(draftId, ct);
 
         private static string? Header(string value) => value.Length == 0 ? null : value;
     }

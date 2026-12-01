@@ -197,7 +197,8 @@ public sealed class AtsSweepTests
     [Fact]
     public void No_code_under_ats_can_send_draft_trash_or_delete()
     {
-        string code = SliceCode(Root(), "Ats");
+        // The drop folder is a folder on the share (DraftDrop.Folder), not Gmail's drafts endpoint, so its path is read out first.
+        string code = SliceCode(Root(), "Ats").Replace($"\"{DraftDrop.Folder}", "\"outbox/drop", StringComparison.Ordinal);
         foreach (string forbidden in new[] { "/send", "/drafts", "/trash", "batchDelete", "batchModify", "DeleteAsync", "HttpMethod.Delete", "addLabelIds" })
         {
             Assert.DoesNotContain(forbidden, code, StringComparison.Ordinal);

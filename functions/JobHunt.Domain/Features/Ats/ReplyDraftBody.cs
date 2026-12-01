@@ -62,12 +62,16 @@ public static partial class ReplyDraftBody
         string all = string.Join("\n", body);
         int sign = Array.FindLastIndex(body, l => SignOffs.Contains(l.Trim()));
         string prose = string.Join("\n", sign < 0 ? body : body[..sign]).TrimEnd();
-        string? refused = Note().IsMatch(all) || Objective().IsMatch(all) ? NoteInBody
+        string? refused = HoldsNote(all) ? NoteInBody
             : TypedLink().IsMatch(all) ? LinksInBody
             : sign < 0 || body[(sign + 1)..].Where(l => l.Trim().Length > 0).Select(l => l.Trim()).ToArray() is not [Name] ? SignOffWrong
             : null;
         return new ReplyText(prose, sign < 0 ? string.Empty : body[sign].Trim(), noLinks, refused);
     }
+
+    /// <summary>True when a bracketed note to Steve or an OBJECTIVE line sits in the text; the drop folder (DraftDrop) refuses on the same two.</summary>
+    /// <param name="text">The body as it would be placed.</param>
+    public static bool HoldsNote(string text) => Note().IsMatch(text) || Objective().IsMatch(text);
 
     /// <summary>
     /// The mail for a draft that may be placed: its prose, a blank line, the Portfolio block carrying the code (none when
