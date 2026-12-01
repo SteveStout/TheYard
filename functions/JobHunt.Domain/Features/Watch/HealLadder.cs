@@ -166,7 +166,9 @@ public static partial class HealLadder
 
     /// <summary>
     /// The NOT-WORKING.md lines a tick clears (the plan's 7c, a line leaves when its test passes twice): a watch line
-    /// whose test passes this tick and has read pass since a tick before this one.
+    /// whose test passes this tick and has read pass since a tick before this one. A line no result names (W13 names a
+    /// setting only while it fails, and one aggregate pass when all match) clears when every result of its test passes
+    /// and its fail is 15 minutes old.
     /// </summary>
     /// <param name="notWorking">NOT-WORKING.md.</param>
     /// <param name="results">The tick's readings.</param>
@@ -180,13 +182,34 @@ public static partial class HealLadder
             int since = line.IndexOf(" since ", StringComparison.Ordinal);
             string task = line.StartsWith(FunctionCode.NotWorkingStart, StringComparison.Ordinal) ? $"{FunctionCode.Test} {FunctionCode.Name}"
                 : since > 0 ? line["NOT WORKING: ".Length..since] : string.Empty;
-            if (results.FirstOrDefault(r => $"{r.Test} {r.Name}" == task) is { Pass: true } passing
-                && Last(changeLog, passing, local) is ("pass", { } at) && local - at >= TimeSpan.FromMinutes(15))
+            if (results.FirstOrDefault(r => $"{r.Test} {r.Name}" == task) is { } exact
+                ? exact.Pass == true && Last(changeLog, exact, local) is ("pass", { } at) && local - at >= TimeSpan.FromMinutes(15)
+                : AllPass(task, results) && HeldSince(line, task, changeLog, local) is { } failed && local - failed >= TimeSpan.FromMinutes(15))
             {
                 cleared.Add(line);
             }
         }
         return cleared;
+    }
+
+    /// <summary>Whether the task's test has a result this tick and every one of them passes.</summary>
+    private static bool AllPass(string task, IReadOnlyList<WatchResult> results)
+    {
+        var test = results.Where(r => task.StartsWith(r.Test + " ", StringComparison.Ordinal)).ToList();
+        return test.Count > 0 && test.All(r => r.Pass == true);
+    }
+
+    /// <summary>When a line's task began failing: the change log's last FAIL for it, else the since in the line's own text.</summary>
+    private static DateTime? HeldSince(string line, string task, string changeLog, DateTime local)
+    {
+        string[] parts = task.Split(' ', 2);
+        if (parts.Length == 2 && Last(changeLog, new WatchResult(parts[0], parts[1], false, string.Empty, string.Empty), local) is ("FAIL", { } at))
+        {
+            return at;
+        }
+        int since = line.IndexOf(" since ", StringComparison.Ordinal) + " since ".Length, end = line.IndexOf(". ", since, StringComparison.Ordinal);
+        return end > since && DateTime.TryParseExact($"{local.Year}/{line[since..end]}", "yyyy/M/d HH:mm", Inv, DateTimeStyles.None, out var held)
+            ? held > local ? held.AddYears(-1) : held : null;
     }
 
     /// <summary>TODAY.md with NOT WORKING lines it does not hold yet put under its title, the first lines he reads.</summary>

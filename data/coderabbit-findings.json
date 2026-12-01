@@ -5774,6 +5774,31 @@
       "prs": [
         333
       ]
+    },
+    {
+      "version": "1.0.5.229",
+      "pr": 334,
+      "sha": "95ddd6e6",
+      "level": 0,
+      "at": "2026-12-01T13:59:17Z",
+      "waited_seconds": 370,
+      "review_seconds": 353,
+      "conclusion": "success",
+      "reviewed": "full",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 1,
+        "minor": 1,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        334
+      ]
     }
   ]
 }

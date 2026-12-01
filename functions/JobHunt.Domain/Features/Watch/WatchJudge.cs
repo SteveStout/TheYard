@@ -26,8 +26,8 @@ public static partial class WatchJudge
     }
 
     /// <summary>
-    /// W13, switches and secrets: each switch SWITCHES.md lists against the running Function's value (a "not set" line
-    /// wants none), and each secret it lists with an expiry no nearer than 14 days. One result a mismatch; one pass
+    /// W13, switches and secrets: each switch SWITCHES.md lists against the running Function's value (a "not set" or
+    /// "unset" line wants none), and each secret it lists with an expiry no nearer than 14 days. One result a mismatch; one pass
     /// line when everything matches.
     /// </summary>
     /// <param name="live">The Function's settings by name: the value for a switch, any non-null text for a set secret.</param>
@@ -57,8 +57,8 @@ public static partial class WatchJudge
             if (section.StartsWith("## Switches", StringComparison.Ordinal))
             {
                 read++;
-                // The value is the cell's first word: "live since 2026-11-19 14:48 CST (...)" records live.
-                string? want = value.StartsWith("not set", StringComparison.OrdinalIgnoreCase) ? null : value.Split(' ', 2)[0];
+                // The value is the cell's first word: "live since 2026-11-19 14:48 CST (...)" records live; a lane's "unset" is read as "not set".
+                string? want = value.StartsWith("not set", StringComparison.OrdinalIgnoreCase) || value.StartsWith("unset", StringComparison.OrdinalIgnoreCase) ? null : value.Split(' ', 2)[0];
                 if (!string.Equals(want, string.IsNullOrWhiteSpace(now) ? null : now.Trim(), StringComparison.Ordinal))
                 {
                     wrong.Add(new WatchResult("W13", name, false, $"live {now ?? "not set"}, file {want ?? "not set"}", Source));
