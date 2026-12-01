@@ -150,6 +150,7 @@ public sealed class GateTests
     [InlineData("SECOND FOLLOW-UP MESSAGE SENT BY CLAUDE", false, true)]
     [InlineData("INBOUND InMail 7:01 PM", false, false)]
     [InlineData("CONNECTION ACCEPTED 10/20", false, false)]
+    [InlineData("INVITE ACCEPTED 3:46 PM CST 11/26 (Gmail notice 1a219d2e5456e1b2), the invite with note sent 11/11 (Count 3590)", false, false)]
     [InlineData("NOT APPLIED, DROPPED by bg1020b", false, false)]
     [InlineData("Connect note SENT 10/26 8:40 AM CDT", true, false)]
     [InlineData("REJECTION, generic", false, false)]
@@ -192,6 +193,18 @@ public sealed class GateTests
         string[] row = ["2724", "New Person", "Acme", "LinkedIn", "10/14/2026", "", "SENT BY CLAUDE (bg1014-web): I applied on Monday for the role."];
         Assert.True(TrackerKinds.IsMessage(row));
         Assert.Equal("Rule 25: already messaged", GateOver(row).Message("New Person", "Acme"));
+    }
+
+    [Fact]
+    public void An_accepted_invite_is_no_message_so_the_first_follow_up_after_it_goes()
+    {
+        // The 11/30 run: Ivan's invite (Count 3960) and the reply lane's accept row (Count 3975) dropped his drafted
+        // follow-up as "Rule 25: already messaged", and Zach Schumacher's the same way on 11/27.
+        string[] invite = ["3960", "Ivan Batanov", "MeridianLink", "LinkedIn", "11/29/2026", "", "CONNECTION REQUEST SENT by Claude (server6am, the 6 AM timer) 06:33 Central."];
+        string[] accept = ["3975", "Ivan Batanov", "MeridianLink", "LinkedIn", "11/29/2026", "NA", "INVITE ACCEPTED 1:46 PM CST 11/29 (Gmail notice 1a228d81cb72b41b, INBOX), the invite with note the 6 AM program sent 6:33 AM CST 11/29 (Count 3960)."];
+        Assert.Null(GateOver(invite, accept).Message("Ivan Batanov", "MeridianLink"));
+        string[] sent = ["3990", "Ivan Batanov", "MeridianLink", "LinkedIn", "12/1/2026", "", "FOLLOW-UP MESSAGE SENT by Claude (server6am)."];
+        Assert.Equal("Rule 25: already messaged", GateOver(invite, accept, sent).Message("Ivan Batanov", "MeridianLink"));
     }
 
     [Fact]
