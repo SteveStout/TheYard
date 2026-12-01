@@ -10,10 +10,10 @@
     },
     {
       "figure": "Azure",
-      "words": "8 Bicep files"
+      "words": "9 Bicep files"
     },
     {
-      "figure": "10",
+      "figure": "11",
       "words": "GitHub Actions workflows"
     }
   ],
@@ -281,7 +281,7 @@
             "text": "CloudFormation or CDK",
             "pill": true
           },
-          "version": "8 Bicep files",
+          "version": "9 Bicep files",
           "style": "service",
           "proof": {
             "label": "infra/",
@@ -419,13 +419,13 @@
       "rows": [
         {
           "tech": "GitHub Actions",
-          "note": "after-roll, azure-read, blog-post, ci, deploy-function, deploy-render, deploy, edge-branch, gate, nightly",
+          "note": "after-roll, azure-read, blog-post, ci, deploy-function, deploy-render, deploy, edge-branch, foreman-eval, gate, nightly",
           "where": "GitHub",
           "aws": {
             "text": "Same, with OIDC into an AWS role",
             "pill": true
           },
-          "version": "10 workflows",
+          "version": "11 workflows",
           "style": "version",
           "proof": {
             "label": "workflows/",

@@ -213,4 +213,11 @@ export const RECORDS_121_TO_150 = {
     kind: 'adr',
     number: '149',
   },
+  adrTheForemanGetsAModel: {
+    title: 'ADR: The Foreman gets a model',
+    menuLabel: 'ADR: The Foreman gets a model',
+    url: '/api/docs/adr-the-foreman-gets-a-model',
+    kind: 'adr',
+    number: '150',
+  },
 } as const satisfies Record<string, RecordEntry>;

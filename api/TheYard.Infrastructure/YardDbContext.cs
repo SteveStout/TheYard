@@ -278,11 +278,11 @@ public sealed class YardDbContext(DbContextOptions<YardDbContext> options)
 
         ActivityModel.Configure(model);
         CostModel.Configure(model);
-
         StandingsModel.ConfigureStandings(model);
         CatalogueModel.ConfigureCatalogue(model, sqlServer);
         BlogModel.ConfigureBlog(model, sqlServer);
         LinkedInModel.ConfigureLinkedIn(model, sqlServer);
+        ForemanModel.Configure(model, sqlServer);
         CatalogueModel.ConfigureCatalogueWords(model);
     }
     // #endregion model
