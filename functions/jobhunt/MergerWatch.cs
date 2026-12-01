@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using JobHunt.Domain.Features.Watch;
@@ -76,7 +77,7 @@ public sealed class MergerWatch(IMergeStore store, TimeProvider time, ILogger<Me
         return response;
     }
 
-    /// <summary>The route's answer: the merger's counts, the switches, the commit, and the two no-email-day fields, null when the file did not read.</summary>
+    /// <summary>The route's answer: the merger's counts, the switches, the commit, the runtime, and the two no-email-day fields, null when the file did not read.</summary>
     /// <param name="health">The merger's counts and ages.</param>
     /// <param name="mail">Whether today is listed and the next send's day, from <see cref="MailDaysAsync"/>.</param>
     /// <param name="code">The watch's newest W19 reading, from <see cref="CodeAsync"/>; null when there is none.</param>
@@ -85,6 +86,9 @@ public sealed class MergerWatch(IMergeStore store, TimeProvider time, ILogger<Me
         var answer = JsonSerializer.SerializeToNode(health)!.AsObject();
         answer["switches"] = JsonSerializer.SerializeToNode(Switches());
         answer["commit"] = Commit;
+        // The runtime answering, read from the process: a zip built for one .NET on an app set to another does not
+        // start, so the deploy reads this beside the commit (ADR: Moving to .NET 11 in four ships, G2).
+        answer["framework"] = RuntimeInformation.FrameworkDescription;
         answer["no_email_today"] = mail.Today;
         answer["next_email_day"] = mail.Next;
         answer["function_code"] = code;

@@ -100,7 +100,7 @@ public static class CostQuery
         // should not return them, and the cards count each pair once.
         return days
             .GroupBy(day => (day.Day, day.Resource, day.Type, day.Currency))
-            .Select(group => new CostDay(group.Key.Day, group.Key.Resource, group.Key.Type, Math.Round(group.Sum(day => day.Cost), 4), group.Key.Currency))
+            .Select(group => new CostDay(group.Key.Day, group.Key.Resource, group.Key.Type, PrintedNumber.Round(group.Sum(day => day.Cost), 4), group.Key.Currency))
             .OrderBy(day => day.Day, StringComparer.Ordinal)
             .ThenBy(day => day.Resource, StringComparer.Ordinal)
             .ToList();
@@ -127,7 +127,7 @@ public static class CostQuery
                 Billed: status >= 0 && string.Equals(row[status].GetString(), "Actual", StringComparison.OrdinalIgnoreCase)))
             .Where(row => row.Day is not null)
             .GroupBy(row => (row.Day!, row.Currency, row.Billed))
-            .Select(group => new CostForecastDay(group.Key.Item1, Math.Round(group.Sum(row => row.Cost), 4), group.Key.Currency, group.Key.Billed))
+            .Select(group => new CostForecastDay(group.Key.Item1, PrintedNumber.Round(group.Sum(row => row.Cost), 4), group.Key.Currency, group.Key.Billed))
             .OrderBy(day => day.Day, StringComparer.Ordinal)
             .ToList();
     }

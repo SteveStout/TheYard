@@ -318,7 +318,7 @@ jobs:
 
   # #region node-job
   # The node checks: the two bundles and the code's own numbers, Prettier, oxlint, the type check, Vitest, the em
-  # dash scan and the quality ratchet.
+  # dash scan, the quality ratchet and the deploy image.
   node:
     needs: cop
     if: needs.cop.outputs.landed == 'go'
@@ -428,6 +428,21 @@ jobs:
           cat "$RAW/quality.txt"
       # #endregion quality-ratchet
 
+      # #region the-image
+      # The deploy image: built from this commit's Dockerfile as the deploy builds it, started, and read at /healthz,
+      # /readyz and /api/version. The checks above build the tree; the image builds what it copies, on its own base OS,
+      # and a version can be green in one and fail in the other (ADR: Moving to .NET 11 in four ships, G5). The one
+      # script the box runs before a push that moves the runtime. Its result joins rest.result, which the verdict reads.
+      - name: The deploy image
+        if: always()
+        run: |
+          r="$RAW/rest.result"
+          code=0
+          bash scripts/image_check.sh > "$RAW/image.txt" 2>&1 || code=$?
+          echo "image=$code" >> "$r"
+          cat "$RAW/image.txt"
+      # #endregion the-image
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -435,7 +450,7 @@ jobs:
           path: ${{ runner.temp }}/raw/
       - name: This job's verdict
         if: always()
-        run: bash scripts/gate_job.sh "$RAW" prettier lint tsc vitest emdash quality healoutside
+        run: bash scripts/gate_job.sh "$RAW" prettier lint tsc vitest emdash quality healoutside image
   # #endregion node-job
 
   # #region browser-job
@@ -576,6 +591,7 @@ jobs:
           [ "$(val rest.result emdash)" = 0 ] || red="$red emdash"
           [ "$(val rest.result quality)" = 0 ] || red="$red quality"
           [ "$(val rest.result healoutside)" = 0 ] || red="$red healoutside"
+          [ "$(val rest.result image)" = 0 ] || red="$red image"
           [ "$(val rest.result fold)" = 0 ] || red="$red fold"
           [ "$(val build.result warnings)" = 0 ] || red="$red warnings"
           # A log's tail is printed only when that log's OWN check is red. Every red run used to print the
@@ -597,7 +613,7 @@ jobs:
           trap said EXIT
           if [ -n "$red" ]; then
             echo "::error::red:$red"
-            for pair in prettier:prettier.txt lint:lint.txt tsc:tsc.txt format:format.txt sqlproj:sqlproj.txt emdash:emdash.txt quality:quality.txt healoutside:heal-outside.txt fold:fold.txt; do
+            for pair in prettier:prettier.txt lint:lint.txt tsc:tsc.txt format:format.txt sqlproj:sqlproj.txt emdash:emdash.txt quality:quality.txt healoutside:heal-outside.txt image:image.txt fold:fold.txt; do
               f=${pair#*:}; is_red "${pair%%:*}" || continue
               if [ -s "$RAW/$f" ]; then tail -n 12 "$RAW/$f" | lines "$f"; fi
             done

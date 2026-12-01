@@ -57,7 +57,7 @@ public static class MailCard
         double? delivered = ResourceView.WindowSum(inputs, "delivered"), bounced = ResourceView.WindowSum(inputs, "bounced"),
             suppressed = ResourceView.WindowSum(inputs, "suppressed"), quarantined = ResourceView.WindowSum(inputs, "quarantined"), failed = ResourceView.WindowSum(inputs, "failed");
         double outcomes = (delivered ?? 0) + (bounced ?? 0) + (suppressed ?? 0) + (quarantined ?? 0) + (failed ?? 0);
-        double? bounceRate = outcomes > 0 ? Math.Round(100 * ((bounced ?? 0) + (failed ?? 0)) / outcomes, 2) : null;
+        double? bounceRate = outcomes > 0 ? PrintedNumber.Round(100 * ((bounced ?? 0) + (failed ?? 0)) / outcomes, 2) : null;
         var sendsTone = PlanThresholds.ToneOf([ResourceView.Share(sendsHour, limit)], Sends);
         var bounceTone = bounceRate is { } br ? (br >= Bounces.Red ? PlanTone.Alarm : br >= Bounces.Amber ? PlanTone.Warning : PlanTone.Good) : PlanTone.Info;
         var dials = new[]

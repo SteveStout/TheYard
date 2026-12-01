@@ -38,3 +38,13 @@ Under every ring: the runtime and the test runner every project builds on. It co
 - [`api/TheYard.Tests/TheYard.Tests.csproj`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Tests/TheYard.Tests.csproj): xUnit 2.9.3 and its runner.
 - [`Dockerfile`](https://github.com/SteveStout/TheYard/blob/main/Dockerfile): the floating .NET 10 image tags and the Node 24 build stage.
 - [`.github/workflows/ci.yml`](https://github.com/SteveStout/TheYard/blob/main/.github/workflows/ci.yml): the test filter and the coverage collector a move to xUnit v3 would change.
+
+## Addendum, 2026-12-01 (1.0.5.231): the three conditions are true, and the move starts
+
+What stopped being true: that the site waits for .NET 11. The decision above named three conditions; each was read on 1 December 2026, and the move is planned and guarded in [ADR: Moving to .NET 11 in four ships](https://theyard.stevenstout.biz/?doc=adr-moving-to-dotnet-11-in-four-ships).
+
+- **11.0 has shipped as a final release: true from 10 November 2026.** Microsoft's release metadata (release-metadata/11.0/releases.json) lists 11.0.0 with SDK 11.0.100 on that day, standard-term, supported to 14 November 2028. The same file for 10.0 gives .NET 10 the same end, 14 November 2028, so moving to the standard-term release costs no supported days.
+- **EF Core 11, the Cosmos DB SDK and the other packages have stable releases built against it: true from 10 November for the site and from 14 November for the job hunt's Function.** NuGet lists EF Core and ASP.NET Core 11.0.0 published 10 November, each with one dependency group, net11.0, so they do not restore on net10.0. Microsoft.Azure.Cosmos 3.64.0 (7 November) targets .NET Standard 2.0 and runs on 11 unchanged. Azure.Functions.Sdk 1.1.0, the project SDK the isolated worker needs for 11 on Flex Consumption, published 14 November, and Flex Consumption in westus3 lists dotnet-isolated 11.0 with the same end of support.
+- **There is something in it the site needs: true from 1 December.** The C# 15 compiler ships only in SDK 11, and the union results planned for the handlers that day are written in it; the plan approved that morning runs the .NET 11 move first and that work after it.
+
+Two things read the same morning were not in the conditions and change how the move is made. EF Core 11 brings SqlClient 7, whose Entra sign-in lives in a package that asks Azure.Identity 1.18.0, above the 1.17.1 pin; and .NET 11 rounds short decimals differently from .NET 10. Both are in the new record. The xUnit v3 half of this record is unchanged and stays a lane of its own.
