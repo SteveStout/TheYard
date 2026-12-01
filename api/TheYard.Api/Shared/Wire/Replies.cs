@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 
 namespace TheYard.Api.Shared.Wire;
 
@@ -43,7 +44,16 @@ public sealed record TickResult(
 /// <param name="Commit">The short commit, or local outside a build.</param>
 public sealed record BuildInfo(
     [property: Description("The changelog's top line when this build was made, or dev outside a build.")] string Version,
-    [property: Description("The short commit, or local outside a build.")] string Commit);
+    [property: Description("The short commit, or local outside a build.")] string Commit)
+{
+    /// <summary>
+    /// The .NET runtime answering, as the runtime names itself (".NET 10.0.15"). Read from the process on every call
+    /// and never written down, so a roll onto a new runtime shows here and nowhere has to be edited to say so
+    /// (ADR: Moving to .NET 11 in four ships, G2).
+    /// </summary>
+    [Description("The .NET runtime this process runs on, as the runtime names itself, for example .NET 10.0.15.")]
+    public string Framework => RuntimeInformation.FrameworkDescription;
+}
 
 /// <summary>The Admin tab's health card: every check, timed, and the build that answered.</summary>
 /// <param name="Status">healthy when every check passes, degraded otherwise.</param>

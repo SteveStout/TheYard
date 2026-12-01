@@ -24,6 +24,6 @@ public static class PlanCost
         string month = now.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
         var kept = await history.ReadAsync(month + "-01", cancellation);
         var mine = kept.Days.Where(day => day.Day.StartsWith(month, StringComparison.Ordinal) && string.Equals(day.Resource, plan, StringComparison.OrdinalIgnoreCase)).ToList();
-        return mine.Count == 0 ? null : Math.Round(mine.Sum(day => day.Cost), 2);
+        return mine.Count == 0 ? null : PrintedNumber.Round(mine.Sum(day => day.Cost), 2);
     }
 }

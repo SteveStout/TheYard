@@ -87,6 +87,16 @@ jobs:
           az functionapp function list -g "$RG" -n "$APP" --query "[].name" -o tsv | sort > "$RUNNER_TEMP/before.txt"
           cat "$RUNNER_TEMP/before.txt"
           [ -s "$RUNNER_TEMP/before.txt" ] || { echo "::error::the function list before the deploy is empty, so nothing could be compared"; exit 1; }
+          # #region the-function-shape
+          # The build is held to that list before anything is deployed: every function Azure lists now must be in the
+          # publish's functions.metadata, with a trigger. A new Functions SDK or a new .NET can build green and generate
+          # no metadata, or lose a trigger, and the zip would then deploy an app that runs nothing on its timers
+          # (ADR: Moving to .NET 11 in four ships, G7).
+          jq -r '.[] | select([.bindings[].type | test("Trigger$")] | any) | .name' "$RUNNER_TEMP/publish/functions.metadata" | sed "s#^#$APP/#" | sort > "$RUNNER_TEMP/built.txt"
+          echo "the build exposes $(wc -l < "$RUNNER_TEMP/built.txt") functions with a trigger; Azure lists $(wc -l < "$RUNNER_TEMP/before.txt")"
+          unbuilt=$(comm -23 "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/built.txt")
+          [ -z "$unbuilt" ] || { echo "::error::Azure lists functions this build does not expose, so the zip is not deployed: $unbuilt"; exit 1; }
+          # #endregion the-function-shape
           az resource show --ids "$(az functionapp show -g "$RG" -n "$APP" --query id -o tsv)" --api-version 2024-04-01 --query "properties.functionAppConfig.runtime" -o json
       - name: Zip deploy
         run: az functionapp deployment source config-zip -g "$RG" -n "$APP" --src "$RUNNER_TEMP/function.zip" -o none
@@ -117,6 +127,7 @@ jobs:
             sleep 15
           done
           echo "health route: $code after $seen reads, commit ${commit:-none}"; head -c 600 "$RUNNER_TEMP/health.json"; echo
+          echo "the Function runs on $(jq -r '.framework // "a runtime it does not name"' "$RUNNER_TEMP/health.json" 2>/dev/null || echo "an answer that did not parse")"
           [ "$ok" -gt 0 ] || { echo "::error::the health route never answered 200 after the deploy (last $code)"; exit 1; }
           [ "$code" = 200 ] || echo "::warning::the health route's last answer was $code"
           [ "$commit" = "$SHA" ] || { echo "::error::the Function answers from ${commit:-an unstamped build}, not $SHA"; exit 1; }

@@ -55,7 +55,7 @@ public sealed class InsightsSource(AzureMetrics azure, string componentId, strin
             ["ingest_today_gb"] = today is { } t ? Math.Round(t, 4) : null,
             ["ingest_month_gb"] = month is { } m ? Math.Round(m, 4) : null,
             ["ingest_day_gb"] = day is { } d ? Math.Round(d, 4) : null,
-            ["sampling"] = kept is { } k && seen is > 0 ? Math.Round(100 * k / seen.Value, 1) : null,
+            ["sampling"] = kept is { } k && seen is > 0 ? PrintedNumber.Round(100 * k / seen.Value, 1) : null,
             ["capped"] = capped,
             ["ingest_component_today_gb"] = own is { } o ? Math.Round(o, 4) : null,
         };

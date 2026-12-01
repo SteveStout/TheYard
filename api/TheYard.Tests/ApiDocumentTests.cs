@@ -80,6 +80,20 @@ public class ApiDocumentTests(WebApplicationFactory<Program> factory)
     }
 
     /// <summary>
+    /// The specification version is the code's choice, not the framework's default: ASP.NET Core 11 writes OpenAPI 3.2
+    /// unless told otherwise, and the reference page reads this field before anything else. The test above accepts any
+    /// 3.x; this one holds the served document to the version ApiDocument.Configure sets (ADR: Moving to .NET 11 in four
+    /// ships, G3).
+    /// </summary>
+    [Fact]
+    public async Task The_document_is_written_in_the_version_the_code_sets()
+    {
+        using var document = await DocumentAsync();
+
+        Assert.StartsWith("3.1", document.RootElement.GetProperty("openapi").GetString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The rule that silently breaks a year later: an operator endpoint under
     /// a new name, or the filter loosened by a refactor, and the public
     /// document becomes an index of the parts of the site a stranger has the

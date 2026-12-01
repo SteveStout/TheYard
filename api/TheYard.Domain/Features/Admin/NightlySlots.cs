@@ -156,7 +156,12 @@ public static class NightlySlots
 /// <param name="Missed">The ones that did not fire in their hour.</param>
 public sealed record SlotTally(int Due, int OnTime, int Late, int Missed)
 {
-    /// <summary>The share on time, in per cent to one place; null when nothing was due.</summary>
-    public double? OnTimePercent => Due == 0 ? null : Math.Round(100.0 * OnTime / Due, 1);
+    /// <summary>
+    /// The share on time, in per cent to one place; null when nothing was due. Counted in tenths of a per cent and rounded
+    /// to a whole tenth, because a whole-number rounding is the same on every runtime where Math.Round(x, 1) is not
+    /// (3 of 2000 is 0.2 on .NET 10 and 0.1 on .NET 11 that way), and this file is compiled into the Function too, which
+    /// keeps it to itself (ADR: Moving to .NET 11 in four ships, G6).
+    /// </summary>
+    public double? OnTimePercent => Due == 0 ? null : Math.Round(1000.0 * OnTime / Due) / 10;
 }
 // #endregion nightly-slots

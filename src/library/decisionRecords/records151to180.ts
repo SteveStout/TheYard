@@ -1,0 +1,20 @@
+/**
+ * Does:      Lists the decision records numbered 151 to 180, in number order, as data.
+ * Does not:  Hold any other record or document, say which sidebar section shows a record, or draw anything.
+ * Used by:   records.ts.
+ */
+// One run of the decision records, kept whole as written: a title, a sidebar label, the
+// address the API serves it at, and its number. records.ts joins the runs back into one list
+// in number order.
+import type { RecordEntry } from '../records';
+
+/** The decision records numbered 151 to 180, keyed by each one's name in code. */
+export const RECORDS_151_TO_180 = {
+  adrMovingToDotnet11InFourShips: {
+    title: 'ADR: Moving to .NET 11 in four ships',
+    menuLabel: 'ADR: Moving to .NET 11 in four ships',
+    url: '/api/docs/adr-moving-to-dotnet-11-in-four-ships',
+    kind: 'adr',
+    number: '@ADR@',
+  },
+} as const satisfies Record<string, RecordEntry>;

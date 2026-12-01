@@ -92,7 +92,7 @@ public sealed partial class NetlifyEdge(string? token, string siteName, Uri publ
             && DateTimeOffset.TryParse(AzureMetrics.Text(d, "created_at"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) && at >= cycleStart);
         var values = new Dictionary<string, double?>(StringComparer.Ordinal)
         {
-            ["credits"] = Math.Round(count * CreditsPerDeploy + (usedGb ?? 0) * CreditsPerGb, 1),
+            ["credits"] = PrintedNumber.Round(count * CreditsPerDeploy + (usedGb ?? 0) * CreditsPerGb, 1),
             ["bandwidth_gb"] = usedGb is { } gb ? Math.Round(gb, 3) : null,
             ["deploys"] = count,
             ["cache_hit"] = _cacheHit,
@@ -175,7 +175,7 @@ public sealed partial class NetlifyEdge(string? token, string siteName, Uri publ
                 statuses.Add($"{path} did not answer");
             }
         }
-        return (asked == 0 ? null : Math.Round(100.0 * hits / asked, 1), statuses.Count == 0 ? null : string.Join(" · ", statuses));
+        return (asked == 0 ? null : PrintedNumber.Round(100.0 * hits / asked, 1), statuses.Count == 0 ? null : string.Join(" · ", statuses));
     }
 
     /// <summary>Reads which web app answered the page and the API from the header each names itself in; never scored.</summary>
@@ -212,7 +212,7 @@ public sealed partial class NetlifyEdge(string? token, string siteName, Uri publ
             .Where(entry => !entry.EndsWith(" did not answer", StringComparison.Ordinal))
             .ToList();
         int hits = scored.Count(entry => entry.Contains("hit", StringComparison.OrdinalIgnoreCase));
-        return (scored.Count == 0 ? null : Math.Round(100.0 * hits / scored.Count, 1), scored.Count);
+        return (scored.Count == 0 ? null : PrintedNumber.Round(100.0 * hits / scored.Count, 1), scored.Count);
     }
 
     /// <summary>One sampled answer in words: who answered it, or that it named nobody.</summary>
