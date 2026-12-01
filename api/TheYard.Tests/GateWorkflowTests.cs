@@ -401,6 +401,13 @@ public class GateWorkflowTests
         Assert.Contains("pending \"green as $VERSION, needs a hand promote", said, StringComparison.Ordinal);
         // The version the cop gave a red branch rides in its status, where the list of what the gate caught reads it.
         Assert.Contains("failure \"red gate as $VERSION: ${RED:-a check}${FIRST:+; $FIRST}\"", said, StringComparison.Ordinal);
+        // A red landing check is a red gate named landing, under the same words, so the feed keeps it (ADR-137, rule 5).
+        int gate = said.IndexOf("elif [ \"$GATE\" = failure ]", StringComparison.Ordinal);
+        int landing = said.IndexOf("elif [ \"$PROMOTE\" = failure ] && [ -n \"$LANDING\" ]; then", StringComparison.Ordinal);
+        int otherwise = said.IndexOf("\"not landed: the gate was $GATE and the promote $PROMOTE\"", StringComparison.Ordinal);
+        Assert.True(gate > 0 && landing > gate && otherwise > landing, "the landing branch should sit after the red gate and before not landed");
+        Assert.Contains("failure \"red gate as $VERSION: landing; $LANDING\"", said, StringComparison.Ordinal);
+        Assert.Contains("LANDING: ${{ needs.promote.outputs.landing }}", said, StringComparison.Ordinal);
         Assert.Contains("statuses: write", said, StringComparison.Ordinal);
         string afterRoll = File.ReadAllText(Path.Combine(Repo.Root(), ".github", "workflows", "after-roll.yml"));
         int landed = afterRoll.IndexOf("select(.context == \"cop\" and .state == \"success\")", StringComparison.Ordinal);
