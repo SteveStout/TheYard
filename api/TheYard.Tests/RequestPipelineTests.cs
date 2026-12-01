@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
@@ -93,9 +92,10 @@ public class RequestPipelineTests(RequestPipelineTests.KeyedHost host) : IClassF
         var endpoint = host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
             .Single(candidate => candidate.RoutePattern.RawText == path);
-        // ShortCircuit() marks the endpoint with the framework's own metadata type, which is
-        // internal, so it is matched by name.
-        Assert.Contains(endpoint.Metadata, metadata => metadata.GetType().Name == "ShortCircuitMetadata");
+        // ShortCircuit() marks the endpoint with the framework's metadata. Until .NET 11 that type was internal and was
+        // matched by name; ASP.NET Core 11 made it public, ShortCircuitAttribute behind IShortCircuitMetadata, and the
+        // old name went away, so the endpoint is held to the interface (ADR: Moving to .NET 11 in four ships).
+        Assert.Contains(endpoint.Metadata, metadata => metadata is IShortCircuitMetadata);
 
         // And it still answers: liveness at once, readiness once the catalogue is in.
         HttpResponseMessage response;

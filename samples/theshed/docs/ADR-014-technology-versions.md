@@ -22,8 +22,8 @@ against the project files and fails when a row that is behind gives no reason.
 
 | Package | In use | Latest stable | Why behind |
 | --- | --- | --- | --- |
-| .NET SDK and ASP.NET Core runtime images | 10.0 | 10.0 | |
-| Microsoft.AspNetCore.Mvc.Testing | 10.0.12 | 10.0.12 | |
+| .NET SDK and ASP.NET Core runtime images | 11.0 | 11.0 | |
+| Microsoft.AspNetCore.Mvc.Testing | 11.0.0 | 11.0.0 | |
 | Microsoft.NET.Test.Sdk | 18.10.1 | 18.10.1 | |
 | NetArchTest.eNhancedEdition | 1.4.5 | 1.4.5 | |
 | xunit | 2.9.3 | 2.9.3 | The last v2 release. v3 changes how tests are run, and TheYard moves first. |
@@ -37,6 +37,10 @@ needs no Node at run time either, because its compiled JavaScript is committed (
 ## What it cost
 
 One table and one test that keeps it honest.
+
+## Addendum, 1 December 2026: .NET 11
+
+The Shed moved to .NET 11 with TheYard (TheYard's ADR: Moving to .NET 11 in four ships): the project targets net11.0, its Dockerfile takes the sdk:11.0 and aspnet:11.0 images, and the test host is Microsoft.AspNetCore.Mvc.Testing 11.0.0, read live from nuget.org that day. The SDK 11 analyzers asked for two changes in the tests and none in the app: `JsonElement.Parse` in place of `JsonDocument.Parse(...).RootElement` (CA2026), and no `using System.Net.Http.Json` where the SDK now brings it (IDE0005).
 
 ## Where it sits
 

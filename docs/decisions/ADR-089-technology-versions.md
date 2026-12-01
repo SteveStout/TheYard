@@ -16,13 +16,13 @@ Every "latest stable" below was read live on 2026-10-03 from nuget.org, the npm 
 
 | Package | In use | Latest stable | Why behind |
 | --- | --- | --- | --- |
-| Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.12 | 10.0.12 | |
-| Microsoft.AspNetCore.OpenApi | 10.0.12 | 10.0.12 | |
-| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.12 | 10.0.12 | |
-| Microsoft.EntityFrameworkCore.Design | 10.0.12 | 10.0.12 | |
-| Microsoft.EntityFrameworkCore.SqlServer | 10.0.12 | 10.0.12 | |
-| Microsoft.EntityFrameworkCore.Sqlite | 10.0.12 | 10.0.12 | |
-| Microsoft.AspNetCore.Mvc.Testing | 10.0.12 | 10.0.12 | |
+| Microsoft.AspNetCore.Authentication.JwtBearer | 11.0.0 | 11.0.0 | |
+| Microsoft.AspNetCore.OpenApi | 11.0.0 | 11.0.0 | The document stays OpenAPI 3.1, set in the code, until the reference page is shown to draw 3.2. |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.15 | 11.0.0 | Held on the newest .NET 10 patch, which runs on 11: EF Core 11 brings SqlClient 7, whose Azure sign-in package asks Azure.Identity 1.18.0, above the pin below, so it moves in a version of its own proven live (ADR: Moving to .NET 11 in four ships). |
+| Microsoft.EntityFrameworkCore.Design | 10.0.15 | 11.0.0 | Held on the newest .NET 10 patch, which runs on 11: EF Core 11 brings SqlClient 7, whose Azure sign-in package asks Azure.Identity 1.18.0, above the pin below, so it moves in a version of its own proven live (ADR: Moving to .NET 11 in four ships). |
+| Microsoft.EntityFrameworkCore.SqlServer | 10.0.15 | 11.0.0 | Held on the newest .NET 10 patch, which runs on 11: EF Core 11 brings SqlClient 7, whose Azure sign-in package asks Azure.Identity 1.18.0, above the pin below, so it moves in a version of its own proven live (ADR: Moving to .NET 11 in four ships). |
+| Microsoft.EntityFrameworkCore.Sqlite | 10.0.15 | 11.0.0 | Held on the newest .NET 10 patch, which runs on 11: EF Core 11 brings SqlClient 7, whose Azure sign-in package asks Azure.Identity 1.18.0, above the pin below, so it moves in a version of its own proven live (ADR: Moving to .NET 11 in four ships). |
+| Microsoft.AspNetCore.Mvc.Testing | 11.0.0 | 11.0.0 | |
 | Scalar.AspNetCore | 2.17.13 | 2.17.13 | |
 | Microsoft.Azure.Cosmos | 3.63.2 | 3.63.2 | |
 | Newtonsoft.Json | 13.0.4 | 13.0.4 | |
@@ -36,13 +36,13 @@ Every "latest stable" below was read live on 2026-10-03 from nuget.org, the npm 
 | xunit | 2.9.3 | 2.9.3 | The last v2 release. xUnit v3 is 4.0.1 and changes the test platform (ADR: Staying on .NET 10, and on xUnit v2 for now). |
 | xunit.runner.visualstudio | 3.1.5 | 4.0.0 | 4.0.0 is the runner for xUnit v3; 3.1.5 is the newest for v2. |
 | NetArchTest.eNhancedEdition | 1.4.5 | 1.4.5 | |
-| System.Security.Cryptography.Pkcs | 10.0.13 | 10.0.13 | |
+| System.Security.Cryptography.Pkcs | 11.0.0 | 11.0.0 | |
 
 ## Build tools and images
 
 | Package | In use | Latest stable | Why behind |
 | --- | --- | --- | --- |
-| .NET SDK and runtime | 10.0 (10.0.12) | 10.0.12 | 11.0 is a release candidate (ADR: Staying on .NET 10, and on xUnit v2 for now). |
+| .NET SDK and runtime | 11.0.100 | 11.0.100 | |
 | Microsoft.Build.Sql | 2.3.0 | 2.3.0 | |
 | node (Docker build stage and CI) | 24 | 26 (Current); 24 is the newest LTS | The build stays on a long-term support line; 26 becomes LTS on 28 October 2026. |
 
@@ -114,3 +114,8 @@ On Steve's word at 14:20 Central ("we need to add a tech stack section to the ho
 ## Addendum, 2026-10-25 (1.0.4.71): the flagged row cleared
 
 The tech stack table flagged one row from 1.0.4.31: the job hunt's Function ran .NET 9 isolated while the site ran .NET 10. The flag was worked out from the two project files rather than written by hand, so it would clear itself once they matched. From 1.0.4.71 they do. The five projects under `functions/` target net10.0, the Flex Consumption app runs dotnet-isolated 10.0 (`infra/jobhunt.bicep`, set on the app the same day), and the Worker packages are the versions NuGet listed as current on 25 October, read by the laptop that morning: Microsoft.Azure.Functions.Worker 2.52.0, Worker.Sdk 2.1.0, Extensions.Http 3.3.0 and Extensions.Timer 4.3.1 (unchanged). Flex Consumption in westus3 was read live that morning before anything moved, and it lists dotnet-isolated 10 with an end of support in November 2028. .NET 9 reaches its own end of support on 10 November 2026. The row now reads ".NET 10 isolated" in the ordinary colour, and no row is flagged. The flag stays in the code for the next piece that falls behind.
+
+## Addendum, 2026-12-01 (1.0.5.232): .NET 11
+
+The table above was read again on 1 December 2026 from nuget.org and Microsoft's release metadata. The SDK is 11.0.100 (global.json, the Dockerfile's build stage and the dotnet action, held together by DotnetInstallTests), the runtime image is aspnet:11.0 on Ubuntu 26.04, and every project under api/, samples/ and server/ targets net11.0. The Microsoft packages built with the framework moved to 11.0.0 with it, except the EF Core family and Identity's EF Core store, which stay on 10.0.15, the newest .NET 10 patch: EF Core 11.0.0 asks Microsoft.Data.SqlClient 7.1.1, every Microsoft.Data.SqlClient.Extensions.Azure 7.x that carries its managed identity sign-in asks Azure.Identity 1.18.0, and the pin below holds 1.17.1 until a live read moves it. EF Core 10.0.15 brings SqlClient 6.1.7, which asks for exactly 1.17.1. The job hunt's Function and its projects stay on net10.0 until their own version (ADR: Moving to .NET 11 in four ships), so the home page's tech stack table flags that row again, as its addendum of 1.0.4.71 said it would.
+

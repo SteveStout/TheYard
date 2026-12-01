@@ -76,7 +76,7 @@ RUN set -e; \
 # The cost is a larger image and a longer build, which Steve ruled do not count against it (7 October: "we worry more
 # about end performance"). Native AOT was not taken: EF Core, the Cosmos DB SDK and the reflection the JSON and
 # OpenAPI paths use do not support it (ADR: Compiled before it ships).
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS api-publish
+FROM mcr.microsoft.com/dotnet/sdk:11.0.100 AS api-publish
 # We use the SDK image here because publishing requires a toolchain that can compile and package the ASP.NET app.
 WORKDIR /src
 
@@ -110,7 +110,7 @@ COPY api ./api
 # sources are published to a folder of their own below.
 COPY samples/theshed ./samples/theshed
 
-# Read the target framework from the project files instead of hard-coding it; the repo is currently on net10.0.
+# Read the target framework from the project files instead of hard-coding it; the repo is currently on net11.0.
 RUN set -eu; \
     TARGET_FRAMEWORK="$(grep -R -h -m1 --include='*.csproj' -Eo '<TargetFramework>[^<]+</TargetFramework>' /src/api | sed -E 's#<TargetFramework>([^<]+)</TargetFramework>#\1#' | head -n 1)"; \
     [ -n "${TARGET_FRAMEWORK}" ] || { echo "No TargetFramework found under /src/api" >&2; exit 1; }; \
@@ -122,7 +122,7 @@ RUN set -eu; \
 
 # #region runtime
 # Stage 3: final runtime image.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 # The runtime image is the correct final stage for a production container because it does not include the SDK or compilers.
 WORKDIR /app
 

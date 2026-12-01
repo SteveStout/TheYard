@@ -43,7 +43,10 @@ public sealed class DotnetInstallTests
     {
         using JsonDocument json = JsonDocument.Parse(Read("global.json"));
         JsonElement sdk = json.RootElement.GetProperty("sdk");
-        Assert.Matches(@"^10\.0\.\d{3}$", sdk.GetProperty("version").GetString());
+        // The SDK's major is the framework's the projects target: an SDK of another major builds with analyzers the
+        // code was never checked against, and a framework the SDK does not know does not build at all.
+        string major = System.Text.RegularExpressions.Regex.Match(Read("api", "TheYard.Api", "TheYard.Api.csproj"), @"<TargetFramework>net(\d+)\.0</TargetFramework>").Groups[1].Value;
+        Assert.Matches($@"^{major}\.0\.\d{{3}}$", sdk.GetProperty("version").GetString());
         Assert.Equal("latestPatch", sdk.GetProperty("rollForward").GetString());
     }
 

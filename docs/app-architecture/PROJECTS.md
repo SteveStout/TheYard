@@ -157,7 +157,7 @@ that one file.
 ## Beside the projects: samples/
 
 `samples/theshed` is The Shed, a sample that is not one of the eleven pieces: its own
-solution (`TestProject.sln`, net10.0, controllers, a page in TypeScript compiled by tsc alone), its own tests,
+solution (`TestProject.sln`, net11.0, controllers, a page in TypeScript compiled by tsc alone), its own tests,
 its own twelve records served from its own running app; since 19 October it is built into TheYard's
 image and served by the one web app on its own name (Shared/Sites/HostedSiteMount.cs, ADR-105). It was built as a developer test project in
 September 2026 on the starter that came with it, in this project's working method: dependencies

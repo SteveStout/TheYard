@@ -18,7 +18,7 @@ winget install OpenJS.NodeJS.LTS Microsoft.DotNet.SDK.10
 
 | What | Why | How to check |
 | --- | --- | --- |
-| [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | The API, The Shed and the xUnit tests. | `dotnet --version` prints 10.x |
+| [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) | The API, The Shed and the xUnit tests. | `dotnet --version` prints 11.x |
 | [Node 24](https://nodejs.org) | The React page, Vite, Vitest, Playwright and The Shed's TypeScript build. | `node -v` prints v24.x |
 | [Google Chrome](https://www.google.com/chrome/) | The browser suite runs in the real Chrome (`channel: 'chrome'` in `playwright.config.ts`), and F5 opens the page in it. | Chrome opens |
 | [VS Code](https://code.visualstudio.com) | The editor this page is about. | `code --version` |

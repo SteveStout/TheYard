@@ -73,3 +73,18 @@ Under every ring: the runtime, the SDK and the packages every project builds on,
 - [`scripts/image_check.sh`](https://github.com/SteveStout/TheYard/blob/main/scripts/image_check.sh): G5
 - [`api/TheYard.Domain/Shared/Numbers/PrintedNumber.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Domain/Shared/Numbers/PrintedNumber.cs) and [`api/TheYard.Tests/RoundingTests.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Tests/RoundingTests.cs): G6
 - [`.github/workflows/deploy-function.yml`](https://github.com/SteveStout/TheYard/blob/main/.github/workflows/deploy-function.yml) and [`functions/jobhunt.Tests/FunctionShapeTests.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/jobhunt.Tests/FunctionShapeTests.cs): G7
+
+## Addendum, 2026-12-01 (1.0.5.232): ship 2, the site, The Shed and the server on .NET 11
+
+What stopped being true: that the site runs on .NET 10. global.json names SDK 11.0.100, the deploy image builds on sdk:11.0.100 and runs on aspnet:11.0 (Ubuntu 26.04), and every project under api/, samples/ and server/ targets net11.0. The Microsoft packages built with the framework are 11.0.0; the EF Core family and Identity's EF Core store stay on 10.0.15, the newest .NET 10 patch, which brings SqlClient 6.1.7 and asks Azure.Identity 1.17.1 exactly, so the pin and the sign-in are as they were.
+
+What the move needed, and what found it:
+
+- **Nothing in ApiDocument.** Microsoft.OpenApi resolved to 3.11.0 and the document code compiled as it was; G3 holds the served document at 3.1.
+- **One test that read a private name.** ASP.NET Core 11 made the short-circuit metadata public (ShortCircuitAttribute behind IShortCircuitMetadata) and the internal ShortCircuitMetadata went away, so RequestPipelineTests, which matched it by name, now holds the two probes to the interface. The probes were short-circuited all along; only the test's way of seeing it broke.
+- **Two new analyzer rules, in The Shed's tests only.** CA2026 asks for JsonElement.Parse in place of JsonDocument.Parse(...).RootElement, which leaks the document; IDE0005 now finds `using System.Net.Http.Json` unnecessary where the SDK brings it. Both fixed in the code; no rule was turned off.
+- **The box's runtime root.** The machine lanes' units set DOTNET_ROOT to /usr/lib/dotnet, the apt install, which holds runtime 10.0.13 only and needs root to change, and the Function's pounce handoff writes the same into each slot run. The build on net11.0 would not have started there, and the first sign would have been a missed 6 AM run. All four now name the user's own ~/.dotnet, which holds 10 and 11 side by side, so the build still running today keeps running and the republish after this version starts; ServerRuntimeRootTests holds them together. The republish itself is a follow-on, after the next 6 AM run.
+- **DotnetInstallTests** reads the SDK's major from the API's TargetFramework instead of a typed 10, so the next move changes the project and global.json and the test follows.
+- **G6, planted.** With every short-decimal site put back on Math.Round, the whole API suite on .NET 11 passed except RoundingTests: no test that existed before would have caught a cost one cent off.
+
+The job hunt's Function stays on net10.0 until ship 4, so the home page's tech stack table flags it, as its record says it will.
