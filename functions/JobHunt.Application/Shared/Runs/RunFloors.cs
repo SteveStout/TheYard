@@ -43,6 +43,7 @@ public static class RunFloors
         new("Watch", null, 0, 1, "a tick whose tests all pass is the usual quarter hour; a failing test is a line in WATCH.md, not an empty run"),
         new("Outcomes", null, 0, 1, "an hour with no new tracker row, no opportunity for the model and nothing in the inbox is the usual hour"),
         new("OutcomesRun", null, 0, 1, "it runs the one step it is asked for and answers its counts, nothing waiting included"),
+        new("CallWatchReplay", null, 0, 1, "it replays the window it is asked for and answers its table, an empty one included"),
     ];
 
     /// <summary>The row for a process, or null.</summary>

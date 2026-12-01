@@ -164,6 +164,8 @@ public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, Repl
         }
         string draftId = await writer.CreateDraftAsync(to, mail, ct);
         await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"{draftId} {now:O}\n"), ct);
+        // The call watch deletes a placed draft only while its HTML still hashes to this: nobody edited it.
+        await store.AppendAsync(CallWatchPass.PlacedPath, TrackerCsvText.Encode($"{draftId}\t{DraftDrop.Hash(CallWatchPass.Normal(mail.Html))}\t{id}\n"), ct);
         await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Placed, DraftId: draftId), now, ct);
         log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} placed the draft for {id} in its thread, not sent\n");
         return true;

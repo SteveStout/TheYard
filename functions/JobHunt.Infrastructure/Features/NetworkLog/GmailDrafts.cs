@@ -6,7 +6,7 @@ namespace JobHunt.Infrastructure.Features.NetworkLog;
 /// <summary>
 /// The network log's Gmail writes with the nightly lane's token: users.labels (list, then create when absent),
 /// users.drafts.create into the original thread, users.messages.modify for the label, users.drafts.get for the read
-/// back. Nothing here sends: the class has no call to messages.send or drafts.send, and NetworkLogSliceTests holds
+/// back, and users.drafts.list to an address for the call watch. Nothing here sends: the class has no call to messages.send or drafts.send, and NetworkLogSliceTests holds
 /// that. Only the `on` path builds it; shadow is handed a writer that refuses. Every call goes through
 /// <see cref="GmailHttp"/>; a call that makes something is made again only after a rate answer.
 /// </summary>
@@ -85,6 +85,31 @@ public sealed class GmailDrafts(IHttpClientFactory http, GoogleCredentials googl
         var html = new StringBuilder();
         Html(payload, html);
         return html.ToString();
+    }
+
+    /// <summary>
+    /// The drafts to an address, for the call watch: users.drafts.list with a to: search, then each one's thread, snippet
+    /// and date (users.drafts.get, metadata). Reads only.
+    /// </summary>
+    /// <param name="address">The address.</param>
+    /// <param name="ct">The cancellation.</param>
+    public async Task<IReadOnlyList<(string DraftId, string ThreadId, string Snippet, DateTimeOffset At)>> DraftsToAsync(string address, CancellationToken ct)
+    {
+        using var list = await _gmail.GetAsync($"{Api}/drafts?q={Uri.EscapeDataString("to:" + address)}&maxResults=20", ct);
+        var found = new List<(string, string, string, DateTimeOffset)>();
+        foreach (var draft in list.RootElement.TryGetProperty("drafts", out var drafts) ? drafts.EnumerateArray() : default)
+        {
+            string id = draft.GetProperty("id").GetString()!;
+            using var json = await _gmail.GetOrMissingAsync($"{Api}/drafts/{id}?format=metadata", ct);
+            if (json is null || !json.RootElement.TryGetProperty("message", out var message))
+            {
+                continue;
+            }
+            long ms = message.TryGetProperty("internalDate", out var date) ? long.Parse(date.GetString()!, System.Globalization.CultureInfo.InvariantCulture) : 0;
+            string snippet = System.Net.WebUtility.HtmlDecode(message.TryGetProperty("snippet", out var s) ? s.GetString() ?? "" : "");
+            found.Add((id, message.TryGetProperty("threadId", out var thread) ? thread.GetString() ?? "" : "", snippet.Length > 120 ? snippet[..120] : snippet, DateTimeOffset.FromUnixTimeMilliseconds(ms)));
+        }
+        return found;
     }
 
     /// <summary>The text/html parts of a message's payload, decoded, in order.</summary>

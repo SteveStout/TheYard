@@ -276,6 +276,10 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // 'on' holds a blacklisted, red-carried or two-flag first-contact message back (no item, no draft), logs it and
         // archives it; anything else is shadow, which writes what it would screen to inbox-pass/would-screen and changes nothing.
         { name: 'REPLY_SCREEN', value: 'shadow' }
+        // CALL_WATCH (CallWatchPass): 'on' mails Steve's own address a booked call an email cancelled or moved, deletes the
+        // Function's own untouched drafts to that person and rows it; anything else is shadow, which writes
+        // dispatch/CALL-CHANGES.md and inbox-pass/call-changes/*.would-mail.txt and mails, deletes and rows nothing.
+        { name: 'CALL_WATCH', value: 'shadow' }
         { name: 'CAMPAIGN_SQL', value: campaignSql }
       ]
     }

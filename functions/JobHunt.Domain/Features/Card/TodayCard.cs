@@ -8,7 +8,7 @@ namespace JobHunt.Domain.Features.Card;
 /// no model and mailed to him. In order: the CRITICAL sends with their full text, the essays the 6 AM run submitted,
 /// the replies with each draft in full, the calls in the next 72 hours with their must-answers, the lanes, what closed
 /// lanes left for him, the walls (Mondays, or when a human there has replied), one decision, the reply drafts (TodayDrafts) and the
-/// rejection reads carried forward. The DARK lines of NOT-WORKING.md lead it, under the title. Anything he has answered (ANSWERED.md) and any draft with a DO-NOT-SEND note beside it is never
+/// rejection reads carried forward. The DARK lines of NOT-WORKING.md lead it, under the title, and beside them the calls an email cancelled or moved in the last 72 hours (CALL-CHANGES.md). Anything he has answered (ANSWERED.md) and any draft with a DO-NOT-SEND note beside it is never
 /// shown. Capped at 15 minutes: over it, the held replies fold into one line. The replies hold only what needs his
 /// word (TodayHandled), oldest first (TodayHistory), each led by its red flag verdict and fit line (TodayReplies); a
 /// decision left for him prints once (TodayLeft), and the proposed lanes are one count that asks nothing.
@@ -182,12 +182,13 @@ public static class TodayCard
         head.Append(CultureInfo.InvariantCulture, $"# TODAY, {inputs.At:dddd M/d}\n\n");
         // RULE 86 item 5: what each sending lane sent, against its cap, is the first line, ahead of everything else.
         head.Append(inputs.SentYesterday).Append("\n\n");
-        // A lane the watch reads as dark, with work due or a hold on it, comes next.
-        foreach (string dark in inputs.Dark)
+        // A lane the watch reads as dark, with work due or a hold on it, comes next, and beside it a booked call an email
+        // cancelled or moved in the last 72 hours, so nothing built for the old call reads as live.
+        foreach (string line in inputs.Dark.Concat(inputs.CallChanges))
         {
-            head.Append(dark).Append('\n');
+            head.Append(line).Append('\n');
         }
-        if (inputs.Dark.Count > 0)
+        if (inputs.Dark.Count + inputs.CallChanges.Count > 0)
         {
             head.Append('\n');
         }
