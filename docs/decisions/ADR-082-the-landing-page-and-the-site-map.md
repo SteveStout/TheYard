@@ -147,3 +147,7 @@ From this version the home page's order is the head, 01 Verified (ADR-142, the a
 
 - [`src/components/landing/Landing/Landing.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/Landing/Landing.tsx) - the home page
 - [`src/lib/landingMoves.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/landingMoves.ts) - the section numbers, 01 to 10
+
+## Addendum, 2026-12-01 (1.0.5.230): the four moves are four pills on one line
+
+From this version the head's four moves are four pills on one line whose left and right edges are the proof tiles' edges and whose bottom is the side column's bottom, the newest post card taking the extra height; two by two under the tiles from 640 to 1279, one under the other on a phone. The auction move is a pill reading "Browse the live auction" (`MOVES.inventory`), no longer the text link "or browse the live auction". Steve, 1 December: "square this up... four buttons... a clean line". Held by `landingMoves.test.ts`, `render.test.ts` and `home-look.spec.ts` (the row's edges on the tiles' at every width, the side's bottom on the row's from 1280, four tops on one line at 1440).

@@ -11,12 +11,12 @@
 import { isNew } from './blog';
 import { CLOSE } from './reviewVerdict';
 
-/** The first screen's moves, in the row's order: the primary button, the gold resume, the booking and the text link. */
+/** The first screen's moves, four buttons in the row's order: the primary, the gold resume, the booking and the auction. */
 export const MOVES = {
   primary: 'Check my work in 2 minutes',
   resume: 'Resume (PDF)',
   book: 'Book 20 minutes',
-  inventory: 'or browse the live auction',
+  inventory: 'Browse the live auction',
 } as const;
 
 /** The heading over the four doors. */

@@ -3,9 +3,9 @@
  *            his face) through the shared page head the review route, About and the blog open with: the name line, the
  *            review route's claim as the page's one h1, his photo beside "Hi, I'm Steve.", the two proof tiles from the
  *            record (each a door to its case on the review route), the four moves (Check my work, the resume, Book 20
- *            minutes, the live auction; before the tiles on a phone), and at the side the two colleagues the head names,
- *            Khushbu Shah's line as the lead quote and Micah Johnson's as a voice, over the newest post. The primary
- *            move's arrow nudges right when the moves are first seen.
+ *            minutes and the live auction, the fourth pill; before the tiles on a phone), and at the side the two
+ *            colleagues the head names, Khushbu Shah's line as the lead quote and Micah Johnson's as a voice, over the
+ *            newest post. The primary move's arrow nudges right when the moves are first seen.
  * Does not:  Read the API (the page hands in the one recommendations answer), hold a word (reviewVerdict.ts,
  *            landingMoves.ts, hello.ts and voices.ts do) or lay out the grid (PageHead does); its title, tiles and side
  *            take the review route's own rules (ReviewVerdict.module.css), as the picture draws them.
@@ -133,7 +133,12 @@ export function LandingHead({
         >
           {MOVES.book}
         </a>
-        <a className={styles.textLink} href="/?view=inventory" onClick={inPlace(onOpenInventory)}>
+        <a
+          className={`op-pill-secondary ${styles.move}`}
+          href="/?view=inventory"
+          onClick={inPlace(onOpenInventory)}
+          data-testid="landing-inventory"
+        >
           {MOVES.inventory}
         </a>
       </div>
