@@ -55,11 +55,16 @@ public class MachineFreeWorkflowsTests
         Assert.DoesNotContain("uses: ./.github/workflows/deploy-function.yml", Workflow("gate.yml"), StringComparison.Ordinal);
     }
 
-    /// <summary>Every az call the Function's deploy makes is one of the reads and the one zip deploy it needs: nothing that sets, assigns or deletes.</summary>
+    /// <summary>
+    /// Every az call the Function's deploy makes is one of the reads, the one zip deploy and, from .NET 11, the one runtime
+    /// set it needs: the app's runtime follows the project before the zip (ADR-098, the addendum on the runtime). Nothing
+    /// else sets, assigns or deletes, and no app setting is ever written.
+    /// </summary>
     [Fact]
     public void The_function_deploy_calls_only_the_az_verbs_it_needs()
     {
-        string[] allowed = ["functionapp function list", "functionapp show", "resource show", "functionapp deployment source config-zip"];
+        string[] allowed = ["functionapp function list", "functionapp show", "resource show", "functionapp deployment source config-zip", "functionapp runtime config set"];
+        Assert.DoesNotContain("appsettings", Workflow("deploy-function.yml"), StringComparison.Ordinal);
         var calls = System.Text.RegularExpressions.Regex.Matches(string.Join('\n', Workflow("deploy-function.yml").Split('\n').Where(line => !line.TrimStart().StartsWith('#'))), @"\baz ((?:[a-z-]+ ?)+?)(?= -|$)", System.Text.RegularExpressions.RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value.Trim()).ToList();
         Assert.NotEmpty(calls);

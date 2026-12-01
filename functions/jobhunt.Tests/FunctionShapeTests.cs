@@ -46,8 +46,28 @@ public sealed class FunctionShapeTests
         Assert.True(shape < zip, "the function-shape check must run before the zip deploy");
         string region = workflow[shape..workflow.IndexOf("#endregion the-function-shape", StringComparison.Ordinal)];
         Assert.Contains("functions.metadata", region, StringComparison.Ordinal);
+        Assert.Contains("scripts/function_triggers.cs", region, StringComparison.Ordinal);
         Assert.Contains("before.txt", region, StringComparison.Ordinal);
         Assert.Contains("exit 1", region, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The runtime follows the project: before the zip, the deploy reads the TargetFramework and sets the Flex app's
+    /// runtime to it when they differ, so a redeploy of an older commit takes its older runtime back with it.
+    /// </summary>
+    [Fact]
+    public void The_deploy_sets_the_runtime_the_project_targets_before_the_zip()
+    {
+        string workflow = File.ReadAllText(Path.Combine(CampaignSqlTests.Root(), ".github", "workflows", "deploy-function.yml"));
+        int runtime = workflow.IndexOf("#region the-runtime", StringComparison.Ordinal);
+        int zip = workflow.IndexOf("az functionapp deployment source config-zip", StringComparison.Ordinal);
+
+        Assert.True(runtime > 0 && runtime < zip, "the runtime step must run before the zip deploy");
+        string region = workflow[runtime..workflow.IndexOf("#endregion the-runtime", StringComparison.Ordinal)];
+        Assert.Contains("functions/jobhunt/JobHunt.Functions.csproj", region, StringComparison.Ordinal);
+        Assert.Contains("az functionapp runtime config set", region, StringComparison.Ordinal);
+        Assert.Contains("exit 1", region, StringComparison.Ordinal);
+        Assert.DoesNotContain("appsettings", region, StringComparison.Ordinal);
     }
 
     [Fact]
