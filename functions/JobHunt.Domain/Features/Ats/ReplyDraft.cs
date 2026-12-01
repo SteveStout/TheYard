@@ -158,11 +158,25 @@ public static partial class ReplyDraft
 
     /// <summary>
     /// The marker's text: one name=value field a line, which the placing pass reads back, then a line of three dashes and the
-    /// message's own text, which the item drafts to, so the item never opens a mailbox.
+    /// message's own text, which the item drafts to, so the item never opens a mailbox. The reply screen's one-point
+    /// first-contact flags, when it found any, ride in a flags= field for the drafter.
     /// </summary>
-    public static string MarkerText(WaitingReply reply, DateTimeOffset now) =>
-        $"id={reply.Id}\nthread={reply.ThreadId}\nto={reply.To}\nname={reply.Name.Replace('\n', ' ')}\nsubject={ReplySubject(reply.Subject)}\nin_reply_to={reply.MessageId}\nreferences={$"{reply.References} {reply.MessageId}".Trim()}\nreceived={reply.At:O}\nqueued={now:O}\n---\n"
+    public static string MarkerText(WaitingReply reply, DateTimeOffset now, IReadOnlyList<string>? flags = null) =>
+        $"id={reply.Id}\nthread={reply.ThreadId}\nto={reply.To}\nname={reply.Name.Replace('\n', ' ')}\nsubject={ReplySubject(reply.Subject)}\nin_reply_to={reply.MessageId}\nreferences={$"{reply.References} {reply.MessageId}".Trim()}\nreceived={reply.At:O}\nqueued={now:O}\n"
+        + (flags is { Count: > 0 } ? $"flags={string.Join(" ", flags)}\n" : "") + "---\n"
         + (reply.Text.Length > TextCap ? reply.Text[..TextCap] : reply.Text) + "\n";
+
+    /// <summary>
+    /// Written by an item whose fit line or red flag line held the message (exit 2, or RED): one line, `screened: verdict`,
+    /// and no draft. The placing pass reads it and takes the reply screen's path for it.
+    /// </summary>
+    public static string ScreenedPath(string id) => $"{Folder}/{id}.screened";
+
+    /// <summary>The most of a reason a row keeps; its column holds 400.</summary>
+    public const int ReasonCap = 300;
+
+    /// <summary>A reason cut to what a row keeps.</summary>
+    public static string Clip(string reason) => reason.Length > ReasonCap ? reason[..ReasonCap] : reason;
 
     /// <summary>A marker's name=value fields, above its line of three dashes.</summary>
     public static IReadOnlyDictionary<string, string> MarkerFields(string text) =>

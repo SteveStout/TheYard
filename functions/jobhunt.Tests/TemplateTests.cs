@@ -133,6 +133,10 @@ public sealed partial class TemplateTests
         Assert.Contains(Settings().GetValueOrDefault("REPLY_ON_HUMAN") ?? "", new[] { "shadow", "on" });
 
     [Fact]
+    public void The_template_carries_the_reply_screen_in_shadow_so_a_deploy_never_turns_it_on() =>
+        Assert.Equal(ReplyScreen.Shadow, Settings().GetValueOrDefault(ReplyScreen.Setting));
+
+    [Fact]
     public void A_stopped_Function_emails_Steve_from_its_own_template_with_the_address_passed_at_deploy_time()
     {
         // Rung 8: its own template, so its deploy touches no app setting; the address is a parameter with no default,

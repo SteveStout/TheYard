@@ -206,4 +206,11 @@ export const RECORDS_121_TO_150 = {
     kind: 'adr',
     number: '148',
   },
+  adrTheReplyPassScreensBeforeItDrafts: {
+    title: 'ADR: The reply pass screens before it drafts',
+    menuLabel: 'ADR: The reply pass screens before it drafts',
+    url: '/api/docs/adr-the-reply-pass-screens-before-it-drafts',
+    kind: 'adr',
+    number: '@ADR@',
+  },
 } as const satisfies Record<string, RecordEntry>;

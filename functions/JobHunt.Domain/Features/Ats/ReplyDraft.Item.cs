@@ -11,8 +11,11 @@ public static partial class ReplyDraft
     /// chrome and linkedin and reads the live thread first, read only, because a notice in Gmail says nothing of Steve's own
     /// sends; one that cannot read the thread writes no draft. Every item reads the person's newest tracker rows and the
     /// thread first and closes as answered when Steve's own send is newer, writes prose only (the Function adds the links),
-    /// keeps every question for Steve out of the draft, and runs check_draft.py before the card names it. An item written
-    /// again for a refused draft carries the reason as its first line, in a header field the dispatcher keeps.
+    /// keeps every question for Steve out of the draft, and runs check_draft.py before the card names it. Before any
+    /// reading for voice it runs fit_line.py and scores the red flag line (CONVENTIONS.md, THE FIT LINE AND THE RED FLAG
+    /// LINE), the two lines first in its DONE note: exit 2 or RED writes no draft and closes screened, in a file the
+    /// placing pass reads (ScreenedPath). An identity ask before a named role gets his standing answer. An item
+    /// written again for a refused draft carries the reason as its first line, in a header field the dispatcher keeps.
     /// </summary>
     /// <param name="reply">The message.</param>
     /// <param name="live">True when the Function will put the draft into Gmail; false writes it to the DONE note only.</param>
@@ -56,12 +59,15 @@ public static partial class ReplyDraft
         {
             steps.Add($"Read the live LinkedIn thread first, read only, in the WickedAwsome Chrome: list_connected_browsers, select the one Linux browser, open the conversation with {who}, read every message in it, click nothing that sends and type nothing. Save the thread's text to {thread}, the path the network lane saves thread text to. If the browser cannot be reached (no claude-in-chrome tools, or no Linux browser listed), write the one line `not run: no browser` to /mnt/j/dispatch/running/{lane}/NOT-RUN and stop: no DONE note, no draft, no TODAY.md line and no CLOSED row, so the dispatcher puts this item back in ready for a later start. If the browser answers and the thread does not read, write no draft and no TODAY.md line, and close with the DONE note saying `thread not read`: never a guess from the notice.");
         }
+        string screened = $"/mnt/j/{ScreenedPath(reply.Id)}";
+        steps.Add($"{FitStep} Run `python3 /mnt/j/tools/fit_line.py --root /mnt/j --company \"<the company the message or the person's tracker rows name>\" --person \"{reply.Name.Replace("\"", "", StringComparison.Ordinal)}\" --address {reply.To}`, adding `--band-low`, `--band-top` and `--band-source` when the message states a band. Then score the red flag line, `RED FLAG: <GREEN|YELLOW|RED>, <n> flags: <top flag with source> | PROBE: \"<one question>\"`, from the eleven flags and F1 to F5 as CONVENTIONS.md check 2 words them (`grep -n \"THE FIT LINE AND THE RED FLAG LINE\" /mnt/j/CONVENTIONS.md`); a `flags=` line in the marker names the first-contact flags the Function's screen already found. The `FIT:` line and the `RED FLAG:` line are the first two lines of your DONE note. When fit_line.py exits 2 (PAY SKIP, a BLACKLIST hit, the firm's history) or the red flag line is RED: write NO draft file and no TODAY.md line, write the one line `screened: <the FIT or RED FLAG verdict>` to {screened}.tmp and rename it to {screened} with one `mv`, close with the DONE note saying `screened: <verdict>`, and stop: the Function logs it and takes the thread out of the inbox. YELLOW or a flag: draft by the steps below.");
         steps.Add("Read /mnt/j/writing-samples.md and /mnt/j/standard-answers.md for his voice and his settled answers.");
         steps.Add($"Read the CONVENTIONS.md fragments {string.Join(", ", Fragments.Take(Fragments.Count - 1))} and {Fragments[^1]} before drafting (`grep -n` each one in /mnt/j/CONVENTIONS.md and read it whole).");
         steps.Add("No contractions anywhere in the draft.");
         steps.Add($"Read the person's newest tracker rows and the thread ({(linkedIn ? thread : "the marker's text")}) before drafting. When Steve's own send in the thread is newer than this message, write no draft and no TODAY.md line, and close the item as answered: the DONE note says `answered`, with the time of his send.");
         steps.Add("When the honest reply is no reply (a machine sender, nothing to answer), write NO draft file and no TODAY.md line, and close with the DONE note saying `no reply: <reason>`.");
         steps.Add("Never ask a question the thread already answered.");
+        steps.Add($"{IdentityStep} When the message asks for a Social Security number or its last four, a date of birth, a driver's license, a passport, ID.me or another identity check, or references, before a specific role is named: his standing answer, in his words of 11/30, is that identity details and references wait until a specific role is on the table (\"I don't feel comfortable at this stage\"). The draft says so, asks which role and what salary range, and waits for his send like any reply. It never states or confirms any identity detail.");
         steps.Add("When the other person offered an intro, a referral or a named person, draft \"Could you put me in touch with ...\" now, and never hold the reply behind an application.");
         steps.Add("Never a note to Steve in the draft: no `[Note to Steve: ...]`, no `[Steve: ...]`, no internal line below the greeting. A question the banks do not answer is left OUT of the reply: write the best reply the banks support, and put the question as one line under `## LEFT FOR STEVE` in your DONE note with the default you took (`default: sent without a rate line`). The Function refuses a draft that holds a note.");
         steps.Add("The reply's shape: a bare first-name line (`Name,`); the line after it is the greeting his models use, `Good morning!` or `Good afternoon!` by the Central hour, and on a Monday `I hope you had a wonderful weekend.` after it; the role is named once, led by Remote (`the Remote Staff Software Engineer role`); a reply that is not a plain decline holds exactly one question, on its own line, that asks for the next door (fragments 20261124-134700Z and 20261124-142100Z); no sentence that only says he understands.");
@@ -72,7 +78,7 @@ public static partial class ReplyDraft
         steps.Add(fix is not null
             ? "Append no TODAY.md line: the first item's line stands."
             : $"Append one line to /mnt/j/TODAY.md: `- REPLY DRAFT {received}: {who}, \"{reply.Subject}\": {(!live ? "dry run, the draft is in the DONE note" : linkedIn ? $"the reply text is ready for LinkedIn (J:\\inbox-pass\\reply-drafts\\{reply.Id}.linkedin.txt)" : "a draft waits in that Gmail thread for your send")}`.");
-        steps.Add($"Write the DONE note at {done}, the RULES FIRST line on top: the draft word for word, its word count, check_draft.py's last result, and `## LEFT FOR STEVE` with `- read the draft and say send, or change it` and each question the banks did not answer, one line with its default.");
+        steps.Add($"Write the DONE note at {done}: the `FIT:` and `RED FLAG:` lines first, then the RULES FIRST line, the draft word for word, its word count, check_draft.py's last result, and `## LEFT FOR STEVE` with the `FIT:` and `RED FLAG:` lines as its first two lines when either is YELLOW or carries a flag, then `- read the draft and say send, or change it` and each question the banks did not answer, one line with its default.");
         for (int n = 0; n < steps.Count; n++)
         {
             item.Append(CultureInfo.InvariantCulture, $"{n + 1}. {steps[n]}\n");
@@ -80,4 +86,10 @@ public static partial class ReplyDraft
         item.Append($"Last, write your CLOSED row through the state.md spool: a new file /mnt/j/inbox/append-inbox/state.md/<UTC yyyyMMdd-HHmmss>Z-{lane}-close.md holding one line that begins `## LANE: {lane} CLOSED <HH:MM> CST`, says `Holds: none` and the DONE note's path, and ends ` | CLOSED |`. Then stop.\n");
         return item.ToString();
     }
+
+    /// <summary>The words the item's screening step opens with, which ReplyDraftTests pins ahead of every reading for voice.</summary>
+    public const string FitStep = "Before any reading for voice, the fit line and the red flag line.";
+
+    /// <summary>The words the identity-ask step opens with.</summary>
+    public const string IdentityStep = "An identity ask before a named role.";
 }

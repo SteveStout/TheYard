@@ -272,6 +272,10 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // NETWORK_SEND, read only while NETWORK_LOG is 'on': 'on' sends each email reconnect in RECONNECT-v1 through the
         // campaign's GmailSender; anything else is shadow, which drafts it and writes the HTML that would send.
         { name: 'NETWORK_SEND', value: 'shadow' }
+        // The reply screen (functions/JobHunt.Domain/Features/Ats/ReplyScreen.cs), read by the five-minute reply pass:
+        // 'on' holds a blacklisted, red-carried or two-flag first-contact message back (no item, no draft), logs it and
+        // archives it; anything else is shadow, which writes what it would screen to inbox-pass/would-screen and changes nothing.
+        { name: 'REPLY_SCREEN', value: 'shadow' }
         { name: 'CAMPAIGN_SQL', value: campaignSql }
       ]
     }
