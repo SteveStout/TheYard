@@ -8,7 +8,8 @@ namespace JobHunt.Functions.Tests;
 /// share at 13:20 CST on 11/5), every row the Function wrote re-filtered: the old remote rule (the word remote in the
 /// location or the title) against the new one (that word, or a location that is the country alone), both with an
 /// empty tracker so only the remote rule and the band move. The numbers asserted here are the before and after the
-/// 11/05 jobs lane's DONE note quotes. The rows the digest header shifted are counted too: the file shows them with the
+/// 11/05 jobs lane's DONE note quotes; from RULE 76's amendment of 30 November every US lead passes wherever it sits
+/// (UsPlace), so the new counts are 60 and 43, every row they add a US place or a company name in the location. The rows the digest header shifted are counted too: the file shows them with the
 /// header in the Title column, and the parser now skips that line.
 /// </summary>
 public sealed partial class LeadsFixtureTests
@@ -46,8 +47,8 @@ public sealed partial class LeadsFixtureTests
     }
 
     [Theory]
-    [InlineData("leads-2026-11-04.md", 74, 12, 9, 11, 35)]
-    [InlineData("leads-2026-11-05.md", 49, 15, 7, 12, 25)]
+    [InlineData("leads-2026-11-04.md", 74, 12, 9, 11, 60)]
+    [InlineData("leads-2026-11-05.md", 49, 15, 7, 12, 43)]
     public void Every_row_re_filtered_passes_more_on_the_new_remote_rule(string name, int rows, int filePass, int shifted, int oldPass, int newPass)
     {
         var all = Rows(Fixture(name));

@@ -39,7 +39,7 @@ public sealed record Candidate(string Source, string Company, string Title, stri
 /// <param name="Candidate">The role.</param>
 /// <param name="Failed">The gate it failed and the number, or null.</param>
 /// <param name="BandFlag">PASS, FLAG, SKIP or NONE (PayFloor).</param>
-/// <param name="Remote">What the remote gate read: remote, St. Louis hybrid 1 day, hybrid days unknown, or a US hybrid or onsite read (RULE 76).</param>
+/// <param name="Remote">What the remote gate read: remote, St. Louis hybrid 1 day, hybrid days unknown, or "hybrid: &lt;place&gt;", "onsite: &lt;place&gt;" or "not remote: &lt;place&gt;" (RULE 76).</param>
 /// <param name="Stack">dotnet, azure, ai lead, or unread for an alert with no text.</param>
 /// <param name="TrackerNote">The company's applications in 60 days by Count, or "no applications in 60 days".</param>
 /// <param name="DaysOld">Days since posted or first seen.</param>
@@ -96,7 +96,7 @@ public static partial class JobsGates
         string? failed = blacklist?.Hit(c.Company, url: c.Url) is { } row ? row.Reason
             : Staffing().IsMatch(c.Company) ? "staffing firm placing an unnamed client"
             : FormerEmployers.Of(c.Company, null) is not null ? "former employer"
-            : LocationFailure(remote, c.Location) is { } place ? place
+            : LocationFailure(remote, c.Location, c.Text) is { } place ? place
             : days > MaxDays ? $"posted {days} days ago"
             : RoleTitle.Failure(c.Title)
             ?? LevelFailure(c)
@@ -150,11 +150,12 @@ public static partial class JobsGates
         {
             return oneDay ? "St. Louis hybrid, 1 day" : "hybrid, days unknown";
         }
+        string at = where.Trim().Length > 0 ? ": " + where.Trim() : "";
         return c.RemoteStance switch
         {
-            "Hybrid" => "hybrid outside St. Louis: " + where,
-            "Onsite" => "onsite",
-            _ => "not remote: " + where,
+            "Hybrid" => "hybrid" + at,
+            "Onsite" => "onsite" + at,
+            _ => "not remote" + at,
         };
     }
 
@@ -168,20 +169,13 @@ public static partial class JobsGates
         foreach (Match run in StateRun().Matches(text ?? string.Empty))
         {
             var codes = StateCode().Matches(run.Value).Select(m => m.Value).ToList();
-            if (codes.Count >= 5 && codes.All(States.Contains) && !codes.Contains("MO") && StateCue().IsMatch(text![Math.Max(0, run.Index - 200)..run.Index]))
+            if (codes.Count >= 5 && codes.All(UsPlace.States.Contains) && !codes.Contains("MO") && StateCue().IsMatch(text![Math.Max(0, run.Index - 200)..run.Index]))
             {
                 return string.Join(", ", codes);
             }
         }
         return null;
     }
-
-    private static readonly HashSet<string> States = new(StringComparer.Ordinal)
-    {
-        "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS",
-        "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV",
-        "WI", "WY", "DC",
-    };
 
     /// <summary>What the stack gate reads: dotnet, azure, ai lead, unread (an alert with no text) or none.</summary>
     public static string StackRead(Candidate c)
@@ -219,7 +213,7 @@ public static partial class JobsGates
     [GeneratedRegex(@"\b(1|one) day (a|per) week\b|\bonce a week\b|\b1 day in office\b", RegexOptions.IgnoreCase)]
     private static partial Regex OneDay();
 
-    [GeneratedRegex(@"\b(remote|anywhere)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?<![A-Za-z])(remote|anywhere)(?![A-Za-z])", RegexOptions.IgnoreCase)]
     private static partial Regex RemoteWord();
 
     [GeneratedRegex(@"^(United States( of America)?|US|USA|U\.S\.|Anywhere in (the )?(US|USA|United States))$", RegexOptions.IgnoreCase)]
