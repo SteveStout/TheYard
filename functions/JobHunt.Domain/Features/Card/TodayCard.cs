@@ -169,6 +169,11 @@ public static class TodayCard
         {
             body.Append(read).Append('\n');
         }
+        // The reply screen's tally closes the card: what was held back, by company and reason, and nothing to answer.
+        if (TodayScreened.Line(inputs.Screened) is { } screened)
+        {
+            body.Append('\n').Append(screened).Append('\n');
+        }
 
         string text = body.ToString();
         int minutes = Minutes(text);

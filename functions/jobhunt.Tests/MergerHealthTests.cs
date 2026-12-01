@@ -87,4 +87,21 @@ public sealed class MergerHealthTests
             Environment.SetEnvironmentVariable("NETWORK_SEND", before);
         }
     }
+
+    [Fact]
+    public void The_health_route_lists_REPLY_SCREEN_as_the_reply_pass_reads_it_shadow_until_it_says_on()
+    {
+        string? before = Environment.GetEnvironmentVariable(ReplyScreen.Setting);
+        try
+        {
+            Environment.SetEnvironmentVariable(ReplyScreen.Setting, null);
+            Assert.Equal("shadow", MergerWatch.Switches()["REPLY_SCREEN"]);
+            Environment.SetEnvironmentVariable(ReplyScreen.Setting, "on");
+            Assert.Equal("on", MergerWatch.Switches()["REPLY_SCREEN"]);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ReplyScreen.Setting, before);
+        }
+    }
 }

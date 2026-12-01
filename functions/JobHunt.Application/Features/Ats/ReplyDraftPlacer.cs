@@ -15,6 +15,9 @@ public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, Repl
 {
     private readonly LinkCodes codes = new(store);
 
+    /// <summary>The pass's reply screen, which records an item's screened close; null leaves such a close where it is.</summary>
+    public ReplyScreenPass? Screen { get; init; }
+
     /// <summary>The codes taken, read once a pass and only when a draft is placed.</summary>
     private HashSet<string>? taken;
 
@@ -68,6 +71,11 @@ public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, Repl
                 await NoteAsync(row with { Status = files }, now, ct);
                 continue;
             }
+            if (Screen is not null && names.Contains($"{id}.screened") && names.Contains($"{id}.md"))
+            {
+                await ScreenedAsync(id, log, now, ct);
+                continue;
+            }
             if (!names.Contains($"{id}.draft.md") || !names.Contains($"{id}.md"))
             {
                 continue;  // the item has not written its draft yet, or never will; its row stays queued
@@ -87,7 +95,16 @@ public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, Repl
     public async Task<int> FromFilesAsync(IReplyDraftWriter writer, StringBuilder log, DateTimeOffset now, CancellationToken ct)
     {
         int placed = 0;
-        foreach (MergeEntry file in (await store.ListFilesAsync(ReplyDraft.Folder, ct)).Where(f => f.Name.EndsWith(".draft.md", StringComparison.Ordinal)).OrderBy(f => f.Name, StringComparer.Ordinal))
+        var listed = await store.ListFilesAsync(ReplyDraft.Folder, ct);
+        foreach (MergeEntry file in listed.Where(f => Screen is not null && f.Name.EndsWith(".screened", StringComparison.Ordinal)).OrderBy(f => f.Name, StringComparer.Ordinal))
+        {
+            string id = file.Name[..^".screened".Length];
+            if (!await store.ExistsAsync(ReplyDraft.StalePath(id), ct) && !await store.ExistsAsync(ReplyDraft.PlacedPath(id), ct) && await store.ExistsAsync(ReplyDraft.Marker(id), ct))
+            {
+                await ScreenedAsync(id, log, now, ct);
+            }
+        }
+        foreach (MergeEntry file in listed.Where(f => f.Name.EndsWith(".draft.md", StringComparison.Ordinal)).OrderBy(f => f.Name, StringComparer.Ordinal))
         {
             string id = file.Name[..^".draft.md".Length];
             if (await store.ExistsAsync(ReplyDraft.PlacedPath(id), ct) || await store.ExistsAsync(ReplyDraft.StalePath(id), ct) || !await store.ExistsAsync(ReplyDraft.Marker(id), ct))
@@ -174,6 +191,23 @@ public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, Repl
         await store.ReplaceAsync(ReplyDraft.DraftPath(id), ReplyDraft.RefusedPath(id), ct);
         await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Queued, $"needs fix: {reason}"), now, ct);
         log.Append($"{at} needs fix: {reason}, the draft for {id} was not placed; {ReplyDraft.FixReadyPath(id)} is written once\n");
+    }
+
+    /// <summary>
+    /// An item's screened close (its fit line or red flag line held the message, and it wrote no draft): the screen
+    /// records it as it records any screened message, and the message closes stale with the item's words.
+    /// </summary>
+    private async Task ScreenedAsync(string id, StringBuilder log, DateTimeOffset now, CancellationToken ct)
+    {
+        string why = TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.ScreenedPath(id), ct)).Trim();
+        why = why.StartsWith("screened:", StringComparison.OrdinalIgnoreCase) ? why["screened:".Length..].Trim() : why;
+        string marker = TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct));
+        await ensureFolder(ct);
+        string done = await Screen!.RecordItemAsync(id, marker, why, now, ct);
+        string closed = ReplyDraft.Clip($"screened: {why}");
+        await store.WriteAsync(ReplyDraft.StalePath(id), TrackerCsvText.Encode($"{closed} {now:O}\n"), ct);
+        await NoteAsync(new ReplyDraftRow(id, ReplyDraft.ReadMarker(marker)?.Thread, ReplyDraftRow.Stale, closed), now, ct);
+        log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} {closed}, the item held {id} and wrote no draft; {done}\n");
     }
 
     /// <summary>Why a written draft is no longer wanted, read from the thread right before it would be placed, or null.</summary>

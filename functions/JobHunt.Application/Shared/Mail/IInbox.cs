@@ -6,7 +6,13 @@ namespace JobHunt.Application.Shared.Mail;
 /// purpose: nothing here can send, draft, trash or delete (the red line in BOOKKEEPING-LANE.md), and
 /// AtsSweepTests holds the port to these four.
 /// </summary>
-public interface IInbox : IInboxReader
+public interface IInbox : IInboxReader, IMessageArchive;
+
+/// <summary>
+/// The inbox's one write, alone: the reply screen is handed this, so it can take a screened message out of the inbox
+/// and still cannot send, draft, trash or delete.
+/// </summary>
+public interface IMessageArchive
 {
     /// <summary>Removes the INBOX label from one message, and returns true when its labels read back without it.</summary>
     Task<bool> ArchiveAsync(string id, CancellationToken ct);

@@ -9,7 +9,9 @@ namespace JobHunt.Domain.Shared.Companies;
 /// says it includes ("includes Petvisor and Vetstoria"). A cell that says "JOB ONLY" or "job-level" blocks one posting:
 /// the job ids (six digits or more) and posting addresses in its Address cell, and its company stays open. Any other
 /// cell blocks one person by name, and that person's company stays open. Company names match as RULE 50 matches them
-/// (ApplicationCap.Same); a person's name matches with case, punctuation and anything in parentheses set aside.
+/// (ApplicationCap.Same); a person's name matches with case, punctuation and anything in parentheses set aside. A
+/// person or company row's Address cell also blocks each address it writes out, and a company row each domain it
+/// writes as "any @domain" (HitAddress, the reply screen's check 1).
 /// </summary>
 public sealed partial class Blacklist
 {
@@ -48,7 +50,11 @@ public sealed partial class Blacklist
                 {
                     names.AddRange(Splitter().Split(includes.Groups[1].Value).Select(n => n.Trim()));
                 }
-                rows.Add(new BlacklistRow(added.Value, BlacklistKind.Company, [.. names.Where(n => n.Length > 0)], []));
+                rows.Add(new BlacklistRow(added.Value, BlacklistKind.Company, [.. names.Where(n => n.Length > 0)], [])
+                {
+                    Addresses = Addresses(address),
+                    Domains = [.. AnyAt().Matches(address).Select(m => m.Groups[1].Value.ToLowerInvariant().TrimEnd('.'))],
+                });
             }
             else if (JobOnly().IsMatch(person))
             {
@@ -57,7 +63,7 @@ public sealed partial class Blacklist
             }
             else if (Person(person).Length > 0)
             {
-                rows.Add(new BlacklistRow(added.Value, BlacklistKind.Person, [person], []));
+                rows.Add(new BlacklistRow(added.Value, BlacklistKind.Person, [person], []) { Addresses = Addresses(address) });
             }
         }
         return new Blacklist(rows);
@@ -83,10 +89,29 @@ public sealed partial class Blacklist
         });
     }
 
+    /// <summary>The first person or company row whose Address cell writes out this address, or names its domain as "any @domain"; null for none.</summary>
+    /// <param name="address">A sender's address.</param>
+    public BlacklistRow? HitAddress(string address)
+    {
+        string to = (address ?? string.Empty).Trim().ToLowerInvariant();
+        int at = to.LastIndexOf('@');
+        string domain = at < 0 ? string.Empty : to[(at + 1)..];
+        return to.Length == 0 ? null : Rows.FirstOrDefault(row => row.Addresses.Contains(to) || (domain.Length > 0 && row.Domains.Contains(domain)));
+    }
+
+    private static IReadOnlyList<string> Addresses(string cell) =>
+        [.. Email().Matches(cell).Select(m => m.Value.ToLowerInvariant().TrimEnd('.')).Distinct(StringComparer.Ordinal)];
+
     private static string Person(string cell) =>
         Space().Replace(NotLetter().Replace(Parenthesis().Replace(cell, " ").ToLowerInvariant(), " "), " ").Trim();
 
     private static string Bare(string address) => Scheme().Replace(address.Trim(), string.Empty).TrimEnd('/', '.', ',', ';');
+
+    [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")]
+    private static partial Regex Email();
+
+    [GeneratedRegex(@"\bany @([A-Za-z0-9.-]+\.[A-Za-z]{2,})", RegexOptions.IgnoreCase)]
+    private static partial Regex AnyAt();
 
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}")]
     private static partial Regex Added();
@@ -139,6 +164,12 @@ public enum BlacklistKind
 /// <param name="Jobs">A job row's job ids and posting addresses, scheme and www. set aside.</param>
 public sealed record BlacklistRow(string Added, BlacklistKind Kind, IReadOnlyList<string> Names, IReadOnlyList<string> Jobs)
 {
+    /// <summary>The addresses a person or company row's Address cell writes out, lower case.</summary>
+    public IReadOnlyList<string> Addresses { get; init; } = [];
+
+    /// <summary>The domains a company row names as "any @domain", lower case.</summary>
+    public IReadOnlyList<string> Domains { get; init; } = [];
+
     /// <summary>The reason a gate writes for a hit.</summary>
     public string Reason => $"blacklisted: {Added}";
 }
