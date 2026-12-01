@@ -155,6 +155,36 @@ public sealed class OutcomeAdmissionTests
     }
 
     [Fact]
+    public void A_notice_whose_booked_call_went_ahead_is_no_pull()
+    {
+        var notice = Facts("1aaaaaaaaaaaaaa4", Them, "At this time, the Staff Software Engineer role you applied to is no longer available.") with { Sent = new DateTimeOffset(2026, 8, 24, 21, 11, 14, TimeSpan.Zero) };
+        var rows = new[]
+        {
+            R(20, "8/14/2026", "APPLICATION SUBMITTED."),
+            R(24, "8/24/2026", "INTERVIEW BOOKED BY STEVE ON THE CALENDLY. WED 2026-09-02, 11:00 to 11:30 AM CT. Confirmation landed 8/24 11:37 AM."),
+            R(25, "8/24/2026", "REJECTION, generic (role no longer available) (Gmail msg 1aaaaaaaaaaaaaa4)."),
+            R(26, "9/2/2026", "THANK-YOU SENT BY STEVE HIMSELF 11:27 AM CDT after this morning's screen."),
+        };
+        var line = Line("ROLE_CANCELED", "role you applied to is no longer available") with { Counts = [20, 24, 25, 26], BookedEvidence = "24" };
+        var verdict = OutcomeAdmission.Judge(line, Context(rows: rows, messages: [notice]));
+        Assert.Equal("(24) the booked call went ahead: Count 26 is dated after the notice, on or after the call's day", verdict.Why);
+        var cancelled = rows.Take(3).Append(R(26, "9/2/2026", "Screen CANCELLED on their side; the role is closed.")).ToArray();
+        Assert.True(OutcomeAdmission.Judge(line, Context(rows: cancelled, messages: [notice])).Admitted);
+    }
+
+    [Fact]
+    public void A_row_s_booked_call_is_the_first_time_after_its_day_and_what_happened_is_the_first_on_its_day()
+    {
+        const string notes = "Confirmation email landed 8/24 11:37 AM. WED 2026-09-02, 11:00 to 11:30 AM CT, 30 minutes.";
+        var day = new DateOnly(2026, 8, 24);
+        Assert.Equal(new DateTimeOffset(2026, 9, 2, 16, 0, 0, TimeSpan.Zero), TrackerTime.DateAndTime(notes, day));
+        Assert.Equal(new DateTimeOffset(2026, 8, 24, 16, 37, 0, TimeSpan.Zero), TrackerTime.OnDay(notes, day));
+        Assert.Equal(2, TrackerTime.Candidates(notes, day).Count);
+        Assert.Equal(new DateTimeOffset(2026, 11, 30, 19, 50, 0, TimeSpan.Zero), TrackerTime.OnDay("cancelled at 1:50 PM CST; the call was Tue 12/1 11:30 AM CST", new DateOnly(2026, 11, 30)));
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 17, 30, 0, TimeSpan.Zero), TrackerTime.DateAndTime("cancelled 11/30 1:50 PM; the call was Tue 12/1 11:30 AM CST", new DateOnly(2026, 11, 30)));
+    }
+
+    [Fact]
     public void The_booked_call_comes_from_the_invite_then_the_cancel_notice_then_a_row_s_own_text()
     {
         var invite = Facts("1aaaaaaaaaaaaaa3", "calendar@zentrix.example", "Invitation", new DateTimeOffset(2026, 12, 1, 17, 30, 0, TimeSpan.Zero));

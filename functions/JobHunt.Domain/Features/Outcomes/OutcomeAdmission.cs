@@ -162,6 +162,10 @@ public static partial class OutcomeAdmission
                 return "(24) a reschedule, not a pull: a new booking came within a day";
             }
             var (eventAt, source) = Booked(line.BookedEvidence, pullMessage, linked, context);
+            if (eventAt is { } call && WentAhead(call, pulled, linked, context) is { } ahead)
+            {
+                return $"(24) the booked call went ahead: Count {ahead} is dated after the notice, on or after the call's day";
+            }
             next.PulledAt = pulled;
             next.PulledEventAt = eventAt;
             next.PulledEventSource = eventAt is null ? null : source;
@@ -189,6 +193,15 @@ public static partial class OutcomeAdmission
         next.OutcomeAt = outcome == "OPEN" ? null : at;
         next.NextEventAt = outcome == "OPEN" ? next.NextEventAt : null;
         return null;
+    }
+
+    /// <summary>A linked row dated after the pull's day, on the booked call's day or the two after, that says nothing ended: the call went ahead.</summary>
+    private static int? WentAhead(DateTimeOffset call, DateTimeOffset pulled, HashSet<int> linked, AdmissionContext context)
+    {
+        var callDay = DateOnly.FromDateTime(OutcomeClock.Local(call));
+        var pullDay = DateOnly.FromDateTime(OutcomeClock.Local(pulled));
+        return context.Rows.Where(r => linked.Contains(r.Key) && r.Value.Day is { } d && d > pullDay && d >= callDay && d.DayNumber - callDay.DayNumber <= 2 && !r.Value.HasEndingWords)
+            .Select(r => (int?)r.Key).Min();
     }
 
     private static (DateTimeOffset? At, MessageFacts? Message, string? Why) Pulled(string evidence, HashSet<int> linked, HashSet<string> named, AdmissionContext context)
@@ -247,32 +260,4 @@ public static partial class OutcomeAdmission
 
     [GeneratedRegex(@"\[[^\]]*\]")]
     private static partial Regex Stamps();
-}
-
-/// <summary>What admission reads beside the line: the opportunity, its rows, the messages code read, and who Steve is.</summary>
-/// <param name="Opportunity">The opportunity the line's key names, or null.</param>
-/// <param name="LinkedCounts">The Counts already linked to it.</param>
-/// <param name="LinkedElsewhere">Counts linked to another opportunity, with its key.</param>
-/// <param name="Rows">Tracker rows by Count, the master and the moved-out file.</param>
-/// <param name="Messages">The Gmail messages the line names, as code read them.</param>
-/// <param name="ExistingReasons">The opportunity's reasons already in the table.</param>
-/// <param name="IsSteve">True for one of Steve's own addresses.</param>
-/// <param name="Batch">The inbox file's stem.</param>
-/// <param name="By">Who proposed the line.</param>
-public sealed record AdmissionContext(
-    OpportunityDraft? Opportunity, IReadOnlySet<int> LinkedCounts, IReadOnlyDictionary<int, string> LinkedElsewhere,
-    IReadOnlyDictionary<int, OutcomeRow> Rows, IReadOnlyDictionary<string, MessageFacts> Messages, IReadOnlyList<ReasonRow> ExistingReasons,
-    Func<string, bool> IsSteve, string Batch, string By);
-
-/// <summary>What code decided about one line: admitted with what it writes, or refused with the check that failed.</summary>
-/// <param name="Admitted">True when every check passed.</param>
-/// <param name="Why">"admitted", or the failed check.</param>
-/// <param name="Updated">The opportunity as it is written.</param>
-/// <param name="Links">The new links the line makes.</param>
-/// <param name="Reasons">The reasons it adds.</param>
-/// <param name="Primary">The opportunity's primary reason after it.</param>
-public sealed record Admission(bool Admitted, string Why, OpportunityDraft? Updated, IReadOnlyList<EventLink> Links, IReadOnlyList<ReasonRow> Reasons, ReasonRow? Primary)
-{
-    /// <summary>A refusal with its reason.</summary>
-    public static Admission Refused(string why) => new(false, why, null, [], [], null);
 }
