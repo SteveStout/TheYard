@@ -75,6 +75,38 @@ public sealed class NotWorkingTests
         Assert.Empty(HealLadder.Cleared(File, [merger with { Pass = null }], "08:58\tW12\tMerger\tpass\tran\n", Local));
     }
 
+    private const string CallWatch = "NOT WORKING: W13 CALL_WATCH since 12/1 01:58. Tried: nothing: outside self-heal (e). Needs you: nothing.";
+
+    private const string CallWatchLog = "00:13\tW13\tswitches and secrets\tpass\t38 lines match\n01:58\tW13\tCALL_WATCH\tFAIL\tlive not set, file unset,\n";
+
+    private static readonly WatchResult AllMatch = new("W13", "switches and secrets", true, "39 lines match", "SWITCHES.md");
+
+    [Fact]
+    public void A_W13_setting_s_line_clears_on_the_aggregate_pass_15_minutes_after_its_fail_and_not_while_any_W13_still_fails()
+    {
+        Assert.Equal([CallWatch], HealLadder.Cleared(CallWatch + "\n", [AllMatch], CallWatchLog, new DateTime(2026, 12, 1, 5, 13, 0)));
+        Assert.Empty(HealLadder.Cleared(CallWatch + "\n", [AllMatch], CallWatchLog, new DateTime(2026, 12, 1, 2, 5, 0)));
+        Assert.Empty(HealLadder.Cleared(CallWatch + "\n", [AllMatch with { Name = "OUTCOMES", Pass = false }], CallWatchLog, new DateTime(2026, 12, 1, 5, 13, 0)));
+        Assert.Empty(HealLadder.Cleared(CallWatch + "\n", [AllMatch with { Name = "CALL_WATCH", Pass = false }], CallWatchLog, new DateTime(2026, 12, 1, 5, 13, 0)));
+        Assert.Empty(HealLadder.Cleared(CallWatch + "\n", [new WatchResult("W12", "Merger", true, "ran", "card")], CallWatchLog, new DateTime(2026, 12, 1, 5, 13, 0)));
+    }
+
+    [Fact]
+    public void A_W13_line_held_from_an_earlier_day_clears_on_the_aggregate_pass_by_the_since_in_its_own_text()
+    {
+        // The change log is a day's: past midnight it holds no FAIL for the setting, so the line's own since dates it.
+        Assert.Equal([CallWatch], HealLadder.Cleared(CallWatch + "\n", [AllMatch], "00:13\tW13\tswitches and secrets\tpass\t39 lines match\n", new DateTime(2026, 12, 2, 0, 13, 0)));
+    }
+
+    [Fact]
+    public void W13_an_unset_switch_cell_wants_no_value_as_not_set_does()
+    {
+        const string File = "## Switches\n\n| Name | Live |\n|---|---|\n| CALL_WATCH | unset (callwatch1130 sets it) | yes |\n| OUTCOMES | Not set | yes |\n";
+        var match = Assert.Single(WatchJudge.Switches(new Dictionary<string, string?> { ["CALL_WATCH"] = null }, File, new DateOnly(2026, 12, 1)));
+        Assert.Equal(("switches and secrets", true), (match.Name, match.Pass));
+        Assert.Equal("live on, file not set", Assert.Single(WatchJudge.Switches(new Dictionary<string, string?> { ["CALL_WATCH"] = "on" }, File, new DateOnly(2026, 12, 1))).Number);
+    }
+
     [Fact]
     public void A_new_line_goes_under_TODAY_md_s_title_once()
     {
