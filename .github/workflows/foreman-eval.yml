@@ -1,0 +1,51 @@
+name: Foreman eval
+
+# The Foreman's model, measured from a runner before anything depends on it (ADR: The Foreman gets a model). It runs on
+# a push to eval/** and by hand, never on a schedule and never inside the gate, so the gate's time does not grow by a
+# second. It signs in through the gate environment as the deploy identity, which holds one role on the Foundry resource,
+# Cognitive Services OpenAI User, and nothing else there: no key exists. The smoke is one model call that must answer
+# one word, which proves the sign-in, the role, the endpoint and the deployment's name.
+on:
+  push:
+    branches:
+      - 'eval/**'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to run
+        required: true
+        default: smoke
+        type: choice
+        options:
+          - smoke
+
+permissions:
+  id-token: write
+  contents: read
+
+# One measurement at a time; a second waits, so two never share the deployment's quota.
+concurrency:
+  group: foreman-eval
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # #region foreman-eval-job
+  measure:
+    environment: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/dotnet
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: The smoke, one call that must answer one word
+        run: dotnet run --project api/TheYard.Experiment -c Release -- foreman-smoke
+  # #endregion foreman-eval-job

@@ -54,3 +54,7 @@ The Admin module in Application and the host, beside the cards it reads; Domain 
 - [`api/TheYard.Api/Features/Admin/Foreman/ForemanReadings.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Api/Features/Admin/Foreman/ForemanReadings.cs) - what it reads
 - [`api/TheYard.Api/Features/Admin/Foreman/Module.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Api/Features/Admin/Foreman/Module.cs) - the two routes
 - [`api/TheYard.Tests/ForemanTests.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Tests/ForemanTests.cs) - the shape, held
+
+## Addendum, @DATE@: the model rung is built
+
+[ADR: The Foreman gets a model](https://theyard.stevenstout.biz/?doc=adr-the-foreman-gets-a-model) builds decision 5: Microsoft Agent Framework in the site's own process over a Foundry deployment, keyless with the site's managed identity, on Microsoft.Agents.AI 1.28.0 read that day. Decision 3 stands as that record's check reads it: a cause is named with confidence only when code finds three or more distinct sources behind the sentences it kept; under three, the box opens with this record's "No cause with confidence." and the agent's sentences follow as leads.
