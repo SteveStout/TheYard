@@ -47,7 +47,7 @@ public static class CostGrade
     /// <param name="free">The free amount, in the same unit.</param>
     /// <param name="dollarsEach">The price of one unit past it.</param>
     public static double? PastFree(double? projected, double free, double dollarsEach) =>
-        projected is { } use ? Math.Round(Math.Max(0, use - free) * dollarsEach, 2) : null;
+        projected is { } use ? PrintedNumber.Round(Math.Max(0, use - free) * dollarsEach, 2) : null;
 
     /// <summary>The middle of the days given, or the mean of the middle two; null when none is given.</summary>
     /// <param name="days">The days' uses.</param>

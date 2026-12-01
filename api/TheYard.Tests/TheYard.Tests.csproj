@@ -52,6 +52,7 @@
     <Using Include="TheYard.Domain.Shared.Auction" />
     <Using Include="TheYard.Domain.Shared.Cards" />
     <Using Include="TheYard.Domain.Shared.Usage" />
+    <Using Include="TheYard.Domain.Shared.Numbers" />
     <Using Include="TheYard.Infrastructure.Cosmos.Features.Accounts" />
     <Using Include="TheYard.Infrastructure.Cosmos.Features.Admin" />
     <Using Include="TheYard.Infrastructure.Cosmos.Features.Links" />

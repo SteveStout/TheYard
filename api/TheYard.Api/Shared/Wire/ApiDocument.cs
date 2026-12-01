@@ -102,6 +102,11 @@ public static class ApiDocument
     {
         options.ShouldInclude = IsPublic;
 
+        // The specification's version is chosen here, not left to the framework: ASP.NET Core 11 writes OpenAPI 3.2 by
+        // default, and the reference page and every client generator read this field first. It moves only in a version
+        // that has shown the reference page renders the newer one (ADR: Moving to .NET 11 in four ships, G3).
+        options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
+
         options.AddDocumentTransformer((document, _, _) =>
         {
             // The address a client should send requests to. The generator
@@ -119,7 +124,8 @@ public static class ApiDocument
             document.Info.Title = Title;
             document.Info.Version = version;
             document.Info.Description =
-                "A used-vehicle auction platform in .NET 10: a hundred thousand listings with server-derived "
+                // The runtime's own major version, so the sentence follows the runtime the process runs on.
+                "A used-vehicle auction platform in .NET " + Environment.Version.Major + ": a hundred thousand listings with server-derived "
                 + "auction windows, bidding against a simulated room, accounts, and two stores behind one set of "
                 + "ports. Every response is snake_case, every instant is milliseconds since the epoch, every "
                 + "amount is whole dollars, and every failure is an RFC 9457 problem. Built from commit "

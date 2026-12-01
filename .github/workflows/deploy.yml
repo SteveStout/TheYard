@@ -324,6 +324,8 @@ jobs:
             body=$(curl -fsS -A "TheYard-SelfRead/1 (deploy)" --max-time 30 "$ORIGIN/api/version" || true)
           done
           echo "origin serves $APP_VERSION after $((SECONDS - started))s: $body"
+          # The runtime the new build answers on, read from the process itself (ADR: Moving to .NET 11 in four ships, G2).
+          echo "origin runs on $(jq -r '.framework // "a runtime it does not name"' <<< "$body")"
           # Readiness is the container's own word that its files are in place and its
           # catalogue has loaded (ADR-010). The process listens before the catalogue is
           # in (ADR: The ports learn to wait, the addendum on listening first). An API

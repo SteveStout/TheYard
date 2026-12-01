@@ -181,6 +181,7 @@ public static class DocumentationCatalog
         ["adr-outcomes-and-reasons-the-model-proposes-rows-code-admits-them"] = "docs/decisions/ADR-148-outcomes-and-reasons-the-model-proposes-rows-code-admits-them.md",
         ["adr-the-reply-pass-screens-before-it-drafts"] = "docs/decisions/ADR-149-the-reply-pass-screens-before-it-drafts.md",
         ["adr-the-foreman-gets-a-model"] = "docs/decisions/ADR-150-the-foreman-gets-a-model.md",
+        ["adr-moving-to-dotnet-11-in-four-ships"] = "docs/decisions/ADR-@ADR@-moving-to-dotnet-11-in-four-ships.md",
         ["incidents"] = "docs/incidents/INCIDENTS.md",
         ["inc-001-the-share-that-billed-for-looking"] = "docs/incidents/INC-001-the-share-that-billed-for-looking.md",
         ["style-guide"] = "docs/style/STYLE-GUIDE.md",

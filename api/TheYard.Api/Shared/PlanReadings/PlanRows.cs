@@ -115,7 +115,7 @@ public static class PlanRows
     {
         var newest = lastHour.Count == 0 ? null : lastHour[^1];
         int up = hours.Count(h => h.Apps.Count > 0 && h.Apps.All(app => string.Equals(app.State, "Running", StringComparison.OrdinalIgnoreCase)));
-        double? uptime = hours.Count == 0 ? null : Math.Round(100.0 * up / hours.Count, 2);
+        double? uptime = hours.Count == 0 ? null : PrintedNumber.Round(100.0 * up / hours.Count, 2);
         double? used = Sum(newest?.Apps.Select(app => app.FileSystemMb) ?? []);
         int restarts = hours.SelectMany(h => h.Events).Count(e => e.Kind == "restart");
         bool unplanned = hours.SelectMany(h => h.Events).Any(e => e.Kind == "restart" && !e.Planned);

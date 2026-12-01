@@ -39,7 +39,7 @@ public static class PickerCard
     {
         double? leads = ResourceView.Now(inputs, "leads"), passed = ResourceView.Now(inputs, "passed");
         double? boards = ResourceView.Now(inputs, "boards"), answered = ResourceView.Now(inputs, "answered");
-        double? silent = boards is > 0 && answered is { } a ? Math.Round(100 * (boards.Value - a) / boards.Value, 1) : null;
+        double? silent = boards is > 0 && answered is { } a ? PrintedNumber.Round(100 * (boards.Value - a) / boards.Value, 1) : null;
         var dials = new[]
         {
             new CloudDial("Leads that passed the gates", ResourceView.Share(passed, leads), ResourceView.Number(passed), leads is null ? "not read" : $"of {ResourceView.Number(leads)} alert leads, the newest night", PassedLevels.Amber, PassedLevels.Red, null, null, passed is null ? "info" : "good"),

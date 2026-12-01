@@ -194,7 +194,7 @@ public static class CostView
     };
 
     /// <summary>Money to the cent, which is what the bill shows.</summary>
-    public static double Money(double value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    public static double Money(double value) => PrintedNumber.Round(value, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>A part's share of a total, in percent to one place; zero when the total is nothing.</summary>
     private static double Share(double part, double total) => total <= 0 ? 0 : Math.Round(part / total * 100, 1);
