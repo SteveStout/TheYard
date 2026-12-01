@@ -26,7 +26,7 @@ public sealed record BlogMention(string Title, string Link)
 public static partial class BlogLine
 {
     /// <summary>The site the blog lives on.</summary>
-    public const string Site = "https://theyard.stevenstout.biz";
+    public const string Site = Portfolio.Site;
 
     /// <summary>How many days before a row is due the lane is asked for its post and code.</summary>
     public const int LeadDays = 3;

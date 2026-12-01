@@ -48,7 +48,7 @@ public sealed partial class ReplyDraftTests
         Assert.NotNull(ReplyDraft.ReadMarker(scratch.Text(ReplyDraft.Marker("m1"))));
         Assert.False(scratch.Has(ReplyDraft.MarkerTempPath("m1")));
 
-        scratch.Write(ReplyDraft.DraftPath("m1"), "Dana,\n\nThursday works.\n\nSteve\n");
+        scratch.Write(ReplyDraft.DraftPath("m1"), "Dana,\n\nThursday works.\n\nThanks,\nSteve\n");
         var writer = new Drafts();
         var live = await new ReplyDrafts(scratch.Store, Mailbox(), writer, new Fixed(Now.AddMinutes(10))).RunAsync(CancellationToken.None);
         Assert.Equal(1, live.Placed);
@@ -67,7 +67,7 @@ public sealed partial class ReplyDraftTests
             using var scratch = new Scratch();
             scratch.Master(Tracker);
             await new ReplyDrafts(scratch.Store, Mailbox(), null, new Fixed(Now)).RunAsync(CancellationToken.None);
-            scratch.Write("inbox-pass/reply-drafts/m1.draft.md", "Dana,\n\nThursday works.\n\nSteve\n");
+            scratch.Write("inbox-pass/reply-drafts/m1.draft.md", "Dana,\n\nThursday works.\n\nThanks,\nSteve\n");
             var writer = new Drafts();
 
             var live = await new ReplyDrafts(scratch.Store, new Inbox(changed), writer, new Fixed(Now.AddMinutes(10))).RunAsync(CancellationToken.None);
