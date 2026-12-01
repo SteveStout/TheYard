@@ -15,6 +15,8 @@ public sealed class ForemanProofTests
 {
     private const string Site = "dd34b0a6-4df7-4381-b6af-d1262a98f9ef";
 
+    private const string Account = "/subscriptions/s/resourceGroups/g/providers/Microsoft.CognitiveServices/accounts/foundry-theyard-ss";
+
     private sealed class Arm(bool keyless = true, params string[] principals) : IAzureReads
     {
         public int Reads { get; private set; }
@@ -23,7 +25,7 @@ public sealed class ForemanProofTests
         {
             Reads++;
             string json = pathAndQuery.Contains("/roleAssignments", StringComparison.Ordinal)
-                ? JsonSerializer.Serialize(new { value = principals.Select(id => new { properties = new { principalId = id } }) })
+                ? JsonSerializer.Serialize(new { value = principals.Select(id => new { properties = new { principalId = id, scope = Account } }).Append(new { properties = new { principalId = Site, scope = "/subscriptions/s/resourceGroups/g" } }) })
                 : pathAndQuery.Contains("/deployments/", StringComparison.Ordinal)
                     ? """{"properties":{"model":{"name":"gpt-5-mini","version":"2025-08-07"}}}"""
                     : "{\"name\":\"foundry-theyard-ss\",\"properties\":{\"disableLocalAuth\":" + (keyless ? "true" : "false") + "}}";
@@ -43,7 +45,7 @@ public sealed class ForemanProofTests
     {
         var arm = new Arm(true, Site, "a27f1c00-f587-4a3c-94b9-848b34cd9f5d");
         var clock = new Clock(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
-        var hosted = new FoundryHosted(arm, "/subscriptions/s/resourceGroups/g/providers/Microsoft.CognitiveServices/accounts/foundry-theyard-ss", "foreman-mini", Site, clock);
+        var hosted = new FoundryHosted(arm, Account, "foreman-mini", Site, clock);
         Assert.Equal(new ForemanHosted("gpt-5-mini", "foundry-theyard-ss", "foreman-mini", 1, "fine"), await hosted.HostedAsync(CancellationToken.None));
         await hosted.HostedAsync(CancellationToken.None);
         Assert.Equal(3, arm.Reads);
@@ -59,7 +61,7 @@ public sealed class ForemanProofTests
     [InlineData(true, 1, "fine")]
     public async Task Hosted_is_amber_when_a_key_could_exist_or_the_site_holds_other_than_one_role(bool keyless, int siteRoles, string tone)
     {
-        var hosted = new FoundryHosted(new Arm(keyless, [.. Enumerable.Repeat(Site, siteRoles)]), "/a", "foreman-mini", Site, TimeProvider.System);
+        var hosted = new FoundryHosted(new Arm(keyless, [.. Enumerable.Repeat(Site, siteRoles)]), Account.ToUpperInvariant(), "foreman-mini", Site, TimeProvider.System);
         var read = await hosted.HostedAsync(CancellationToken.None);
         Assert.Equal((siteRoles, tone), (read!.SiteRoles, read.Tone));
     }

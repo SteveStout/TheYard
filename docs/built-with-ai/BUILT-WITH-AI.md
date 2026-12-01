@@ -47,7 +47,7 @@ The choices a tool cannot make, each with its record.
 
 ## What governed it
 
-**The test gate.** Every version runs all three suites once, in the ship's gate: 3002 xUnit tests, 954 Vitest tests at 1.0.5.225 and 325 Playwright tests. The ship
+**The test gate.** Every version runs all three suites once, in the ship's gate: 3012 xUnit tests, 954 Vitest tests at 1.0.5.226 and 325 Playwright tests. The ship
 gate runs the API suite against both stores and was measured on 9 September at 275 seconds green on a quiet machine, 302
 to 342 seconds with the developer's browser open, and 372 seconds cold after a restart (ADR-068); the gate on 1.0.0.182 took 493 seconds, and the gate on 1.0.3.59, with both store passes carried forward from 1.0.3.58, took 641. Since 1.0.5.4 the gate runs on GitHub's runners with its checks side by side, and they end seven to ten minutes into the run: 410 to 564 seconds over its first three ships (ADR-098). A push that fails the gate does not roll.
 
@@ -76,6 +76,14 @@ round trip per operation off each side leaves them the same (ADR-067). A sign-in
 bid write 6.52, a raise 11.29, a registration 13.04 (ADR-064, ADR-059). Leaving the indexing policy at the
 default cost 16.07 request units a document on the bulk seed against 8.84 tuned, 21 minutes against 13, and
 8,407 documents refused by throttling that the tuned seed never saw (ADR-065).
+
+## The Foreman: an agent hosted, evaluated and monitored
+
+The Foreman is the Admin tab's place to start when something breaks. Every night at 02:00 Central an AI agent, built on Microsoft Agent Framework and running inside this site's own API, reads every monitoring card with four read-only tools and writes the likely cause a sentence at a time. Code then checks each sentence against the reading it cites and drops any that fail before the page is shown. It suggests and never acts: none of its tools writes anything.
+
+Each of the three things asked of an agent in production is something to click. Hosted: the model is gpt-5-mini on a Microsoft Foundry deployment declared in [infra/foundry.bicep](https://github.com/SteveStout/TheYard/blob/main/infra/foundry.bicep), with no key at all and one role for the site's identity. Evaluated: twelve golden cases run against that deployment by a [workflow run](https://github.com/SteveStout/TheYard/actions/runs/46635689423) before the change shipped, graded by code, 9 of 12 on the first run, which is now the floor a change to the agent must hold. Monitored: every night is a trace in Application Insights, read back onto the card; the first night took 33.1 seconds, 17,868 tokens and $0.0085, and the page is also served as [markdown](https://theyard.stevenstout.biz/api/admin/foreman.md).
+
+Why it is built this way, what the check cannot catch and what was left out are in [ADR: The Foreman gets a model](https://theyard.stevenstout.biz/?doc=adr-the-foreman-gets-a-model).
 
 ## What it cost
 

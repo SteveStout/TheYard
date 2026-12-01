@@ -61,8 +61,10 @@ public sealed class Module : IModule
             }
         }
         services.AddSingleton<IForemanEvaluated>(provider => new ScoreFiles(Path.GetDirectoryName(provider.GetRequiredService<HostPaths>().DataPath)!));
+        services.AddSingleton<IForemanGrades>(provider => new EfForemanGrades(() => provider.GetRequiredService<RelationalContexts>().Quiet));
         services.AddScoped(provider => new ForemanNightPages(provider.GetRequiredService<IForemanStore>(), provider.GetRequiredService<IForemanTraces>(),
-            provider.GetRequiredService<IForemanHosted>(), provider.GetRequiredService<IForemanEvaluated>(), TimeProvider.System));
+            new ForemanPageReads(provider.GetRequiredService<IForemanHosted>(), provider.GetRequiredService<IForemanEvaluated>(), provider.GetRequiredService<IForemanGrades>()), TimeProvider.System));
+        services.AddScoped(provider => new GradeForemanFindingHandler(provider.GetRequiredService<IForemanGrades>(), TimeProvider.System));
         services.AddScoped(provider => new ReadForemanHandler(provider.GetRequiredService<IForemanReadings>(), provider.GetRequiredService<ForemanNightPages>()));
         services.AddScoped(provider => new RunForemanNightHandler(
             new ForemanNightParts(provider.GetRequiredService<IForemanReadings>(), provider.GetRequiredService<IForemanSources>(), provider.GetRequiredService<IReasoner>(), provider.GetRequiredService<IForemanPriceList>()),
@@ -103,8 +105,52 @@ public sealed class Module : IModule
             .WithName("RunForeman")
             .WithTags("Admin")
             .WithSummary("Runs tonight's night again, inside its three attempts; the operator's key only");
+        // A person's grade of one sentence, and the graded findings the grades script turns into golden cases; the operator's key only.
+        app.MapPost("/api/admin/foreman/findings/{id:int}/grade", Grade)
+            .WithName("GradeForemanFinding")
+            .WithTags("Admin")
+            .WithSummary("Grades one of the agent's kept sentences: agree, wrong with the real cause, or not an incident; the operator's key only");
+        app.MapGet("/api/admin/foreman/grades", Grades)
+            .WithName("GetForemanGrades")
+            .WithTags("Admin")
+            .WithSummary("Every graded finding by its newest grade, with its night's page, for scripts/foreman_grades.py; the operator's key only");
         // #endregion foreman-endpoint
     }
+
+    /// <summary>A grade as the card sends it.</summary>
+    /// <param name="Verdict">agree, wrong or not_incident.</param>
+    /// <param name="RealCause">The real cause, for wrong.</param>
+    public sealed record GradeWire(string? Verdict, string? RealCause);
+
+    private static async Task<IResult> Grade(int id, HttpContext http, AdminKey adminKey, GradeForemanFindingHandler handler, CancellationToken cancellation)
+    {
+        if (!adminKey.IsPresentedBy(http.Request))
+        {
+            return Results.Problem(detail: $"Send the operator's key in {AdminKey.HeaderName}.", statusCode: 401, title: "The key is missing or wrong");
+        }
+        GradeWire? wire;
+        try
+        {
+            wire = await http.Request.ReadFromJsonAsync<GradeWire>(ForemanNights.Json, cancellation);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            wire = null;
+        }
+        var result = await handler.HandleAsync(new GradeForemanFindingCommand(id, wire?.Verdict, wire?.RealCause), cancellation);
+        return result.Problem switch
+        {
+            null => TypedResults.Ok(result),
+            "finding" => Results.Problem(detail: $"No kept sentence has the id {id}.", statusCode: 404, title: "No such finding"),
+            "cause" => Results.Problem(detail: "A wrong grade carries the real cause, at most 400 characters.", statusCode: 400, title: "The real cause is missing or too long"),
+            _ => Results.Problem(detail: "The verdict is agree, wrong or not_incident.", statusCode: 400, title: "The verdict could not be read"),
+        };
+    }
+
+    private static async Task<IResult> Grades(HttpContext http, AdminKey adminKey, IForemanGrades grades, CancellationToken cancellation) =>
+        adminKey.IsPresentedBy(http.Request)
+            ? TypedResults.Ok(await grades.GradedAsync(cancellation))
+            : Results.Problem(detail: $"Send the operator's key in {AdminKey.HeaderName}.", statusCode: 401, title: "The key is missing or wrong");
 
     private static async Task<Ok<ForemanPage>> Page(ReadForemanHandler handler, CancellationToken cancellation) =>
         TypedResults.Ok(await handler.HandleAsync(new ReadForemanQuery(), cancellation));
