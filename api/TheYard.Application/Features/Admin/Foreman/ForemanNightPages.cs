@@ -9,7 +9,10 @@ namespace TheYard.Application.Features.Admin.Foreman;
 /// </summary>
 /// <param name="store">The kept nights.</param>
 /// <param name="traces">The trace reader.</param>
-public sealed class ForemanNightPages(IForemanStore store, IForemanTraces traces)
+/// <param name="hosted">The Hosted tile's reading.</param>
+/// <param name="evaluated">The Evaluated tile's reading.</param>
+/// <param name="clock">The clock the night is read on.</param>
+public sealed class ForemanNightPages(IForemanStore store, IForemanTraces traces, IForemanHosted hosted, IForemanEvaluated evaluated, TimeProvider clock)
 {
     /// <summary>The newest kept night's page, or null when no night is kept or the store does not answer.</summary>
     /// <param name="cancellation">The request's cancellation.</param>
@@ -35,7 +38,25 @@ public sealed class ForemanNightPages(IForemanStore store, IForemanTraces traces
             var ids = (await store.FindingsAsync(newest.Night, cancellation)).Where(finding => finding.Kept).ToDictionary(finding => finding.Ordinal, finding => finding.Id);
             page = page with { Agent = agent with { Claims = [.. agent.Claims.Select(claim => claim with { Id = ids.GetValueOrDefault(claim.Id) })] } };
         }
-        return page with { Trace = newest.TraceId is { } id ? await traces.ReadAsync(id, cancellation) : null };
+        var monitored = ForemanProofs.Monitored(recent, ForemanNights.NightOf(clock.GetUtcNow()));
+        return page with
+        {
+            Trace = newest.TraceId is { } id ? await traces.ReadAsync(id, cancellation) : null,
+            Proof = ForemanProofs.All(await HostedAsync(cancellation), evaluated.Evaluated(), monitored),
+        };
+    }
+
+    private async Task<ForemanHosted?> HostedAsync(CancellationToken cancellation)
+    {
+        try
+        {
+            return await hosted.HostedAsync(cancellation);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellation.IsCancellationRequested)
+        {
+            // Azure that does not answer leaves the tiles undrawn, never the route a 500.
+            return null;
+        }
     }
 }
 // #endregion foreman-night-pages

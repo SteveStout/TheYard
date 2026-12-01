@@ -25,6 +25,7 @@ public static class MeterRows
         ("Function executions", "the job-hunt Function", "alert-jobhunt-function-executions"),
         ("Bandwidth out", "the site's web plan", "alert-theyard-bytes-sent"),
         ("The budget", "the subscription", "budget-subscription-monthly"),
+        ("The Foreman's model", "the Foundry resource, against a budget of its own", "budget-foreman-model"),
         ("Cost anomalies", "the subscription", "anomaly-subscription-daily"),
     ];
 

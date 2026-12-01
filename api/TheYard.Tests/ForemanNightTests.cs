@@ -263,7 +263,7 @@ public sealed class ForemanNightTests
     {
         var (handler, store) = Night_(Recorded());
         await handler.HandleAsync(new RunForemanNightCommand(false), CancellationToken.None);
-        var pages = new ForemanNightPages(store, new Traces());
+        var pages = new ForemanNightPages(store, new Traces(), new NoHosted(), new NoScore(), new Clock(Now));
         var page = await pages.NewestAsync(CancellationToken.None);
         Assert.Equal([100, 101, 102], page!.Agent!.Claims.Select(claim => claim.Id));
         Assert.Equal("recorded", page.Trace!.TraceId);
@@ -274,9 +274,9 @@ public sealed class ForemanNightTests
     [Fact]
     public async Task With_no_kept_night_or_a_store_that_throws_the_page_is_rung_0s_computed_now()
     {
-        Assert.Null(await new ForemanNightPages(new Store(), new Traces()).NewestAsync(CancellationToken.None));
-        Assert.Null(await new ForemanNightPages(new Broken(), new Traces()).NewestAsync(CancellationToken.None));
-        var page = await new ReadForemanHandler(new Readings(Moved), new ForemanNightPages(new Broken(), new Traces())).HandleAsync(new ReadForemanQuery(), CancellationToken.None);
+        Assert.Null(await new ForemanNightPages(new Store(), new Traces(), new NoHosted(), new NoScore(), new Clock(Now)).NewestAsync(CancellationToken.None));
+        Assert.Null(await new ForemanNightPages(new Broken(), new Traces(), new NoHosted(), new NoScore(), new Clock(Now)).NewestAsync(CancellationToken.None));
+        var page = await new ReadForemanHandler(new Readings(Moved), new ForemanNightPages(new Broken(), new Traces(), new NoHosted(), new NoScore(), new Clock(Now))).HandleAsync(new ReadForemanQuery(), CancellationToken.None);
         Assert.Null(page.Night);
         Assert.StartsWith("No cause with confidence.", page.Cause, StringComparison.Ordinal);
     }
@@ -287,6 +287,16 @@ public sealed class ForemanNightTests
         var page = ForemanPages.Compose(Moved, new ForemanFailures(true, null, []), new ForemanBuild("v", 0, Now.ToUnixTimeMilliseconds()));
         Assert.Contains("1 of 2 Cloud infrastructure cards read red and 0 amber; ", page.What, StringComparison.Ordinal);
         Assert.DoesNotContain("unread", page.What, StringComparison.Ordinal);
+    }
+
+    private sealed class NoHosted : IForemanHosted
+    {
+        public Task<ForemanHosted?> HostedAsync(CancellationToken cancellation) => throw new HttpRequestException("403");
+    }
+
+    private sealed class NoScore : IForemanEvaluated
+    {
+        public ForemanEvaluated? Evaluated() => null;
     }
 
     private sealed class Traces : IForemanTraces
