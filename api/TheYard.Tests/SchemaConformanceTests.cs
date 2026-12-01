@@ -198,7 +198,9 @@ public class SchemaConformanceTests
             var store = StoreObjectIdentifier.Create(entity, StoreObjectType.Table)!.Value;
             foreach (var index in entity.GetIndexes())
             {
-                string columns = string.Join(",", index.Properties.Select(property => property.GetColumnName(store)!));
+                // EF Core 11 types an index's members as IPropertyBase, because an index may now name a complex property;
+                // every index this model declares is over plain columns, and a cast that failed would say otherwise here.
+                string columns = string.Join(",", index.Properties.Cast<IProperty>().Select(property => property.GetColumnName(store)!));
                 bool declaredHere = declared.Indexes.Any(candidate =>
                     string.Equals(candidate.Columns, columns, StringComparison.OrdinalIgnoreCase)
                     && candidate.Unique == index.IsUnique);

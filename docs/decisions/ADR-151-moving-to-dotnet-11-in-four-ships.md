@@ -88,3 +88,7 @@ What the move needed, and what found it:
 - **G6, planted.** With every short-decimal site put back on Math.Round, the whole API suite on .NET 11 passed except RoundingTests: no test that existed before would have caught a cost one cent off.
 
 The job hunt's Function stays on net10.0 until ship 4, so the home page's tech stack table flags it, as its record says it will.
+
+## Addendum, @DATE@ (@VER@): ship 2b, EF Core 11 and the pin
+
+What stopped being true: that the site runs EF Core 10 and Azure.Identity 1.17.1. EF Core 11.0.0 brings Microsoft.Data.SqlClient 7.1.1, and its managed identity sign-in comes from Microsoft.Data.SqlClient.Extensions.Azure 7.1.1, which asks Azure.Identity 1.18.0, so the pin moves there and no further; 1.21.0, the version that failed in ADR-059, stays out. Proven before the push: with the extension removed the API built with no warning and every existing SQL test passed, and only G1 went red (`Assert.NotNull() Failure: Value is null` for both connection strings). EF Core 11 changed one metadata call the tests use, an index's members now typed IPropertyBase, and nothing in the product. The live proof is the one ADR-059 used: /api/health on both names reads Azure SQL Database after the roll; the reading and its time are in the lane's notes.
