@@ -193,8 +193,10 @@ the commit and the push are all a ship needs.
 `.github/workflows/deploy-function.yml` deploys the job hunt's Function when a
 version touches it, started by the after-roll and never setting an
 app setting; `.github/workflows/blog-post.yml` saves a blog post's body from
-`data/blog/<slug>.md`, started by hand; and `.github/workflows/azure-read.yml`
-reads Azure Monitor by hand and leaves the raw answers as its artifact.
+`data/blog/<slug>.md`, started by hand; `.github/workflows/azure-read.yml`
+reads Azure Monitor by hand and leaves the raw answers as its artifact; and `.github/workflows/foreman-eval.yml`
+measures the Foreman's model on a push to `eval/**` or by hand, before the push that depends on it and never
+inside the gate (ADR: The Foreman gets a model).
 
 ![The CI workflow runs on GitHub Actions, every one green, forty-one of them by the end of the second day](https://raw.githubusercontent.com/SteveStout/TheYard/main/docs/images/github-ci-runs.jpg)
 

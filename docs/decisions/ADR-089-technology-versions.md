@@ -29,6 +29,8 @@ Every "latest stable" below was read live on 2026-10-03 from nuget.org, the npm 
 | Azure.Identity | 1.17.1 | 1.21.0 | Pinned. 1.21.0 broke the managed-identity token for SQL Server in the container, and PackagePinTests holds the pin (ADR: A second store on Cosmos DB, and what it costs). |
 | Azure.Communication.Email | 1.1.0 | 1.1.0 | |
 | Azure.Monitor.OpenTelemetry.AspNetCore | 1.6.0 | 1.6.0 | |
+| Microsoft.Agents.AI | 1.28.0 | 1.28.0 | |
+| Microsoft.Agents.AI.OpenAI | 1.28.0 | 1.28.0 | |
 | Microsoft.NET.Test.Sdk | 18.10.1 | 18.10.1 | |
 | coverlet.collector | 6.0.4 | 10.1.0 | Measured both on the same code: 10.1.0 counts branches differently and reported 66.0% where 6.0.4 reported 67.4%, which would move CI's coverage floor with no change to a test. Run by hand on 3 October, CI read 67.7% of branches on 6.0.4, under its 68% floor; the floor is now 90% of lines and 75% of branches with generated code left out (ADR: Counting what the tests cover, the addendum on generated code). Moving to 10.1.0 is its own change, with the floor set again from a measured run. |
 | xunit | 2.9.3 | 2.9.3 | The last v2 release. xUnit v3 is 4.0.1 and changes the test platform (ADR: Staying on .NET 10, and on xUnit v2 for now). |

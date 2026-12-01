@@ -69,6 +69,7 @@ public sealed class MemoryRulesTests(WebApplicationFactory<Program> factory) : I
         ["TheYard.Application.Features.Blog.MemoryBlogStore._events"] = "the blog's events where no database is attached, the oldest dropped past MaxRows",
         ["TheYard.Application.Features.Blog.MemoryBlogStore._derived"] = "one entry a kept post, so bounded by the posts' own MaxRows",
         ["TheYard.Application.Features.Blog.MemoryLinkedInStore._parts"] = "LinkedIn posting's rows in the suite's memory: one a blog post, so bounded by the blog's own posts",
+        ["TheYard.Application.Features.Admin.Foreman.ForemanToolbox._calls"] = "one run's tool calls, refused past ForemanCaps.ToolCalls, and the toolbox lives one run",
         ["TheYard.Application.Features.Blog.MemoryLinkedInStore._states"] = "the connects in flight in the suite's memory: each taken once, and every one past its ten minutes removed on each insert",
         ["TheYard.Application.Features.Blog.LinkedInTokenSeal._key"] = "the token seal's key: 32 bytes, derived once",
         ["TheYard.Application.Features.Blog.MemoryBlogVocabulary._tags"] = "the blog's tags where no database is attached: the starter's, a save's tags and the operator's behind the key, tens",
