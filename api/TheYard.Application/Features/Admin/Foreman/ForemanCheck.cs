@@ -90,7 +90,11 @@ public static partial class ForemanCheck
         var sources = new HashSet<(string Kind, string Id)>();
         var reasons = new List<string>();
         var readings = Numbers(night.Text + " " + string.Join(" ", night.Cards.Select(Line))).ToHashSet(StringComparer.Ordinal);
-        var visitors = calls.Where(call => call.Found && call.Tool == "ReadFailures").Select(call => Words(call.Text)).ToList();
+        // Only a failure's own row, a line with columns, carries text a visitor wrote; the reader's sentences do not.
+        var visitors = calls.Where(call => call.Found && call.Tool == "ReadFailures")
+            .SelectMany(call => call.Text.Split('\n'))
+            .Where(line => line.Contains(" | ", StringComparison.Ordinal) && !line.StartsWith("role | ", StringComparison.Ordinal))
+            .Select(Words).ToList();
         foreach (var (claim, index) in answer.Claims.Select((claim, index) => (claim, index)))
         {
             string text = Collapse(claim.Text.Replace(" \u2014 ", ", ", StringComparison.Ordinal).Replace("\u2014", ", ", StringComparison.Ordinal));

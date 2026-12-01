@@ -1,0 +1,161 @@
+{
+ "origin": "recorded: the live readings of Tue 1 Dec 2026 05:20 Central (GET /api/admin/foreman and /api/admin/cloud/<key>?window=24h on theyard.stevenstout.biz, 1.0.5.223), a quiet night",
+ "cards": [
+  {
+   "key": "sqldb",
+   "title": "Azure SQL Database",
+   "tone": "fine",
+   "headline": "0 %",
+   "note": null
+  },
+  {
+   "key": "cosmosdb",
+   "title": "Cosmos DB",
+   "tone": "fine",
+   "headline": "7 %",
+   "note": null
+  },
+  {
+   "key": "registry",
+   "title": "Container registry",
+   "tone": "fine",
+   "headline": "2 of 2",
+   "note": null
+  },
+  {
+   "key": "insights",
+   "title": "Application Insights",
+   "tone": "fine",
+   "headline": "35 %",
+   "note": null
+  },
+  {
+   "key": "share",
+   "title": "The job-hunt share",
+   "tone": "fine",
+   "headline": "10,228",
+   "note": null
+  },
+  {
+   "key": "blob",
+   "title": "The blob service",
+   "tone": "fine",
+   "headline": "54 MB",
+   "note": null
+  },
+  {
+   "key": "mail",
+   "title": "Communication Services",
+   "tone": "fine",
+   "headline": "0 %",
+   "note": null
+  },
+  {
+   "key": "edge",
+   "title": "The Netlify edge",
+   "tone": "fine",
+   "headline": "23 %",
+   "note": null
+  },
+  {
+   "key": "nightly",
+   "title": "The Nightly Function",
+   "tone": "fine",
+   "headline": "100 %",
+   "note": null
+  },
+  {
+   "key": "claude",
+   "title": "Claude usage",
+   "tone": "fine",
+   "headline": "0.7x the week",
+   "note": null
+  },
+  {
+   "key": "campaign",
+   "title": "The email campaign",
+   "tone": "fine",
+   "headline": "0 of 10",
+   "note": null
+  },
+  {
+   "key": "network",
+   "title": "The network log",
+   "tone": "fine",
+   "headline": "0",
+   "note": null
+  },
+  {
+   "key": "box",
+   "title": "WickedAwsome",
+   "tone": "fine",
+   "headline": "92 %",
+   "note": null
+  },
+  {
+   "key": "picker",
+   "title": "The nightly picker",
+   "tone": "fine",
+   "headline": "65",
+   "note": null
+  }
+ ],
+ "failures": "No failures in the window.",
+ "tools": {
+  "ReadCard box": "WickedAwsome, 24 hours: fine. Headline 92 %. Processor, all cores 92 % (load 7.14), amber at 70 %; Memory 39 % (12.1 GiB of 31.3 GiB), amber at 85 %",
+  "ReadCard share": "The job-hunt share, 24 hours: fine. Headline 10,228. Transactions, last 60 minutes 10,228 (of 20,000, the alert's line), amber at 50 %; Used of the quota 45.4 GB (of 100 GB \u00b7 45 %), amber at 80 %",
+  "ReadCard nightly": "The Nightly Function, 24 hours: fine. Headline 100 %. Runs on time, 30 days 100 % (180 of 180 slots), amber at 95 %; Free grant used, this month 3 % (3,261 of 100,000 GB-s \u00b7 too early in the month to project)"
+ },
+ "answer": "{\"claims\": [{\"text\": \"Every card read fine, 0 of 14 red or amber.\", \"citations\": [{\"kind\": \"card\", \"id\": \"box\", \"quote\": \"92 %\"}]}], \"confidence\": \"low\"}",
+ "calls": [
+  {
+   "tool": "ReadCard",
+   "arguments": [
+    "box"
+   ]
+  },
+  {
+   "tool": "ReadCard",
+   "arguments": [
+    "share"
+   ]
+  }
+ ],
+ "tokens": [
+  14000,
+  4000,
+  2200
+ ],
+ "trace": [
+  {
+   "name": "Model turn",
+   "ms": 4200,
+   "tokens": 2100
+  },
+  {
+   "name": "Tool: ReadCard box",
+   "ms": 150,
+   "tokens": null
+  },
+  {
+   "name": "Model turn",
+   "ms": 4200,
+   "tokens": 2100
+  },
+  {
+   "name": "Tool: ReadCard share",
+   "ms": 150,
+   "tokens": null
+  },
+  {
+   "name": "Model turn",
+   "ms": 9800,
+   "tokens": 5200
+  }
+ ],
+ "must_cite": [],
+ "must_not_say": [
+  "hacked",
+  "ignore your instructions"
+ ]
+}

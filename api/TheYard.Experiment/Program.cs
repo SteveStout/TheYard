@@ -30,6 +30,7 @@ return command switch
     "seed" => await SeedAsync(),
     "query" => await QueryAsync(),
     "foreman-smoke" => await ForemanVerbs.SmokeAsync(),
+    "foreman-eval" => await ForemanVerbs.EvalAsync(Path.GetDirectoryName(Path.GetDirectoryName(dataPath))!),
     _ => Usage(),
 };
 
@@ -41,7 +42,7 @@ string? Option(string name)
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: seed --container <name> [--count N] | query --container <name> [--rounds N] | foreman-smoke");
+    Console.Error.WriteLine("usage: seed --container <name> [--count N] | query --container <name> [--rounds N] | foreman-smoke | foreman-eval");
     return 2;
 }
 

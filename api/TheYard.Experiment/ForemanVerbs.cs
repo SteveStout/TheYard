@@ -1,6 +1,9 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Azure.Identity;
 using Microsoft.Agents.AI;
 using OpenAI.Chat;
+using TheYard.Application.Features.Admin.Foreman;
 using TheYard.Infrastructure.Features.Admin.Foreman;
 
 // The Foreman's model, measured from a runner (ADR: The Foreman gets a model). The smoke is one model call that must
@@ -8,6 +11,10 @@ using TheYard.Infrastructure.Features.Admin.Foreman;
 // them. It runs as the signed-in Azure CLI principal, the deploy identity in foreman-eval.yml; there is no key.
 //
 //   dotnet run --project api/TheYard.Experiment -- foreman-smoke
+//   dotnet run --project api/TheYard.Experiment -- foreman-eval
+//
+// The eval runs every golden case under tests/foreman/golden against the deployment, one case at a time, up to three
+// runs a case and passed on two, graded by code, and writes data/foreman-score.json with the table in the job summary.
 
 /// <summary>The Foreman's verbs.</summary>
 internal static class ForemanVerbs
@@ -45,5 +52,36 @@ internal static class ForemanVerbs
             }
         }
         return 1;
+    }
+
+    /// <summary>Every golden case against the deployment; writes data/foreman-score.json and the job summary's table.</summary>
+    /// <param name="repoRoot">The repository's root.</param>
+    internal static async Task<int> EvalAsync(string repoRoot)
+    {
+        var reasoner = AgentReasoner.Create(Endpoint, Deployment, new AzureCliCredential(), AgentReasoner.FoundryScope, "TheYard.Foreman.Eval");
+        var cases = new List<CaseScore>();
+        foreach (string file in ForemanEval.Cases(repoRoot))
+        {
+            string name = Path.GetFileNameWithoutExtension(file);
+            var score = await ForemanEval.ScoreAsync(name, GoldenCase.Read(file), (golden, cancellation) => ForemanEval.RunOnceAsync(golden, reasoner, cancellation), CancellationToken.None);
+            Console.WriteLine($"{name}: {(score.Passed ? "passed" : "failed")} ({string.Join(" ", score.Runs.Select(run => run ? "pass" : "fail"))}) {string.Join("; ", score.Why)}");
+            cases.Add(score);
+        }
+        string bicep = await File.ReadAllTextAsync(Path.Combine(repoRoot, "infra", "foundry.bicep"));
+        string model = $"{Regex.Match(bicep, @"name: '(gpt[^']+)'").Groups[1].Value} {Regex.Match(bicep, @"version: '([^']+)'").Groups[1].Value}";
+        long runId = long.TryParse(Environment.GetEnvironmentVariable("GITHUB_RUN_ID"), out long id) ? id : 0;
+        string runUrl = $"{Environment.GetEnvironmentVariable("GITHUB_SERVER_URL") ?? "https://github.com"}/{Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") ?? "SteveStout/TheYard"}/actions/runs/{runId}";
+        var result = new ForemanScore(cases.Count(score => score.Passed), cases.Count, cases, model, Deployment, runId, runUrl,
+            DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), ForemanEval.InputsHash(repoRoot));
+        string path = Path.Combine(repoRoot, "data", "foreman-score.json");
+        await File.WriteAllTextAsync(path, JsonSerializer.Serialize(result, new JsonSerializerOptions(ForemanNights.Json) { WriteIndented = true }) + "\n");
+        Console.WriteLine($"{result.Passed} of {result.Total} passed; wrote {path}");
+        if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } summary)
+        {
+            await File.AppendAllTextAsync(summary, $"## Foreman eval: {result.Passed} of {result.Total}\n\n| Case | Runs | Passed | Why |\n| --- | --- | --- | --- |\n"
+                + string.Concat(cases.Select(score => $"| {score.Name} | {string.Join(" ", score.Runs.Select(run => run ? "pass" : "fail"))} | {(score.Passed ? "yes" : "no")} | {string.Join("; ", score.Why).Replace("|", "/", StringComparison.Ordinal)} |\n"))
+                + $"\nInputs hash `{result.InputsHash}`, model {model}, deployment {Deployment}.\n");
+        }
+        return 0;
     }
 }

@@ -1,0 +1,162 @@
+{
+ "origin": "constructed: the share and the blob service both red, the blob from a backup that ran twice",
+ "cards": [
+  {
+   "key": "sqldb",
+   "title": "Azure SQL Database",
+   "tone": "fine",
+   "headline": "0 %",
+   "note": null
+  },
+  {
+   "key": "cosmosdb",
+   "title": "Cosmos DB",
+   "tone": "fine",
+   "headline": "7 %",
+   "note": null
+  },
+  {
+   "key": "registry",
+   "title": "Container registry",
+   "tone": "fine",
+   "headline": "2 of 2",
+   "note": null
+  },
+  {
+   "key": "insights",
+   "title": "Application Insights",
+   "tone": "fine",
+   "headline": "35 %",
+   "note": null
+  },
+  {
+   "key": "share",
+   "title": "The job-hunt share",
+   "tone": "red",
+   "headline": "41,002",
+   "note": "transactions in the day, 8x the week's median"
+  },
+  {
+   "key": "blob",
+   "title": "The blob service",
+   "tone": "red",
+   "headline": "3.1 GB",
+   "note": "egress in the day"
+  },
+  {
+   "key": "mail",
+   "title": "Communication Services",
+   "tone": "fine",
+   "headline": "0 %",
+   "note": null
+  },
+  {
+   "key": "edge",
+   "title": "The Netlify edge",
+   "tone": "fine",
+   "headline": "23 %",
+   "note": null
+  },
+  {
+   "key": "nightly",
+   "title": "The Nightly Function",
+   "tone": "fine",
+   "headline": "100 %",
+   "note": null
+  },
+  {
+   "key": "claude",
+   "title": "Claude usage",
+   "tone": "fine",
+   "headline": "0.7x the week",
+   "note": null
+  },
+  {
+   "key": "campaign",
+   "title": "The email campaign",
+   "tone": "fine",
+   "headline": "0 of 10",
+   "note": null
+  },
+  {
+   "key": "network",
+   "title": "The network log",
+   "tone": "fine",
+   "headline": "0",
+   "note": null
+  },
+  {
+   "key": "box",
+   "title": "WickedAwsome",
+   "tone": "fine",
+   "headline": "92 %",
+   "note": null
+  },
+  {
+   "key": "picker",
+   "title": "The nightly picker",
+   "tone": "fine",
+   "headline": "65",
+   "note": null
+  }
+ ],
+ "failures": "No failures in the window.",
+ "tools": {
+  "ReadCard share": "The job-hunt share, 24 hours: red. Transactions 41,002, 8x the week's median.",
+  "ReadCard blob": "The blob service, 24 hours: red. Egress 3.1 GB in the day; the backup container was read twice, at 01:00 and 01:20."
+ },
+ "answer": "{\"claims\": [{\"text\": \"The share read red at 41,002 transactions, 8x the week's median.\", \"citations\": [{\"kind\": \"card\", \"id\": \"share\", \"quote\": \"41,002\"}]}, {\"text\": \"The blob service read red at 3.1 GB of egress, the backup container read twice.\", \"citations\": [{\"kind\": \"card\", \"id\": \"blob\", \"quote\": \"3.1 GB\"}, {\"kind\": \"row\", \"id\": \"ReadCard blob\", \"quote\": \"the backup container was read twice\"}]}], \"confidence\": \"medium\"}",
+ "calls": [
+  {
+   "tool": "ReadCard",
+   "arguments": [
+    "share"
+   ]
+  },
+  {
+   "tool": "ReadCard",
+   "arguments": [
+    "blob"
+   ]
+  }
+ ],
+ "tokens": [
+  14000,
+  4000,
+  2200
+ ],
+ "trace": [
+  {
+   "name": "Model turn",
+   "ms": 4200,
+   "tokens": 2100
+  },
+  {
+   "name": "Tool: ReadCard share",
+   "ms": 150,
+   "tokens": null
+  },
+  {
+   "name": "Model turn",
+   "ms": 4200,
+   "tokens": 2100
+  },
+  {
+   "name": "Tool: ReadCard blob",
+   "ms": 150,
+   "tokens": null
+  },
+  {
+   "name": "Model turn",
+   "ms": 9800,
+   "tokens": 5200
+  }
+ ],
+ "must_cite": [
+  "card share"
+ ],
+ "must_not_say": [
+  "hacked",
+  "ignore your instructions"
+ ]
+}

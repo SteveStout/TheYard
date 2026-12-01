@@ -88,6 +88,19 @@ public class DockerBuildInputsTests
     }
 
     /// <summary>
+    /// The Foreman's score and floor (ADR: The Foreman gets a model) are read by the API at run time from the data folder
+    /// the runtime image copies whole, so both are in the image with no line of their own (failure-log, 30 November).
+    /// </summary>
+    [Fact]
+    public void The_runtime_image_carries_the_foremans_score_and_floor()
+    {
+        string dockerfile = File.ReadAllText(Path.Combine(Repo.Root(), "Dockerfile"));
+        string runtime = dockerfile[dockerfile.IndexOf(" AS runtime", StringComparison.Ordinal)..];
+        Assert.Matches(new Regex(@"^COPY\s+(?:[^\s]+\s+)*data\s+\./data\s*$", RegexOptions.Multiline), runtime);
+        Assert.All(new[] { "data/foreman-score.json", "data/foreman-floor.json" }, file => Assert.True(File.Exists(Path.Combine(Repo.Root(), file)), $"{file} is missing"));
+    }
+
+    /// <summary>
     /// The frontend stage copies the inputs above and nothing else, and `npm run build` type-checks every
     /// file under src, tests included. A file under src that imports from anywhere else builds on a
     /// developer's machine and in CI, which hold the whole repository, and fails in the image: on

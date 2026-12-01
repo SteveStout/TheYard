@@ -94,7 +94,8 @@ public class CostSpikeTests(WebApplicationFactory<Program> factory) : IClassFixt
     [Fact]
     public void Every_named_meters_rule_is_written_in_a_template_under_its_own_name()
     {
-        string templates = string.Concat(Directory.GetFiles(Path.Combine(Repo.Root(), "infra"), "jobhunt*.bicep").Select(File.ReadAllText));
+        // The job hunt's templates, and the Foreman's resource whose $5 budget is its own row (ADR: The Foreman gets a model).
+        string templates = string.Concat(Directory.GetFiles(Path.Combine(Repo.Root(), "infra"), "jobhunt*.bicep").Append(Path.Combine(Repo.Root(), "infra", "foundry.bicep")).Select(File.ReadAllText));
 
         Assert.All(MeterRows.Named, meter => Assert.Contains($"name: '{meter.Rule}'", templates, StringComparison.Ordinal));
     }

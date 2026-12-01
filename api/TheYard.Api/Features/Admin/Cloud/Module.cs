@@ -192,6 +192,12 @@ public sealed class Module : IModule
             var identity = provider.GetRequiredService<HostIdentity>();
             return new InsightsSpans(new AzureMetrics(clientId, configured: identity.OnAppService, identity: identity), workspace);
         });
+        // Resource Manager reads with the site's identity, which the Foreman's Hosted tile reads the Foundry resource through.
+        services.AddSingleton<IAzureReads>(provider =>
+        {
+            var identity = provider.GetRequiredService<HostIdentity>();
+            return new ArmReads(new AzureMetrics(clientId, configured: identity.OnAppService, identity: identity));
+        });
         // #endregion resource-wiring
     }
 

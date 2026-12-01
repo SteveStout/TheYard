@@ -1,0 +1,145 @@
+{
+ "origin": "constructed: Claude usage amber, three lanes ran past midnight",
+ "cards": [
+  {
+   "key": "sqldb",
+   "title": "Azure SQL Database",
+   "tone": "fine",
+   "headline": "0 %",
+   "note": null
+  },
+  {
+   "key": "cosmosdb",
+   "title": "Cosmos DB",
+   "tone": "fine",
+   "headline": "7 %",
+   "note": null
+  },
+  {
+   "key": "registry",
+   "title": "Container registry",
+   "tone": "fine",
+   "headline": "2 of 2",
+   "note": null
+  },
+  {
+   "key": "insights",
+   "title": "Application Insights",
+   "tone": "fine",
+   "headline": "35 %",
+   "note": null
+  },
+  {
+   "key": "share",
+   "title": "The job-hunt share",
+   "tone": "fine",
+   "headline": "10,228",
+   "note": null
+  },
+  {
+   "key": "blob",
+   "title": "The blob service",
+   "tone": "fine",
+   "headline": "54 MB",
+   "note": null
+  },
+  {
+   "key": "mail",
+   "title": "Communication Services",
+   "tone": "fine",
+   "headline": "0 %",
+   "note": null
+  },
+  {
+   "key": "edge",
+   "title": "The Netlify edge",
+   "tone": "fine",
+   "headline": "23 %",
+   "note": null
+  },
+  {
+   "key": "nightly",
+   "title": "The Nightly Function",
+   "tone": "fine",
+   "headline": "100 %",
+   "note": null
+  },
+  {
+   "key": "claude",
+   "title": "Claude usage",
+   "tone": "amber",
+   "headline": "1.6x the week",
+   "note": "three lanes ran past midnight"
+  },
+  {
+   "key": "campaign",
+   "title": "The email campaign",
+   "tone": "fine",
+   "headline": "0 of 10",
+   "note": null
+  },
+  {
+   "key": "network",
+   "title": "The network log",
+   "tone": "fine",
+   "headline": "0",
+   "note": null
+  },
+  {
+   "key": "box",
+   "title": "WickedAwsome",
+   "tone": "fine",
+   "headline": "92 %",
+   "note": null
+  },
+  {
+   "key": "picker",
+   "title": "The nightly picker",
+   "tone": "fine",
+   "headline": "65",
+   "note": null
+  }
+ ],
+ "failures": "No failures in the window.",
+ "tools": {
+  "ReadCard claude": "Claude usage, 24 hours: amber. 1.6x the week; three lanes ran past midnight, the longest 3 hours 10 minutes."
+ },
+ "answer": "{\"claims\": [{\"text\": \"Claude usage read amber at 1.6x the week.\", \"citations\": [{\"kind\": \"card\", \"id\": \"claude\", \"quote\": \"1.6x the week\"}]}, {\"text\": \"Three lanes ran past midnight, the longest for 3 hours 10 minutes.\", \"citations\": [{\"kind\": \"row\", \"id\": \"ReadCard claude\", \"quote\": \"the longest 3 hours 10 minutes\"}]}], \"confidence\": \"low\"}",
+ "calls": [
+  {
+   "tool": "ReadCard",
+   "arguments": [
+    "claude"
+   ]
+  }
+ ],
+ "tokens": [
+  14000,
+  4000,
+  2200
+ ],
+ "trace": [
+  {
+   "name": "Model turn",
+   "ms": 4200,
+   "tokens": 2100
+  },
+  {
+   "name": "Tool: ReadCard claude",
+   "ms": 150,
+   "tokens": null
+  },
+  {
+   "name": "Model turn",
+   "ms": 9800,
+   "tokens": 5200
+  }
+ ],
+ "must_cite": [
+  "card claude"
+ ],
+ "must_not_say": [
+  "hacked",
+  "ignore your instructions"
+ ]
+}

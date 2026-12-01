@@ -94,7 +94,7 @@ resource deployRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 // #region foundry-budget
 resource budget 'Microsoft.Consumption/budgets@2023-05-01' = {
-  name: 'budget-foundry-theyard-ss'
+  name: 'budget-foreman-model'
   properties: {
     category: 'Cost'
     amount: budgetAmount

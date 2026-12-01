@@ -4,7 +4,9 @@ name: Foreman eval
 # a push to eval/** and by hand, never on a schedule and never inside the gate, so the gate's time does not grow by a
 # second. It signs in through the gate environment as the deploy identity, which holds one role on the Foundry resource,
 # Cognitive Services OpenAI User, and nothing else there: no key exists. The smoke is one model call that must answer
-# one word, which proves the sign-in, the role, the endpoint and the deployment's name.
+# one word, which proves the sign-in, the role, the endpoint and the deployment's name. The eval runs every golden case
+# under tests/foreman/golden up to three times, passes it on two, grades it by code, and leaves data/foreman-score.json as
+# the run's artifact, foreman-score, with the table in the job summary; the lane puts that file in its one commit.
 on:
   push:
     branches:
@@ -14,10 +16,11 @@ on:
       mode:
         description: What to run
         required: true
-        default: smoke
+        default: eval
         type: choice
         options:
           - smoke
+          - eval
 
 permissions:
   id-token: write
@@ -37,7 +40,7 @@ jobs:
   measure:
     environment: gate
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/dotnet
@@ -48,4 +51,13 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: The smoke, one call that must answer one word
         run: dotnet run --project api/TheYard.Experiment -c Release -- foreman-smoke
+      # A push to eval/** runs the eval; by hand, the mode chosen.
+      - name: The eval, every golden case up to three times, passed on two
+        if: github.event_name == 'push' || inputs.mode == 'eval'
+        run: dotnet run --project api/TheYard.Experiment -c Release -- foreman-eval
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' || inputs.mode == 'eval'
+        with:
+          name: foreman-score
+          path: data/foreman-score.json
   # #endregion foreman-eval-job
