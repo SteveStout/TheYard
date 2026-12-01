@@ -109,3 +109,7 @@ What the move needed, and what found it:
 - **The SDK's restore hook.** Restored through the test project, the Function's build warns AZFW0108; CI and the gate restore the Function itself first.
 
 The home page's tech stack table flagged the Function's row from ship 2 to this version, and clears it here by itself, as ADR-089's addendum of 1.0.4.71 says it will.
+
+## Addendum, @DATE@ (@VER@): ship 4b, the runtime written on the site itself
+
+The Function's first .NET 11 deploy stopped before its zip on the runtime step: the CLI's runtime command reads the app's plan, which the deploy identity may not read. The guard did its job, the Function stayed on .NET 10 and answering, and the plan's fallback (a hand run of infra/jobhunt.bicep) was not needed: the step now patches the site's own functionAppConfig, which the identity may write (ADR-098, its addendum of this version). Running the bicep by hand was the other way, and it would also have replaced the app's whole settings list with the template's.

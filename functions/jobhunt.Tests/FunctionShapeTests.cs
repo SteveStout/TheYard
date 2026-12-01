@@ -65,7 +65,9 @@ public sealed class FunctionShapeTests
         Assert.True(runtime > 0 && runtime < zip, "the runtime step must run before the zip deploy");
         string region = workflow[runtime..workflow.IndexOf("#endregion the-runtime", StringComparison.Ordinal)];
         Assert.Contains("functions/jobhunt/JobHunt.Functions.csproj", region, StringComparison.Ordinal);
-        Assert.Contains("az functionapp runtime config set", region, StringComparison.Ordinal);
+        Assert.Contains("az rest --method patch", region, StringComparison.Ordinal);
+        // Not the CLI's runtime command: it also reads the app's plan, which the deploy identity may not, and was refused.
+        Assert.DoesNotContain("runtime config set", region, StringComparison.Ordinal);
         Assert.Contains("exit 1", region, StringComparison.Ordinal);
         Assert.DoesNotContain("appsettings", region, StringComparison.Ordinal);
     }
