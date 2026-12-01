@@ -53,9 +53,10 @@ public sealed class OutcomesTimer(IMergeStore store, IHttpClientFactory http, Ti
             }
             string worklist = await parts.Pass.WorklistAsync(ReadsAPart, ct);
             string ingest = await parts.Ingest.RunAsync(ReadsAPart, ct);
-            string refresh = await parts.Refresh.RunAsync(ct);
+            bool quiet = new[] { plan, worklist, ingest }.All(line => line.StartsWith("unchanged", StringComparison.Ordinal));
+            string refresh = RefreshDue(quiet, time.GetUtcNow()) ? await parts.Refresh.RunAsync(ct) : "unchanged refresh skipped: nothing new this hour";
             RunLines.Counted(run, worklist + " " + ingest, ("worklisted", @"worklist \S+ opportunities (\d+)"), ("admitted", @"admitted (\d+)"), ("refused", @"refused (\d+)"));
-            bool quiet = new[] { plan, worklist, ingest, refresh }.All(line => line.StartsWith("unchanged", StringComparison.Ordinal));
+            quiet = quiet && refresh.StartsWith("unchanged", StringComparison.Ordinal);
             run.Came(refresh.StartsWith("blocked", StringComparison.Ordinal) ? "blocked" : quiet ? "unchanged" : "success", refresh.StartsWith("blocked", StringComparison.Ordinal) ? "mismatch" : null);
             log.LogInformation("outcomes: {Plan} | {Worklist} | {Ingest} | {Refresh}", plan, worklist, ingest, refresh);
         }
@@ -69,6 +70,13 @@ public sealed class OutcomesTimer(IMergeStore store, IHttpClientFactory http, Ti
             RunLines.Write(log, run, time.GetUtcNow());
         }
     }
+
+    /// <summary>
+    /// Whether the hourly pass redraws the tabs and the stats file: when plan, worklist or ingest changed something, and
+    /// once a day at the first tick after midnight Central, so the six-month window and the refresh date roll. A quiet hour
+    /// skips it: reading the views costs most of a pass's time.
+    /// </summary>
+    public static bool RefreshDue(bool quiet, DateTimeOffset now) => !quiet || CentralClock.Local(now).Hour == 0;
 
     /// <summary>The mode an OUTCOMES value names: shadow, on, or off for anything else.</summary>
     public static OutcomeMode Mode(string? value) =>

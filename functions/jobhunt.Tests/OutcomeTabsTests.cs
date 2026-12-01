@@ -135,6 +135,10 @@ public sealed class OutcomeTabsTests
         Assert.True(share.Files.ContainsKey(OutcomePaths.Stats));
         Assert.False(OutcomesTimer.SheetOn("shadow"));
         Assert.True(OutcomesTimer.SheetOn(" on"));
+        Assert.True(OutcomesTimer.RefreshDue(quiet: false, Now));
+        Assert.False(OutcomesTimer.RefreshDue(quiet: true, Now));
+        Assert.True(OutcomesTimer.RefreshDue(quiet: true, new DateTimeOffset(2026, 12, 1, 6, 33, 0, TimeSpan.Zero)));
+        Assert.False(OutcomesTimer.RefreshDue(quiet: true, new DateTimeOffset(2026, 12, 1, 7, 33, 0, TimeSpan.Zero)));
     }
 
     [Fact]
