@@ -7,7 +7,8 @@ namespace JobHunt.Functions.Tests;
 /// <summary>
 /// The 30-minute inbox pass (Steve's 2026-10-23 alpha goal): the leads harvest on harvests before it archives
 /// and leaves anything it cannot read whole, the triage step hands the model only mail no triage run has
-/// judged, and the pass runs every half hour. The alerts below are in the shape LinkedIn sends, with made-up jobs.
+/// judged, and the pass runs every half hour. The alerts below are in the shape LinkedIn and Ladders send, with made-up
+/// jobs; a Ladders alert carries the labels Gmail gave the real ones (CATEGORY_UPDATES, no INBOX).
 /// </summary>
 public sealed class InboxPassTests
 {
@@ -77,7 +78,66 @@ public sealed class InboxPassTests
         string line = await new LeadsHarvest(scratch.Store, inbox, new FixedTime(Morning)).RunAsync(false, CancellationToken.None);
         Assert.Empty(inbox.Archived);
         Assert.False(File.Exists(Path.Combine(scratch.Root, "nightly", "leads-2026-10-23.md")));
-        Assert.Equal("SHADOW alerts 1, requisitions 2, pass 1, blocks unread 0, digest headers skipped 1", line);
+        Assert.False(File.Exists(Path.Combine(scratch.Root, "leads-shadow", "canary.tsv")));
+        Assert.Equal("SHADOW alerts 1, requisitions 2, pass 1, blocks unread 0, digest headers skipped 1, already harvested 0", line);
+    }
+
+    private const string LaddersJobs =
+        "Jobs Posted in the Last 24 Hours Senior Software Engineer, Full-Stack $160K - $210K* | Epic | Remote Apply Now Apply Now " +
+        "Web Technical Lead $120K - $145K* | RIVA Solutions Inc. | Remote Apply Now Apply Now *Ladders estimates are based on our calculations.";
+
+    [Fact]
+    public async Task A_Ladders_alert_filed_under_Updates_is_harvested_and_left_where_it_is()
+    {
+        // 36 Ladders alerts in the 30 days to 11/19, every one labelled CATEGORY_UPDATES with no INBOX, none harvested.
+        using var scratch = new Scratch();
+        scratch.Master("");
+        var inbox = new MemoryInbox(Ladders("1a1be0252b513022", "CATEGORY_UPDATES", "UNREAD"));
+
+        string line = await new LeadsHarvest(scratch.Store, inbox, new FixedTime(Morning)).RunAsync(true, CancellationToken.None);
+
+        string leads = File.ReadAllText(Path.Combine(scratch.Root, "nightly", "leads-2026-10-23.md"));
+        Assert.Contains("## 1a1be0252b513022 | Ladders, jobs@my.theladders.com", leads, StringComparison.Ordinal);
+        Assert.Contains("| Epic | Senior Software Engineer, Full-Stack | Remote; board's estimate $160K - $210K, not a posted band", leads, StringComparison.Ordinal);
+        Assert.Empty(inbox.Archived);
+        Assert.Contains("harvested 1 to nightly/leads-2026-10-23.md, 0 archived and read back, 0 failed, 0 left", line, StringComparison.Ordinal);
+        Assert.Contains("1 outside the inbox left where they are", line, StringComparison.Ordinal);
+        Assert.All(inbox.Queries.Where(q => q.Contains("theladders", StringComparison.Ordinal)), q => Assert.DoesNotContain("in:inbox", q, StringComparison.Ordinal));
+        Assert.Contains("jobs@my.theladders.com\tLadders\t1\t1\tok", File.ReadAllText(Path.Combine(scratch.Root, "leads-shadow", "canary.tsv")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_alert_a_leads_file_already_names_is_not_harvested_twice()
+    {
+        using var scratch = new Scratch();
+        scratch.Master("");
+        scratch.Write("nightly/leads-2026-10-22.md", "## 1a1be0252b513022 | Ladders, jobs@my.theladders.com | 2026-10-22 08:00 Central\n");
+        var inbox = new MemoryInbox(Ladders("1a1be0252b513022", "CATEGORY_UPDATES"), Ladders("1a1be0252b5130ff", "CATEGORY_UPDATES"));
+
+        string line = await new LeadsHarvest(scratch.Store, inbox, new FixedTime(Morning)).RunAsync(true, CancellationToken.None);
+
+        string leads = File.ReadAllText(Path.Combine(scratch.Root, "nightly", "leads-2026-10-23.md"));
+        Assert.Contains("## 1a1be0252b5130ff", leads, StringComparison.Ordinal);
+        Assert.DoesNotContain("1a1be0252b513022", leads, StringComparison.Ordinal);
+        Assert.DoesNotContain("1a1be0252b513022", inbox.Read);
+        Assert.StartsWith("ON alerts 1,", line, StringComparison.Ordinal);
+        Assert.Contains("already harvested 1", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_sender_with_mail_and_nothing_harvested_is_named_by_the_canary()
+    {
+        // An alert that never reads whole is never harvested: an empty harvest that is not a quiet board says so.
+        using var scratch = new Scratch();
+        scratch.Master("");
+        var inbox = new MemoryInbox(new InboxMessage("1a1be0252b5130aa", "t9", "Ladders <jobs@inform.theladders.com>", "Your weekly digest", Morning, "a layout no reader knows") { Labels = ["CATEGORY_UPDATES"] });
+
+        string line = await new LeadsHarvest(scratch.Store, inbox, new FixedTime(Morning)).RunAsync(true, CancellationToken.None);
+
+        string canary = File.ReadAllText(Path.Combine(scratch.Root, "leads-shadow", "canary.tsv"));
+        Assert.Contains("jobs@inform.theladders.com\tLadders\t1\t0\tEMPTY", canary, StringComparison.Ordinal);
+        Assert.Contains("jobs@my.theladders.com\tLadders\t0\t0\tok", canary, StringComparison.Ordinal);
+        Assert.EndsWith("| canary: mail and 0 harvested in 7 days from jobs@inform.theladders.com", line, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -158,7 +218,10 @@ public sealed class InboxPassTests
     }
 
     private static InboxMessage Alert(string id, string thread, string text) =>
-        new(id, thread, "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>", "Lead Engineer at Acme", Morning, text.Replace('\n', ' ')) { Lines = text };
+        new(id, thread, "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>", "Lead Engineer at Acme", Morning, text.Replace('\n', ' ')) { Lines = text, Labels = ["INBOX"] };
+
+    private static InboxMessage Ladders(string id, params string[] labels) =>
+        new(id, "t-" + id, "Ladders <jobs@my.theladders.com>", "Work Remotely - New Openings", Morning, LaddersJobs) { Labels = labels };
 
     /// <summary>Every .cs file of one slice, read across the Function's three rings (ADR-117).</summary>
     private static string SliceCode(string root, string slice) => string.Join("\n", new[] { "JobHunt.Domain", "JobHunt.Application", "JobHunt.Infrastructure" }
@@ -203,7 +266,13 @@ public sealed class InboxPassTests
             return Task.FromResult<IReadOnlyList<string>>([.. found.Select(m => m.Id).Take(max)]);
         }
 
-        public Task<InboxMessage> ReadAsync(string id, CancellationToken ct) => Task.FromResult(messages.Single(m => m.Id == id));
+        public List<string> Read { get; } = [];
+
+        public Task<InboxMessage> ReadAsync(string id, CancellationToken ct)
+        {
+            Read.Add(id);
+            return Task.FromResult(messages.Single(m => m.Id == id));
+        }
 
         public Task<IReadOnlyList<string>> ThreadSendersAsync(string threadId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<string>>([.. messages.Where(m => m.ThreadId == threadId).Select(m => m.From)]);
