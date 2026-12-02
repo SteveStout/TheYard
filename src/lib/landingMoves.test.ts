@@ -26,8 +26,8 @@ describe('the home page’s own words (ADR-082, the addendum on the home page’
       line: 'Book 20 minutes opens an email to me with those three questions in it, and I answer with a time.',
     });
     expect(DOCK_REVIEW).toBe('Check my work');
-    expect(readAllLine(13)).toBe('Read all 13 named recommendations');
-    expect(readAllLine(null)).toBe('Read all named recommendations');
+    expect(readAllLine(13)).toBe('All 13 recommendations');
+    expect(readAllLine(null)).toBe('All recommendations');
   });
 
   it('asks the review route’s own question in the close, under the number after the ten sections, 01 to 11 with Verified first, Strengths second and no gap', () => {

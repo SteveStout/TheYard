@@ -186,6 +186,40 @@
   gap: var(--space-5);
 }
 
+/* Squared up from 1280, as the squareup1202 picture draws it: the two heads share the first row and post N beside voice
+   N the next three, each card its row's height, so both columns end on one line. Each column takes the rows as a
+   subgrid with the rows' own gap; the posts' card list gives its cards to it. Only here: the cards keep their own
+   look on the review route and the blog. */
+@media (min-width: 1280px) {
+  .pv {
+    grid-template-rows: auto repeat(3, 1fr);
+    align-items: stretch;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .pv > [data-mock='posts'],
+  .pv > [data-mock='voices'] {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    row-gap: normal;
+  }
+
+  /* A container's layout containment would make the subgrid a grid of its own, so here the posts are not one. */
+  .pv > [data-mock='posts'] {
+    container-type: normal;
+  }
+
+  .pv > [data-mock='posts'] > div {
+    display: contents;
+  }
+
+  /* A post's foot on its card's bottom line, as a voice's already is. */
+  .pv [data-testid='blog-mini'] > div > p:last-child {
+    margin-top: auto;
+  }
+}
+
 .voices {
   display: flex;
   flex-direction: column;
@@ -193,21 +227,26 @@
   min-width: 0;
 }
 
-.allRecs {
-  display: inline-flex;
-  align-self: flex-end;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--touch-target);
+/* The way to every recommendation, on the 06 head's right as "All posts" is on the 05 head's. */
+.allVoices {
   color: var(--color-accent);
-  font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.allRecs:focus-visible {
+.allVoices:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
+}
+
+/* A thumb's height on a phone (WCAG 2.2 target size), as "All posts". */
+@media (max-width: 639.98px) {
+  .allVoices {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+  }
 }
 
 /* The build: the gate's three figures, then the stack's header with the way to the whole table. */

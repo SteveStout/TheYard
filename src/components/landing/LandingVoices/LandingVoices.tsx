@@ -1,7 +1,8 @@
 /**
  * Does:      Draws the home page's "What colleagues say" column (ADR-082, the addendum on the home page's order): the
  *            shared section head with its 03 badge, its words the link to where the recommendations were written, the
- *            three named voices in the answer's own words, and the way to every one of them with the answer's count.
+ *            way to every one of them with the answer's count on its right, and the three named voices in the answer's
+ *            own words.
  * Does not:  Read the recommendations (Landing.tsx hands in the one answer the page reads) or pick the three names
  *            (src/lib/voices.ts does).
  * Used by:   Landing.tsx.
@@ -35,18 +36,20 @@ export function LandingVoices({
             What colleagues say
           </a>
         }
+        meta={
+          <a
+            className={styles.allVoices}
+            href={RECOMMENDATIONS_ADDRESS}
+            data-testid="landing-recommendations-all"
+          >
+            {readAllLine(recommendations?.length ?? null)} <span aria-hidden="true">→</span>
+          </a>
+        }
         seen
       />
       {VOICES.home.map((name) => (
         <Voice key={name} name={name} recommendations={recommendations} onFollow={() => {}} />
       ))}
-      <a
-        className={styles.allRecs}
-        href={RECOMMENDATIONS_ADDRESS}
-        data-testid="landing-recommendations-all"
-      >
-        {readAllLine(recommendations?.length ?? null)} <span aria-hidden="true">→</span>
-      </a>
     </div>
   );
 }

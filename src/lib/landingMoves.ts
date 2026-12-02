@@ -51,11 +51,9 @@ export const LANDING_CLOSE = {
 /** The dock's first button on the home page; the second is the resume, as on the review route. */
 export const DOCK_REVIEW = 'Check my work';
 
-/** The link under the three voices, with the answer's own count, or without one before the answer. */
+/** The way to every recommendation on the voices' head, with the answer's own count, or without one before the answer. */
 export function readAllLine(count: number | null): string {
-  return count === null
-    ? 'Read all named recommendations'
-    : `Read all ${count} named recommendations`;
+  return count === null ? 'All recommendations' : `All ${count} recommendations`;
 }
 
 /** The newest post's badge: "New post" while the sidebar's own rule calls it new (under a week old), else "Latest post". */
