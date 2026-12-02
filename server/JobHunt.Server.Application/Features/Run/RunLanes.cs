@@ -19,7 +19,7 @@ namespace JobHunt.Server.Application.Features.Run;
 /// named for its slot. It never starts from 05:30 to 07:00 Central, the morning's own window, nor so close before 05:30
 /// that its lanes' limits could carry it past then, and that is read again once the lock is held, because the wait for
 /// it counts too. A slot whose lane already ran live does not run that lane again, and a hand-off must name the slot's
-/// own posting.
+/// own posting. The day is read again before the apply lane, so a form another computer sent since the run began is off its list.
 /// </summary>
 /// <param name="share">The share.</param>
 /// <param name="guards">The checks.</param>
@@ -94,8 +94,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
     {
         (DateOnly day, bool dry) = (run.Day, run.Dry);
         DayReads? reads = null;
-        Ceilings? ceilings = null;
-        string? closed = null;
+        (Ceilings? ceilings, string? closed) = (null, null);
         var stops = new LaneStops(guards.Browser);
         try
         {
@@ -159,6 +158,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
                 invitesRoom = recount.Room;
                 start = start with { Lines = [.. start.Lines, .. recount.Lines], LiveCount = recount.Live };
             }
+            reads = lane == Lane.Apply ? await work.Reader.ReadAsync(day, ct) : reads;
             DayReads worked = run.Role is null ? reads! : reads! with { Queues = await RoleQueueAsync(reads!, run, ct), Slot = run.Slot, Role = run.Role };
             Worklist list = await WorklistAsync(lane, worked, ceilings!, before!, reports, invitesRoom, linkedIn, dry, ct);
             (LaneReport report, string? ended) = await stops.AfterAsync(lane, await work.Runner.RunAsync(start, list, ct), dry, ct);
