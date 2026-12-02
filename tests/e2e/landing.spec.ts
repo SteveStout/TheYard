@@ -164,7 +164,7 @@ for (const viewport of [
         await expect(voices.getByTestId('voice-pull').nth(index)).toHaveText(`"${entry.pull}"`);
       }
       const all = page.getByTestId('landing-recommendations-all');
-      await expect(all).toContainText(`Read all ${WRITERS.length} named recommendations`);
+      await expect(all).toContainText(`All ${WRITERS.length} recommendations`);
       await expect(all).toHaveAttribute('href', '/?view=recommendations');
       await expect(page.getByTestId('landing-recommendations')).toHaveCount(0);
 

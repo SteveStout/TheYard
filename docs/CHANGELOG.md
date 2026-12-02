@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **1.0.5.251** (2026-12-02): On the home page from 1280 up, Latest posts and What colleagues say are three rows of one height, post beside voice, so both columns end on one line, and the way to every recommendation reads "All 13 recommendations" in the 06 head beside "All posts" in the 05 head, where it hung under the voices.
 - **1.0.5.250** (2026-12-02): The 6 AM program reads the tracker again just before the apply lane builds its list, so a form the Laptop submitted after 06:00 is off it; on 12/2 the box applied a second time to two postings the Laptop had submitted at 06:09 and 06:12.
 - **1.0.5.249** (2026-12-02): The 6 AM apply lane takes every READY row that clears its gates, up to twelve where it held ten, and is handed 60 turns and 7 minutes a row for the list, so a full morning is not ended mid-form; on 12/2 the ten-row room had held back an eleventh row that cleared every gate.
 - **1.0.5.248** (2026-12-02): The site calls Steve a Staff .NET engineer where it named two levels, Lead and Staff, matching his resume and LinkedIn from 12/1: the first screens of home, the review route and About, their heads, the link preview card, the crawler About page, llms.txt and the blog byline, with a test that keeps the old title out (ADR-142).

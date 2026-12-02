@@ -132,6 +132,89 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
   }
 });
 
+// The posts beside the voices, squared up (the squareup1202 picture): from 1280 the two heads share one line with both
+// links in them, post N and voice N share their top and bottom edges, and both columns end on one line.
+/** Where a link's words sit: the bottom of its first line of text, the same for two links in one font size. */
+async function wordsBottom(page: Page, selector: string): Promise<number> {
+  return page.locator(selector).evaluate((link) => {
+    const words = document.createRange();
+    words.selectNodeContents(link.firstChild!);
+    return words.getBoundingClientRect().bottom;
+  });
+}
+
+for (const [width, height] of [
+  [1280, 900],
+  [1440, 900],
+] as const) {
+  test(`at ${width} the posts and the voices are three rows, both columns end on one line, both links in the heads`, async ({
+    page,
+  }) => {
+    await answerBlog(page, POSTS);
+    await page.setViewportSize({ width, height });
+    await openTheYard(page, '/');
+    const at = `home at ${width}`;
+    await expect(page.getByTestId('landing-voices').getByTestId('voice')).toHaveCount(3);
+    await expect(page.getByTestId('landing-latest').getByTestId('blog-mini')).toHaveCount(3);
+    const posts = await boxes(page, '[data-testid="landing-latest"] [data-testid="blog-mini"]');
+    const voices = await boxes(page, '[data-testid="landing-voices"] [data-testid="voice"]');
+    for (const row of [0, 1, 2]) {
+      expect(
+        Math.abs(posts[row].top - voices[row].top),
+        `${at}: row ${row + 1}'s top`
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(posts[row].bottom - voices[row].bottom),
+        `${at}: row ${row + 1}'s bottom`
+      ).toBeLessThanOrEqual(1);
+    }
+    const [latest, said] = await boxes(
+      page,
+      '[data-testid="landing-latest"], [data-testid="landing-voices"]'
+    );
+    expect(
+      Math.abs(latest.bottom - said.bottom),
+      `${at}: the columns' bottoms`
+    ).toBeLessThanOrEqual(1);
+    // The way to every recommendation is in the 06 head, on the line "All posts" is on in the 05 head.
+    await expect(
+      page
+        .getByTestId('landing-voices')
+        .locator('header')
+        .getByTestId('landing-recommendations-all')
+    ).toHaveCount(1);
+    const recs = await wordsBottom(page, '[data-testid="landing-recommendations-all"]');
+    const all = await wordsBottom(page, '[data-testid="landing-latest"] header button');
+    expect(Math.abs(recs - all), `${at}: the two links on one line`).toBeLessThanOrEqual(2);
+  });
+}
+
+test('at 390 the posts and the voices stack, every card shown and the 06 link in its head', async ({
+  page,
+}) => {
+  await answerBlog(page, POSTS);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTheYard(page, '/');
+  await expect(page.getByTestId('landing-voices').getByTestId('voice')).toHaveCount(3);
+  const [latest, said] = await boxes(
+    page,
+    '[data-testid="landing-latest"], [data-testid="landing-voices"]'
+  );
+  expect(said.top, 'the voices under the posts').toBeGreaterThanOrEqual(latest.bottom);
+  expect(Math.abs(said.left - latest.left), 'one column').toBeLessThanOrEqual(1);
+  const cards = page.locator(
+    '[data-testid="landing-latest"] [data-testid="blog-mini"], [data-testid="landing-voices"] [data-testid="voice"]'
+  );
+  await expect(cards).toHaveCount(6);
+  for (const card of await cards.all()) {
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toBeVisible();
+  }
+  await expect(
+    page.getByTestId('landing-voices').locator('header').getByTestId('landing-recommendations-all')
+  ).toHaveCount(1);
+});
+
 // 14. At 1568 by 772: the name line, the heading, his photo, the primary move, the lead quote and the newest post are
 // on the first screen (profileaudit1127: the live readings stand under the gate card now).
 test('at 1568 by 772 the first screen says who this is, what he claims, what to press and the newest post', async ({

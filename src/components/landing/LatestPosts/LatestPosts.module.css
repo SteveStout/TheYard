@@ -1,6 +1,7 @@
 /**
  * Does:      Lays out the home page's Latest posts band: its heading and the way to every post on one line, then the three
- *            short cards three across where they fit and one under another where they do not. And the review route's
+ *            short cards three across where they fit and one under another where they do not (beside the voices from
+ *            1280 the cards take the rows Landing.module.css gives the posts and voices). And the review route's
  *            row: three cards, each one link, three across from 1024 and stacked under it.
  * Does not:  Style a short card (BlogPage.module.css does).
  * Used by:   LatestPosts.tsx.
