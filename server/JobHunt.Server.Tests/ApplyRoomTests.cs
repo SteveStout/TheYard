@@ -5,7 +5,9 @@ namespace JobHunt.Server.Tests;
 /// and the room held ten back over three weeks while postings aged out at 21 days; outreach-limits.md puts no ceiling on
 /// applications. A live morning now takes every row that clears the gates up to the runtime bound of twelve, and its
 /// turns and minutes grow with the list, 60 turns and 7 minutes a row, so a full list is not ended mid-form. A caught
-/// role's one row keeps the configured ceilings, and a dry run its own.
+/// role's one row keeps the configured ceilings, and a dry run its own. The day is read again before the apply lane: on
+/// 12/2 the Laptop submitted Pomelo Care and VidMob at 06:09 and 06:12, the morning's tracker read was from 06:00, and the
+/// box's 06:42 apply lane submitted both again.
 /// </summary>
 public sealed class ApplyRoomTests
 {
@@ -57,5 +59,30 @@ public sealed class ApplyRoomTests
         var config = new LaneConfig { MaxTurns = 300, TimeoutMinutes = 60 };
         LaneConfig fitted = LaneBudget.Fit(config, Lane.Apply, rows, dry);
         Assert.Equal((300, 60), (fitted.MaxTurns, fitted.TimeoutMinutes));
+    }
+
+    [Fact]
+    public async Task A_form_another_computer_sent_after_the_morning_s_first_read_is_off_the_apply_list()
+    {
+        var morning = new Morning(_ => new ClaudeRun(0, false, ResultLine.Empty));
+        morning.Share.Files.Remove("APPLY-SWEEP-2026-10-28-ainative.md");
+        morning.Share.Files[$"JOBS-{Today:yyyy-MM-dd}.md"] = Jobs(2);
+        var laptop = new LaptopSubmits(morning.Share, "4200,NA,Roomco02,Lever,11/3/2026,https://jobs.lever.co/roomco02/a,\"APPLICATION SUBMITTED by Claude (chat, Steve's Laptop Chrome), Staff Software Engineer.\"\n");
+
+        await morning.Lanes(desktop: laptop).ExecuteAsync(new RunOptions(false, Lane.Apply), default);
+
+        string worklist = morning.Share.Files[$"{RunSlot.RunFolder(Today, Lane.Apply, "claude-sonnet-5-5", false, RunSlot.Hour)}/worklist.tsv"];
+        Assert.Contains("https://jobs.lever.co/roomco01/a", worklist, StringComparison.Ordinal);
+        Assert.DoesNotContain("roomco02", worklist, StringComparison.Ordinal);
+    }
+
+    /// <summary>The desktop check, which runs after the morning's first read: the Laptop's chat writes its tracker row then.</summary>
+    private sealed class LaptopSubmits(MemoryShare share, string row) : IDesktop
+    {
+        public Task<string?> EnsureChromeAsync(CancellationToken ct)
+        {
+            share.Files["Job_Hunt_Tracker.csv"] += row;
+            return Task.FromResult<string?>(null);
+        }
     }
 }

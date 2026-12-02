@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **@VER@** (@DATE@): The 6 AM program reads the tracker again just before the apply lane builds its list, so a form the Laptop submitted after 06:00 is off it; on 12/2 the box applied a second time to two postings the Laptop had submitted at 06:09 and 06:12.
 - **1.0.5.249** (2026-12-02): The 6 AM apply lane takes every READY row that clears its gates, up to twelve where it held ten, and is handed 60 turns and 7 minutes a row for the list, so a full morning is not ended mid-form; on 12/2 the ten-row room had held back an eleventh row that cleared every gate.
 - **1.0.5.248** (2026-12-02): The site calls Steve a Staff .NET engineer where it named two levels, Lead and Staff, matching his resume and LinkedIn from 12/1: the first screens of home, the review route and About, their heads, the link preview card, the crawler About page, llms.txt and the blog byline, with a test that keeps the old title out (ADR-142).
 - **1.0.5.247** (2026-12-02): The box agent reads Docker as the rootless user unit the box has run since 12/1 (ADR-152), so the box card and the watch's W12 no longer fail every tick on the disabled root daemon.
