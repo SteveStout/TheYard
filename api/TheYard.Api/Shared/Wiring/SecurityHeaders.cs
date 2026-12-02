@@ -2,7 +2,7 @@
 // headers): what a browser may run, load and frame, what it may say about where a reader came from, which of its
 // powers the site never asks for, and that it is HTTPS from now on. One policy for every answer, the page, the API and
 // the pictures alike, with two exceptions said here and nowhere else: the API reference runs its own inline script,
-// and the resume's PDF is framed by the site's own resume door. The rendering service sends the same set for the pages
+// and the resume's PDF may be framed by the site itself. The rendering service sends the same set for the pages
 // it draws (render/security.ts), and SecurityHeadersTests holds the two to one policy.
 using System.Security.Cryptography;
 using System.Text;

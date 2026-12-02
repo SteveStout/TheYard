@@ -12,7 +12,7 @@ namespace TheYard.Api.Features.Docs;
 public sealed record PageHookLink(string Label, string Href);
 
 /// <summary>One page's entry in data/hooks.json: what its first screen says before anything else.</summary>
-/// <param name="Page">The page's name in the file: landing, about, post, resume, quality or review.</param>
+/// <param name="Page">The page's name in the file: landing, about, post, quality or review.</param>
 /// <param name="Path">The address the page answers on.</param>
 /// <param name="Lines">The words, each copied word for word from its source; empty where the page's own content is the hook.</param>
 /// <param name="Source">Where every line was copied from.</param>
@@ -37,7 +37,7 @@ public sealed record PageNext(string Page, IReadOnlyList<PageNextLink> Links);
 public sealed record PageHooksFile(IReadOnlyList<PageHook> Hooks, IReadOnlyList<PageNext>? Next = null);
 
 /// <summary>
-/// The hook on the two pages the API draws in C# (ADR-132, A hook on every page): /about and the resume door read their
+/// The hook on the page the API draws in C# (ADR-132, A hook on every page): /about reads its
 /// entry of data/hooks.json, the same file the React build reads for the landing, a blog post and the Quality page, and
 /// draw it as the first box on the page. A count a link names is filled from the data it is counted from, never typed;
 /// a link whose count cannot be read is left out rather than drawn with a gap.

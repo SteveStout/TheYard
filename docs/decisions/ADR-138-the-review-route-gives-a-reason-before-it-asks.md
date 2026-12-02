@@ -109,6 +109,8 @@ What stopped being true: that the page under the first screen could be described
 
 **The look is held.** `review.spec.ts` holds the picture's rules for both addresses at 1920, 1568, 1440, 1280, 1024, 768 and 390: shared edges, the gaps, the page's height at 1568, the three cards' row and tile height, the tour's columns and cell heights, the primary button on the first screen, and nothing of the old tour left. The resume door's band now asks for two minutes too: "The system it describes is running, and you can check it in two minutes." with "Check my work in two minutes".
 
+The resume door's band was removed on 2026-12-01, with the door page itself: a browser opening /resume now lands on this route ([ADR: The resume has an address](https://theyard.stevenstout.biz/?doc=adr-the-resume-has-an-address), the addendum of that day).
+
 - [`src/components/review/ReviewTour/ReviewTour.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewTour/ReviewTour.tsx) and [`ReviewClose.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewClose/ReviewClose.tsx) - the compact tour and the close
 
 ## Addendum, 2026-11-19 (1.0.5.117): the room opens the short path's lot, so it never looks dead

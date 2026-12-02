@@ -1,6 +1,6 @@
 /**
  * Does:      Draws a page's "Where next" footer (ladder v7, page flow): at most two links from data/hooks.json, each
- *            with its one line of reason and its minutes, the same list the API draws on /about and the resume door.
+ *            with its one line of reason and its minutes, the same list the API draws on /about.
  *            Its hooks for the picture checks (data-mock where-next and next-link) are on every page that draws it.
  * Does not:  Choose the links (the file does), type a count, or link to Admin (pageHooks.test.ts holds the file to that).
  * Used by:   StackPage.tsx, BlogPage.tsx, DocDialog.tsx.

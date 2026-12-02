@@ -50,6 +50,7 @@ readers=(
   EnforcedByTests # through the host: each record's enforced-by section, counted from test-results.json
   LiveSamplesTests # through the host: the served records
   PageStatusTests # through the host: every address and document the site serves
+  ResumeRedirectTests # through the host: every served page, and a walk of data/ that covers the folded .json
   ReviewShortPathRouteTests # through the host: the review route's readings of quality-history.json
 )
 # #endregion the-readers

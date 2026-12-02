@@ -142,7 +142,7 @@ public class RecommendationsTests(WebApplicationFactory<Program> factory)
     }
 
     /// <summary>
-    /// /about and the resume door show the recommendations beside their own words, so a file they cannot read leaves
+    /// /about shows the recommendations beside its own words, so a file it cannot read leaves
     /// the block out instead of failing the page (CodeRabbit on 1.0.5.50).
     /// </summary>
     [Fact]

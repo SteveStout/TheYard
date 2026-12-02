@@ -16,9 +16,8 @@ import { heldSince, measured, type HistoryRow } from './qualityHeld';
 // #region one-file
 /**
  * The hook on every page (ADR-132, A hook on every page): one entry a page in data/hooks.json, read by this build
- * and by the API for /about and the resume door (PageHooksTests holds the API's side to the same file, and ties the
- * sentence's first word to the ratchet's count and the chart's label to the Quality page, which live outside what the
- * image's frontend build copies). These hold the file to its copy rules and every address in it away from Admin.
+ * and by the API for /about (PageHooksTests holds the API's side to the same file, and ties the chart's label to the
+ * Quality page, which lives outside what the image's frontend build copies). These hold the file to its copy rules and every address in it away from Admin.
  */
 const WORDS = [
   'zero',
@@ -50,10 +49,7 @@ describe('the hook data, one entry a page', () => {
     for (const page of HOOK_PAGES) expect(hookFor(page).page).toBe(page);
   });
 
-  it("keeps Steve's quality sentence on the resume door and opens the landing on the approved headline", () => {
-    expect(hookFor('resume').lines).toEqual([
-      'Fifteen quality numbers are measured on every version and none may get worse.',
-    ]);
+  it('opens the landing on the approved headline', () => {
     expect(hookFor('landing').lines[0]).toBe('Built with AI. Gated so quality never slides.');
     // The landing's counts are placeholders the history fills, never typed (MASTER-PLAN-2026-11-17 R13a, R13f).
     expect(hookFor('landing').lines.join(' ')).not.toMatch(/\d/);
@@ -108,15 +104,6 @@ describe('the hook data, one entry a page', () => {
         new RegExp(`\\d|\\b(${WORDS.slice(2).join('|')})\\b`, 'i')
       );
     }
-  });
-
-  it('types no count it can read: the resume door names its recommendations by a placeholder the data fills', () => {
-    const resume = hookFor('resume');
-    expect(resume.link?.label).toMatch(/\{recommendations\}/);
-    expect(resume.link?.label).not.toMatch(/\d/);
-    expect(withCounts('Read the {recommendations} recommendations', { recommendations: 13 })).toBe(
-      'Read the 13 recommendations'
-    );
   });
 
   it('leads a blog post and About back to the review page first: a spoke’s first link is the review page', () => {

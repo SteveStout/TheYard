@@ -37,37 +37,46 @@ test('a resume opened through a door is counted on the activity card by its door
   );
 });
 
-test('on a phone the door says nothing is below it, and both of its links sit on the first screen (ADR: The resume has an address)', async ({
+// The door page is gone (ADR: The resume has an address, the addendum that ends the door page): a browser that opens /resume
+// lands on the review route's first screen, a link code kept, and the PDF stays at /resume?pdf=1.
+for (const width of [390, 1440]) {
+  test(`at ${width} a browser that opens /resume lands on the review route's first screen (ADR: The resume has an address)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
+    await page.goto('/resume');
+    await expect(page).toHaveURL(/\/\?view=review$/);
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Production .NET that stays up. Built with AI, measured on every version.',
+      })
+    ).toBeVisible();
+    const primary = await page.getByTestId('review-proof').boundingBox();
+    expect(primary).not.toBeNull();
+    expect(primary!.y + primary!.height).toBeLessThanOrEqual(width > 640 ? 900 : 844);
+  });
+}
+
+test('a tagged link to /resume keeps its code on the review route, and a value that is not a code is dropped (ADR: The resume has an address)', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/resume?src=email');
-  const visible = await page.evaluate(() => document.body.innerText);
-  expect(visible).not.toMatch(/below/i);
-  for (const name of ['Open the PDF on its own', 'Check my work in two minutes']) {
-    const box = await page.getByRole('link', { name }).boundingBox();
-    expect(box, name).not.toBeNull();
-    expect(box!.y + box!.height, name).toBeLessThanOrEqual(844);
-  }
+  // The route holds the code and takes it off the address bar (links.ts), so the landing's own answer is read.
+  const kept = await page.goto('/resume?src=linkedin&r=k7f2qa');
+  expect(kept!.request().redirectedFrom()?.url()).toMatch(/\/resume\?src=linkedin&r=k7f2qa$/);
+  expect(kept!.url()).toMatch(/\/\?view=review&r=k7f2qa$/);
+  const dropped = await page.goto('/resume?src=linkedin&r=junk');
+  expect(dropped!.url()).toMatch(/\/\?view=review$/);
+  await expect(page.getByTestId('review-page')).toBeVisible();
 });
 
-test('a browser that opens /resume gets the door: the band leads to the review route, and at 390 the PDF is a pill and nothing scrolls sideways (ADR: The resume has an address)', async ({
+test('a browser that opens /resume?pdf=1 gets the PDF (ADR: The resume has an address)', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/resume?src=email');
-  const band = page.getByTestId('resume-band');
-  await expect(band).toContainText('you can check it in two minutes');
-  await expect(page.locator('iframe')).toHaveAttribute('src', '/resume?pdf=1&src=email');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('iframe')).toBeHidden();
-  await expect(band.getByRole('link', { name: 'Open the PDF on its own' })).toBeVisible();
-  const sideways = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-  );
-  expect(sideways).toBeLessThanOrEqual(0);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await band.getByRole('link', { name: 'Check my work in two minutes' }).click();
-  await expect(page).toHaveURL(/\?view=review/);
-  await expect(page.getByTestId('review-page')).toBeVisible();
+  const answer = await page.request.get('/resume?pdf=1', {
+    headers: { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+  });
+  expect(answer.status()).toBe(200);
+  expect(answer.headers()['content-type']).toContain('application/pdf');
+  expect((await answer.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });

@@ -6,7 +6,7 @@ import { answerBlog, made } from './blogFake';
 // #region where-next
 /**
  * The "Where next" footer (ladder v7, page flow): at most two links at the foot of each public page, the same list
- * data/hooks.json holds, on the pages React draws and on the two the API draws. The landing's first link opens the
+ * data/hooks.json holds, on the pages React draws and on /about, which the API draws. The landing's first link opens the
  * post it names, and the contact line is the recorded redirect, never an address on the page.
  */
 type NextLink = { href: string };
@@ -17,14 +17,11 @@ const NEXT = (
 ).next;
 const nextFor = (page: string) => NEXT.find((entry) => entry.page === page)?.links ?? [];
 
-const PAGES: [string, string][] = [
-  ['about', '/about'],
-  ['resume', '/resume?src=email'],
-];
+const PAGES: [string, string][] = [['about', '/about']];
 
 for (const [page, address] of PAGES) {
   test(`${address} ends with its Where next links`, async ({ page: browser }) => {
-    if (address === '/about' || address.startsWith('/resume')) await browser.goto(address);
+    if (address === '/about') await browser.goto(address);
     else await openTheYard(browser, address);
     const footer = browser.locator(`[data-testid="where-next"][data-next="${page}"]`);
     await expect(footer).toBeAttached({ timeout: 30_000 });

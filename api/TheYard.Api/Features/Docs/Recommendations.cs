@@ -94,7 +94,7 @@ public static partial class RecommendationsFile
     }
 
     /// <summary>
-    /// The recommendations for a page that only shows them beside its own content (/about, the resume door): null when
+    /// The recommendations for a page that only shows them beside its own content (/about): null when
     /// the file is missing, cannot be read or is not the shape, so the page is still served without them.
     /// </summary>
     public static RecommendationsReply? OrNull(string path)
