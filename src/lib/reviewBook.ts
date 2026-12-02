@@ -50,7 +50,7 @@ export const FORWARD = {
   copied: 'Link copied',
   /** Where the clipboard is refused: the document window's own words for the same answer. */
   refused: 'It is in the address bar',
-  /** "Steven Stout, Lead / Staff .NET engineer", from the first screen's own name line. */
+  /** "Steven Stout, Staff .NET engineer", from the first screen's own name line. */
   title: `${VERDICT.eyebrow[0]}, ${VERDICT.eyebrow[1]}`,
 } as const;
 

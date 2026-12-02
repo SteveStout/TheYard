@@ -330,7 +330,7 @@ describe('the rendering service', () => {
     const title = (html: string) => /<title>([^<]*)<\/title>/.exec(html)?.[1];
     for (const search of ['', '?r=abc123']) {
       const { html } = await page(search);
-      expect(title(html)).toBe('Steven Stout, Lead / Staff .NET Engineer (C#, Azure)');
+      expect(title(html)).toBe('Steven Stout, Staff .NET Engineer (C#, Azure)');
     }
     const count = recommendations.recommendations.length;
     const { html } = await page('?view=recommendations&r=abc123');

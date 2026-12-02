@@ -28,7 +28,7 @@ export const MIRROR = {
     'On this site Claude writes most of the code and I decide what ships. My hours moved from typing code to QA, architecture and design. Every push goes through one gate, CodeRabbit reviews every pull request, and each quality number is only allowed to improve.',
   primary: 'See what this version had to pass',
   byName: 'Steven Stout',
-  byline: ', Lead / Staff .NET engineer. 12+ years shipping C#, .NET, SQL Server, React and Azure.',
+  byline: ', Staff .NET engineer. 12+ years shipping C#, .NET, SQL Server, React and Azure.',
   panelLabel: 'The proof, running now',
   panelTitle: 'The gate that shipped this version',
   panelLine: 'Every push has to pass all of this before anything ships.',

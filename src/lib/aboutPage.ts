@@ -17,12 +17,7 @@ export const ABOUT_ADDRESS = '/?view=about';
 export const ABOUT_REPORT_PATH = '/about';
 
 /** The line over the title, the review route's eyebrow with this page's name: the old title, About Steven, lives here. */
-export const ABOUT_EYEBROW = [
-  'Steven Stout',
-  'About',
-  'Lead / Staff .NET engineer',
-  'Remote',
-] as const;
+export const ABOUT_EYEBROW = ['Steven Stout', 'About', 'Staff .NET engineer', 'Remote'] as const;
 
 /** One of the document's own links under the hero's words. */
 export type HeroLink = { href: string; label: string };

@@ -12,7 +12,7 @@ export const AUTHOR_PHOTO = '/api/images/badges/steve-264.webp';
 /** The card's words: who, what, and the sentence About opens with. */
 export const AUTHOR_CARD = {
   name: 'Steven Stout',
-  role: 'Lead / Staff .NET engineer · Remote',
+  role: 'Staff .NET engineer · Remote',
   line: 'I have spent twelve years building full stack software in C#, SQL Server, React and Azure.',
   doors: [
     { label: 'About Steven', href: '/?view=about', mock: 'author-about' },

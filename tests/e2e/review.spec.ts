@@ -1280,7 +1280,7 @@ test('the send line shares the route’s address, or copies it where there is no
   await line.click();
   const shared = await page.evaluate(() => (window as unknown as { shared: ShareData[] }).shared);
   expect(shared).toHaveLength(1);
-  expect(shared[0].title).toBe('Steven Stout, Lead / Staff .NET engineer');
+  expect(shared[0].title).toBe('Steven Stout, Staff .NET engineer');
   expect(shared[0].text).toMatch(
     /^His site is the running system\. Two minutes: https?:\/\/[^/]+\/\?view=review&for=ai$/
   );

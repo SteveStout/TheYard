@@ -16,14 +16,14 @@ public static class AboutPage
 {
     // #region words
     /// <summary>The resume's own title line, as the page and its structured data state it.</summary>
-    public const string JobTitle = "Lead / Staff .NET Engineer";
+    public const string JobTitle = "Staff .NET Engineer";
 
     /// <summary>The tab's title, which is also the headline a search result shows.</summary>
-    public const string Title = "Steven Stout, Lead / Staff .NET Engineer";
+    public const string Title = "Steven Stout, Staff .NET Engineer";
 
     /// <summary>What a search result shows under the title: one sentence, under 160 characters.</summary>
     public const string Description =
-        "Steven Stout, Lead / Staff .NET engineer: twelve years full stack .NET, seven fully remote, .NET platforms on Azure, and TheYard as the working proof.";
+        "Steven Stout, Staff .NET engineer: twelve years full stack .NET, seven fully remote, .NET platforms on Azure, and TheYard as the working proof.";
 
     /// <summary>The two profiles that are him, for the page's links and the structured data's sameAs.</summary>
     public static readonly string[] Profiles =
@@ -200,7 +200,7 @@ public static class AboutPage
             <h1>Steven Stout</h1>
             <p class="title">{{e(JobTitle)}}</p>
             {{hook}}
-            <p>A Lead / Staff .NET engineer who takes work from requirements through production, across front end, back end, database and integrations, and owns it after release. Twelve years full stack .NET and seven fully remote. Most recently the first lead-level engineering hire at Storee, where I set the architecture, built the team, and consolidated four applications onto a single .NET 10 platform on Azure without interrupting production releases.</p>
+            <p>A Staff .NET engineer who takes work from requirements through production, across front end, back end, database and integrations, and owns it after release. Twelve years full stack .NET and seven fully remote. Most recently the first lead-level engineering hire at Storee, where I set the architecture, built the team, and consolidated four applications onto a single .NET 10 platform on Azure without interrupting production releases.</p>
             <p><a href="/">TheYard</a> is a used-vehicle auction platform I built and run on Azure: 100,000 vehicles, live bidding, and the same build on Azure SQL Database and on Azure Cosmos DB. It is the working proof of how I build: read <a href="/?doc=performance">how it performs</a>, <a href="https://github.com/SteveStout/TheYard/tree/main/docs">the decision records</a> behind each choice, <a href="/api/reference">the API reference</a>, <a href="https://github.com/SteveStout/TheYard/blob/main/data/test-results.json">the test record</a> of the gate every version passes, and <a href="/?doc=incidents">a postmortem</a> when it breaks.</p>
             <section class="lead" aria-labelledby="how-i-lead">
             <h2 id="how-i-lead">How I lead</h2>

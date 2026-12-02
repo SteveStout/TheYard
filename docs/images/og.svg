@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Steven Stout, Lead / Staff .NET engineer, remote. Production .NET that stays up. Built with AI, measured on every version.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Steven Stout, Staff .NET engineer, remote. Production .NET that stays up. Built with AI, measured on every version.">
   <defs>
     <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#125568"/>
@@ -22,7 +22,7 @@
 
   <g font-family="IBM Plex Sans, Segoe UI, system-ui, Arial, sans-serif">
     <text x="280" y="143.5" font-size="64" font-weight="700" letter-spacing="-0.5" fill="#ffffff">Steven Stout</text>
-    <text x="280" y="197.8" font-size="30" font-weight="500" fill="#e6cb7e">Lead / Staff .NET engineer · Remote</text>
+    <text x="280" y="197.8" font-size="30" font-weight="500" fill="#e6cb7e">Staff .NET engineer · Remote</text>
     <text x="72" y="310" font-size="38" font-weight="600" fill="#ffffff">Production .NET that stays up.</text>
     <text x="72" y="357.5" font-size="38" font-weight="600" fill="#ffffff">Built with AI, measured on every version.</text>
     <rect x="72.50" y="403.5" width="337.66" height="121.39" rx="18" fill="none" stroke="#e6cb7e" stroke-opacity="0.55"/>

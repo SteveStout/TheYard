@@ -11,7 +11,7 @@ describe('the author card', () => {
   it("shows his photo, his name and role, and About's own sentence", () => {
     expect(html).toContain(`src="${AUTHOR_PHOTO}"`);
     expect(html).toContain('Steven Stout');
-    expect(html).toContain('Lead / Staff .NET engineer · Remote');
+    expect(html).toContain('Staff .NET engineer · Remote');
     expect(AUTHOR_CARD.line).toBe(
       'I have spent twelve years building full stack software in C#, SQL Server, React and Azure.'
     );

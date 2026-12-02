@@ -146,7 +146,7 @@ test('at 1568 by 772 the first screen says who this is, what he claims, what to 
   expect(photo.y + photo.height, 'his photo').toBeLessThanOrEqual(772);
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
   await expect(page.getByTestId('landing-name')).toHaveText(
-    /Steven Stout\s*\/\s*Lead \/ Staff \.NET engineer\s*\/\s*Remote/
+    /Steven Stout\s*\/\s*Staff \.NET engineer\s*\/\s*Remote/
   );
   await expect(page.getByTestId('landing-primary')).toHaveAttribute('href', '/?view=review');
   // The newest post: its badge by the sidebar's own rule, its title, one link to the post.

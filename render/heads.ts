@@ -48,9 +48,9 @@ export type Head = {
 const HOME: Head = {
   title: 'Built with AI. Gated so quality never slides.',
   description:
-    'Lead / Staff .NET engineer, remote. One engineer, an AI agent and a gate that checks quality on every release. Every result public, the worst days included.',
+    'Staff .NET engineer, remote. One engineer, an AI agent and a gate that checks quality on every release. Every result public, the worst days included.',
   path: '/',
-  documentTitle: 'Steven Stout, Lead / Staff .NET Engineer (C#, Azure)',
+  documentTitle: 'Steven Stout, Staff .NET Engineer (C#, Azure)',
 };
 
 /** The review route's head; its title is the preview card's headline too (docs/images/og.mjs reads it here). */
@@ -78,8 +78,7 @@ const BLOG: Head = {
 
 const AUTHOR: Head = {
   title: 'About Steven',
-  description:
-    'Lead / Staff .NET engineer. St. Louis area, Central time, fully remote for seven years.',
+  description: 'Staff .NET engineer. St. Louis area, Central time, fully remote for seven years.',
   path: '/?view=about',
 };
 
