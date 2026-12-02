@@ -6,7 +6,7 @@ import file from '../../data/hooks.json' with { type: 'json' };
 // #region hooks
 /**
  * A hook on every page (ADR-132): on a phone, 390 by 844, each page a reader is sent to opens with its hook, and the
- * hook's whole box sits on the first screen with no scroll. The landing, /about, the resume door and a blog post each
+ * hook's whole box sits on the first screen with no scroll. The landing, /about and a blog post each
  * draw their entry of data/hooks.json; the Quality page's hook is its own first chart, and the review route's is its
  * first screen's claim and its primary button (ADR: The review route gives a reason before it asks). The post is made up and
  * answered by the test, with a tall first image, so the box is held at its largest.
@@ -87,15 +87,6 @@ test.describe('at 390 by 844 each hook sits on the first screen', () => {
     const hook = page.locator('[data-hook="about"]');
     for (const line of lines('about')) await expect(hook).toContainText(line);
     await onTheFirstScreen(hook, 'the About hook');
-  });
-
-  test('/resume: the quality sentence and the recommendations', async ({ page }) => {
-    await atPhoneSize(page);
-    await page.goto('/resume?src=email');
-    const hook = page.locator('[data-hook="resume"]');
-    await expect(hook).toContainText(lines('resume')[0]);
-    await expect(hook.getByRole('link')).toHaveAttribute('href', '/recommendations');
-    await onTheFirstScreen(hook, 'the resume door hook');
   });
 
   test('a blog post: its title, its summary and its first image', async ({ page }) => {

@@ -6,16 +6,13 @@ using TheYard.Api.Features.Docs;
 namespace TheYard.Tests;
 
 /// <summary>
-/// The hook on the two pages the API draws in C# (ADR-132, A hook on every page): /about and the resume door each open
-/// with their entry of data/hooks.json, the one file the React build reads for the other pages (pageHooks.test.ts holds
-/// that side). About carries the resume's two lines word for word; the door carries the quality sentence and a link
-/// to the recommendations whose count is read from data/recommendations.json, never typed.
+/// The hook on the page the API draws in C# (ADR-132, A hook on every page): /about opens with its entry of
+/// data/hooks.json, the one file the React build reads for the other pages (pageHooks.test.ts holds that side). About
+/// carries the resume's two lines word for word; a link's count is read from its data, never typed.
 /// </summary>
 public sealed class PageHooksTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
-    private const string BrowserAccept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
-
     /// <summary>One page's entry in data/hooks.json, read as plain JSON so this side and the page's side read the same text.</summary>
     private static JsonElement Entry(string page)
     {
@@ -55,48 +52,6 @@ public sealed class PageHooksTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task The_resume_door_opens_with_the_quality_sentence_and_the_recommendations_counted_from_their_file()
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/resume?src=email");
-        request.Headers.Accept.ParseAdd(BrowserAccept);
-        using var response = await factory.CreateClient().SendAsync(request);
-        string html = await response.Content.ReadAsStringAsync();
-        var entry = Entry("resume");
-        string box = HookBox(html, "resume");
-        var recommendations = JsonSerializer.Deserialize<RecommendationsReply>(
-            File.ReadAllText(Repo.DataFile("recommendations.json")), RecommendationsFile.Format)!;
-        string label = entry.GetProperty("link").GetProperty("label").GetString()!
-            .Replace("{recommendations}", recommendations.Recommendations.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
-
-        Assert.All(Lines(entry), line => Assert.Contains(WebUtility.HtmlEncode(line), box, StringComparison.Ordinal));
-        Assert.Contains("href=\"/recommendations\"", box, StringComparison.Ordinal);
-        Assert.Contains(WebUtility.HtmlEncode(label), box, StringComparison.Ordinal);
-        Assert.True(
-            html.IndexOf("data-hook=\"resume\"", StringComparison.Ordinal) < html.IndexOf("<iframe", StringComparison.Ordinal),
-            "the hook sits above the embedded PDF");
-    }
-
-    /// <summary>Number words as the sentence writes them, enough for the ratchet to grow.</summary>
-    private static readonly string[] Words =
-    [
-        "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
-        "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty",
-    ];
-
-    [Fact]
-    public void The_quality_sentence_opens_with_the_count_of_numbers_the_ratchet_holds()
-    {
-        using var ratchet = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repo.Root(), ".github", "quality-ratchet.json")));
-        int count = ratchet.RootElement.EnumerateObject().Count();
-        string[] said = [.. Lines(Entry("resume"))];
-
-        // Steve's sentence, word for word, on the resume door; a sixteenth number in the ratchet turns this red rather
-        // than the hook stale. The landing opened on it until 17 November (ADR-132's addendum of that day).
-        Assert.All(said, line => Assert.Equal(
-            $"{Words[count]} quality numbers are measured on every version and none may get worse.", line));
-    }
-
-    [Fact]
     public void The_landing_opens_on_the_approved_headline_and_types_no_count()
     {
         string[] said = [.. Lines(Entry("landing"))];
@@ -125,13 +80,14 @@ public sealed class PageHooksTests(WebApplicationFactory<Program> factory)
     public void A_link_whose_count_cannot_be_read_is_left_out_and_a_page_with_no_lines_draws_nothing()
     {
         var file = PageHooks.Of(Repo.DataFile("hooks.json"));
+        var counted = new PageHooksFile([new PageHook("counted", "/counted", ["A line."], "This test", new PageHookLink("Read the {recommendations} recommendations", "/recommendations"))]);
         var none = new Dictionary<string, int>();
 
         Assert.NotNull(file);
         Assert.Null(PageHooks.Filled("Read the {recommendations} recommendations", none));
         Assert.Equal("Read the 13 recommendations", PageHooks.Filled("Read the {recommendations} recommendations", new Dictionary<string, int> { ["recommendations"] = 13 }));
-        Assert.DoesNotContain("href=\"/recommendations\"", PageHooks.Html(file, "resume", none), StringComparison.Ordinal);
-        Assert.Contains("data-hook=\"resume\"", PageHooks.Html(file, "resume", none), StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/recommendations\"", PageHooks.Html(counted, "counted", none), StringComparison.Ordinal);
+        Assert.Contains("data-hook=\"counted\"", PageHooks.Html(counted, "counted", none), StringComparison.Ordinal);
         Assert.Equal("", PageHooks.Html(file, "quality", none));
         Assert.Equal("", PageHooks.Html(null, "about", none));
         Assert.Null(PageHooks.Of(Path.Combine(Repo.Root(), "data", "no-such-hooks.json")));

@@ -167,16 +167,6 @@ test.describe('WCAG 2.1 AA, on every view', () => {
     });
   }
 
-  // The resume's door (ADR: The resume has an address): the band and the embedded PDF, at a desk and a phone.
-  for (const width of [1280, 390]) {
-    test(`the resume's door at ${width}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto('/resume?src=email');
-      await expect(page.getByTestId('resume-band')).toBeVisible();
-      expect(await violations(page)).toEqual([]);
-    });
-  }
-
   // The Tech stack page (ADR: The stack has a page of its own): the whole table, with the On AWS column's gold pill
   // and its muted twins, so their contrast is gated rather than hoped for.
   test('the tech stack page', async ({ page }) => {

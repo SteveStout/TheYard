@@ -1,6 +1,6 @@
 /**
  * Does:      Reads the hook on each page a reader is sent to (ADR-132, A hook on every page) from data/hooks.json, the one
- *            file the API reads for /about and the resume door too; builds the landing hook's chart from the quality
+ *            file the API reads for /about too; builds the landing hook's chart from the quality
  *            history's digest the build carries (releaseFacts.ts), so the first screen draws with no read and no page
  *            carries the history itself; fills a count a label names; and
  *            says whether an address opens Admin, which no hook may; and reads each page's "Where next" links (ladder v7).
@@ -14,7 +14,7 @@ import type { QualityTrendData } from './qualityTrend';
 import type { GateStop } from './releaseFacts';
 
 /** The pages that carry a hook, one entry each in the file. */
-export const HOOK_PAGES = ['landing', 'about', 'post', 'resume', 'quality', 'review'] as const;
+export const HOOK_PAGES = ['landing', 'about', 'post', 'quality', 'review'] as const;
 
 /** A page's name in the file. */
 export type HookPage = (typeof HOOK_PAGES)[number];
@@ -107,7 +107,7 @@ export function withCounts(label: string, counts: Record<string, number>): strin
 }
 
 /** The pages that carry a "Where next" footer, one entry each in the file's next list. */
-export const NEXT_PAGES = ['landing', 'post', 'about', 'record', 'architecture', 'resume'] as const;
+export const NEXT_PAGES = ['landing', 'post', 'about', 'record', 'architecture'] as const;
 
 /** A page's name in the next list. */
 export type NextPage = (typeof NEXT_PAGES)[number];

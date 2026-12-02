@@ -1,12 +1,13 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using TheYard.Api.Features.Docs;
 
 namespace TheYard.Tests;
 
 /// <summary>
-/// The "Where next" footer (ladder v7, page flow): one list in data/hooks.json, drawn by the React pages and by the two
-/// pages the API draws in C#. These hold the C# side to the file, every footer to two links that never open Admin, and
+/// The "Where next" footer (ladder v7, page flow): one list in data/hooks.json, drawn by the React pages and by the page
+/// the API draws in C#, /about. These hold the C# side to the file, every footer to two links that never open Admin, and
 /// every drawn page to never carrying the email address: the contact line is the recorded redirect /api/go/email.
 /// </summary>
 public sealed class WhereNextTests(WebApplicationFactory<Program> factory)
@@ -27,7 +28,6 @@ public sealed class WhereNextTests(WebApplicationFactory<Program> factory)
 
     [Theory]
     [InlineData("/about", "about")]
-    [InlineData("/resume?src=email", "resume")]
     public async Task The_pages_the_api_draws_end_with_the_files_where_next_links(string address, string page)
     {
         var client = factory.CreateClient();
@@ -41,15 +41,15 @@ public sealed class WhereNextTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task A_tagged_visit_carries_its_code_on_the_footers_links()
+    public void A_tagged_visit_carries_its_code_on_the_footers_links()
     {
         // Ladder v7b: a footer click is a page load with the code on it, so the page it lands on counts the open.
-        var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Accept.ParseAdd("text/html");
-        string html = await client.GetStringAsync("/resume?r=k7f2qa");
-        int nav = html.IndexOf("data-next=\"resume\"", StringComparison.Ordinal);
+        // /about sends a coded visit on to the author page before it draws, so the footer is drawn here as it would be.
+        string html = PageHooks.NextHtml(PageHooks.Of(Repo.DataFile("hooks.json")), "about", "k7f2qa", new Dictionary<string, int> { ["recommendations"] = 13 });
+        int nav = html.IndexOf("data-next=\"about\"", StringComparison.Ordinal);
         string footer = html[nav..html.IndexOf("</nav>", nav, StringComparison.Ordinal)];
         string[] drawn = [.. Regex.Matches(footer, "href=\"([^\"]+)\"").Select(match => System.Net.WebUtility.HtmlDecode(match.Groups[1].Value))];
+        Assert.Equal(2, drawn.Length);
         Assert.All(drawn, href => Assert.Contains("r=k7f2qa", href, StringComparison.Ordinal));
     }
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { NEXT_PAGES, nextFor } from '../../../lib/pageHooks';
 import { WhereNext } from './WhereNext';
 
-// The React side of the "Where next" footer (ladder v7): the same list the API draws on /about and the resume door
+// The React side of the "Where next" footer (ladder v7): the same list the API draws on /about
 // (WhereNextTests.cs holds that side). Every page that carries one has its entry, and the footer draws exactly the
 // file's links, each with its reason and its minutes.
 describe('the Where next footer', () => {

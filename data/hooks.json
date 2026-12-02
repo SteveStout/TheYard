@@ -1,5 +1,5 @@
 {
-  "about": "The hook on each page a reader is sent to (ADR-132, A hook on every page): one entry a page, what its first screen says before anything else. The React build reads this file for the landing, a blog post, the Quality page and the review route; the API reads it for /about and the resume door. Every line is copied word for word from the source it names, and a count is never typed here: {recommendations} is read from data/recommendations.json when the page is drawn.",
+  "about": "The hook on each page a reader is sent to (ADR-132, A hook on every page): one entry a page, what its first screen says before anything else. The React build reads this file for the landing, a blog post, the Quality page and the review route; the API reads it for /about. Every line is copied word for word from the source it names, and a count is never typed here: {recommendations} is read from data/recommendations.json when the page is drawn.",
   "hooks": [
     {
       "page": "landing",
@@ -30,7 +30,7 @@
       "chart": null,
       "link": {
         "label": "Both lines are from the resume",
-        "href": "/resume"
+        "href": "/resume?pdf=1"
       }
     },
     {
@@ -40,19 +40,6 @@
       "source": "The post itself: its title, its summary and its first image, as the blog answers them",
       "chart": null,
       "link": null
-    },
-    {
-      "page": "resume",
-      "path": "/resume",
-      "lines": [
-        "Fifteen quality numbers are measured on every version and none may get worse."
-      ],
-      "source": "Steve's own sentence, section 2b of the showcase text of 10 November, word for word",
-      "chart": null,
-      "link": {
-        "label": "Read the {recommendations} recommendations",
-        "href": "/recommendations"
-      }
     },
     {
       "page": "quality",
@@ -71,7 +58,7 @@
       "link": null
     }
   ],
-  "next_about": "Where next (ladder v7, page flow): at the foot of each public page, at most two links, each with one line of reason and the minutes it takes. The React build reads it for the stack page, a blog post, a decision record and Architecture (the home page, the review route and the Quality page end on their close, with no Where next under it, Steve's call 2026-11-20); the API reads it for /about and the resume door. No address here opens Admin. The contact line is /api/go/email, a recorded redirect to Steve's email, so no page carries the address. A spoke's first link is the review page: a blog post and About lead first to /?view=review. A count a reason names is written in braces, {recommendations}, and filled from data/recommendations.json when the page is drawn.",
+  "next_about": "Where next (ladder v7, page flow): at the foot of each public page, at most two links, each with one line of reason and the minutes it takes. The React build reads it for the stack page, a blog post, a decision record and Architecture (the home page, the review route and the Quality page end on their close, with no Where next under it, Steve's call 2026-11-20); the API reads it for /about. No address here opens Admin. The contact line is /api/go/email, a recorded redirect to Steve's email, so no page carries the address. A spoke's first link is the review page: a blog post and About lead first to /?view=review. A count a reason names is written in braces, {recommendations}, and filled from data/recommendations.json when the page is drawn.",
   "next": [
     {
       "page": "landing",
@@ -137,7 +124,7 @@
           "label": "The resume",
           "reason": "The work this site sits beside.",
           "minutes": 3,
-          "href": "/resume"
+          "href": "/resume?pdf=1"
         }
       ]
     },
@@ -154,24 +141,7 @@
           "label": "The resume",
           "reason": "The work this site sits beside.",
           "minutes": 3,
-          "href": "/resume"
-        }
-      ]
-    },
-    {
-      "page": "resume",
-      "links": [
-        {
-          "label": "Email Steven",
-          "reason": "A reply comes from Steve himself.",
-          "minutes": 1,
-          "href": "/api/go/email"
-        },
-        {
-          "label": "Recommendations",
-          "reason": "What colleagues say, in their words.",
-          "minutes": 4,
-          "href": "/recommendations"
+          "href": "/resume?pdf=1"
         }
       ]
     }
