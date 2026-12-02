@@ -11,6 +11,9 @@ namespace JobHunt.Server.Domain.Shared.Gates;
 /// as not, and reading the whole note for that word hid sent messages from Rule 25. The 4 AM reply lane writes an accept
 /// as "INVITE ACCEPTED", and read as a message it dropped every first follow-up after an accept as "Rule 25: already
 /// messaged" (Zach Schumacher 11/27, Ivan Batanov 11/30): the follow-up it drafts is always its own row when it goes.
+/// A draft record ("FOLLOW-UP DRAFTED, NOT SENT", "DRAFT IN GMAIL") and a record that says it is not a send are no
+/// message either, and a link code read off a row stops a message only when that row is a send (Sent): the reply lane
+/// writes its draft's code on the accept row, and that alone dropped Ivan Batanov on 12/1.
 /// </summary>
 public static partial class TrackerKinds
 {
@@ -38,6 +41,19 @@ public static partial class TrackerKinds
     public static bool IsMessage(string[] row) =>
         IsLinkedIn(row) && !IsInvite(row) && !Inbound(row) && Head(row).Length > 0 && !NoMessage().IsMatch(Head(row));
 
+    /// <summary>
+    /// True for a row that records something this side sent to a person, the row a link code on it proves went out: on
+    /// LinkedIn a message (an invite note, an accept, a draft or a NOT SENT record is not one), on any other channel a row
+    /// that is not an inbound, an application, a draft or a NOT SENT record.
+    /// </summary>
+    /// <param name="row">Seven cells.</param>
+    public static bool Sent(string[] row) =>
+        row.Length >= 7 && (IsLinkedIn(row) ? IsMessage(row) : !Inbound(row) && Head(row).Length > 0 && !NoMessage().IsMatch(Head(row)));
+
+    /// <summary>True for a row where the person wrote in: an inbound message or a reply received, an accept is not one.</summary>
+    /// <param name="row">Seven cells.</param>
+    public static bool WroteIn(string[] row) => row.Length >= 7 && WrittenIn().IsMatch(Head(row));
+
     private static bool Inbound(string[] row) => NotOurs().IsMatch(Head(row));
 
     private static string Head(string[] row) => row[6].TrimStart()[..Math.Min(80, row[6].TrimStart().Length)];
@@ -45,9 +61,12 @@ public static partial class TrackerKinds
     [GeneratedRegex(@"CONNECTION REQUEST|SCOPED INVITE|INVITE SENT|INVITE WITH NOTE SENT|CONNECT NOTE", RegexOptions.IgnoreCase)]
     private static partial Regex Invite();
 
-    [GeneratedRegex(@"^\W*(NOT APPLIED|APPLIED|SUBMITTED|APPLICATION SUBMITTED|SKIPPED|DROPPED|NOT SENT)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\W*(NOT APPLIED|APPLIED|SUBMITTED|APPLICATION SUBMITTED|SKIPPED|DROPPED|NOT SENT|(RECORD, )?NOT A SEND\b|([\w-]+\s+){0,2}DRAFT(ED)?\b(?![^.]*\bAND SENT\b))", RegexOptions.IgnoreCase)]
     private static partial Regex NoMessage();
 
     [GeneratedRegex(@"^\W*(INBOUND|REJECTION|RECEIPT|AUTO-REPLY|CONNECTION ACCEPTED|INVITE ACCEPTED|INVITATION ACCEPTED|ACCEPTED|BOUNCE|REPLY RECEIVED)", RegexOptions.IgnoreCase)]
     private static partial Regex NotOurs();
+
+    [GeneratedRegex(@"^\W*(INBOUND|REPLY RECEIVED)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex WrittenIn();
 }

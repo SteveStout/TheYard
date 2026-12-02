@@ -6,7 +6,9 @@ public sealed partial class WorklistBuilder
     /// <summary>
     /// Sections B and C of a format 2 queue: an item with a draft becomes a candidate when its draft greets the person it
     /// names, an item the reply lane held is dropped with the lane's own reason, and a line the grammar does not read is
-    /// named. Sections A and E are Steve's (warm replies and rejection reads) and never become a send.
+    /// named. Sections A and E are Steve's (warm replies and rejection reads) and never become a send. A held line in
+    /// another section that points at section B is no hold on the person section B carries with a draft, and a held reason
+    /// for a person whose only earlier outbound is the invite note never cites Rule 25 (LeftOut.FirstFollowUp).
     /// </summary>
     private async Task<Worklist> MessagesTwoAsync(string newest, string queue, DayReads reads, List<Candidate> candidates, int room, bool dry, CancellationToken ct)
     {
@@ -15,8 +17,15 @@ public sealed partial class WorklistBuilder
         var retiring = new List<string>();
         int earlier = 0;
         dropped.AddRange(ReplyQueueTwo.Unread(queue).Select(line => new Dropped($"{newest} section {line}", "holds text this program could not read as items; read it by hand")));
-        foreach (QueueLine line in ReplyQueueTwo.Lines(queue).Where(line => line.Section is "B" or "C"))
+        var lines = ReplyQueueTwo.Lines(queue).Where(line => line.Section is "B" or "C").ToList();
+        var carried = lines.Where(line => line.Section == "B" && line.Draft.Length > 0 && line.Person.Length > 0).Select(line => PersonGate.Name(line.Person)).ToHashSet(StringComparer.Ordinal);
+        foreach (QueueLine read in lines)
         {
+            if (read.Section != "B" && read.Held.Length > 0 && read.Person.Length > 0 && carried.Contains(PersonGate.Name(read.Person)) && LeftOut.PointsAtB(read.Held))
+            {
+                continue;
+            }
+            QueueLine line = read.Held.Length > 0 && read.Person.Length > 0 && reads.Gate.OnlyTheInvite(read.Person) ? read with { Held = LeftOut.FirstFollowUp(read.Held) } : read;
             string name = line.Person.Length > 0 ? line.Person : line.Company;
             if (line.Held.Length > 0 && LeftOut.Permanent(line.Held))
             {
@@ -54,7 +63,7 @@ public sealed partial class WorklistBuilder
                 dropped.Add(new Dropped(name, $"the draft greets {first}, and no one tracker person at {company} by that name gives a full name to check Rule 25 by"));
                 continue;
             }
-            candidates.Add(new Candidate(person, company, WorkAction.Message, body, Profile(reads, person, company), $"linkedin-queue.md {line.Section}, {line.Reference}, {line.Draft}"));
+            candidates.Add(new Candidate(person, company, WorkAction.Message, body, Profile(reads, person, company), $"linkedin-queue.md {line.Section}, {line.Reference}, {line.Draft}", FollowUp: true));
         }
         if (earlier > 0)
         {
@@ -64,7 +73,7 @@ public sealed partial class WorklistBuilder
         {
             await share.AppendAsync(WritePolicy.RetiredTable, string.Concat(retiring), ct);
         }
-        Worklist list = await FinishAsync(candidates, reads, candidate => Held(reads, candidate) ?? reads.Gate.Message(candidate.Person, candidate.Company), room, dry, ct);
+        Worklist list = await FinishAsync(candidates, reads, candidate => MessageGate(reads, candidate), room, dry, ct);
         return list with { Dropped = [.. dropped, .. list.Dropped] };
     }
 }

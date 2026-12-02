@@ -1,0 +1,28 @@
+OBJECTIVE: the first follow-up after an accepted invite, opening a door at MeridianLink on the applied Director, Software Engineering - Consumer Portal role; Steve 10/12: "both of these are good" (SAMPLE 73), and 11/24: "these messages should open doors"
+FILES READ: Gmail 1a228d81cb72b41b (Ivan Batanov accepted, 1:46 PM CST 11/29, read 04:02 CST 11/30); Job_Hunt_Tracker.csv Counts 3840 (applied 11/23, Director, Software Engineering - Consumer Portal, Ashby b81d3423, US Remote) and 3960 (the 11/29 invite with note, code b23ifm); linkedin-proof/QUEUE-hotmgr-2026-11-23.md item 3 (Ivan Batanov, Vice President of Engineering); Ashby posting API job-board/meridianlink (b81d3423 still posted, US Remote, $167,778 to $262,200 plus bonus, read 04:04 CST 11/30); the 11/27 MOXFIVE follow-up as the model text
+NO-RESUME: the Resume link is in the links block; no file is attached.
+Channel: LinkedIn, a message in the new connection's thread
+
+Ivan,
+
+Thank you for connecting. I appreciate it.
+
+I recently applied for the Remote Director, Software Engineering - Consumer Portal role at MeridianLink.
+
+I am a Lead / Staff .NET Engineer. I consolidated four applications onto one .NET 10 platform on Azure and cut release cycle time 50%.
+
+I would value any advice, assistance or connections you can share.
+
+I highly encourage you to check out my portfolio. It shows I can hit the ground running, and it gives you something concrete to put in front of a hiring manager.
+
+My links:
+Resume: https://theyard.stevenstout.biz/?view=review&r=yjbbs9
+Site: https://theyard.stevenstout.biz/?r=yjbbs9
+GitHub: https://theyard.stevenstout.biz/api/go/github?r=yjbbs9
+LinkedIn: https://theyard.stevenstout.biz/api/go/linkedin?r=yjbbs9
+About: https://theyard.stevenstout.biz/?doc=author&r=yjbbs9
+Blog: https://theyard.stevenstout.biz/?view=blog&r=yjbbs9
+Recommendations: https://theyard.stevenstout.biz/api/go/linkedin-recs?r=yjbbs9
+
+Thanks,
+Steve
