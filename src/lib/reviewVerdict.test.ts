@@ -50,7 +50,7 @@ describe('the review route first screen (ADR: The review route gives a reason be
     expect(VERDICT.title.join(' ')).toBe(
       'Production .NET that stays up. Built with AI, measured on every version.'
     );
-    expect(VERDICT.eyebrow.join(' / ')).toBe('Steven Stout / Lead / Staff .NET engineer / Remote');
+    expect(VERDICT.eyebrow.join(' / ')).toBe('Steven Stout / Staff .NET engineer / Remote');
     expect(VERDICT.primary).toBe('See the work');
     expect(VERDICT.book).toBe('Book 20 minutes');
     expect(VERDICT.roles).toBe('Open to remote Senior, Lead, Staff and Principal roles.');

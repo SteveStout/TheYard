@@ -158,3 +158,7 @@ What changed: a recruiter skimming one page sees each strength and its proof. Ho
 - [`src/components/shared/Strengths/Strengths.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/Strengths/Strengths.tsx) - the section
 - [`src/lib/strengths.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/strengths.ts) - its words and where each number is read from
 - [`tests/e2e/strengths.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/strengths.spec.ts) - the section in its place on all three pages, at a desk and on a phone
+
+## Addendum, @DATE@ (@VER@): the title matches the resume and LinkedIn
+
+What changed: from 12/1 the site's short title is "Staff .NET engineer", the title on his resume and the first words of his LinkedIn headline, where every page named two levels, Lead and Staff, in one title. The eyebrow on home, the review route and About, About's opening line, the author card, the heads a search engine and a link preview read, the link preview card, the crawler About page and llms.txt all say it; the blog byline carries the resume's whole title. The AI specialty stays out of the short title because the home and review h1 already say it, and the longer form wraps About's line to two lines on a phone. Nothing on the pages moves but the words, and "Lead" stays where it is a fact (the lead who built a team of four, the roles he is open to). `src/lib/oneWording.test.ts` keeps the old title out of every file the site and its card are drawn from.

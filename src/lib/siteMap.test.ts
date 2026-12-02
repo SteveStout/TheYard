@@ -45,7 +45,7 @@ describe('the site map', () => {
     }
     // The Author tile says what he is, in the resume's own title line.
     const author = SITE_MAP.sections.find((section) => section.menu === 'author')!;
-    expect(author.blurb).toContain('Lead / Staff .NET engineer');
+    expect(author.blurb).toContain('Staff .NET engineer');
     const keys = SITE_MAP.actions.map((action) => action.key);
     expect(new Set(keys).size).toBe(keys.length);
   });

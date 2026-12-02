@@ -43,3 +43,33 @@ describe('the 200+ releases have one wording', () => {
     );
   });
 });
+
+/**
+ * The title before 12/1, when it came to match the resume and LinkedIn (ADR-142, the addendum on the title), also as a
+ * browser spec's pattern writes it; built from its halves so this file is not a hit.
+ */
+const OLD_TITLE = new RegExp(['Lead', 'Staff'].join(' \\\\?\\/ '), 'i');
+
+/** Every file the site, its head, its card and its crawler pages print the title from, and the specs that read them. */
+const site = import.meta.glob(
+  ['../**/*.{ts,tsx}', '../../tests/e2e/**/*.ts', '../../index.html', '../../data/llms.txt'],
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }
+);
+const drawn = import.meta.glob(
+  ['../../docs/images/og.mjs', '../../api/TheYard.Api/Features/Docs/AboutPage.cs'],
+  { query: '?raw', import: 'default', eager: true }
+);
+
+describe('the title has one wording', () => {
+  it('no page, head, card or crawler file says the old title', () => {
+    const files = Object.entries({ ...site, ...render, ...author, ...drawn }) as [string, string][];
+    expect(Object.keys(drawn)).toHaveLength(2);
+    expect(Object.keys(site)).toContain('../../data/llms.txt');
+    expect(Object.keys(site)).toContain('../../tests/e2e/home-look.spec.ts');
+    for (const [path, text] of files) expect(OLD_TITLE.test(text), path).toBe(false);
+  });
+});

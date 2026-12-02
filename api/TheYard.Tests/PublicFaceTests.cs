@@ -190,7 +190,8 @@ public class PublicFaceTests
     {
         string card = File.ReadAllText(Path.Combine(Repo.Root(), "docs", "images", "og.svg"));
         Assert.Contains(">Steven Stout</text>", card, StringComparison.Ordinal);
-        Assert.Contains("Lead / Staff .NET engineer", card, StringComparison.Ordinal);
+        Assert.Contains("Staff .NET engineer", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("Lead / Staff", card, StringComparison.Ordinal);
         Assert.Contains("data:image/webp;base64,", card, StringComparison.Ordinal);
 
         // And the picture an unfurler actually fetches exists beside it. One

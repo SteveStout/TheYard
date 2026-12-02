@@ -58,7 +58,7 @@ const photo = `data:image/webp;base64,${readFileSync('api/TheYard.Api/wwwroot/im
 const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const font = 'IBM Plex Sans, Segoe UI, system-ui, Arial, sans-serif';
 const alt =
-  'Steven Stout, Lead / Staff .NET engineer, remote. Production .NET that stays up. Built with AI, measured on every version.';
+  'Steven Stout, Staff .NET engineer, remote. Production .NET that stays up. Built with AI, measured on every version.';
 
 // The measurements are the qa1126 mock's (J:\mentor\qa1126\mock-og-qa1126.html): 72 px in, 64 px down, a 168 px
 // photo with a 5 px ring, the words 40 px beside it, three boxes 338.66 px wide with 20 px between them.
@@ -87,7 +87,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
 
   <g font-family="${font}">
     <text x="280" y="143.5" font-size="64" font-weight="700" letter-spacing="-0.5" fill="${palette.white}">Steven Stout</text>
-    <text x="280" y="197.8" font-size="30" font-weight="500" fill="${palette.gold}">Lead / Staff .NET engineer · Remote</text>
+    <text x="280" y="197.8" font-size="30" font-weight="500" fill="${palette.gold}">Staff .NET engineer · Remote</text>
     <text x="72" y="310" font-size="38" font-weight="600" fill="${palette.white}">${escape(lineOne)}</text>
     <text x="72" y="357.5" font-size="38" font-weight="600" fill="${palette.white}">${escape(lineTwo)}</text>
 ${facts

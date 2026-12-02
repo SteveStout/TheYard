@@ -13,7 +13,7 @@ import type { ReviewAction } from './reviewProgress';
 
 /** The first screen's words, word for word from the spec, in the order the screen draws them. */
 export const VERDICT = {
-  eyebrow: ['Steven Stout', 'Lead / Staff .NET engineer', 'Remote'],
+  eyebrow: ['Steven Stout', 'Staff .NET engineer', 'Remote'],
   /** The H1 in its two sentences; at a desk each sentence is a line of its own. */
   title: ['Production .NET that stays up.', 'Built with AI, measured on every version.'],
   lede: '12+ years shipping C#, .NET, SQL Server, React and Azure. This site is the running system, so you can check that claim in two minutes.',

@@ -87,7 +87,7 @@ describe('a link preview says what the page is (ADR-053, the addendum of 1.0.5.4
 
   it("writes home's and the recommendations' descriptions in the pages' own words", () => {
     expect(headFor('', POSTS, 13)?.description).toBe(
-      'Lead / Staff .NET engineer, remote. One engineer, an AI agent and a gate that checks quality on every release. Every result public, the worst days included.'
+      'Staff .NET engineer, remote. One engineer, an AI agent and a gate that checks quality on every release. Every result public, the worst days included.'
     );
     expect(headFor('?view=recommendations', POSTS, 13)?.description).toMatch(
       /^In their own words, from LinkedIn\. /
@@ -121,7 +121,7 @@ describe('a link preview says what the page is (ADR-053, the addendum of 1.0.5.4
 describe('home is found by the words a search is made of (ADR: Search engines are told about every post, the addendum on the documents)', () => {
   it("titles home's tab with his name and the role, and keeps the hero's words on the preview", () => {
     const html = withHead(indexHtml, headFor('?r=abc123', POSTS, 13)!);
-    expect(meta(html, read.title)).toBe('Steven Stout, Lead / Staff .NET Engineer (C#, Azure)');
+    expect(meta(html, read.title)).toBe('Steven Stout, Staff .NET Engineer (C#, Azure)');
     expect(meta(html, read.ogTitle)).toBe(
       'Built with AI. Gated so quality never slides. | Steven Stout'
     );

@@ -26,7 +26,7 @@ import styles from './BlogPostCard.module.css';
 const AUTHOR = {
   name: 'Steven Stout',
   headline:
-    'Lead / Staff .NET Engineer | 12 Years Full Stack .NET, 7 Fully Remote | Cloud Platform Architecture',
+    'Staff .NET Engineer | AI-Assisted Development with Quality Gates | 12 Years Full Stack .NET, 7 Fully Remote',
 };
 
 /** The strip's thumbnail width in CSS pixels; the 320 px thumbnail covers it twice over. */

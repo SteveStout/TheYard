@@ -137,7 +137,7 @@ export const SITE_MAP: { sections: readonly SiteSection[]; actions: readonly Sit
       group: 'who',
       // The resume's own words, so the tile says what he is rather than that he exists;
       // short enough to keep to two lines at 1024 beside Inventory's two.
-      blurb: 'Lead / Staff .NET engineer, twelve years full stack, seven fully remote.',
+      blurb: 'Staff .NET engineer, twelve years full stack, seven fully remote.',
       featured: true,
       featuredRank: 2,
       cost: '3 min',

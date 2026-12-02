@@ -22,7 +22,7 @@ describe('no dead ends on the review route (ADR: The review route gives a reason
       'Or message me on LinkedIn',
     ]);
     expect(FORWARD.line).toBe('Send this page to your recruiter or your team');
-    expect(FORWARD.title).toBe('Steven Stout, Lead / Staff .NET engineer');
+    expect(FORWARD.title).toBe('Steven Stout, Staff .NET engineer');
     expect(forwardText('https://x.example/?view=review')).toBe(
       'His site is the running system. Two minutes: https://x.example/?view=review'
     );
