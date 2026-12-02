@@ -17,4 +17,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '151',
   },
+  adrCodingLanesRunInASandboxOnWickedAwsome: {
+    title: 'ADR: Coding lanes run in a sandbox on WickedAwsome',
+    menuLabel: 'ADR: Coding lanes run in a sandbox on WickedAwsome',
+    url: '/api/docs/adr-coding-lanes-run-in-a-sandbox-on-wickedawsome',
+    kind: 'adr',
+    number: '@ADR@',
+  },
 } as const satisfies Record<string, RecordEntry>;
