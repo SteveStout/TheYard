@@ -3,9 +3,9 @@
  *            addendums on About Steven as a page and on the person beside the work; ADR-142, the addendum on the landing
  *            views), in the order aboutOrder.ts lists: the shared page head (the eyebrow, "Hi, I'm Steve." over the gold
  *            rule, the role line and his two paragraphs, the three moves, the roles row, and his and Katie's photo as
- *            the side, straight after the title on a phone); then How I lead, the work and the voices numbered 01 to 03
- *            with the personal rows between them, the coaching card, Why I write, the couple's photographs and the one
- *            close, numbered 04. Book 20 minutes opens the booking sheet beside the email app.
+ *            the side, straight after the title on a phone); then 01 Strengths, the ten the sales pages carry (ADR-142, the
+ *            addendum on Strengths); then How I lead, the work and the voices numbered 02 to 04 with the personal rows
+ *            between them, the coaching card, Why I write, the couple's photographs and the one close, numbered 05. Book 20 minutes opens the booking sheet beside the email app.
  * Does not:  Hold a word of its own beyond its eyebrow (the document, reviewVerdict.ts and the review parts do), read the
  *            API (useAuthorParts.ts and useReviewReadings.ts do), choose the order or a row's side (aboutOrder.ts does),
  *            or draw the document's colleagues column or its own closing panel: a page has one ask.
@@ -39,6 +39,7 @@ import { PdfMark } from '../../shared/PdfMark';
 import { ProofTile } from '../../shared/ProofTile';
 import { ReviewVoices } from '../../shared/ReviewVoices';
 import { SectionHead } from '../../shared/SectionHead';
+import { Strengths } from '../../shared/Strengths';
 import prose from '../../../library/DocProse.module.css';
 import author from '../../../library/AuthorPage.module.css';
 import styles from './AboutPage.module.css';
@@ -158,17 +159,19 @@ export function AboutPage() {
     switch (name) {
       case 'head':
         return head;
+      case 'strengths':
+        return <Strengths key={name} number="01" prefix="about" />;
       case 'lead':
         return (
           woven?.lead && (
-            <AboutLead key={name} lead={woven.lead} label={label} number="01" part="section" />
+            <AboutLead key={name} lead={woven.lead} label={label} number="02" part="section" />
           )
         );
       case 'work':
         return (
           ready && (
             <section key={name} aria-labelledby="about-work-title" data-mock="section">
-              <SectionHead id="about-work-title" number="02" title={WORK.title} hint={WORK.hint} />
+              <SectionHead id="about-work-title" number="03" title={WORK.title} hint={WORK.hint} />
               <ul className={styles.proof} aria-label="The proof" data-mock="proof">
                 {tiles.map((tile) => (
                   <ProofTile
@@ -191,7 +194,7 @@ export function AboutPage() {
               key={name}
               recommendations={readings.recommendations}
               onFollow={counted}
-              number="03"
+              number="04"
               action="about.recommendations"
               {...(name === 'voices' ? { to: VOICES_FIRST } : { from: VOICES_FIRST, bare: true })}
             />
@@ -200,7 +203,7 @@ export function AboutPage() {
       case 'coaching':
         return (
           woven?.lead && (
-            <AboutLead key={name} lead={woven.lead} label={label} number="01" part="coaching" />
+            <AboutLead key={name} lead={woven.lead} label={label} number="02" part="coaching" />
           )
         );
       case 'write':
@@ -229,7 +232,7 @@ export function AboutPage() {
                 address={() => `${window.location.origin}${ABOUT_ADDRESS}`}
                 onAction={counted}
                 onBook={book}
-                ask={{ number: '04', question: CLOSE.question, line: CLOSE.line }}
+                ask={{ number: '05', question: CLOSE.question, line: CLOSE.line }}
                 action="about"
               />
             )}

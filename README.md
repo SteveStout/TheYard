@@ -342,7 +342,7 @@ walkthrough can happen without leaving it.
   type it is built from has no field to put a value in (ADR: What the database is
   actually doing).
 
-## Strengths
+## Strengths {#readme-strengths}
 
 - **GET-parameter-driven filtering and navigation.** Every filter, the text search,
   sorting, and paging are query parameters on `GET /api/vehicles`, applied server-side

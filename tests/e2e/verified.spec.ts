@@ -16,21 +16,21 @@ const PAGES = [
     address: '/',
     testId: 'landing-verified',
     before: '[data-mock="page-head"]',
-    next: 'landing-gate-title',
+    next: 'strengths-title',
   },
   {
     name: 'review',
     address: '/?view=review',
     testId: 'review-verified',
     before: '[data-mock="hero-moves"]',
-    next: 'the-work',
+    next: 'strengths-title',
   },
   {
     name: 'for=ai',
     address: '/?view=review&for=ai',
     testId: 'review-verified',
     before: '[data-testid="review-mirror"]',
-    next: 'the-work',
+    next: 'strengths-title',
   },
 ] as const;
 

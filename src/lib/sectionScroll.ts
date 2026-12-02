@@ -5,7 +5,7 @@
  *            page keeps its view and any r= code. A modified click keeps the browser's own meaning.
  * Does not:  Know which sections a page has (the door names one) or draw anything; no React in here.
  * Used by:   ReviewVerdict.tsx, ReviewWork.tsx, LandingHead.tsx, AiTeams.tsx, Verified.tsx, PostTitleLink.tsx,
- *            sectionScroll.test.ts.
+ *            Strengths.tsx, sectionScroll.test.ts.
  */
 
 /** The parts of a click this file reads, so a test can hand it a plain object. */
