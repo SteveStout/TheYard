@@ -67,7 +67,7 @@ public sealed partial class PostingsSqlTests
             }
         }
         Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
-        Assert.Equal(12, Statements().Count());
+        Assert.Equal(13, Statements().Count());
         Assert.DoesNotContain(Statements(), s => s.Sql.Contains("DELETE", StringComparison.OrdinalIgnoreCase) || s.Sql.Contains("TRUNCATE", StringComparison.OrdinalIgnoreCase));
     }
 

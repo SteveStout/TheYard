@@ -20,6 +20,10 @@ public sealed class SqlPostingBook(string connectionString) : IPostingBook, IWat
     public async Task<bool> ReadyAsync(CancellationToken ct) => Convert.ToInt32(await ScalarAsync(PostingsSql.Ready, ct), CultureInfo.InvariantCulture) == 1;
 
     /// <inheritdoc />
+    public async Task<bool> TakesAsync(string source, CancellationToken ct) =>
+        Convert.ToInt32(await ScalarAsync(PostingsSql.Takes, ct, ("@source", "%'" + source + "'%")), CultureInfo.InvariantCulture) == 1;
+
+    /// <inheritdoc />
     public async Task<int> CountAsync(CancellationToken ct) => Convert.ToInt32(await ScalarAsync(PostingsSql.Count, ct), CultureInfo.InvariantCulture);
 
     /// <inheritdoc />

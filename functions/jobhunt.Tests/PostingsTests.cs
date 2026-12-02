@@ -257,6 +257,11 @@ public sealed class PostingsTests
 
         public Task<bool> ReadyAsync(CancellationToken ct) => Task.FromResult(Ready);
 
+        /// <summary>The Source values the table's check takes; every kind unless a test says otherwise.</summary>
+        public IReadOnlyList<string>? Takes { get; init; }
+
+        public Task<bool> TakesAsync(string source, CancellationToken ct) => Task.FromResult(Takes?.Contains(source) ?? true);
+
         public Task<int> CountAsync(CancellationToken ct) => Task.FromResult(Rows.Count);
 
         public Task<IReadOnlyList<StoredPosting>> BoardAsync(string source, string token, DateTimeOffset closedSince, CancellationToken ct) =>

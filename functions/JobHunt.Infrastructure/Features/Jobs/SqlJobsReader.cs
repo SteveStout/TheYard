@@ -8,7 +8,9 @@ namespace JobHunt.Infrastructure.Features.Jobs;
 /// secret): the postings the scan saw open tonight with their company's name, a description for each one asked
 /// for, the tracker's SQL copy, for the pounce the postings it has not judged and the tracker rows written since an
 /// instant, and for the hiring signal every posting first seen since an instant. A band counts only when it is in US dollars a year; an hourly or other-currency
-/// band reads as none, so the rule that judges it never compares unlike figures. It writes nothing.
+/// band reads as none, so the rule that judges it never compares unlike figures. A row from an employer page reads as
+/// Confirmed "page", never "feed": its apply is a form or an address the 6 AM lane does not take, and the pounce's read
+/// leaves it out, because a recruiter named the role. It writes nothing.
 /// </summary>
 public sealed class SqlJobsReader(string connectionString) : IJobsPostings, ITrackerRows, IOpenings
 {
@@ -119,8 +121,9 @@ public sealed class SqlJobsReader(string connectionString) : IJobsPostings, ITra
         string company = reader.IsDBNull(3) ? reader.GetString(2) : reader.GetString(3).Split(" | ")[0];
         DateOnly? posted = reader.IsDBNull(6) ? DateOnly.FromDateTime(reader.GetDateTimeOffset(7).UtcDateTime) : DateOnly.FromDateTime(reader.GetDateTime(6));
         bool yearly = !reader.IsDBNull(12) && reader.GetString(12) == "USD" && !reader.IsDBNull(13) && Yearly(reader.GetString(13));
-        return new Candidate("feed:" + kind, company, reader.GetString(4), reader.GetString(5), kind, posted, reader.GetString(8), reader.GetString(9),
-            yearly && !reader.IsDBNull(11) ? reader.GetInt32(11) : null, "feed", "")
+        string confirmed = kind == CareerPages.Kind ? "page" : "feed";
+        return new Candidate(confirmed + ":" + kind, company, reader.GetString(4), reader.GetString(5), kind, posted, reader.GetString(8), reader.GetString(9),
+            yearly && !reader.IsDBNull(11) ? reader.GetInt32(11) : null, confirmed, "")
         {
             BandMin = yearly && !reader.IsDBNull(10) ? reader.GetInt32(10) : null,
         };
