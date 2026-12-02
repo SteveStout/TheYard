@@ -146,6 +146,21 @@ public static partial class ReplyDraft
         : PaidBlast().IsMatch(subject ?? string.Empty) || PaidBlast().IsMatch(text ?? string.Empty) ? "a paid interview or survey blast"
         : null;
 
+    /// <summary>
+    /// Why a message is a job-alert blast, or null: a "this job might be right for you" or "a job for you" subject, or a body
+    /// that is a job card (an apply button and a view-details link), when no sentence outside the links and the footer asks
+    /// Steve anything. Phil @ ZipRecruiter's blasts of 11/20 and 11/21 each became a reply item whose own draft said not to
+    /// send, and both reached his card; a recruiter who sends a card and asks a question is still a person.
+    /// </summary>
+    /// <param name="subject">The message's subject.</param>
+    /// <param name="text">The message's text.</param>
+    public static string? Alert(string subject, string text)
+    {
+        string prose = Link().Replace(text ?? string.Empty, " ");
+        bool card = AlertSubject().IsMatch(subject ?? string.Empty) || (ApplyButton().IsMatch(prose) && DetailsLink().IsMatch(prose));
+        return card && !Sentence().Split(prose).Any(s => Asks().IsMatch(s) && !Footer().IsMatch(s)) ? "a job-alert blast" : null;
+    }
+
     /// <summary>Written for a message that was not on a job thread, so the log says so once and the pass never asks again.</summary>
     public static string SkippedPath(string id) => $"{Folder}/{id}.skipped";
 
@@ -221,4 +236,25 @@ public static partial class ReplyDraft
 
     [GeneratedRegex(@"\bearn \$\d+|\$\d+ one-time\b", RegexOptions.IgnoreCase)]
     private static partial Regex PaidBlast();
+
+    [GeneratedRegex(@"<?https?://[^\s>]+>?", RegexOptions.IgnoreCase)]
+    private static partial Regex Link();
+
+    [GeneratedRegex(@"\bmight be (?:right|a (?:good |great )?(?:fit|match)) for you\b|\b(?:a |new )?jobs? for you\b", RegexOptions.IgnoreCase)]
+    private static partial Regex AlertSubject();
+
+    [GeneratedRegex(@"\b(?:1-click|one-click|quick|easy) apply\b|\bapply now\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ApplyButton();
+
+    [GeneratedRegex(@"\bview (?:details|job|more jobs)\b|\bsee (?:more |similar )?jobs\b", RegexOptions.IgnoreCase)]
+    private static partial Regex DetailsLink();
+
+    [GeneratedRegex(@"(?<=[.!?])\s+|\s\*\s|\n")]
+    private static partial Regex Sentence();
+
+    [GeneratedRegex(@"\?|\blet me know\b|\breply (?:to|with)\b|\b(?:send|share) (?:me |us )?(?:your|an updated)\b|\bcall me\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Asks();
+
+    [GeneratedRegex(@"unsubscribe|subscription|preferences|notification|help cent(?:er|re)|support|privacy|contact us|not interested|^\s*questions\?", RegexOptions.IgnoreCase)]
+    private static partial Regex Footer();
 }

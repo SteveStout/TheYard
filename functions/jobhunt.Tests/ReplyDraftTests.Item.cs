@@ -26,7 +26,7 @@ public sealed partial class ReplyDraftTests
             "Read the CONVENTIONS.md fragments 20261119-133302Z, 20261124-134700Z, 20261124-142100Z and 20261128-225800Z-chat1128-blog-link before drafting",
             "No contractions anywhere in the draft.",
             "Read the person's newest tracker rows and the thread (the marker's text) before drafting. When Steve's own send in the thread is newer than this message, write no draft and no TODAY.md line, and close the item as answered",
-            "When the honest reply is no reply (a machine sender, nothing to answer), write NO draft file and no TODAY.md line, and close with the DONE note saying `no reply: <reason>`.",
+            "When the honest reply is no reply (a machine sender, nothing to answer), write NO draft file and no TODAY.md line, and close with the DONE note saying `no reply: <reason>` and holding `- none` as the only line under `## LEFT FOR STEVE`: a blast or an alert is nothing for Steve to send, and never \"read the draft and say send\".",
             "Never ask a question the thread already answered.",
             "When the other person offered an intro, a referral or a named person, draft \"Could you put me in touch with ...\" now, and never hold the reply behind an application.",
             "Never a note to Steve in the draft: no `[Note to Steve: ...]`, no `[Steve: ...]`, no internal line below the greeting. A question the banks do not answer is left OUT of the reply",
