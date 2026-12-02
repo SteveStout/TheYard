@@ -133,6 +133,16 @@ gh run list -R SteveStout/TheYard -w Gate -b $b       # prove the run exists
 gh api repos/SteveStout/TheYard/commits/$(git rev-parse HEAD)/statuses --jq '.[0].description'
 ```
 
+**From the sandbox** (ADR-152, Coding lanes run in a sandbox on WickedAwsome). A lane the dispatcher starts in the sandbox has no gh, no git credential and no Docker, so the host pushes for it. It builds the same one commit, rebases and runs the preflight as above (its workflow line reads UNKNOWN without gh; that is not red), then leaves the commit for the relay instead of pushing:
+
+```
+s=$(git rev-parse --short=8 HEAD)
+git bundle create /mnt/j/dispatch/running/<lane>/relay/push.$s.bundle origin/main..HEAD
+touch /mnt/j/dispatch/running/<lane>/relay/push.$s.go
+```
+
+The relay answers in `relay/push.$s.result.txt` ("pushed ready/<lane>-<sha8>; pull request <n>" or "refused: <reason>"), opens the Gate's pull request as `scripts/gate_pr.sh open` does, and every 60 seconds writes `relay/cop.<sha8>.txt` (the `cop` status), `relay/gate-run.<sha8>.txt` (the Gate run for the branch) and `relay/main.txt`; `relay/gate-log.<run id>.go` asks for a red run's failed log. Watching to landed or skipped is still the lane's. The relay refuses any change under `.github/` but a raise of the numbers under `"bytes"` in `.github/byte-budgets.json` (a new record's menu entry needs one), a gitlink, a commit that is not exactly one on main, and a branch that is not the lane's own: a lane that needs one of those runs on the host, `Sandbox: no - <reason>`. `docker build` cannot run inside, so DockerBuildInputsTests is that check there.
+
 The Gate run's first job, the cop, waits its turn in the gate's group, rebases the commit onto main, lifts its changelog
 line over main's newest, fills the three numbers (main's top line plus one), and every job tests that filled commit. No
 lane takes the gate lock: the number is assigned inside the group, one run at a time. **A lane watches its commit to

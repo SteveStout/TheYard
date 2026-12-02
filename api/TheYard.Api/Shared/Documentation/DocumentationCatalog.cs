@@ -182,6 +182,7 @@ public static class DocumentationCatalog
         ["adr-the-reply-pass-screens-before-it-drafts"] = "docs/decisions/ADR-149-the-reply-pass-screens-before-it-drafts.md",
         ["adr-the-foreman-gets-a-model"] = "docs/decisions/ADR-150-the-foreman-gets-a-model.md",
         ["adr-moving-to-dotnet-11-in-four-ships"] = "docs/decisions/ADR-151-moving-to-dotnet-11-in-four-ships.md",
+        ["adr-coding-lanes-run-in-a-sandbox-on-wickedawsome"] = "docs/decisions/ADR-152-coding-lanes-run-in-a-sandbox-on-wickedawsome.md",
         ["incidents"] = "docs/incidents/INCIDENTS.md",
         ["inc-001-the-share-that-billed-for-looking"] = "docs/incidents/INC-001-the-share-that-billed-for-looking.md",
         ["style-guide"] = "docs/style/STYLE-GUIDE.md",
