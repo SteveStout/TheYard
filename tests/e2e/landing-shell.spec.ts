@@ -165,7 +165,7 @@ for (const width of [390, 1440]) {
       const head = (await page.getByTestId('landing-head').boundingBox())!;
       expect(head.y + head.height).toBeLessThan(700);
     }
-    // The head names its two, What colleagues say its three, and nobody is in both.
+    // The head names its two, What colleagues say its four, and nobody is in both.
     const side = page.locator('[data-mock="hero-side"]');
     await expect(side.getByTestId('landing-lead-quote')).toContainText(VOICES.hero[0]);
     await expect(side.locator('[data-mock="hero-voice"]')).toHaveAttribute(
@@ -173,7 +173,7 @@ for (const width of [390, 1440]) {
       VOICES.hero[1]
     );
     const voices = page.getByTestId('landing-voices').getByTestId('voice');
-    await expect(voices).toHaveCount(3);
+    await expect(voices).toHaveCount(4);
     for (const name of await voices.evaluateAll((all) =>
       all.map((a) => a.getAttribute('data-name'))
     ))

@@ -23,7 +23,7 @@ describe('the named voices (ADR: The review route gives a reason before it asks,
         'Anthony Fortner',
       ],
       hero: ['Khushbu Shah', 'Micah Johnson'],
-      home: ['Cliff True', 'Sanders Crosby', 'Drew Dell'],
+      home: ['Cliff True', 'Sanders Crosby', 'Drew Dell', 'Anthony Fortner'],
     });
     for (const name of Object.values(VOICES).flat())
       expect(voiceOf(entries, name)?.name, name).toBe(name);
