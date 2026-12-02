@@ -1,7 +1,7 @@
 /**
  * Does:      Names whose words stand beside each claim (ADR: The review route gives a reason before it asks, the
  *            addendum on named voices, and the one on the voices band): one list for the review route's band of six,
- *            each its own card and none attached to a question, the home page head's two and the home page's three
+ *            each its own card and none attached to a question, the home page head's two and the home page's four
  *            (no name in both), and the picker that finds a name's entry in the /api/recommendations answer.
  * Does not:  Hold anybody's words (the API answers them whole, and a test holds that no source file types them),
  *            read anything or draw anything.
@@ -22,8 +22,8 @@ export const VOICES = {
   ],
   /** The home page's head: the lead quote, then the one voice under it (H4, profileaudit1127). */
   hero: ['Khushbu Shah', 'Micah Johnson'],
-  /** The home page's "What colleagues say": three more, none of them the head's, so no voice is said twice. */
-  home: ['Cliff True', 'Sanders Crosby', 'Drew Dell'],
+  /** The home page's "What colleagues say": four more, none of them the head's, so no voice is said twice. */
+  home: ['Cliff True', 'Sanders Crosby', 'Drew Dell', 'Anthony Fortner'],
 } as const;
 
 /** A place a voice is drawn. */
