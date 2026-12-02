@@ -127,27 +127,32 @@ public sealed partial class LinkedInNudge : IBoardAlert
 }
 
 /// <summary>
-/// Ladders' alerts from jobs@my.theladders.com. Each job reads "&lt;Title&gt; $160K - $210K* | &lt;Company&gt; |
+/// Ladders' alerts from jobs@my.theladders.com and jobs@inform.theladders.com, both on the alert sender list. Each job reads "&lt;Title&gt; $160K - $210K* | &lt;Company&gt; |
 /// &lt;Location&gt; Apply Now" once the markup is gone; a company Ladders names in two parts ("DecisionPoint |
 /// Cortek") keeps both. Ladders' links are tracking redirects with no job id, so the link written is a search
-/// on Ladders for the title and the company, which opens the job without carrying anybody's tracking.
+/// on Ladders for the title and the company, which opens the job without carrying anybody's tracking. The figure is
+/// Ladders' own estimate ("Ladders estimates are based on our calculations"), so it is kept as the lead's Estimate,
+/// never its Band.
 /// </summary>
 public sealed partial class LaddersAlert : IBoardAlert
 {
     /// <summary>The alerts' sender.</summary>
     public const string Sender = "jobs@my.theladders.com";
 
+    /// <summary>The second address Ladders' alerts come from, on the alert sender list in BOOKKEEPING-LANE.md step 3b.</summary>
+    public const string InformSender = "jobs@inform.theladders.com";
+
     /// <inheritdoc/>
     public string Board => "Ladders";
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> Senders => [Sender];
+    public IReadOnlyList<string> Senders => [Sender, InformSender];
 
     /// <inheritdoc/>
     public IReadOnlyList<string> SubjectPhrases => [];
 
     /// <inheritdoc/>
-    public bool Sends(string address) => address == Sender;
+    public bool Sends(string address) => address is Sender or InformSender;
 
     /// <inheritdoc/>
     public (IReadOnlyList<Lead> Leads, int Unread) Read(InboxMessage message)
@@ -168,7 +173,7 @@ public sealed partial class LaddersAlert : IBoardAlert
             string search = Uri.EscapeDataString($"{title} {company}");
             leads.Add(new Lead(company, title, parts[^1], $"https://www.theladders.com/jobs/searchresults-jobs?keywords={search}", message.Id)
             {
-                Band = $"${job.Groups["lo"].Value}K - ${job.Groups["hi"].Value}K",
+                Estimate = $"${job.Groups["lo"].Value}K - ${job.Groups["hi"].Value}K",
             });
         }
         return (leads, leads.Count == 0 ? Math.Max(unread, 1) : unread);

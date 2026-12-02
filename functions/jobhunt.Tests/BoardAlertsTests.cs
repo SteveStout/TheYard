@@ -47,12 +47,16 @@ public sealed class BoardAlertsTests
     public void A_Ladders_alert_reads_title_band_company_and_place_and_keeps_a_company_named_in_two_parts()
     {
         var mail = new InboxMessage("l1", "t2", "Ladders <jobs@my.theladders.com>", "New Jobs Posted: Apply before others do", At, LaddersText);
+        Assert.True(new LaddersAlert().Sends("jobs@inform.theladders.com"));
 
         var (leads, unread) = new LaddersAlert().Read(mail);
 
         Assert.Equal(0, unread);
         Assert.Equal(3, leads.Count);
-        Assert.Equal(("Epic", "Senior Software Engineer, Full-Stack", "Remote", "$160K - $210K"), (leads[0].Company, leads[0].Title, leads[0].Location, leads[0].Band));
+        Assert.Equal(("Epic", "Senior Software Engineer, Full-Stack", "Remote", "$160K - $210K"), (leads[0].Company, leads[0].Title, leads[0].Location, leads[0].Estimate));
+        // Ladders' figure is its own estimate, never a band (RULE 72): the filter neither passes nor fails a lead on it.
+        Assert.All(leads, lead => Assert.Null(lead.Band));
+        Assert.Null(LeadsFilter.Judge([leads[1]], [], [], new DateOnly(2026, 10, 23)).Single().Failed);
         Assert.Equal("Web Technical Lead", leads[1].Title);
         Assert.Equal("DecisionPoint / Cortek", leads[2].Company);
         Assert.StartsWith("https://www.theladders.com/jobs/searchresults-jobs?keywords=", leads[0].Link, StringComparison.Ordinal);
