@@ -56,7 +56,7 @@ export const CLOSE = {
   label: 'Next step',
   linkedin: 'Message me on LinkedIn',
   /** "08 Talk": the review route's closing question, the three the booking email asks (sales1120). */
-  number: '08',
+  number: '09',
   question: 'What has to work, where is it today, and what does success look like?',
   line: 'Book 20 minutes opens an email to me with those three questions in it, and I answer with a time.',
 } as const;

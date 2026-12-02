@@ -4,7 +4,7 @@
  *            right edge, on once the first move has left the window and off when it returns, with the eight steps (the one
  *            the reader is in marked current, the ones before it done, only the current one's name under 1440 px), then
  *            the gold resume and Book 20 minutes. On a phone: no bar, a thin row over the dock with eight marks and
- *            "02 of 08, The work", on and off with the dock. A step scrolls to its section and leaves the
+ *            "02 of 09, Strengths", on and off with the dock. A step scrolls to its section and leaves the
  *            address as the reader had it, its view and any r= code with it.
  * Does not:  Hold the steps or decide which is current (pathSteps.ts does), open the booking sheet (the page does, on
  *            Book) or draw its look (sales.css, op-pathbar and op-pathdock, does). Loaded after the first screen.

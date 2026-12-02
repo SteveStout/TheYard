@@ -148,3 +148,13 @@ A tagged address that names a section now lands on it after a cold load (`useLan
 - [`src/lib/verified.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/verified.ts) - its words, its rows for any pair of switches, and the version it prints
 - [`data/verified.json`](https://github.com/SteveStout/TheYard/blob/main/data/verified.json) - the two switches, both off
 - [`src/hooks/useLandOnSection.ts`](https://github.com/SteveStout/TheYard/blob/main/src/hooks/useLandOnSection.ts) - a tagged address lands on the section it names
+
+## Addendum, 2026-12-02 (1.0.5.246): Strengths, the same ten on home, the review route and About
+
+What changed: a recruiter skimming one page sees each strength and its proof. Home and the review route now carry 02 Strengths straight after 01 Verified, and About carries it as 01 straight after its page head, before How I lead; every later number on those pages moves up by one, and the review route's numbered path has nine steps, "02 of 09, Strengths" on a phone. It is one shared component, `Strengths.tsx`, so the words are the same on all three pages: one glass card on Verified's edges, a lede, and ten strengths, each its number, name, one sentence of proof and one door to where the proof lives (a case card, a document, the Admin bill, the recommendations, the blog). The words are the strengths1201 picture's, word for word, in `src/lib/strengths.ts`, and no number is typed: the quality numbers, the releases in a row with none worse and the versions measured come from the build's quality digest the home hook prints, the named recommendations from data/recommendations.json, the decision records from the library, and the posts from the blog list's total, with the sentence said without its number until the blog answers. Five strengths sit across at the wide desk step (1280 and up), two under it and one on a phone, under a 3 px gold rule each. Verified's way on now lands on Strengths on both sales pages, and on the review route a door to a case card on the page scrolls to it in place.
+
+### Files
+
+- [`src/components/shared/Strengths/Strengths.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/Strengths/Strengths.tsx) - the section
+- [`src/lib/strengths.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/strengths.ts) - its words and where each number is read from
+- [`tests/e2e/strengths.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/strengths.spec.ts) - the section in its place on all three pages, at a desk and on a phone
