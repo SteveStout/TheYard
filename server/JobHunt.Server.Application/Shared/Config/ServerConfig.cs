@@ -37,8 +37,13 @@ public sealed class ServerConfig
     /// <summary>True makes every run a dry run, the switch the service unit's proof uses.</summary>
     public bool DryRun { get; set; }
 
-    /// <summary>The most applications one morning, Rule 58's ten a night.</summary>
-    public int MostApplications { get; set; } = 10;
+    /// <summary>
+    /// The most applications one morning: a bound for the run's length, never a target. Every READY row that clears the
+    /// gates goes on the list up to it, and the apply lane's turns and clock grow with the list (LaneBudget), so the room
+    /// is the clock's. Twelve, so the apply lane's clock tops out at ninety minutes (six to start and seven a row) and
+    /// the morning's last lane cannot run on past its card; outreach-limits.md puts no ceiling on applications.
+    /// </summary>
+    public int MostApplications { get; set; } = 12;
 
     /// <summary>Rows per lane a dry run works.</summary>
     public int DryRows { get; set; } = 2;

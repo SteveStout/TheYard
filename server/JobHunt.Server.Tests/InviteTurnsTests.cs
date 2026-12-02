@@ -113,7 +113,7 @@ public sealed class InviteTurnsTests
 
     [Theory]
     [InlineData(Lane.Network)]
-    [InlineData(Lane.Apply)]
+    [InlineData(Lane.Feed)]
     public void A_lane_with_no_fitted_pace_keeps_its_settings(Lane lane)
     {
         var config = new LaneConfig { MaxTurns = 200, TimeoutMinutes = 40 };
