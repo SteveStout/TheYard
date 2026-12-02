@@ -137,6 +137,31 @@ public sealed class WatchBeatsTests
         Assert.False(WatchBeats.Unit("jobhunt-archive.timer (user)", "inactive, dead").Pass);
     }
 
+    /// <summary>
+    /// The box agent reads the Docker the box runs. Rootless Docker replaced the root daemon on 1 December (ADR-152) and
+    /// the system docker.service was disabled, so the agent's system read said "inactive, dead" at every tick from 12/1
+    /// 07:28 and the watch's W12 failed on a daemon nobody runs (heal-w12-docker-service-20261202).
+    /// </summary>
+    [Fact]
+    public void W12_the_box_agent_reads_docker_as_the_rootless_user_unit()
+    {
+        string repo = Repo();
+        string record = File.ReadAllText(Path.Combine(repo, "docs", "decisions", "ADR-152-coding-lanes-run-in-a-sandbox-on-wickedawsome.md"));
+        Assert.Contains("Rootless Docker replaced it on 1 December: the root daemon is disabled", record, StringComparison.Ordinal);
+        string agent = File.ReadAllText(Path.Combine(repo, "scripts", "box-agent", "theyard_box_agent.py"));
+        static string List(string agent, string name)
+        {
+            string units = agent[agent.IndexOf(name + " = [", StringComparison.Ordinal)..];
+            return units[..units.IndexOf(']', StringComparison.Ordinal)];
+        }
+        Assert.Contains("\"docker.service\"", List(agent, "USER_UNITS"), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"docker.service\"", List(agent, "SYSTEM_UNITS"), StringComparison.Ordinal);
+        Assert.False(WatchBeats.Unit("docker.service (system)", "inactive, dead").Pass);
+        var rootless = WatchBeats.Unit("docker.service (user)", "active, running");
+        Assert.True(rootless.Pass);
+        Assert.Equal("docker.service", rootless.Name);
+    }
+
     private static string Repo()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
