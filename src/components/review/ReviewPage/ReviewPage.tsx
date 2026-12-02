@@ -2,10 +2,10 @@
  * Does:      Draws the review route at ?view=review as one unit, top to bottom in one list as the sales1120 picture draws
  *            it (ADR: The sales pages set the site's look): the first screen the address names (the verdict, or the
  *            mirror with its strip of names for ?for=ai), 01 Verified (who is speaking, before the reasons: his photo as
- *            a seal, Identity by LinkedIn and the running version), 02 the work's three case cards, 03 the short path's
- *            three questions, 04 Where teams are heading (A1, the case both sales pages carry), 05 the band of six named
- *            voices, 06 the blog's three newest posts, 07 the full tour of seven compact stops, 08 the close as the
- *            last section, every section the page's one width; the booking sheet every
+ *            a seal, Identity by LinkedIn and the running version), 02 Strengths (the ten, each with its proof, as home and
+ *            About carry them), 03 the work's three case cards, 04 the short path's three questions, 05 Where teams are
+ *            heading (A1, the case both sales pages carry), 06 the band of six named voices, 07 the blog's three newest
+ *            posts, 08 the full tour of seven compact stops, 09 the close as the last section, every section the page's one width; the booking sheet every
  *            "Book 20 minutes" opens, on a phone the dock with the next step once the first screen has gone, and the
  *            numbered path once the first move has left the window (PathBar, loaded after the first screen).
  * Does not:  Hold the stops (reviewStops.ts does), the words (reviewVerdict.ts and reviewCases.ts do) or the place
@@ -46,8 +46,9 @@ import { AiTeams } from '../../shared/AiTeams';
 import { ReviewVoices } from '../../shared/ReviewVoices';
 import { ReviewWork } from '../ReviewWork';
 import { Verified } from '../../shared/Verified';
+import { Strengths } from '../../shared/Strengths';
 import { useLandOnSection } from '../../../hooks/useLandOnSection';
-import { WORK_ID } from '../../../lib/reviewCases';
+import { STRENGTHS_TITLE_ID } from '../../../lib/strengths';
 import { liveVersion, type RunningVersion } from '../../../lib/verified';
 import { SectionHead } from '../../shared/SectionHead';
 import work from '../ReviewWork/ReviewWork.module.css';
@@ -142,10 +143,11 @@ export function ReviewPage({
           testId="review-verified"
           number="01"
           className={work.work}
-          next={WORK_ID}
+          next={STRENGTHS_TITLE_ID}
           version={liveVersion(build, RELEASES.version)}
           prefix="review"
         />
+        <Strengths number="02" className={work.work} prefix="review" />
         <ReviewWork
           testsFigure={testsTile(readings.summary, QUALITY).figure}
           rows={thisWeekRows(reading.pulse, releases)}
@@ -173,7 +175,7 @@ export function ReviewPage({
         />
         <AiTeams
           testId="review-ai-teams"
-          number="04"
+          number="05"
           action="review.aiteams"
           className={work.work}
           onOpenDoc={onOpenDoc}
@@ -181,13 +183,13 @@ export function ReviewPage({
         <ReviewVoices
           recommendations={recommendations}
           onFollow={() => review.action('recommendations')}
-          number="05"
+          number="06"
         />
         <LatestPosts
           onOpenBlog={onOpenBlog}
           row={{
             head: (all) => (
-              <SectionHead id="review-blog-title" number="06" title="From the blog" meta={all} />
+              <SectionHead id="review-blog-title" number="07" title="From the blog" meta={all} />
             ),
             onFollow: () => review.action('blog'),
           }}

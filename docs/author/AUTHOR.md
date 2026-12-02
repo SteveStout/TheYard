@@ -4,7 +4,7 @@
 
 **Lead / Staff .NET engineer. St. Louis area, Central time, fully remote for seven years.**
 
-I have spent twelve years building full stack software in C#, SQL Server, React and Azure. I have been the only engineer on a live financial platform, where I shipped more than 200 releases with no downtime, and I have been the lead who built a team of four. I am happy in either seat.
+I have spent twelve years building full stack software in C#, SQL Server, React and Azure. I have been the only engineer on a live financial platform, where I shipped more than 200 releases and none took the platform down, and I have been the lead who built a team of four. I am happy in either seat.
 
 Outside work, I build in my garage woodshop and read a lot of Roman history. Katie and I have two rabbits and too many house plants.
 

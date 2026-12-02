@@ -2,7 +2,7 @@
  * Does:      Says what each sidebar section holds: its documents in order (MENUS), and the rows that open in a new tab (LINKS, API_REFERENCE, DIAGRAMS).
  * Does not:  Order the sections or pick their icons (src/lib/siteMap.ts does), or hold a document itself (records.ts and pages.ts do).
  * Used by:   SideNav.tsx, Landing.tsx, LandingHead.tsx, LandingTile.tsx, ProofStrip.tsx, TechStack.tsx, ReviewTour.tsx,
- *            Header.tsx, verified.ts, sections.test.ts, verified.test.ts.
+ *            Header.tsx, verified.ts, sections.test.ts, verified.test.ts, strengths.test.ts.
  */
 import type { MenuVariant } from '../lib/siteMap';
 import type { DocKey } from './documents';

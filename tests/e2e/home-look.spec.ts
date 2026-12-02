@@ -83,11 +83,11 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
       const gap = part.top - parts[index].bottom;
       expect(Math.abs(gap - 20), `${at}: gap above ${index + 2} is ${gap}`).toBeLessThanOrEqual(2);
     }
-    // 13. Height: under 4,400 at 1568 and under 8,600 on a phone (the verified1129 picture, 01 Verified under the head:
-    // 4,176 and 8,248; before it, 3,742 and 7,651).
+    // 13. Height: under 5,000 at 1568 and under 10,100 on a phone (the strengths1201 picture, 02 Strengths under 01
+    // Verified: 4,785 and 9,964; the verified1129 picture before it, 4,176 and 8,248).
     const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-    if (width === 1568) expect(tall, `${at}: page height`).toBeLessThan(4400);
-    if (width === 390) expect(tall, `${at}: page height`).toBeLessThan(8600);
+    if (width === 1568) expect(tall, `${at}: page height`).toBeLessThan(5000);
+    if (width === 390) expect(tall, `${at}: page height`).toBeLessThan(10100);
     // 16. Start here: four doors in one row of one height from 1280; two by two under it.
     const doors = await boxes(page, '[data-testid="landing-start"] li');
     expect(doors).toHaveLength(4);
@@ -292,11 +292,12 @@ for (const [width, height] of [
       '08',
       '09',
       '10',
+      '11',
     ]);
     const close = page.getByTestId('review-close');
     await expect(close).toHaveAttribute('data-form', 'home');
     await expect(close.locator('[data-mock="close-question"]')).toHaveText(
-      /10\s*What has to work, where is it today, and what does success look like\?/
+      /11\s*What has to work, where is it today, and what does success look like\?/
     );
     await expect(close.getByRole('heading', { level: 2 })).toHaveText('Next step');
 

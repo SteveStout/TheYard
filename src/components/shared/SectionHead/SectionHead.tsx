@@ -6,7 +6,7 @@
  *            other motion (the home page's).
  * Does not:  Keep the place or pick the words (the section hands them in), or draw the badge's look (sales.css does).
  * Used by:   ReviewPath.tsx, ReviewTour.tsx, ReviewVoices.tsx, ReviewWork.tsx, ReviewPage.tsx, Landing.tsx,
- *            LatestPosts.tsx, AiTeams.tsx.
+ *            LatestPosts.tsx, AiTeams.tsx, Strengths.tsx.
  */
 import type { ReactNode } from 'react';
 import { useFirstSeen } from '../../../hooks/useFirstSeen';

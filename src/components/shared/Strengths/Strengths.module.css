@@ -1,0 +1,112 @@
+/**
+ * Does:      Lays out the Strengths section as the strengths1201 picture draws it, rule by rule from its sheet
+ *            (mock-strengths.js): S1 one glass card with the lede over the grid; S2 five strengths across on a wide desk,
+ *            two under it; S3 each strength its number, name, proof and one door under a gold rule, the doors on one
+ *            line across a row; S4 on a phone one column, the number beside the name, every door a full touch target.
+ *            Every value is a token; the gold is trim only, the rule over each strength and its number in the bar's
+ *            dark tone.
+ * Does not:  Draw the glass, its rule or brackets (panels.css, op-glass), a door's look (sales.css, op-door) or the head
+ *            (SectionHead.module.css).
+ * Used by:   Strengths.tsx.
+ */
+/* S1 the card: the lede over the grid */
+.card {
+  padding: var(--space-6) var(--space-7);
+}
+.lede {
+  max-width: 72ch;
+  margin: 0 0 var(--space-5);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+/* S2 the grid: five across on a wide desk */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* S3 a strength: its number, name, proof and door under a 3 px gold rule */
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 3px solid var(--color-gold);
+}
+.n {
+  color: var(--color-gold-bar-dark);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--readout-tracking);
+}
+.name {
+  margin: 0;
+  color: var(--color-teal-deep);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: 1.25;
+}
+.proof {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.doors {
+  margin: 0;
+}
+
+/* S2 under a wide desk: two across */
+@media (max-width: 1279.98px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* S4 on a phone: one column, the number beside the name, the door a full touch target */
+@media (max-width: 639.98px) {
+  .card {
+    padding: var(--space-4);
+  }
+  .lede {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 2px;
+    column-gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top-width: 2px;
+  }
+  .n {
+    grid-row: 1;
+    align-self: baseline;
+  }
+  .name {
+    grid-column: 2;
+    font-size: var(--text-md);
+  }
+  .proof,
+  .doors {
+    grid-column: 2;
+  }
+  .door {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+  }
+}
