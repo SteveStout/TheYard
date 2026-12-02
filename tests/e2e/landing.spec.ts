@@ -148,7 +148,7 @@ for (const viewport of [
         /^\d of \d stores up$/
       );
 
-      // What colleagues say: three named voices, each the answer's own words and one link to that person's card, and
+      // What colleagues say: four named voices, each the answer's own words and one link to that person's card, and
       // the way to every one of them; the heading is the link to where they were written.
       const voices = page.getByTestId('landing-voices');
       await expect(

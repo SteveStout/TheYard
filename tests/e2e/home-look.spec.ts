@@ -132,8 +132,48 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
   }
 });
 
-// The posts beside the voices, squared up (the squareup1202 picture): from 1280 the two heads share one line with both
-// links in them, post N and voice N share their top and bottom edges, and both columns end on one line.
+// The posts beside the voices, squared up (the squareup1202 picture, four voices since fourvoices1202): from 1280 the
+// two heads share one line with both links in them, the four voices split the three posts' height into four equal
+// rows with equal gaps, the first voice's top is the first post's and the last voice's bottom the last post's.
+/** Three made-up posts shaped as the live ones are: a title of two lines and a summary of up to four. */
+const LIVE_SHAPED = [
+  made(
+    'a-made-up-newest-post',
+    'A made-up newest post whose title runs onto a second line, as the live ones do',
+    1,
+    {
+      summary:
+        'A made-up summary as long as the live posts carry: it says what was measured, what the vendor claimed, how far apart the two numbers were, and what that means for the people who buy the thing, for the teams who build on it and for the market it sells into this year.',
+    }
+  ),
+  made(
+    'a-made-up-second-post',
+    'A made-up second post whose title also runs onto a second line',
+    3,
+    {
+      summary:
+        'A second made-up summary of the same length: what happened on the day, how the tooling broke, what was put in front of it so it could not happen again, and what the lesson was for the people who lead that kind of work.',
+    }
+  ),
+  made(
+    'a-made-up-third-post',
+    'A made-up third post with a title that takes two lines as well',
+    6,
+    {
+      summary:
+        'A third made-up summary that runs about as long as the others: who checked the work, how they graded it without knowing whose it was, and what the grades say about checking work.',
+    }
+  ),
+];
+
+/**
+ * The posts' height with three voices beside them, read off LIVE_SHAPED at 1280 and 1440 on acdc0fe (1.0.5.252) before
+ * the fourth voice came: each post 198.5, the column from the first post's top to the last post's bottom 619.5 (the
+ * live page read 199 and 619 that day). The fourth voice must not make the posts taller.
+ */
+const POST_HEIGHT = 198.5;
+const POSTS_COLUMN = 619.5;
+
 /** Where a link's words sit: the bottom of its first line of text, the same for two links in one font size. */
 async function wordsBottom(page: Page, selector: string): Promise<number> {
   return page.locator(selector).evaluate((link) => {
@@ -147,26 +187,62 @@ for (const [width, height] of [
   [1280, 900],
   [1440, 900],
 ] as const) {
-  test(`at ${width} the posts and the voices are three rows, both columns end on one line, both links in the heads`, async ({
+  test(`at ${width} the four voices split the three posts' height, both columns end on one line, both links in the heads`, async ({
     page,
   }) => {
-    await answerBlog(page, POSTS);
+    await answerBlog(page, LIVE_SHAPED);
     await page.setViewportSize({ width, height });
     await openTheYard(page, '/');
     const at = `home at ${width}`;
-    await expect(page.getByTestId('landing-voices').getByTestId('voice')).toHaveCount(3);
+    await expect(page.getByTestId('landing-voices-list').getByTestId('voice')).toHaveCount(4);
     await expect(page.getByTestId('landing-latest').getByTestId('blog-mini')).toHaveCount(3);
     const posts = await boxes(page, '[data-testid="landing-latest"] [data-testid="blog-mini"]');
     const voices = await boxes(page, '[data-testid="landing-voices"] [data-testid="voice"]');
-    for (const row of [0, 1, 2]) {
+    // The posts as tall as they were with three voices beside them.
+    for (const [index, post] of posts.entries())
       expect(
-        Math.abs(posts[row].top - voices[row].top),
-        `${at}: row ${row + 1}'s top`
-      ).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(posts[row].bottom - voices[row].bottom),
-        `${at}: row ${row + 1}'s bottom`
-      ).toBeLessThanOrEqual(1);
+        Math.abs(post.height - POST_HEIGHT),
+        `${at}: post ${index + 1}'s height is ${post.height}`
+      ).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(posts[2].bottom - posts[0].top - POSTS_COLUMN),
+      `${at}: the posts' column`
+    ).toBeLessThanOrEqual(2);
+    // The voices start on the first post's top and end on the last post's bottom, three equal gaps between them.
+    expect(
+      Math.abs(voices[0].top - posts[0].top),
+      `${at}: the first voice's top`
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(voices[3].bottom - posts[2].bottom),
+      `${at}: the last voice's bottom`
+    ).toBeLessThanOrEqual(1);
+    const gaps = voices.slice(1).map((voice, index) => voice.top - voices[index].bottom);
+    for (const gap of gaps)
+      expect(Math.abs(gap - gaps[0]), `${at}: the gaps between voices ${gaps}`).toBeLessThanOrEqual(
+        1
+      );
+    // Every quote shown whole, or cut at three lines and never fewer, and every signature inside its tile.
+    const pulls = await page
+      .getByTestId('landing-voices')
+      .getByTestId('voice')
+      .evaluateAll((all) =>
+        all.map((voice) => {
+          const pull = voice.querySelector<HTMLElement>('[data-testid="voice-pull"]')!;
+          const clamp = getComputedStyle(pull).webkitLineClamp;
+          const sig = pull.nextElementSibling!.getBoundingClientRect();
+          return {
+            cut: pull.scrollHeight - pull.clientHeight,
+            clamp: clamp === 'none' ? null : Number(clamp),
+            past: sig.bottom - voice.getBoundingClientRect().bottom,
+          };
+        })
+      );
+    for (const [index, pull] of pulls.entries()) {
+      const name = `${at}: voice ${index + 1}`;
+      if (pull.clamp === null) expect(pull.cut, `${name}'s quote is whole`).toBeLessThanOrEqual(1);
+      else expect(pull.clamp, `${name}'s quote keeps three lines`).toBeGreaterThanOrEqual(3);
+      expect(pull.past, `${name}'s signature inside its tile`).toBeLessThanOrEqual(1);
     }
     const [latest, said] = await boxes(
       page,
@@ -195,7 +271,7 @@ test('at 390 the posts and the voices stack, every card shown and the 06 link in
   await answerBlog(page, POSTS);
   await page.setViewportSize({ width: 390, height: 844 });
   await openTheYard(page, '/');
-  await expect(page.getByTestId('landing-voices').getByTestId('voice')).toHaveCount(3);
+  await expect(page.getByTestId('landing-voices-list').getByTestId('voice')).toHaveCount(4);
   const [latest, said] = await boxes(
     page,
     '[data-testid="landing-latest"], [data-testid="landing-voices"]'
@@ -205,7 +281,7 @@ test('at 390 the posts and the voices stack, every card shown and the 06 link in
   const cards = page.locator(
     '[data-testid="landing-latest"] [data-testid="blog-mini"], [data-testid="landing-voices"] [data-testid="voice"]'
   );
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(7);
   for (const card of await cards.all()) {
     await card.scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();

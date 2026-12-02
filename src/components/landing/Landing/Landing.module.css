@@ -186,10 +186,12 @@
   gap: var(--space-5);
 }
 
-/* Squared up from 1280, as the squareup1202 picture draws it: the two heads share the first row and post N beside voice
-   N the next three, each card its row's height, so both columns end on one line. Each column takes the rows as a
-   subgrid with the rows' own gap; the posts' card list gives its cards to it. Only here: the cards keep their own
-   look on the review route and the blog. */
+/* Squared up from 1280, as the squareup1202 picture draws it: the two heads share the first row and the three posts
+   the next three, each post its row's height, so both columns end on one line. Each column takes the rows as a
+   subgrid with the rows' own gap; the posts' card list gives its cards to it. The four voices (fourvoices1202) do not
+   pair with the posts: their list spans the posts' three rows and splits that height into four equal rows with the
+   same gap, so the posts set the height and the voices' first top and last bottom are the posts'. Only here: the
+   cards keep their own look on the review route and the blog. */
 @media (min-width: 1280px) {
   .pv {
     grid-template-rows: auto repeat(3, 1fr);
@@ -214,13 +216,24 @@
     display: contents;
   }
 
+  /* The posts' rows hold the four at their own height with room over, so the posts are as tall as with three. Only
+     posts shorter than the four could ever be would grow the rows, to the voices' height and no more, so a quote is
+     never cut or drawn over the next. */
+  .pv .voicesList {
+    display: grid;
+    grid-row: 2 / -1;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
   /* A post's foot on its card's bottom line, as a voice's already is. */
   .pv [data-testid='blog-mini'] > div > p:last-child {
     margin-top: auto;
   }
 }
 
-.voices {
+.voices,
+.voicesList {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
