@@ -237,6 +237,8 @@ public class PromoteWorkflowTests
     /// run's own token never does. So the two deploy jobs skip on it, the edge needs no start, and the after-roll
     /// waits for the push's two runs and reads the push's CI run rather than rolling the site a second time in
     /// the same concurrency group. A start of the after-roll by hand is always a person's push, so it is the same path.
+    /// The push's runs are matched by commit and event in the answer, never by GitHub's branch or event filter, which
+    /// has left out a green deploy run for an hour.
     /// </summary>
     [Fact]
     public void A_promote_that_pushed_with_a_personal_token_lets_the_push_be_the_roll()
@@ -248,7 +250,8 @@ public class PromoteWorkflowTests
         string after = AfterRollJob("after-roll");
         Assert.Contains("if: needs.promoted.outputs.promoted == 'true'", after, StringComparison.Ordinal);
         Assert.Contains("- name: The roll the push started\n        if: needs.promoted.outputs.by_push == 'true'", after, StringComparison.Ordinal);
-        Assert.Contains("--event push", after, StringComparison.Ordinal);
+        Assert.Contains("select(.headSha == \\\"$SHA\\\" and .event == \\\"push\\\")", after, StringComparison.Ordinal);
+        Assert.DoesNotContain("--event push", after, StringComparison.Ordinal);
         Assert.Contains("if: needs.promoted.outputs.by_push != 'true'", after, StringComparison.Ordinal);
         Assert.Contains("sha=$INPUT_SHA version=$INPUT_VERSION by_push=true", AfterRollJob("promoted"), StringComparison.Ordinal);
         // The Function's deploy has no push trigger, so its dispatch is owed on both paths alike.

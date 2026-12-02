@@ -129,7 +129,9 @@ jobs:
       # When the promote pushed with PROMOTE_TOKEN, or a person pushed by hand, the push started Deploy and Deploy
       # Render itself, so this waits for those two runs: the reads below must not read the version before it is
       # rolled. The commit is this version's and no other run's, and a push's headSha is the commit it pushed, so
-      # the runs are found by their head commit (ADR-098, the addendum of 1.0.4.119).
+      # the runs are found by their head commit (ADR-098, the addendum of 1.0.4.119). The list is not filtered by
+      # branch or event on GitHub's side: that filter has left out a version's two green deploy runs for an hour while
+      # the plain list held them, so main read red. The commit and the push event are matched here instead.
       - name: The roll the push started
         if: needs.promoted.outputs.by_push == 'true'
         env:
@@ -139,7 +141,7 @@ jobs:
           for workflow in deploy.yml deploy-render.yml; do
             run=""
             for i in $(seq 1 30); do
-              run=$(gh run list --workflow "$workflow" --branch main --event push --limit 10 --json databaseId,headSha --jq ".[] | select(.headSha == \"$SHA\") | .databaseId" | head -n 1)
+              run=$(gh run list --workflow "$workflow" --limit 30 --json databaseId,headSha,event --jq ".[] | select(.headSha == \"$SHA\" and .event == \"push\") | .databaseId" | head -n 1)
               [ -n "$run" ] && break
               sleep 10
             done
