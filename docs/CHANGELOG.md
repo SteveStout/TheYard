@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **1.0.5.252** (2026-12-02): The job hunt's 30-minute pass harvests a job board's alerts even once they are out of the inbox, stops a second harvest by Gmail id, names on the empty-runs card any board that sends mail nothing harvests or that has gone silent for a week (Ladders has sent none since 11/12), and keeps Ladders' pay estimate out of the band floor (ADR-111 addendum).
 - **1.0.5.251** (2026-12-02): On the home page from 1280 up, Latest posts and What colleagues say are three rows of one height, post beside voice, so both columns end on one line, and the way to every recommendation reads "All 13 recommendations" in the 06 head beside "All posts" in the 05 head, where it hung under the voices.
 - **1.0.5.250** (2026-12-02): The 6 AM program reads the tracker again just before the apply lane builds its list, so a form the Laptop submitted after 06:00 is off it; on 12/2 the box applied a second time to two postings the Laptop had submitted at 06:09 and 06:12.
 - **1.0.5.249** (2026-12-02): The 6 AM apply lane takes every READY row that clears its gates, up to twelve where it held ten, and is handed 60 turns and 7 minutes a row for the list, so a full morning is not ended mid-form; on 12/2 the ten-row room had held back an eleventh row that cleared every gate.

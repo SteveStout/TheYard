@@ -6349,6 +6349,31 @@
       "prs": [
         368
       ]
+    },
+    {
+      "version": "1.0.5.252",
+      "pr": 370,
+      "sha": "dca20050",
+      "level": 0,
+      "at": "2026-12-02T17:07:53Z",
+      "waited_seconds": 1426,
+      "review_seconds": 609,
+      "conclusion": "success",
+      "reviewed": "full",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 0,
+        "minor": 3,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        370
+      ]
     }
   ]
 }

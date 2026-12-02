@@ -68,4 +68,10 @@ public sealed record Lead(string Company, string Title, string Location, string 
 {
     /// <summary>The pay band as the alert printed it ("$160K - $210K"), or null when it printed none.</summary>
     public string? Band { get; init; }
+
+    /// <summary>
+    /// A board's own guess at the pay, such as Ladders' "$160K - $210K*", or null. It is never a band: RULE 72 takes the
+    /// employer's posting or a wage filing, so the filter neither passes nor fails a lead on it, and the jobs lane confirms.
+    /// </summary>
+    public string? Estimate { get; init; }
 }
