@@ -9,6 +9,7 @@ describe("the About page's order", () => {
       ABOUT_ORDER.map((entry) => ('row' in entry ? `${entry.row}:${entry.side}` : entry.part))
     ).toEqual([
       'head',
+      'strengths',
       'lead',
       'St. Charles:left',
       'work',

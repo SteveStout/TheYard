@@ -33,7 +33,7 @@ async function violations(page: Page): Promise<string[]> {
   );
 }
 
-// The eleven scans run on whichever workers are free rather than one after the
+// The scans run on whichever workers are free rather than one after the
 // other on one worker. Each scan is its own page and its own sign-in, so
 // nothing here depends on the scan before it, and together they were the
 // suite's longest single file by a factor of three, which made them the
@@ -163,6 +163,24 @@ test.describe('WCAG 2.1 AA, on every view', () => {
       await page.evaluate((key) => localStorage.setItem(key, '[0,1]'), REACHED_KEY);
       await page.reload();
       await expect(page.getByTestId('review-tour-seen')).toHaveText('2 of 7 seen.');
+      expect(await violations(page)).toEqual([]);
+    });
+  }
+
+  // The Strengths section (ADR-142, the addendum on Strengths): the same ten on home, the review route and About, each
+  // scanned with the section drawn, so its gold numbers and its doors are gated on all three pages.
+  for (const [name, address] of [
+    ['home', '/'],
+    ['the review route', '/?view=review'],
+    ['About', '/?view=about'],
+  ]) {
+    test(`the Strengths section on ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openTheYard(page, address);
+      const section = page.locator('[data-mock="strengths"]');
+      await section.scrollIntoViewIfNeeded();
+      await expect(section.locator('[data-mock="strength"]')).toHaveCount(10);
+      await expect(section).toBeVisible();
       expect(await violations(page)).toEqual([]);
     });
   }

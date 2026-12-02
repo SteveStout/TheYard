@@ -180,7 +180,7 @@ for (const width of [390, 1440]) {
       expect(VOICES.hero as readonly (string | null)[]).not.toContain(name);
   });
 
-  test(`Where teams are heading is the home page's 02, drawn once after Start here, its door opening Built with AI, at ${width}`, async ({
+  test(`Where teams are heading is the home page's 04, drawn once after Start here, its door opening Built with AI, at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -189,7 +189,7 @@ for (const width of [390, 1440]) {
     const section = page.locator('#ai-teams');
     await expect(section).toHaveCount(1);
     await expect(section).toHaveAttribute('data-testid', 'landing-ai-teams');
-    await expect(section.locator('[data-mock="section-num"]')).toHaveText('03');
+    await expect(section.locator('[data-mock="section-num"]')).toHaveText('04');
     await expect(section.locator('h3')).toHaveText(AI_TEAMS.heading);
     const start = (await page.getByTestId('landing-start').boundingBox())!;
     const own = (await section.boundingBox())!;

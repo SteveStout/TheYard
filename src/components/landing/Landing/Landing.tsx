@@ -14,6 +14,7 @@ import type { DocKey } from '../../../library/documents';
 import { LINKS, MENUS } from '../../../library/sections';
 import { AiTeams } from '../../shared/AiTeams';
 import { Verified } from '../../shared/Verified';
+import { Strengths } from '../../shared/Strengths';
 import { Hook } from '../../shared/Hook';
 import { SectionHead } from '../../shared/SectionHead';
 import { QualityTrend } from '../../shared/QualityTrend';
@@ -35,6 +36,7 @@ import styles from './Landing.module.css';
 import { request } from '../../../lib/request';
 import { liveVersion, type RunningVersion } from '../../../lib/verified';
 import { useLandOnSection } from '../../../hooks/useLandOnSection';
+import { STRENGTHS_TITLE_ID } from '../../../lib/strengths';
 
 /**
  * The landing page: what the address opens with no query (ADR-082, the addendum on the home page's order). It opens
@@ -43,18 +45,19 @@ import { useLandOnSection } from '../../../hooks/useLandOnSection';
  * two proof tiles from the record, the four moves (Check my work, the resume, Book 20 minutes, the live auction), and
  * at the side two colleagues over the newest post. Under it 01 Verified, the section both sales pages open with
  * under their first screen (ADR-142, the addendum on Verified): his photo as a seal, Identity by LinkedIn and the
- * running version. Then the gate card, what was the first screen
+ * running version. Then 02 Strengths, the ten strengths each with its proof and its door (ADR-142, the addendum on
+ * Strengths), the same section the review route and About carry. Then the gate card, what was the first screen
  * kept whole as one glass card (ADR-132, the addendum on the gate card): the hook's sentence as its h2, who built it
  * in one sentence, the hook's sentences, and the Quality page's first chart drawn from the history the build carries,
- * with its link. Then the live readings (ADR-100); 02 Start here, four doors in one row with what each costs; 03
+ * with its link. Then the live readings (ADR-100); 03 Start here, four doors in one row with what each costs; 04
  * Where teams are heading, the case both sales pages carry; the blog's Latest posts beside three more named voices
  * and the way to all of them; the build, the gate's three figures and the stack's summary with the way to the whole
  * table on its own page; the small tiles under their groups, drawn from the same site map the sidebar is drawn from
  * (src/lib/siteMap.ts), Sign in and Admin left to the sidebar; and the close, the page's last section. On a phone a
  * dock keeps the next step in reach once the moves have scrolled away. Every section has the page's one width and one
  * gap. It takes the sales pages' look (ADR: The sales pages set the site's look): the live readings are the dark live
- * panel on its side, every group opens with the shared section head and its number, 01 to 09, and the close asks the
- * review route's question under 10.
+ * panel on its side, every group opens with the shared section head and its number, 01 to 10, and the close asks the
+ * review route's question under 11.
  */
 /** The day never changes under a mounted page in a way worth a redraw, so nothing is subscribed. */
 const noSubscription = () => () => {};
@@ -152,10 +155,11 @@ export function Landing({
           testId="landing-verified"
           number={SECTION_NUMBERS.verified}
           className={styles.section}
-          next="landing-gate-title"
+          next={STRENGTHS_TITLE_ID}
           version={liveVersion(build, RELEASES.version)}
           prefix="landing"
         />
+        <Strengths number={SECTION_NUMBERS.strengths} className={styles.section} prefix="landing" />
         <Hook
           page="landing"
           lines={lines}

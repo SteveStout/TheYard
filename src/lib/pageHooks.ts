@@ -6,7 +6,7 @@
  *            says whether an address opens Admin, which no hook may; and reads each page's "Where next" links (ladder v7).
  * Does not:  Draw anything (components/shared/Hook does), fetch anything, or type a count: every number comes from data.
  *            Builds the landing's lines too: its headline, the held-since line under it and the week's releases.
- * Used by:   Landing.tsx, WhereNext.tsx, DocDialog.tsx, pageHooks.test.ts, WhereNext.test.ts.
+ * Used by:   Landing.tsx, WhereNext.tsx, DocDialog.tsx, pageHooks.test.ts, WhereNext.test.ts, strengths.ts.
  */
 import file from '../../data/hooks.json';
 import RELEASES from 'virtual:release-facts';

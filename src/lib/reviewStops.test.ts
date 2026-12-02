@@ -91,7 +91,7 @@ describe('the review route (ADR: Ten minutes, seven stops)', () => {
   it('says only what its cards and a roll do: no blue-green, no link the card lacks (ADR: Blue-green on a $13 plan, measured and held)', () => {
     for (const each of REVIEW_STOPS) {
       expect(each.line, each.key).not.toMatch(
-        /blue-green|no downtime|links to its place|on GitHub/
+        /blue-green|no[ ]downtime|links to its place|on GitHub/
       );
     }
   });

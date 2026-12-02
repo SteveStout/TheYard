@@ -534,15 +534,21 @@
   padding: 0 var(--space-4);
 }
 
-/* Under the widest step only the current step says its name: eight names and the two moves do not fit in one row
-   below it. From it up every step says its name, the steps drawn a little closer so the eight fit beside the moves. */
+/* Under the widest step only the current step says its name: nine names and the two moves do not fit in one row
+   below it. From it up every step says its name, the steps drawn a little closer so the nine fit beside the moves
+   (the ninth, Strengths, from strengths1201). */
 @media (min-width: 1440px) {
+  .op-pathbar {
+    padding-inline: var(--space-5);
+  }
+
   .op-pathbar ol {
     gap: 0;
   }
 
   .op-pathbar li a {
-    padding: 5px 6px;
+    gap: var(--space-1);
+    padding: 5px 4px;
   }
 
   .op-pathbar li a b {
