@@ -120,6 +120,34 @@ public sealed partial class NightlyCardTests
     }
 
     /// <summary>
+    /// The run's notes are read back from the share after the lane exits: ten DONE notes from 11/22
+    /// to 11/29 came back as NUL bytes followed by their later lines, so the workflow drops the
+    /// runner's page cache, checks every note in the run folder with the lane's own helper and fails
+    /// the job on a hit, whatever the lane came to. It sits after the lane's last attempt and before
+    /// the usage is read, so the reports after it carry the failure.
+    /// </summary>
+    [Fact]
+    public void The_nightly_workflow_reads_the_run_notes_back_for_NUL_bytes_after_the_lane()
+    {
+        string yaml = File.ReadAllText(Path.Combine(Repo.Root(), ".github", "workflows", "nightly.yml"));
+        int from = yaml.IndexOf("# #region note-nul-check", StringComparison.Ordinal);
+        Assert.True(from >= 0, "nightly.yml has no note-nul-check region: a run note the share emptied passes unseen");
+        int to = yaml.IndexOf("# #endregion note-nul-check", from, StringComparison.Ordinal);
+        Assert.True(to > from, "nightly.yml's note-nul-check region is not closed");
+        string region = yaml[from..to];
+        Assert.Contains("nightly/done_note.py check \"$RUN_DIR\"", region, StringComparison.Ordinal);
+        // The bytes come from the share, not the runner's cache of what it wrote.
+        Assert.Contains("drop_caches", region, StringComparison.Ordinal);
+        Assert.Contains("if: always()", region, StringComparison.Ordinal);
+        Assert.Contains("exit 1", region, StringComparison.Ordinal);
+        Assert.Contains("GITHUB_STEP_SUMMARY", region, StringComparison.Ordinal);
+        int lastLane = yaml.IndexOf("- name: The lane, once more", StringComparison.Ordinal);
+        int usage = yaml.IndexOf("- name: Tokens and wall time", StringComparison.Ordinal);
+        Assert.True(lastLane >= 0 && lastLane < from, "the note check must come after the lane's last attempt");
+        Assert.True(usage > to, "the note check must come before the usage is read and the run reported");
+    }
+
+    /// <summary>
     /// The point of reading the posted run by GitHub's own rules: a run the workflow posted and the
     /// same run read from GitHub's list are one document, so the hourly reconcile replaces a pushed
     /// run with itself and the card cannot show one run twice or two slots for one night.

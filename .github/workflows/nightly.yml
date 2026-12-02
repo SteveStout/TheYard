@@ -219,6 +219,26 @@ jobs:
           [ "$came" = "success" ]
       # #endregion lane-retry
 
+      # #region note-nul-check
+      # The run's notes read back from the share after the lane exits (donenul1124, 12/2): ten DONE
+      # notes from 11/22 to 11/29 came back as NUL bytes followed by their later lines, the SMB mount
+      # keeping a write's length and losing its text. The lane checks its own note at close with
+      # nightly/done_note.py; this step drops the runner's page cache so the bytes come from the
+      # share, reads every .md and .tsv in the run folder with the same helper, and fails the job on
+      # a hit. A share without the helper writes one summary line and passes.
+      - name: The run's notes hold no NUL bytes
+        if: always() && steps.lane.outcome != 'skipped'
+        env:
+          RUN_DIR: /mnt/jobhunt/${{ steps.day.outputs.run_dir }}
+        run: |
+          sync
+          echo 3 | sudo tee /proc/sys/vm/drop_caches > /dev/null
+          if [ ! -f /mnt/jobhunt/nightly/done_note.py ]; then echo "notes not checked: nightly/done_note.py is not on the share" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if python3 -I /mnt/jobhunt/nightly/done_note.py check "$RUN_DIR" > "$RUNNER_TEMP/notes.txt"; then tail -1 "$RUNNER_TEMP/notes.txt" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          { echo "run notes with NUL bytes (the share lost their text):"; cat "$RUNNER_TEMP/notes.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      # #endregion note-nul-check
+
       - name: Tokens and wall time
         if: always()
         env:
