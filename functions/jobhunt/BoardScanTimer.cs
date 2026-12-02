@@ -6,7 +6,8 @@ namespace JobHunt.Functions;
 // #region summary
 /// <summary>
 /// Reads every public job board on the watchlist at 1 AM Central, once a day: the boards inbox imported first, the
-/// postings seeded once, then one keyless request a company, every posting kept as a row with its history.
+/// postings seeded once, then one keyless request a company, every posting kept as a row with its history, then
+/// every employer page careerpages.tsv names, kept the same way as employer-page rows.
 /// </summary>
 // #endregion summary
 /// <remarks>
@@ -42,10 +43,11 @@ public sealed class BoardScanTimer(IMergeStore store, IHttpClientFactory http, T
             string imported = await new BoardImport(store, postings, time).RunAsync(ct);
             string seeded = await new PostingsSeed(store, postings).RunAsync(ct);
             string scan = await CampaignSendTimer.GuardedScanAsync(token => new BoardScan(database, new PublicBoardReader(http), time, postings).RunAsync(token), time, log, ct);
+            string pages = await CampaignSendTimer.GuardedScanAsync(token => new CareerPageScan(store, new PublicPageReader(http), new PublicBoardReader(http), postings, time).RunAsync(token), time, log, ct);
             var local = CentralClock.Local(time.GetUtcNow());
             await store.EnsureFolderAsync("campaign", ct);
-            await store.AppendAsync(CampaignSend.PassLog, TrackerCsvText.Encode($"{local:yyyy-MM-dd HH:mm:ss} scan: {scan} | boards: {imported} | {seeded}\r\n"), ct);
-            log.LogInformation("board scan: {Scan} | {Imported} | {Seeded}", scan, imported, seeded);
+            await store.AppendAsync(CampaignSend.PassLog, TrackerCsvText.Encode($"{local:yyyy-MM-dd HH:mm:ss} scan: {scan} | boards: {imported} | {seeded} | {pages}\r\n"), ct);
+            log.LogInformation("board scan: {Scan} | {Imported} | {Seeded} | {Pages}", scan, imported, seeded, pages);
             bool blocked = scan.Contains("postings blocked: no_postings", StringComparison.Ordinal);
             run.Came(scan.StartsWith("FAILED", StringComparison.Ordinal) ? "failed" : blocked ? "blocked" : "success", blocked ? "no_postings" : "scanned");
         }

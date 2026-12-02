@@ -12,6 +12,11 @@ internal static class PostingsSql
             AND OBJECT_ID(N'[jobhunt].[PostingDescriptions]') IS NOT NULL THEN 1 ELSE 0 END
         """;
 
+    internal const string Takes = """
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.check_constraints k
+            WHERE k.[parent_object_id] = OBJECT_ID(N'[jobhunt].[Postings]') AND k.[name] = N'CK_Postings_Source' AND k.[definition] LIKE @source) THEN 1 ELSE 0 END
+        """;
+
     internal const string Count = """
         SELECT COUNT(*) FROM [jobhunt].[Postings] p
         """;

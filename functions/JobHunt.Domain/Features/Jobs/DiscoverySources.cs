@@ -4,8 +4,8 @@ namespace JobHunt.Domain.Features.Jobs;
 /// Where a candidate was first discovered, one fixed value a row, so the Tuesday scorecard can set each source's
 /// interview rate beside its benchmark. A posting the scan read from a board a seed brought onto the watchlist (a
 /// boards-inbox file whose Source cell names a seed, such as wellfound) carries the seed; any other posting the scan
-/// read carries its board's feed; an alert carries the board that sent it. A source it cannot name reads
-/// <see cref="Unknown"/>, never a guess. A seed is never evidence: its board is still read and gated like any other.
+/// read carries its board's feed; a role read from a page careerpages.tsv names carries employer-page; an alert carries
+/// the board that sent it. A source it cannot name reads <see cref="Unknown"/>, never a guess. A seed is never evidence: its board is still read and gated like any other.
 /// </summary>
 public static class DiscoverySources
 {
@@ -59,6 +59,10 @@ public static class DiscoverySources
             string kind = candidate.BoardKind.ToLowerInvariant();
             return seeded.TryGetValue((kind, candidate.BoardToken.ToLowerInvariant()), out var seed) ? seed
                 : Feeds.Contains(kind) ? kind + "-feed" : Unknown;
+        }
+        if (candidate.Confirmed == "page")
+        {
+            return candidate.BoardKind == CareerPages.Kind ? CareerPages.Kind : Unknown;
         }
         if (candidate.Confirmed == "alert")
         {
