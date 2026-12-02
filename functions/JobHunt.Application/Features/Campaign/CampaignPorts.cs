@@ -80,6 +80,9 @@ public interface IPostingBook
     /// <summary>True when the postings tables exist in the database (a schema not yet published answers false).</summary>
     Task<bool> ReadyAsync(CancellationToken ct);
 
+    /// <summary>True when the table's Source check takes <paramref name="source"/> (a kind not yet published answers false).</summary>
+    Task<bool> TakesAsync(string source, CancellationToken ct);
+
     /// <summary>How many posting rows there are, so the first pass can seed once.</summary>
     Task<int> CountAsync(CancellationToken ct);
 

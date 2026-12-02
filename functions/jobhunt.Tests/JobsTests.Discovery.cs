@@ -23,7 +23,8 @@ public sealed partial class JobsTests
     [InlineData("Built In", "", "alert", "builtin-alert")]
     [InlineData("team@hi.wellfound.com", "", "alert", "wellfound")]
     [InlineData("hello@mail.remotehunter.com", "", "alert", "unknown")]
-    [InlineData("employer-page", "", "page", "unknown")]
+    [InlineData("employer-page", "Beemo Automation", "page", "employer-page")]
+    [InlineData("LinkedIn digest", "", "page", "unknown")]
     public void A_role_s_discovery_source_is_its_seed_its_feed_or_its_alert_and_never_a_guess(string kind, string token, string confirmed, string source)
     {
         var seeded = DiscoverySources.SeededBoards([Seeds]);

@@ -4,8 +4,8 @@
 -- Written by the Function only (ADR: The campaign sends, the model writes rows).
 CREATE TABLE [jobhunt].[Postings] (
     [Id]            bigint         NOT NULL IDENTITY,  -- the PostingKey the change, description and note rows carry
-    [Source]        nvarchar(16)   NOT NULL,  -- greenhouse, lever or ashby
-    [BoardToken]    nvarchar(100)  NOT NULL,
+    [Source]        nvarchar(16)   NOT NULL,  -- greenhouse, lever, ashby, or employer-page for a page careerpages.tsv names
+    [BoardToken]    nvarchar(100)  NOT NULL,  -- the board's token; for an employer page, the company's name as careerpages.tsv writes it
     [PostingId]     nvarchar(100)  NOT NULL,  -- the board's own id
     [CompanyKey]    nvarchar(253)  NULL,      -- the campaign's key for the board's company, when the scan knows it
     [Title]         nvarchar(300)  NOT NULL,
@@ -25,7 +25,7 @@ CREATE TABLE [jobhunt].[Postings] (
     [ContentHash]   char(64)       NOT NULL,  -- lower-case hex SHA-256 of the description's text
     [PublishedAt]   datetimeoffset NULL,      -- the instant the board says it went up, when the board gives one
     CONSTRAINT [PK_Postings] PRIMARY KEY ([Id]),
-    CONSTRAINT [CK_Postings_Source] CHECK ([Source] IN ('greenhouse', 'lever', 'ashby')),
+    CONSTRAINT [CK_Postings_Source] CHECK ([Source] IN ('greenhouse', 'lever', 'ashby', 'employer-page')),
     CONSTRAINT [CK_Postings_RemoteStance] CHECK ([RemoteStance] IN ('Unknown', 'Remote', 'Hybrid', 'Onsite'))
 );
 GO

@@ -46,7 +46,7 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
             await companies.MarkScannedAsync(company.Id, newest?.Posted ?? (newest is null ? null : DateOnly.FromDateTime(CentralClock.Local(time.GetUtcNow()))), newest?.Title, time.GetUtcNow(), ct);
             if (keep)
             {
-                await KeepAsync(company, found, tally, ct);
+                await KeepAsync(postings!, time.GetUtcNow(), company, found, tally, ct);
             }
         }
         string line = $"{all.Count} boards, {answered} answered, {read} postings, {dotNet} .NET" + (left > 0 ? $", {left} left at the {Budget.TotalMinutes:0}-minute budget" : "");
@@ -55,10 +55,13 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
             : ", postings blocked: no_postings");
     }
 
-    private async Task KeepAsync(BoardCompany company, IReadOnlyList<BoardPosting> found, Tally tally, CancellationToken ct)
+    /// <summary>
+    /// One board's answer kept as rows: seen again, changed, described, new or closed. The employer pages keep theirs
+    /// the same way (CareerPageScan), so a page's role is a posting like any other.
+    /// </summary>
+    internal static async Task KeepAsync(IPostingBook postings, DateTimeOffset now, BoardCompany company, IReadOnlyList<BoardPosting> found, Tally tally, CancellationToken ct)
     {
-        var now = time.GetUtcNow();
-        var stored = await postings!.BoardAsync(company.Kind, company.Token, now - PostingRules.RepostWindow, ct);
+        var stored = await postings.BoardAsync(company.Kind, company.Token, now - PostingRules.RepostWindow, ct);
         var byId = stored.GroupBy(p => p.PostingId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
         var unchanged = new List<long>();
@@ -142,7 +145,7 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
         title.Contains(".NET", StringComparison.OrdinalIgnoreCase) || title.Contains("C#", StringComparison.Ordinal) || title.Contains("dotnet", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The scan's counts for its line.</summary>
-    private sealed class Tally
+    internal sealed class Tally
     {
         /// <summary>Postings read from boards that answered.</summary>
         public int Seen { get; set; }
