@@ -369,11 +369,11 @@ public sealed class WorklistTests
         Assert.StartsWith("held by the reply lane: F3 DECLINED Count 3559", Assert.Single(sendable.Dropped, d => d.What == "Ben Olsen").Reason, StringComparison.Ordinal);
         Assert.Equal("Rule 25: already messaged", Why(await ListAsync(Fixture.Read("tracker-3882.csv"), Short)));
 
-        // His real 11/20 draft reaches the gates too and is stopped only by the text check: the reply lane's six-link
-        // follow-up is longer than the 60 words and the one tagged link a LinkedIn message may carry. RULE 25 still
-        // comes first once he has been messaged.
+        // His real 11/20 draft reaches the gates too and is stopped only by the text check: a follow-up after an accept
+        // is held to SAMPLE 73's shape (TextCheck.FollowUpProblems), and its links carry no code. RULE 25 still comes
+        // first once he has been messaged.
         string real = Why(await ListAsync(string.Empty, Fixture.Read("li-followup-worktruck-1120.txt")));
-        Assert.StartsWith("text failed: 70 words, 0 tagged links, 3 other links", real, StringComparison.Ordinal);
+        Assert.StartsWith("text failed: links: 0 codes, 3 links off the code, no Site link", real, StringComparison.Ordinal);
         Assert.Equal("Rule 25: already messaged", Why(await ListAsync(Fixture.Read("tracker-3882.csv"), Fixture.Read("li-followup-worktruck-1120.txt"))));
     }
 }

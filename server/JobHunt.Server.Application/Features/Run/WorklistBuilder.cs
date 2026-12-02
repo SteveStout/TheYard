@@ -12,7 +12,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// <param name="Source">Where it came from.</param>
 /// <param name="Role">An application's posting title.</param>
 /// <param name="Budget">True when its queue block carries the budget line, so its text may ask the timeline question.</param>
-public sealed record Candidate(string Person, string Company, WorkAction Action, string Text, string Url, string Source, string Role = "", bool Budget = false);
+/// <param name="FollowUp">True for the reply lane's drafted follow-up after an accept, which SAMPLE 73's shape checks (TextCheck.FollowUpProblems).</param>
+public sealed record Candidate(string Person, string Company, WorkAction Action, string Text, string Url, string Source, string Role = "", bool Budget = false, bool FollowUp = false);
 
 /// <summary>A lane's worklist: the rows, their texts, and what the gates left out.</summary>
 /// <param name="Rows">The rows, cut to the day's room.</param>
@@ -85,10 +86,10 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
                     dropped.Add(new Dropped(name, $"the draft greets {first}, and no one tracker person at {company} by that name gives a full name to check Rule 25 by"));
                     continue;
                 }
-                candidates.Add(new Candidate(person, company, WorkAction.Message, body, Profile(reads, person, company), $"{item.Source}, {path}"));
+                candidates.Add(new Candidate(person, company, WorkAction.Message, body, Profile(reads, person, company), $"{item.Source}, {path}", FollowUp: true));
             }
         }
-        Worklist list = await FinishAsync(candidates, reads, candidate => Held(reads, candidate) ?? reads.Gate.Message(candidate.Person, candidate.Company), room, dry, ct);
+        Worklist list = await FinishAsync(candidates, reads, candidate => MessageGate(reads, candidate), room, dry, ct);
         return list with { Dropped = [.. dropped, .. list.Dropped] };
     }
 
@@ -244,12 +245,14 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
         {
             return "this block already went out";
         }
+        // A message's code stops it only from a row that records a send: the reply lane writes its draft's code on the
+        // accept row, which is no message, and that alone dropped Ivan Batanov and Zach Schumacher on 12/1.
         string code = TextCheck.Code(candidate.Text);
-        if (code.Length > 0 && reads.Rows.Any(row => row.Length >= 7 && row[6].Contains(code, StringComparison.Ordinal)))
+        if (code.Length > 0 && reads.Rows.Any(row => row.Length >= 7 && row[6].Contains(code, StringComparison.Ordinal) && (candidate.Action != WorkAction.Message || TrackerKinds.Sent(row))))
         {
-            return $"code {code} already on a tracker row";
+            return $"code {code} already on a tracker row that records a send";
         }
-        var problems = TextCheck.Problems(candidate.Text, candidate.Action == WorkAction.Invite, candidate.Budget);
+        var problems = candidate.FollowUp ? TextCheck.FollowUpProblems(candidate.Text) : TextCheck.Problems(candidate.Text, candidate.Action == WorkAction.Invite, candidate.Budget);
         if (problems.Count > 0)
         {
             return "text failed: " + string.Join(", ", problems);
@@ -263,6 +266,9 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
 
     private static string? Held(DayReads reads, Candidate candidate) =>
         reads.Holds.Holds(candidate.Person, candidate.Company) ? "held for Steve's yes (linkedin-proof/FEED-HOLD.md)" : null;
+
+    private static string? MessageGate(DayReads reads, Candidate candidate) =>
+        Held(reads, candidate) ?? reads.Gate.Message(candidate.Person, candidate.Company) ?? (candidate.FollowUp ? reads.Gate.WroteIn(candidate.Person) : null);
 
     private static string Profile(DayReads reads, string person, string company) =>
         reads.Rows.Where(row => row.Length >= 7 && string.Equals(row[1].Trim(), person, StringComparison.OrdinalIgnoreCase) && ApplicationCap.Same(row[2], company))

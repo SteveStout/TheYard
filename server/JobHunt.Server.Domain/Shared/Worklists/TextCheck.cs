@@ -72,6 +72,54 @@ public static partial class TextCheck
         return problems;
     }
 
+    /// <summary>The most words a first follow-up after an accept may hold: SAMPLE 73 with the seven-link block measured 104 and 108 in the reply lane's 11/30 drafts.</summary>
+    public const int MostFollowUpWords = 130;
+
+    /// <summary>
+    /// Every check a first follow-up after an accept fails, empty when it passes. Its shape is the reply lane's draft of
+    /// SAMPLE 73 (Version A or B), not a cold note: a links block where every link on the site carries the one code
+    /// make_ref.py minted (Recommendations may be LinkedIn's own address, which is never tagged), the Site link among them,
+    /// at most one question, no em dash, no word of a live process, and no file said to be attached, because a pasted
+    /// message carries none. OUTREACH IS SHORT's sixty words and one link are a cold note's; held to them, every drafted
+    /// follow-up failed.
+    /// </summary>
+    /// <param name="text">The drafted text.</param>
+    public static IReadOnlyList<string> FollowUpProblems(string text)
+    {
+        var problems = new List<string>();
+        if (text.Contains(EmDash, StringComparison.Ordinal))
+        {
+            problems.Add("em dash");
+        }
+        int words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        if (words > MostFollowUpWords)
+        {
+            problems.Add($"{words} words");
+        }
+        string[] links = [.. text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Where(token => LinkToken().IsMatch(token))];
+        var codes = links.Select(link => SiteCode().Match(link)).Where(match => match.Success).Select(match => match.Groups["code"].Value).Distinct(StringComparer.Ordinal).ToList();
+        int other = links.Count(link => !SiteCode().IsMatch(link) && !Recommendations().IsMatch(link));
+        if (!Tagged().IsMatch(text) || codes.Count != 1 || other != 0)
+        {
+            problems.Add($"links: {codes.Count} codes, {other} links off the code{(Tagged().IsMatch(text) ? string.Empty : ", no Site link")}");
+        }
+        string prose = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Where(token => !LinkToken().IsMatch(token)));
+        int questions = prose.Count(c => c == '?');
+        if (questions > 1)
+        {
+            problems.Add($"{questions} questions");
+        }
+        if (LiveProcess().IsMatch(prose) || Meets().IsMatch(prose))
+        {
+            problems.Add("names a live process");
+        }
+        if (Attached().IsMatch(prose))
+        {
+            problems.Add("says a file is attached");
+        }
+        return problems;
+    }
+
     /// <summary>The code a text's tagged link carries, or an empty string for a [code] placeholder or no link.</summary>
     /// <param name="text">The text.</param>
     public static string Code(string text)
@@ -83,6 +131,18 @@ public static partial class TextCheck
 
     [GeneratedRegex(@"(?:https?://)?theyard\.stevenstout\.biz/\?r=(?<code>[a-z0-9]{6}|\[code\])", RegexOptions.IgnoreCase)]
     private static partial Regex Tagged();
+
+    [GeneratedRegex(@"^(?:https?://)?theyard\.stevenstout\.biz/\S*[?&]r=(?<code>[a-z0-9]{6}|\[code\])\W*$", RegexOptions.IgnoreCase)]
+    private static partial Regex SiteCode();
+
+    [GeneratedRegex(@"^(?:https?://)?(?:www\.)?linkedin\.com/in/stevenwstout/details/recommendations/?$", RegexOptions.IgnoreCase)]
+    private static partial Regex Recommendations();
+
+    [GeneratedRegex(@"^\W*(?:https?://|www\.)|stevenstout\.biz|linkedin\.com|github\.com", RegexOptions.IgnoreCase)]
+    private static partial Regex LinkToken();
+
+    [GeneratedRegex(@"\battached\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Attached();
 
     [GeneratedRegex(@"https?://|www\.|\b[\w-]+\.(com|biz|io|net|org)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Url();

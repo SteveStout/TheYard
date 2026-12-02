@@ -11,7 +11,9 @@ namespace JobHunt.Server.Domain.Shared.Gates;
 /// first application on that req, so a later row cannot hide an earlier rejection. A text that speaks of applying in words
 /// this cannot read is held, because a claim nobody checked is the thing this is here to stop. The tracker is what this
 /// reads, not the employer, so a closing nobody has logged still passes. A name in the parenthesis of an application's
-/// company cell counts as the company, because the tracker files one employer under both.
+/// company cell counts as the company, because the tracker files one employer under both. A links block's labels
+/// ("Resume: https://...") and the proof line's software ("four applications onto one .NET 10 platform") are no words
+/// about applying: read as such, every Version A follow-up was held.
 /// </summary>
 public static partial class ClosedReqs
 {
@@ -24,6 +26,7 @@ public static partial class ClosedReqs
     /// <param name="rows">Tracker rows, master and spool, seven cells each.</param>
     public static string? Why(string company, string text, IReadOnlyList<string[]> rows)
     {
+        text = Software().Replace(LinkLine().Replace(text, string.Empty), " ");
         Match claim = Claim().Match(text);
         if (!claim.Success)
         {
@@ -88,6 +91,12 @@ public static partial class ClosedReqs
 
     [GeneratedRegex(@"\(([^)]+)\)")]
     private static partial Regex Alias();
+
+    [GeneratedRegex(@"\b(?:apps|applications)\s+(?:onto|into)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Software();
+
+    [GeneratedRegex(@"(?m)^[A-Za-z ]{1,20}:[ \t]*(?:https?://|www\.)\S+[ \t]*$")]
+    private static partial Regex LinkLine();
 
     [GeneratedRegex(@"\((?<id>[A-Za-z]*\d{4,})\)")]
     private static partial Regex Req();

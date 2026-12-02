@@ -97,6 +97,18 @@ public sealed partial class PersonGate
     public string? Message(string person, string company) =>
         Outreach(person, company) ?? (Touched(person, TrackerKinds.IsMessage) ? "Rule 25: already messaged" : null);
 
+    /// <summary>Why a follow-up after an accept may not go because the person wrote in, or null: their thread is the reply lane's.</summary>
+    /// <param name="person">The person.</param>
+    public string? WroteIn(string person) =>
+        Touching(person, TrackerKinds.WroteIn) is { } row ? $"they wrote in (Count {row[0].Trim()}): the reply lane answers their thread" : null;
+
+    /// <summary>
+    /// True when the tracker shows no message to this person and none from them, so an invite note is the most they have
+    /// had and their first follow-up is their one message, not a second touch (RULE 25 as amended).
+    /// </summary>
+    /// <param name="person">The person.</param>
+    public bool OnlyTheInvite(string person) => !Touched(person, TrackerKinds.IsMessage) && !Touched(person, TrackerKinds.WroteIn);
+
     /// <summary>Why this text may not go because the application it speaks of is over or not on file, or null.</summary>
     /// <param name="company">The company.</param>
     /// <param name="text">The drafted text.</param>
@@ -167,10 +179,12 @@ public sealed partial class PersonGate
             && TrackerKinds.Day(row) is { } day && today.DayNumber - day.DayNumber is >= 0 and < LiveProcessDays
             && (Interview().IsMatch(row[3]) || InterviewNote().IsMatch(row[6])));
 
-    private bool Touched(string person, Func<string[], bool> kind)
+    private bool Touched(string person, Func<string[], bool> kind) => Touching(person, kind) is not null;
+
+    private string[]? Touching(string person, Func<string[], bool> kind)
     {
         string name = Name(person);
-        return name.Length > 0 && rows.Any(row => row.Length >= 7 && kind(row)
+        return name.Length == 0 ? null : rows.FirstOrDefault(row => row.Length >= 7 && kind(row)
             && (Name(row[1]) == name || Name(row[1]).EndsWith(" " + name, StringComparison.Ordinal) || row[6].Contains(person.Trim(), StringComparison.OrdinalIgnoreCase)));
     }
 

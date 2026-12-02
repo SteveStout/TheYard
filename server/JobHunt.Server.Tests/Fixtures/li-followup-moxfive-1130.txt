@@ -1,0 +1,28 @@
+OBJECTIVE: the first follow-up after an accepted invite, opening a door at MOXFIVE on the applied Staff Engineer role; Steve 10/12: "both of these are good" (SAMPLE 73), and 11/24: "these messages should open doors"
+FILES READ: the 11/27 draft nightly/2026-11-27/0400-reply-opus-5-5/drafts/li-followup-moxfive.txt, copied word for word with the Blog line added (CONVENTIONS 20261128-225800Z, seven links); Gmail 1a219d2e5456e1b2 (Zach Schumacher accepted, 3:46 PM CST 11/26, read 04:05 CST 11/27); Job_Hunt_Tracker.csv Counts 3556 (applied 11/11, Staff Engineer, remote, $200K to $250K) and 3590 (the 11/11 invite with note); Ashby posting API job-board/moxfive (Staff Engineer eaa48261, remote, $200K to $250K, read 04:08 CST 11/27); StevenStoutResume_2026-11-22.pdf (the four-application line)
+NO-RESUME: the Resume link is in the links block; no file is attached.
+Channel: LinkedIn, a message in the new connection's thread
+
+Zach,
+
+Thank you for connecting. I appreciate it.
+
+I recently applied for the Remote Staff Engineer role at MOXFIVE.
+
+I am a Lead / Staff .NET Engineer. I consolidated four applications onto one .NET 10 platform on Azure and cut release cycle time 50%.
+
+I would value any advice, assistance or connections you can share.
+
+I highly encourage you to check out my portfolio. It shows I can hit the ground running, and it gives you something concrete to put in front of a hiring manager.
+
+My links:
+Resume: https://theyard.stevenstout.biz/?view=review&r=caw2jq
+Site: https://theyard.stevenstout.biz/?r=caw2jq
+GitHub: https://theyard.stevenstout.biz/api/go/github?r=caw2jq
+LinkedIn: https://theyard.stevenstout.biz/api/go/linkedin?r=caw2jq
+About: https://theyard.stevenstout.biz/?doc=author&r=caw2jq
+Blog: https://theyard.stevenstout.biz/?view=blog&r=caw2jq
+Recommendations: https://www.linkedin.com/in/stevenwstout/details/recommendations
+
+Thanks,
+Steve
