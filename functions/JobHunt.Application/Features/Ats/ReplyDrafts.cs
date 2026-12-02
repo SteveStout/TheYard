@@ -162,7 +162,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             {
                 continue;
             }
-            if ((ReplyDraft.Noise(message.Subject, message.Text) ?? ReplySender.Of(message.Address, message.Subject)) is { } noise)
+            if ((ReplyDraft.Noise(message.Subject, message.Text) ?? ReplySender.Of(message.Address, message.Subject) ?? ReplyDraft.Alert(message.Subject, message.Text)) is { } noise)
             {
                 await EnsureFolderAsync(ct);
                 await store.WriteAsync(ReplyDraft.SkippedPath(message.Id), TrackerCsvText.Encode($"{now:O}\n"), ct);
