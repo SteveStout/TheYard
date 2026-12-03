@@ -290,9 +290,9 @@ public sealed class SlotTests
     }
 
     [Fact]
-    public async Task A_slot_run_applies_to_its_one_role_after_the_invites_and_reads_no_other_list()
+    public async Task A_slot_run_applies_to_its_one_role_before_the_invites_and_reads_no_other_list()
     {
-        Assert.Equal([Lane.Feed, Lane.Invites, Lane.Apply], RunSlot.RoleOrder);
+        Assert.Equal([Lane.Feed, Lane.Apply, Lane.Invites], RunSlot.RoleOrder);
         Morning morning = RoleMorning(NoOriented);
         await morning.Lanes().ExecuteAsync(new RunOptions(false, null, Slot, Handoff), default);
 

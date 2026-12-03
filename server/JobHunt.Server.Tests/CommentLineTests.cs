@@ -20,7 +20,7 @@ public sealed class CommentLineTests
     [Fact]
     public void The_comment_line_runs_right_after_the_feed_and_is_held_like_a_drive()
     {
-        Assert.Equal([Lane.Feed, Lane.Commentline, Lane.Invites, Lane.Messages, Lane.Network, Lane.Apply], RunSlot.Order);
+        Assert.Equal([Lane.Feed, Lane.Commentline, Lane.Apply, Lane.Invites, Lane.Messages, Lane.Network], RunSlot.Order);
         Assert.Equal("commentline", RunSlot.Word(Lane.Commentline));
         Assert.Equal("COMMENTLINE-LANE.md", RunSlot.Doc(Lane.Commentline));
         Assert.Equal(Lane.Commentline, RunSlot.Parse("commentline"));

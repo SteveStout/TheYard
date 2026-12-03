@@ -19,7 +19,8 @@ public sealed record SendRecord(WorkRow Row, RowResult Reported, string Text, IR
 /// <summary>
 /// One new file for tracker-inbox per send, in SHARED-WRITES.md's six columns, one row. The file's name is built from
 /// the UTC time and the lane, so no other writer can collide with it, and the merger assigns the Count and stamps the
-/// receipt tag. The Notes open with the words the counts read, so this process's own rows count on the next run.
+/// receipt tag. The Notes open with the words the counts read, so this process's own rows count on the next run, and
+/// RULE 87's MATCH and PAIRED markers (Pairing) close them, after the text, never in the opening the counts read.
 /// </summary>
 public static partial class TrackerRowFile
 {
@@ -63,7 +64,7 @@ public static partial class TrackerRowFile
         AddWhen(parts, record.Row.Resume is { } resume ? $"{Headline(resume)}, {Path.GetFileName(resume.Path)} SHA-256 {resume.Sha}" : null, "Resume {0}.");
         AddWhen(parts, record.Screenshot, "Screenshot {0}.");
         parts.Add($"Source {record.Row.Source}.");
-        return string.Join(' ', parts);
+        return string.Join(' ', parts) + record.Row.Pair;
     }
 
     private static string Headline(ResumeBuild resume) =>
