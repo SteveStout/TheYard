@@ -17,7 +17,8 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="Match">The block's "- Match:" score, 1 to 10, or null.</param>
 /// <param name="Seat">The block's "- Seat:" line, the title read live on the profile, empty when it has none.</param>
 /// <param name="CompanyKey">The block's "- Company key:" line, the company's registrable domain, empty when it has none.</param>
-public sealed record QueueBlock(int Number, string Person, string Company, WorkAction Action, string Text, string Source, string Hot = "E", string Url = "", bool Budget = false, string Slot = "", string Posting = "", int? Match = null, string Seat = "", string CompanyKey = "");
+/// <param name="FoundBy">The block's "- Found by:" rung, a, b or c (Pairing.RungC is RULE 73's leader), empty when it has none.</param>
+public sealed record QueueBlock(int Number, string Person, string Company, WorkAction Action, string Text, string Source, string Hot = "E", string Url = "", bool Budget = false, string Slot = "", string Posting = "", int? Match = null, string Seat = "", string CompanyKey = "", string FoundBy = "");
 
 /// <summary>
 /// Reads the invite and message blocks of linkedin-proof/QUEUE-*.md, with the bucket, the profile address, the
@@ -118,7 +119,8 @@ public static partial class QueueBlocks
                 Meta(meta, "Posting"),
                 Pairing.Match("MATCH:" + Meta(meta, "Match")),
                 Meta(meta, "Seat"),
-                Meta(meta, "Company key").ToLowerInvariant()));
+                Meta(meta, "Company key").ToLowerInvariant(),
+                Meta(meta, "Found by").ToLowerInvariant()));
         }
         return blocks;
     }

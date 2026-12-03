@@ -37,7 +37,9 @@ public enum WorkAction
 /// <param name="Expected">The count LinkedIn's counter must show for the note (JobLinkNote.Expected); 0 with no note.</param>
 /// <param name="Pair">RULE 87's marker its tracker row ends on (Pairing.ApplicationMark or PairMark); no worklist.tsv column.</param>
 /// <param name="Remote">An application's READY row read as remote (ApplyBoards.IsRemote), null when unread; no worklist.tsv column.</param>
-public sealed record WorkRow(int Row, string Person, string Company, WorkAction Action, string TextFile, string Code, string Url, string Source, string Avoid = "", string Role = "", ResumeBuild? Resume = null, int Expected = 0, string Pair = "", bool? Remote = null);
+/// <param name="InMailOnly">True for an invite row the lane sends as an InMail with no Connect (the invite room is paused, PausedInMail); the worklist.tsv action reads "inmail".</param>
+/// <param name="Note">The reason line the DONE note shows beside the row (a late touch says when its application was sent); no worklist.tsv column.</param>
+public sealed record WorkRow(int Row, string Person, string Company, WorkAction Action, string TextFile, string Code, string Url, string Source, string Avoid = "", string Role = "", ResumeBuild? Resume = null, int Expected = 0, string Pair = "", bool? Remote = null, bool InMailOnly = false, string Note = "");
 
 /// <summary>A candidate left out of a worklist, and why.</summary>
 /// <param name="What">The person or company.</param>
@@ -57,7 +59,7 @@ public static class WorklistTsv
         var text = new StringBuilder(Header).Append('\n');
         foreach (WorkRow row in rows)
         {
-            text.AppendJoin('\t', row.Row, Cell(row.Person), Cell(row.Company), row.Action.ToString().ToLowerInvariant(), Cell(row.TextFile), Cell(row.Code), Cell(row.Url), Cell(row.Source), Cell(row.Avoid), Cell(row.Role), Cell(row.Resume?.Path ?? string.Empty), row.Expected > 0 ? row.Expected.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty).Append('\n');
+            text.AppendJoin('\t', row.Row, Cell(row.Person), Cell(row.Company), row.InMailOnly ? "inmail" : row.Action.ToString().ToLowerInvariant(), Cell(row.TextFile), Cell(row.Code), Cell(row.Url), Cell(row.Source), Cell(row.Avoid), Cell(row.Role), Cell(row.Resume?.Path ?? string.Empty), row.Expected > 0 ? row.Expected.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty).Append('\n');
         }
         return text.ToString();
     }
