@@ -4,7 +4,8 @@
 # Does:      Promotes one green gate run onto main (ADR: The gate runs where the memory is, the addendum of
 #            1.0.4.101): checks that the commit is the one the run tested and sits one commit on main, that the
 #            version goes up by one in its fourth number, the locked resume, and the Cloud roles; writes
-#            data/test-results.json and the README's figures from the run's reports in <raw>, adds CodeRabbit's row
+#            data/test-results.json and the README's figures from the run's reports in <raw>, refusing a results file
+#            with a failed or skipped suite or a test that passed only on its retry (scripts/results_check.mjs), adds CodeRabbit's row
 #            to data/coderabbit-findings.json and this version's row to data/quality-history.json, folds them into the
 #            commit, runs the landing check on that folded commit (scripts/landing_check.sh: the tests that read a
 #            folded file), and fast-forwards main to it. Before it writes anything, the line-stop: origin/main's commit must
@@ -299,8 +300,16 @@ node scripts/test_results.mjs "$raw" "$version" "$seconds"
 # skipped suite, so a results file that records one was assembled from another attempt's reports: that is what
 # happened at 1.0.4.122, where a gate job that went red on one Cosmos test was re-run green and this script
 # folded the first attempt's gate-raw into the commit, shipping a record that said a suite failed and turning
-# CI on main red on the test that reads it. The reports are the run's, or nothing is promoted.
-node -e 'const r = require("./data/test-results.json"); const bad = r.suites.filter(s => s.failed > 0 || s.skipped > 0); if (bad.length) { console.error(bad.map(s => `${s.id}: ${s.failed} failed, ${s.skipped} skipped`).join("; ")); process.exit(1); }'   || refuse "the results file records a suite this green gate did not have: its reports are another attempt's, so re-run the gate by pushing the branch again rather than re-running the job"
+# CI on main red on the test that reads it. The reports are the run's, or nothing is promoted. A test that passed only
+# on its retry is refused too, by name: TestResultsTests refuses that row on main's own file, and at 1.0.5.200 one that
+# was folded in turned every later gate on main red (ADR-068, the addendum on the promote refusing a retry).
+checked=0
+said=$(node scripts/results_check.mjs data/test-results.json 2>&1) || checked=$?
+case $checked in
+  0) ;;
+  3) refuse "the results file records a test that passed only on its retry, which TestResultsTests refuses on main: ${said//$'\n'/; }. Make the spec pass on its first try and ship it as a new ready branch" ;;
+  *) refuse "the results file records a suite this green gate did not have: ${said//$'\n'/; }. Its reports are another attempt's, so re-run the gate by pushing the branch again rather than re-running the job" ;;
+esac
 python3 scripts/readme_results.py
 # CodeRabbit's row for this ship joins the findings log, the evidence every rung of its ladder is decided on (ADR-129).
 # The quality history gains this version's row, measured on this tree, the evidence the Quality page draws (ADR-130).
