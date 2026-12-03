@@ -302,4 +302,17 @@ public sealed class FeedTests
         Assert.Equal("https://www.linkedin.com/in/bo-example", Assert.Single(list.Rows, row => row.Person == "Bo Example").Url);
         Assert.Contains(reads.Queues, block => block.Person == "Bo Example" && block.Url == "https://www.linkedin.com/in/from-block");
     }
+
+    [Fact]
+    public void The_found_by_rung_is_optional_cleaned_and_written_to_the_queue_block()
+    {
+        var read = FeedQueue.Parse("""[{"person":"A B","company":"Acme","seat":"VP","action":"invite","text":"x","found_by":" C "},{"person":"C D","company":"Beta","seat":"VP","action":"invite","text":"x","found_by":"somewhere"},{"person":"E F","company":"Gamma","seat":"VP","action":"invite","text":"x"}]""");
+        FeedCut cut = FeedQueue.Cut([Candidate("Quinn Fakename", "Zorbex") with { FoundBy = read[0].FoundBy }, Candidate("Rhea Notreal", "Quillon") with { FoundBy = read[1].FoundBy }, Candidate("Stan Madeup", "Nuvola") with { FoundBy = read[2].FoundBy }], Gate(), [], FeedHolds.None);
+
+        Assert.True(cut.Kept.Count == 3, string.Join("; ", cut.Dropped.Select(d => d.What + ": " + d.Reason)));
+        Assert.Equal([null, null, "c"], cut.Kept.OrderBy(candidate => candidate.Company, StringComparer.Ordinal).Select(candidate => candidate.FoundBy));
+        string queue = FeedQueue.Render(Today, new DateTime(2026, 12, 2, 6, 5, 0), "nightly/2026-12-02/0600-feed-opus-5-5", [cut.Kept.First(candidate => candidate.FoundBy == "c")]);
+        Assert.Contains("- Found by: c", queue, StringComparison.Ordinal);
+        Assert.Equal(Pairing.RungC, Assert.Single(QueueBlocks.Open("QUEUE-hotmgr-2026-12-02.md", queue, [])).FoundBy);
+    }
 }

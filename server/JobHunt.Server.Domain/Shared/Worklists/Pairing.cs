@@ -29,6 +29,15 @@ public static partial class Pairing
     /// <summary>The feed's slot word for the first person found on a posting.</summary>
     public const string Poster = "poster";
 
+    /// <summary>The feed's found_by word for a person Meet the hiring team showed.</summary>
+    public const string RungA = "a";
+
+    /// <summary>The feed's found_by word for a hiring manager a public page named.</summary>
+    public const string RungB = "b";
+
+    /// <summary>The feed's found_by word for RULE 73's leader one level above the seat, whose email is Template A v3 (Lane leaders-).</summary>
+    public const string RungC = "c";
+
     /// <summary>The feed's slot word for a Tier 1 row's second person, RULE 73's leader.</summary>
     public const string Leader = "leader";
 
@@ -85,6 +94,14 @@ public static partial class Pairing
             })
             .OrderByDescending(application => application.Day)];
     }
+
+    /// <summary>A late touch's reason line (answer A15): when its application was sent; empty for a same-day touch or an unpaired row.</summary>
+    /// <param name="application">The application the row pairs with, or null.</param>
+    /// <param name="today">The Central day.</param>
+    public static string LateNote(SentApplication? application, DateOnly today) =>
+        application is { Posting.Length: > 0 } sent && sent.Day != today
+            ? string.Create(CultureInfo.InvariantCulture, $"late touch: the application at {sent.Company} was sent {sent.Day:ddd M/d}, {today.DayNumber - sent.Day.DayNumber} days before today")
+            : string.Empty;
 
     /// <summary>The application a row at this company pairs with: the one its block names, else today's, else the newest unpaired.</summary>
     /// <param name="applications">The week's applications, newest first.</param>

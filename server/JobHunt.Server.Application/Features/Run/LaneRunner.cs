@@ -221,7 +221,7 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
             RowResult named = row.Action == WorkAction.Apply ? claimed with { Person = null } : claimed.Person is { Length: > 0 } ? claimed : claimed with { Person = row.Person };
             string text = row.Action == WorkAction.Apply ? string.Empty : EvidenceCheck.Filled(list.Texts[row.Row], named.Person);
             string? wrong = EvidenceCheck.WrongPerson(row, named);
-            var missing = EvidenceCheck.Missing(row.Action, text, named).Concat(wrong is null ? [] : [wrong]).ToList();
+            var missing = EvidenceCheck.Missing(row.Action, text, named, row.InMailOnly).Concat(wrong is null ? [] : [wrong]).ToList();
             string shot = await CopyShotAsync(folder, row.Row, named.Evidence?.Screenshot, lines, ct);
             if (shot.Length > 0 && !shot.StartsWith($"{folder}/shots/", StringComparison.Ordinal))
             {

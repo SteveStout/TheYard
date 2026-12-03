@@ -44,7 +44,7 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
             if (linked is not null)
             {
                 texts[row.Row] = linked;
-                rows.Add(row with { Expected = JobLinkNote.Expected(linked), Role = title!, Pair = paired is { Posting.Length: > 0 } ? Pairing.PairMark(paired.Posting, block?.Match ?? paired.Match) : string.Empty });
+                rows.Add(row with { Expected = JobLinkNote.Expected(linked), Role = title!, Pair = paired is { Posting.Length: > 0 } ? Pairing.PairMark(paired.Posting, block?.Match ?? paired.Match) : string.Empty, Note = Pairing.LateNote(paired, reads.Day) });
             }
             else if (noFit && paired is { Posting.Length: > 0 })
             {
