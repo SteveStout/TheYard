@@ -10,7 +10,7 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="Person">The poster's name.</param>
 /// <param name="Title">The poster's title, read live on the profile today.</param>
 /// <param name="Profile">The profile's address, the seat's source dated today.</param>
-/// <param name="Lane">The Lane cell: paired-&lt;yyyyMMdd&gt;, which picks Template A v2.</param>
+/// <param name="Lane">The Lane cell: paired-&lt;yyyyMMdd&gt;, which picks Template A v2, or leaders-&lt;yyyyMMdd&gt; for RULE 73's leader found as the poster, which picks Template A v3.</param>
 /// <param name="Day">The Central day.</param>
 public sealed record PairedContact(string Company, string CompanyKey, string Role, string PostingUrl, string Person, string Title, string Profile, string Lane, DateOnly Day);
 
@@ -36,6 +36,10 @@ public static class EmailLeg
     /// <param name="day">The Central day.</param>
     public static string Lane(DateOnly day) => "paired-" + day.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
 
+    /// <summary>The Lane cell for RULE 73's leader found as the poster (rung c), which TemplateRender reads as Template A v3.</summary>
+    /// <param name="day">The Central day.</param>
+    public static string LeaderLane(DateOnly day) => "leaders-" + day.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+
     /// <summary>The step for each application sent.</summary>
     /// <param name="sent">The application rows sent this run, with whether each verified.</param>
     /// <param name="blocks">The open queue blocks.</param>
@@ -59,7 +63,7 @@ public static class EmailLeg
                 : null;
             steps.Add(reason is not null || poster is null
                 ? new EmailLegStep(row.Company, null, reason)
-                : new EmailLegStep(row.Company, new PairedContact(row.Company, poster.CompanyKey, row.Role, row.Url, poster.Person, poster.Seat, poster.Url, Lane(day), day), null));
+                : new EmailLegStep(row.Company, new PairedContact(row.Company, poster.CompanyKey, row.Role, row.Url, poster.Person, poster.Seat, poster.Url, poster.FoundBy == Pairing.RungC ? LeaderLane(day) : Lane(day), day), null));
         }
         return steps;
     }

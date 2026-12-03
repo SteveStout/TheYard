@@ -38,7 +38,7 @@ public sealed class PairTouchTests(ITestOutputHelper output)
         + (slot.Length > 0 ? $"- Slot: {slot}\n- Posting: {posting}\n- Match: {(Scores.TryGetValue(company, out var score) ? $"{score.Match} {score.Why}" : string.Empty)}\n- Company key: {company.ToLowerInvariant().Replace(" ", string.Empty)}.com\n" : string.Empty)
         + $"\n```\n{person.Split(' ')[0]},\n\n{hook} I moved four apps onto one .NET platform on Azure and cut release cycle time 50%.\n\ntheyard.stevenstout.biz/?r=[code]\n\nWould it be a bad idea to connect?\n\nThanks,\nSteve\n```\n";
 
-    private static async Task<(Morning Morning, DayReads Reads)> DayAsync()
+    internal static async Task<(Morning Morning, DayReads Reads)> DayAsync()
     {
         var morning = new Morning(_ => new ClaudeRun(0, false, ResultLine.Empty), Tracker);
         foreach (string queue in morning.Share.Files.Keys.Where(key => key.StartsWith("linkedin-proof/", StringComparison.Ordinal)).ToList())
@@ -256,7 +256,7 @@ public sealed class PairTouchTests(ITestOutputHelper output)
         Assert.Equal(list.Count + 1, tsv.TrimEnd().Split('\n').Length);
     }
 
-    private sealed class Titles : IPostingCheck
+    internal sealed class Titles : IPostingCheck
     {
         public Task<string?> LiveTitleAsync(string url, CancellationToken ct) =>
             Task.FromResult<string?>(Scores.Values.FirstOrDefault(score => url.Contains(score.Title.Contains("Security", StringComparison.Ordinal) ? "pomelo" : score.Title.Contains("Director", StringComparison.Ordinal) ? "Vidmob" : "opengov", StringComparison.Ordinal)).Title);

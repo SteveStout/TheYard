@@ -225,7 +225,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
         var invitesSent = reports.Where(report => report.Lane == Lane.Invites).SelectMany(report => report.Sends).ToList();
         return lane switch
         {
-            Lane.Invites => work.Links is { } links ? links.ApplyAsync(reads, work.Builder.InvitesAsync(reads, invitesRoom, dry, ct), ct) : work.Builder.InvitesAsync(reads, invitesRoom, dry, ct),
+            Lane.Invites => PausedInMail.InvitesAsync(work.Builder, work.Links, reads, ceilings, before, invitesRoom, dry, ct),
             Lane.Messages => work.Builder.MessagesAsync(reads, before.MessageRoom(ceilings, invitesSent.Count, invitesSent.Count(send => InMail.Sent(send.Reported))), dry, ct),
             _ => work.Builder.ApplyAsync(reads, linkedIn, dry, ct),
         };

@@ -20,8 +20,13 @@ public static partial class EvidenceCheck
     /// <param name="action">The worklist row's action.</param>
     /// <param name="expected">The text the row should have sent with its placeholders filled, empty for an application.</param>
     /// <param name="result">What the model reported.</param>
-    public static IReadOnlyList<string> Missing(WorkAction action, string expected, RowResult result)
+    /// <param name="inMailOnly">True for a row worklist.tsv gave as "inmail": anything but an InMail is a claim that fails.</param>
+    public static IReadOnlyList<string> Missing(WorkAction action, string expected, RowResult result, bool inMailOnly = false)
     {
+        if (inMailOnly && !InMail.Sent(result))
+        {
+            return ["an inmail row was not sent as an InMail"];
+        }
         RowEvidence? evidence = result.Evidence;
         if (action == WorkAction.Invite && InMail.Sent(result))
         {

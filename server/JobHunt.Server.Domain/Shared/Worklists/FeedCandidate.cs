@@ -20,6 +20,7 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="Match">A pounce role's MATCH score, 1 to 10, as the feed scored it; null otherwise.</param>
 /// <param name="MatchWhy">Why that score, 20 words or fewer.</param>
 /// <param name="CompanyKey">The company's registrable domain read off its own site or LinkedIn company page, for the email leg.</param>
+/// <param name="FoundBy">RULE 87 item 1's rung that found a poster: "a" Meet the hiring team, "b" a hiring manager named on a public page, "c" RULE 73's leader one level above the seat; empty otherwise.</param>
 public sealed record FeedCandidate(
     [property: JsonPropertyName("person")] string? Person,
     [property: JsonPropertyName("company")] string? Company,
@@ -36,7 +37,8 @@ public sealed record FeedCandidate(
     [property: JsonPropertyName("posting")] string? Posting = null,
     [property: JsonPropertyName("match")] JsonElement? Match = null,
     [property: JsonPropertyName("match_why")] string? MatchWhy = null,
-    [property: JsonPropertyName("company_key")] string? CompanyKey = null)
+    [property: JsonPropertyName("company_key")] string? CompanyKey = null,
+    [property: JsonPropertyName("found_by")] string? FoundBy = null)
 {
     /// <summary>The match as a score, 1 to 10, from a number or a numeric string, or null; a bad value never stops the file reading.</summary>
     [JsonIgnore]

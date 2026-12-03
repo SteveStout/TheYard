@@ -153,7 +153,7 @@ public static class DoneNote
             ? send.Missing.Count == 0 ? send.OnSentPage ? "verified on the sent page (name and Pending)" : send.Screenshot.Length > 0 ? $"verified, screenshot {send.Screenshot}" : "verified by Pending and the note read back, no screenshot" : string.Join("; ", send.Missing)
             : result?.Reason ?? string.Empty;
         string person = result?.Person is { Length: > 0 } found ? found : row.Person;
-        return $"| {row.Row} | {Cell(person)} | {Cell(row.Company)} | {outcome} | {Cell(detail)} |";
+        return $"| {row.Row} | {Cell(person)} | {Cell(row.Company)} | {outcome} | {Cell(row.Note.Length > 0 ? $"{detail} [{row.Note}]" : detail)} |";
     }
 
     private static string Cell(string text) => text.Replace('|', '/').ReplaceLineEndings(" ");
