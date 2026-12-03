@@ -93,7 +93,7 @@ public sealed class ProcessRunsTests
         var fake = new FakeRuns([], ProcessTally.None);
 
         // The 404's words name every process the route knows, the morning card's among them.
-        Assert.Equal("AtsSweep, Merger, Nightly, SheetMirror, DailyCard, TodayCard, Funnel, CampaignSend, NetworkLogPass, MergerHealth, BoardScan, FreshScan, Pounce, PounceDay, PounceFollowUp, ReplyDraft, Watch, TodayCardHandRun, CampaignTestSend and Outcomes", FunctionProcesses.Named());
+        Assert.Equal("AtsSweep, Merger, Nightly, SheetMirror, DailyCard, TodayCard, Funnel, CampaignSend, NetworkLogPass, MergerHealth, BoardScan, FreshScan, Pounce, PounceDay, PounceFollowUp, ReplyDraft, Watch, TodayCardHandRun, CampaignTestSend, Outcomes, OutcomesRun, NetworkDryRun and CallWatchReplay", FunctionProcesses.Named());
         Assert.NotNull(await new ReadProcessRunsHandler(fake).HandleAsync(new ReadProcessRunsQuery("TodayCard", "24h", 1), CancellationToken.None));
         fake.Asked.Clear();
 
@@ -198,7 +198,7 @@ public sealed class ProcessRunsTests
         // The merger every two minutes, on the even minute (ADR-111, the addendum on the two-minute pass).
         Assert.Equal("0 */2 * * * *", crons["Merger"]);
         Assert.All(FunctionProcesses.All.Where(p => p.Cron is not null), process => Assert.Equal(crons[process.Key], process.Cron));
-        Assert.Equal(20, FunctionProcesses.All.Select(p => p.Key).Distinct().Count());
+        Assert.Equal(23, FunctionProcesses.All.Select(p => p.Key).Distinct().Count());
         Assert.All(crons.Keys, timer => Assert.NotNull(FunctionProcesses.Find(timer)));
         // The step and range forms the newer timers use: the pounce at 5, 20, 35 and 50 past, the reply drafts every 5 from 2.
         var noon = new DateTimeOffset(2026, 11, 20, 12, 36, 0, TimeSpan.Zero);
@@ -207,6 +207,7 @@ public sealed class ProcessRunsTests
         Assert.Equal(noon.AddMinutes(9), FunctionProcesses.Next(FunctionProcesses.Find("FreshScan")!, noon));
         Assert.Equal(noon.AddMinutes(7), FunctionProcesses.Next(FunctionProcesses.Find("Watch")!, noon));
         Assert.True(FunctionProcesses.ByHand(FunctionProcesses.Find("CampaignTestSend")!));
+        Assert.All(["OutcomesRun", "NetworkDryRun", "CallWatchReplay"], key => Assert.True(FunctionProcesses.ByHand(FunctionProcesses.Find(key)!), key));
         Assert.False(FunctionProcesses.ByHand(FunctionProcesses.Find("PounceDay")!));
         Assert.False(FunctionProcesses.ByHand(FunctionProcesses.Find("MergerHealth")!));
         // The funnel has no timer: it rides the morning card's tick, so it has no cron of its own and runs when the card next does.
@@ -268,7 +269,7 @@ public sealed class ProcessRunsTests
 
         var sections = ProcessSections.Build(fold, switches, key => $"{key} does its work.", key => $"https://all/{key}", Noon);
 
-        Assert.Equal(["The inbox pass", "The tracker merger", "The clock", "The Sheet mirror", "The daily card", "The morning card", "The funnel", "The email campaign", "The network log", "The merger's health", "The board scan", "The fresh pass", "The pounce", "The pounce's day line", "The pounce follow-up", "The reply drafts", "The watch", "The morning card by hand", "The campaign's test send", "The outcomes pass"], sections.Select(s => s.Name));
+        Assert.Equal(["The inbox pass", "The tracker merger", "The clock", "The Sheet mirror", "The daily card", "The morning card", "The funnel", "The email campaign", "The network log", "The merger's health", "The board scan", "The fresh pass", "The pounce", "The pounce's day line", "The pounce follow-up", "The reply drafts", "The watch", "The morning card by hand", "The campaign's test send", "The outcomes pass", "The outcomes pass by hand", "The network log's dry run", "The call watch's replay"], sections.Select(s => s.Name));
         var inbox = sections[0];
         Assert.Equal(("good", "on", "fine"), (inbox.Tone, inbox.Switches[0].Value, inbox.Switches[0].Tone));
         Assert.Equal(("shadow", "info"), (inbox.Switches.Single(s => s.Name == "REPLY_ON_HUMAN").Value, inbox.Switches.Single(s => s.Name == "REPLY_ON_HUMAN").Tone));
