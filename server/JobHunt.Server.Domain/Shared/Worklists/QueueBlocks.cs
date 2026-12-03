@@ -15,7 +15,9 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="Slot">The block's "- Slot:" word, poster or leader (Pairing), empty when it has none.</param>
 /// <param name="Posting">The block's "- Posting:" link, the READY row's posting it pairs with, empty when it has none.</param>
 /// <param name="Match">The block's "- Match:" score, 1 to 10, or null.</param>
-public sealed record QueueBlock(int Number, string Person, string Company, WorkAction Action, string Text, string Source, string Hot = "E", string Url = "", bool Budget = false, string Slot = "", string Posting = "", int? Match = null);
+/// <param name="Seat">The block's "- Seat:" line, the title read live on the profile, empty when it has none.</param>
+/// <param name="CompanyKey">The block's "- Company key:" line, the company's registrable domain, empty when it has none.</param>
+public sealed record QueueBlock(int Number, string Person, string Company, WorkAction Action, string Text, string Source, string Hot = "E", string Url = "", bool Budget = false, string Slot = "", string Posting = "", int? Match = null, string Seat = "", string CompanyKey = "");
 
 /// <summary>
 /// Reads the invite and message blocks of linkedin-proof/QUEUE-*.md, with the bucket, the profile address, the
@@ -114,7 +116,9 @@ public static partial class QueueBlocks
                 meta.Any(line => line.TrimEnd('\r') == "- Budget: yes"),
                 Meta(meta, "Slot").ToLowerInvariant(),
                 Meta(meta, "Posting"),
-                Pairing.Match("MATCH:" + Meta(meta, "Match"))));
+                Pairing.Match("MATCH:" + Meta(meta, "Match")),
+                Meta(meta, "Seat"),
+                Meta(meta, "Company key").ToLowerInvariant()));
         }
         return blocks;
     }

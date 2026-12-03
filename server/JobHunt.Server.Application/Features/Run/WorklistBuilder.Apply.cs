@@ -98,7 +98,7 @@ public sealed partial class WorklistBuilder
             else
             {
                 string posted = ApplyBoards.Age(posting, reads.Day) is null ? string.Empty : $", posted {posting.Posted[..10]}";
-                candidates.Add((new Candidate(string.Empty, posting.Company, WorkAction.Apply, string.Empty, posting.Link, $"{posting.Source}, {posting.Role}{posted}", posting.Role, Pair: Pairing.ApplicationMark(posting.Match)), posting));
+                candidates.Add((new Candidate(string.Empty, posting.Company, WorkAction.Apply, string.Empty, posting.Link, $"{posting.Source}, {posting.Role}{posted}", posting.Role, Pair: Pairing.ApplicationMark(posting.Match), Remote: posting.Remote), posting));
             }
         }
         return (candidates, dropped, blockers);

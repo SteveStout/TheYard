@@ -13,7 +13,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// <param name="Budget">True when its queue block carries the budget line, so its text may ask the timeline question.</param>
 /// <param name="FollowUp">True for the reply lane's drafted follow-up after an accept, which SAMPLE 73's shape checks (TextCheck.FollowUpProblems).</param>
 /// <param name="Pair">RULE 87's marker its tracker row ends on, empty for none.</param>
-public sealed record Candidate(string Person, string Company, WorkAction Action, string Text, string Url, string Source, string Role = "", bool Budget = false, bool FollowUp = false, string Pair = "");
+/// <param name="Remote">An application's READY row read as remote, null when unread.</param>
+public sealed record Candidate(string Person, string Company, WorkAction Action, string Text, string Url, string Source, string Role = "", bool Budget = false, bool FollowUp = false, string Pair = "", bool? Remote = null);
 
 /// <summary>A lane's worklist: the rows, their texts, and what the gates left out.</summary>
 /// <param name="Rows">The rows, cut to the day's room.</param>
@@ -172,7 +173,7 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
             string file = candidate.Action == WorkAction.Apply ? string.Empty : $"texts/{number:00}.txt";
             string avoid = candidate.Person.Length == 0 && candidate.Action == WorkAction.Invite ? string.Join("; ", reads.Gate.KnownAt(candidate.Company)) : string.Empty;
             rows.Add(new WorkRow(number, candidate.Person, candidate.Company, candidate.Action, file, code, candidate.Url, candidate.Source, avoid, candidate.Role, resume,
-                candidate.Action == WorkAction.Apply ? 0 : JobLinkNote.Expected(text), candidate.Pair));
+                candidate.Action == WorkAction.Apply ? 0 : JobLinkNote.Expected(text), candidate.Pair, candidate.Remote));
             texts[number] = text;
         }
         return new Worklist(rows, texts, dropped, []);

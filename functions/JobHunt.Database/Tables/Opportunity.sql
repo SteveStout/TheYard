@@ -20,6 +20,13 @@ CREATE TABLE [jobhunt].[Opportunity] (
     [PulledEventSource] varchar(8)     NULL,      -- ics or tracker
     [LeadTimeMinutes]   AS DATEDIFF(MINUTE, [PulledAt], [PulledEventAt]),
     [ModelState]        varchar(8)     NOT NULL,  -- none, ask, asked, done
+    [MatchScore]        tinyint        NULL,      -- RULE 87: the application row's MATCH marker, 1 to 10
+    [MatchTier]         tinyint        NULL,      -- 1 at 8 to 10, 2 at 6 or 7, 3 at 5 or under or no score
+    [OutreachArm]       varchar(24)    NULL,      -- NULL with no application, else applied_only or applied_plus_manager (OutreachArms.Derive only)
+    [PairedAt]          datetimeoffset NULL,      -- the verified, same-day paired touch
+    [PairedTrackerCount] int           NULL,      -- that touch's tracker Count
+    [PairedLate]        bit            NOT NULL CONSTRAINT [DF_Opportunity_PairedLate] DEFAULT 0,
+    [BumpDue]           date           NULL,      -- a tier 1 application's fifth business day; a record, never a send
     [BatchId]           varchar(40)    NOT NULL,
     [CreatedAt]         datetimeoffset NOT NULL,
     [UpdatedAt]         datetimeoffset NOT NULL,
@@ -29,7 +36,10 @@ CREATE TABLE [jobhunt].[Opportunity] (
     CONSTRAINT [FK_Opportunity_OutcomeType] FOREIGN KEY ([OutcomeTypeId]) REFERENCES [jobhunt].[OutcomeType] ([OutcomeTypeId]),
     CONSTRAINT [CK_Opportunity_PulledEventSource] CHECK ([PulledEventSource] IS NULL OR [PulledEventSource] IN ('ics', 'tracker')),
     CONSTRAINT [CK_Opportunity_ModelState] CHECK ([ModelState] IN ('none', 'ask', 'asked', 'done')),
-    CONSTRAINT [CK_Opportunity_PulledEvent] CHECK ([PulledEventAt] IS NULL OR [PulledAt] IS NOT NULL)
+    CONSTRAINT [CK_Opportunity_PulledEvent] CHECK ([PulledEventAt] IS NULL OR [PulledAt] IS NOT NULL),
+    CONSTRAINT [CK_Opportunity_OutreachArm] CHECK ([OutreachArm] IS NULL OR [OutreachArm] IN ('applied_only', 'applied_plus_manager')),
+    CONSTRAINT [CK_Opportunity_Paired] CHECK ([OutreachArm] IS NULL OR [OutreachArm] <> 'applied_plus_manager' OR ([PairedAt] IS NOT NULL AND [PairedTrackerCount] IS NOT NULL)),
+    CONSTRAINT [CK_Opportunity_MatchTier] CHECK ([MatchTier] IS NULL OR [MatchTier] BETWEEN 1 AND 3)
 );
 GO
 CREATE INDEX [IX_Opportunity_CompanyKey] ON [jobhunt].[Opportunity] ([CompanyKey]);

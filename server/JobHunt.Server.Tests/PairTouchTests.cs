@@ -34,7 +34,8 @@ public sealed class PairTouchTests(ITestOutputHelper output)
 
     private static string Block(int number, string person, string company, string seat, string slot, string posting, string hook) =>
         $"### {number}. {person}, {company} ({seat}). Code [code].\n- Seat: {seat}\n- Hot: A\n"
-        + (slot.Length > 0 ? $"- Slot: {slot}\n- Posting: {posting}\n- Match: {(Scores.TryGetValue(company, out var score) ? $"{score.Match} {score.Why}" : string.Empty)}\n" : string.Empty)
+        + $"- Profile: https://www.linkedin.com/in/{person.ToLowerInvariant().Replace(' ', '-')}/\n"
+        + (slot.Length > 0 ? $"- Slot: {slot}\n- Posting: {posting}\n- Match: {(Scores.TryGetValue(company, out var score) ? $"{score.Match} {score.Why}" : string.Empty)}\n- Company key: {company.ToLowerInvariant().Replace(" ", string.Empty)}.com\n" : string.Empty)
         + $"\n```\n{person.Split(' ')[0]},\n\n{hook} I moved four apps onto one .NET platform on Azure and cut release cycle time 50%.\n\ntheyard.stevenstout.biz/?r=[code]\n\nWould it be a bad idea to connect?\n\nThanks,\nSteve\n```\n";
 
     private static async Task<(Morning Morning, DayReads Reads)> DayAsync()
@@ -68,15 +69,21 @@ public sealed class PairTouchTests(ITestOutputHelper output)
         Worklist list = await new JobLinks(new Titles(), new FakeProse()).ApplyAsync(reads, builder.InvitesAsync(reads, 14, dry: true, default), default);
 
         var report = new List<string>();
+        var remote = new Dictionary<string, bool>(StringComparer.Ordinal) { ["OpenGov"] = false, ["Pomelo Care"] = true, ["VidMob"] = true };
         foreach (SentApplication application in Pairing.Applications(reads.Rows, Day).OrderBy(a => a.Company, StringComparer.Ordinal))
         {
+            var applied = new WorkRow(1, string.Empty, application.Company, WorkAction.Apply, string.Empty, string.Empty, "https://" + application.Posting, "fixture", Role: Scores[application.Company].Title, Pair: Pairing.ApplicationMark(application.Match), Remote: remote[application.Company]);
+            EmailLegStep email = EmailLeg.Plan([(applied, true)], reads.Queues, Day)[0];
+            string leg = email.Contact is { } to
+                ? $"Email leg: {to.Person} ({to.Title}) at {to.CompanyKey}, hunter_find.py then leaders.py add --paired, Lane {to.Lane} (Template A v2); leaders.py's RULE 25 tracker check decides."
+                : $"Email leg: no row, {email.Reason}.";
             var (match, why, title) = Scores[application.Company];
             string tier = $"T{Pairing.Tier(application.Match)} (MATCH {match}: {why})";
             WorkRow? row = list.Rows.FirstOrDefault(r => ApplicationCap.Same(r.Company, application.Company));
             Dropped? left = list.Dropped.FirstOrDefault(d => d.What.Contains(application.Company, StringComparison.Ordinal));
             report.Add(row is not null
-                ? $"{application.Company}, {title}: {row.Person}, LinkedIn invite with a note, {tier}, row {row.Row}, marker \"{row.Pair.Trim()}\". Note:\n{list.Texts[row.Row]}"
-                : $"{application.Company}, {title}: no invite, {tier}. Reason: {left?.What}: {left?.Reason}");
+                ? $"{application.Company}, {title}: {row.Person}, LinkedIn invite with a note, {tier}, row {row.Row}, marker \"{row.Pair.Trim()}\". {leg} Note:\n{list.Texts[row.Row]}"
+                : $"{application.Company}, {title}: no invite, {tier}. Reason: {left?.What}: {left?.Reason}. {leg}");
         }
         output.WriteLine(string.Join("\n\n", report));
 
@@ -90,6 +97,21 @@ public sealed class PairTouchTests(ITestOutputHelper output)
         Assert.Empty(list.Rows[1].Pair);
         Assert.All(list.Texts.Values, text => Assert.False(JobLinkNote.SaysApplied(text, "Staff Engineering Manager, Security")));
         Assert.All(list.Rows, row => Assert.InRange(row.Expected, 1, 299));
+    }
+
+    [Fact]
+    public async Task A_poster_block_whose_application_did_not_send_goes_out_as_written()
+    {
+        (Morning morning, DayReads reads) = await DayAsync();
+        reads = reads with { Rows = [.. reads.Rows.Where(row => !row[6].Contains("pomelo-care", StringComparison.Ordinal))] };
+        reads = reads with { Rows = [.. reads.Rows, ["4099", "NA", "Pomelo Care", "Ashby", "11/20/2026", "", "APPLICATION SUBMITTED by Claude. Page https://jobs.ashbyhq.com/pomelo-care/older-role."]] };
+        var builder = new WorklistBuilder(morning.Share, morning.Minter, new FakeProse(), morning.Resumes, morning.Config);
+        morning.Config.DryRows = 20;
+        Worklist list = await new JobLinks(new Titles(), new FakeProse()).ApplyAsync(reads, builder.InvitesAsync(reads, 14, dry: true, default), default);
+
+        WorkRow kevin = Assert.Single(list.Rows, r => r.Person == "Kevin Hobson");
+        Assert.DoesNotContain("posting:", list.Texts[kevin.Row], StringComparison.Ordinal);
+        Assert.Empty(kevin.Pair);
     }
 
     [Fact]

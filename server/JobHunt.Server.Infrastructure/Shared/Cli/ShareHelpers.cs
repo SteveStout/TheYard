@@ -4,13 +4,14 @@ using System.Text.RegularExpressions;
 namespace JobHunt.Server.Infrastructure.Shared.Cli;
 
 /// <summary>
-/// The Python helpers on the share, make_ref.py, check_aiisms.py and build_tailored_resume.py, run as every other lane runs them. Their
+/// The Python helpers on the share, make_ref.py, check_aiisms.py, build_tailored_resume.py, and for RULE 87's email leg
+/// dispatch/leaders/hunter_find.py and leaders.py add --paired, run as every other lane runs them. Their
 /// answers are read from their output and their exit code, and neither is reimplemented here, so a change to the
 /// rules they hold reaches this process with no build.
 /// </summary>
 /// <param name="python">The Python to run under.</param>
 /// <param name="share">The share.</param>
-public sealed partial class ShareHelpers(string python, IShare share) : ICodeMinter, IProseCheck, IResumeBuilder
+public sealed partial class ShareHelpers(string python, IShare share) : ICodeMinter, IProseCheck, IResumeBuilder, IPairedEmail
 {
     /// <summary>How long a resume build may run.</summary>
     public TimeSpan BuildLimit { get; init; } = TimeSpan.FromMinutes(3);
@@ -48,6 +49,26 @@ public sealed partial class ShareHelpers(string python, IShare share) : ICodeMin
         return used.Contains(' ', StringComparison.Ordinal)
             ? new ResumeBuild(path.Groups[1].Value.Trim(), used, sha.Groups[1].Value.Trim())
             : new ResumeBuild(string.Empty, string.Empty, string.Empty, $"the headline came out one word, {used}, from {title}");
+    }
+
+    /// <inheritdoc/>
+    public async Task<string> WriteAsync(PairedContact contact, CancellationToken ct)
+    {
+        (_, string found) = await RunAsync(["--name", contact.Person, "--domain", contact.CompanyKey, "--lane", contact.Lane, "--root", share.Root], null, "dispatch/leaders/hunter_find.py", ct);
+        string first = found.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0) ?? "hunter_find.py gave no answer";
+        if (Kept().Match(first) is not { Success: true } kept)
+        {
+            return first;
+        }
+        string day = contact.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        (_, string written) = await RunAsync(
+            ["--root", share.Root, "add", "--company", contact.Company, "--company-key", contact.CompanyKey, "--role", contact.Role, "--posting-url", contact.PostingUrl,
+                "--first", contact.Person.Split(' ')[0], "--name", contact.Person, "--title", contact.Title, "--name-page", contact.Profile, "--seat-source", contact.Profile,
+                "--seat-date", day, "--size-source", contact.Profile, "--level-why", "RULE 87 poster: the person on the posting, profile read live today",
+                "--counts", "this morning's application", "--email", kept.Groups[1].Value, "--email-source", kept.Groups[2].Value, "--lane", contact.Lane, "--paired", "--day", day],
+            null, "dispatch/leaders/leaders.py", ct);
+        return written.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("WRITTEN", StringComparison.Ordinal) || line.StartsWith("REFUSED", StringComparison.Ordinal))
+            ?? $"leaders.py gave no answer: {written.Trim()}";
     }
 
     /// <inheritdoc/>
@@ -110,4 +131,7 @@ public sealed partial class ShareHelpers(string python, IShare share) : ICodeMin
 
     [GeneratedRegex(@"^code ([a-z0-9]{6}) for ", RegexOptions.Multiline)]
     private static partial Regex Minted();
+
+    [GeneratedRegex(@"^KEEP (\S+@\S+) (https://\S+)$")]
+    private static partial Regex Kept();
 }

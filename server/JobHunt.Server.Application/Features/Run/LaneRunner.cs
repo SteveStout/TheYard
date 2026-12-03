@@ -35,6 +35,9 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
     /// <summary>The sent-invitations page, which proves a live invite the evidence check could not; null reads nothing.</summary>
     public ISentInvites? Sent { get; init; }
 
+    /// <summary>RULE 87's email leg after the apply lane (EmailLegRun); null runs none.</summary>
+    public IPairedEmail? Emails { get; init; }
+
     /// <summary>
     /// Writes a lane that did not run: its DONE note says why. A folder a crash left is the exception, because a DONE note
     /// there would read as the crash being dealt with, so the hold goes in HELD.md and the lane stays held.
@@ -139,6 +142,7 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
             if (start.Lane == Lane.Apply)
             {
                 await ApplyAfterword.WriteAsync(share, start, folder, list, result, sends, lines, finish);
+                await (Emails is null ? Task.CompletedTask : EmailLegRun.WriteAsync(share, Emails, start, sends, lines, time, finish));
             }
             await new UsageReport(share, usage, config, time).WriteAsync(run, start, folder, began, lines, finish);
         }

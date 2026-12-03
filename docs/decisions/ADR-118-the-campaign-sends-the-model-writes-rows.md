@@ -382,3 +382,9 @@ From this version the LinkedIn line in Template A v1 and Template B v1 reads `- 
 ### Files
 
 - [`functions/JobHunt.Application/Features/Campaign/TemplateRender.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/TemplateRender.cs) - the label split at the mark
+
+## Addendum, 2026-12-02 (1.0.5.259): the poster of this morning's application gets a Track A row from the 6 AM program
+
+What stopped being true: that a Track A contact row is written only by the night's jobs lane and the leaders lane. On 2 December three applications went in at 06:52 and none had a named person in the week's contact files, while the two rows the jobs lane had written that night were for roles that never sent; the leaders lane ran at 08:06, after the 08:00 pass. RULE 87 asks a tier 1 or 2 application's poster for an email the same day.
+
+From this version the 6 AM program, right after the apply lane's records and before the invites lane, writes one row for each verified application whose MATCH tier is 1 or 2, whose READY row reads remote (Templates A v2 and A v3 both say "Remote"), and whose poster the feed read live on LinkedIn that morning with the company's domain: `dispatch/leaders/hunter_find.py` gives the address (KEEP only, its month count and log as they are), then `leaders.py add --paired` writes the row with Lane `paired-<yyyyMMdd>`, which TemplateRender reads as Template A v2. `--paired` lets a poster below RULE 68's leader titles through and does not count the person's own paired queue block as a touch; a tracker row naming them, a second row for a company in the week's files and a shared mailbox are still refused. Every application gets one "EMAIL LEG:" line in the apply lane's DONE note, and a row written after 07:55 Central says it is late, for the next day's pass. No template changes. `EmailLegTests` hold the plan and the lines on mocks.
