@@ -6,7 +6,8 @@ namespace JobHunt.Functions.Tests;
 /// A row whose Communication is a sentence that opens with a channel word reaches the master as that channel word, the
 /// whole sentence kept at the front of its Notes, so the Sheet mirror is not stopped behind it. The fixture is the OnBoard
 /// booking reply that held the mirror at "STOPPED at 3951" from its 17:07 pass (J:\sheet-mirror\mirror.log); the names
-/// and the address here are made up.
+/// and the address here are made up. A fix-&lt;Count&gt; file is held to the same rule: the 16 fix files of 11/30 that set
+/// Counts 4019 to 4034 to "Record, not a send" held the mirror at 4019 from its 12:37 pass.
 /// </summary>
 public sealed class SheetChannelMergeTests
 {
@@ -60,6 +61,53 @@ public sealed class SheetChannelMergeTests
         Assert.Equal("SENT by Steve 7:50 AM CDT", rows[3][3]);
         Assert.DoesNotContain("is written as", s.Text(MergePaths.Log));
         Assert.Contains("not a channel name", SheetPlan.Plan(rows.Skip(1).ToList(), Sheet(rows[1])).Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_fix_file_whose_Communication_reads_no_channel_is_rejected_and_the_master_row_is_left_as_it_was()
+    {
+        using var s = new Scratch();
+        s.Master("4018,Ann Example,Acme,Email,11/30/2026,,x\r\n4019,Sam Example,Beta,LinkedIn,11/30/2026,,invite [TID:t1]\r\n");
+        s.Spool("fix-4019-plow1130-sam-example.csv", "4019,Sam Example,Beta,\"Record, not a send\",11/30/2026,,invite verified [TID:t1]\r\n");
+
+        await s.RunAsync();
+
+        Assert.True(s.Has("tracker-inbox/rejected/fix-4019-plow1130-sam-example.csv"));
+        List<string[]> rows = TrackerCsvText.Parse(s.Text(MergePaths.Master));
+        Assert.Equal(["4019", "Sam Example", "Beta", "LinkedIn", "11/30/2026", "", "invite [TID:t1]"], rows[2]);
+        Assert.Contains("REJECTED fix-4019-plow1130-sam-example.csv: Communication 'Record, not a send' is not a channel name", s.Text(MergePaths.Log));
+        Assert.Null(SheetPlan.Plan(rows.Skip(1).ToList(), Sheet(rows[1])).Reason);
+    }
+
+    [Fact]
+    public async Task A_fix_file_whose_Communication_opens_with_a_channel_is_fixed_as_the_channel_and_the_mirror_takes_the_row()
+    {
+        using var s = new Scratch();
+        s.Master("4018,Ann Example,Acme,Email,11/30/2026,,x\r\n4019,Sam Example,Beta,LinkedIn,11/30/2026,,invite [TID:t1]\r\n");
+        s.Spool("fix-4019-plow1130-sam-example.csv", "4019,Sam Example,Beta,LinkedIn invite sent: verified on the page,11/30/2026,,invite\r\n");
+
+        await s.RunAsync();
+
+        List<string[]> rows = TrackerCsvText.Parse(s.Text(MergePaths.Master));
+        Assert.Equal("LinkedIn", rows[2][3]);
+        Assert.Equal("LinkedIn invite sent: verified on the page. invite [FIX:fix-4019-plow1130-sam-example] [TID:t1]", rows[2][6]);
+        Assert.Contains("FIXED Count 4019 in place from fix-4019-plow1130-sam-example.csv; Communication 'LinkedIn invite sent: verified on the page' is written as 'LinkedIn'", s.Text(MergePaths.Log));
+        Assert.Equal(["4019"], SheetPlan.Plan(rows.Skip(1).ToList(), Sheet(rows[1])).Counts);
+    }
+
+    [Fact]
+    public async Task A_fix_file_that_keeps_the_rows_own_Communication_is_applied_as_given()
+    {
+        using var s = new Scratch();
+        s.Master("3816,Cy Example,Gamma,SENT by Steve 7:50 AM CDT,11/20/2026,,a reply\r\n");
+        s.Spool("fix-3816-lane-notes.csv", "3816,Cy Example,Gamma,SENT by Steve 7:50 AM CDT,11/20/2026,,\"a reply, answered\"\r\n");
+
+        await s.RunAsync();
+
+        string[] row = TrackerCsvText.Parse(s.Text(MergePaths.Master))[1];
+        Assert.Equal("SENT by Steve 7:50 AM CDT", row[3]);
+        Assert.Equal("a reply, answered [FIX:fix-3816-lane-notes]", row[6]);
+        Assert.True(s.Has("tracker-inbox/merged/fix-3816-lane-notes.csv"));
     }
 
     [Theory]
