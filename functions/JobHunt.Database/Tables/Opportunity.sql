@@ -20,6 +20,9 @@ CREATE TABLE [jobhunt].[Opportunity] (
     [PulledEventSource] varchar(8)     NULL,      -- ics or tracker
     [LeadTimeMinutes]   AS DATEDIFF(MINUTE, [PulledAt], [PulledEventAt]),
     [ModelState]        varchar(8)     NOT NULL,  -- none, ask, asked, done
+    [BatchId]           varchar(40)    NOT NULL,
+    [CreatedAt]         datetimeoffset NOT NULL,
+    [UpdatedAt]         datetimeoffset NOT NULL,
     [MatchScore]        tinyint        NULL,      -- RULE 87: the application row's MATCH marker, 1 to 10
     [MatchTier]         tinyint        NULL,      -- 1 at 8 to 10, 2 at 6 or 7, 3 at 5 or under or no score
     [OutreachArm]       varchar(24)    NULL,      -- NULL with no application, else applied_only or applied_plus_manager (OutreachArms.Derive only)
@@ -27,9 +30,6 @@ CREATE TABLE [jobhunt].[Opportunity] (
     [PairedTrackerCount] int           NULL,      -- that touch's tracker Count
     [PairedLate]        bit            NOT NULL CONSTRAINT [DF_Opportunity_PairedLate] DEFAULT 0,
     [BumpDue]           date           NULL,      -- a tier 1 application's fifth business day; a record, never a send
-    [BatchId]           varchar(40)    NOT NULL,
-    [CreatedAt]         datetimeoffset NOT NULL,
-    [UpdatedAt]         datetimeoffset NOT NULL,
     CONSTRAINT [PK_Opportunity] PRIMARY KEY ([OpportunityId]),
     CONSTRAINT [UQ_Opportunity_Key] UNIQUE ([OpportunityKey]),
     CONSTRAINT [FK_Opportunity_Stage] FOREIGN KEY ([StageId]) REFERENCES [jobhunt].[Stage] ([StageId]),

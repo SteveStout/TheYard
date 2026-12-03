@@ -29,12 +29,15 @@ public sealed class MemoryOutcomeStore : IOutcomeStore
     /// <summary>The watermark.</summary>
     public int Watermark { get; set; }
 
+    /// <summary>The campaign's real sends that name an application's Count.</summary>
+    public List<PairedEmail> PairedEmails { get; } = [];
+
     /// <summary>How many writes of any kind were made.</summary>
     public int Writes { get; private set; }
 
     /// <inheritdoc />
     public Task<OutcomeSnapshot> ReadAsync(CancellationToken ct) =>
-        Task.FromResult(new OutcomeSnapshot([.. Opportunities.Values.Select(Copy)], [.. Events.Values], [.. Reasons], Watermark));
+        Task.FromResult(new OutcomeSnapshot([.. Opportunities.Values.Select(Copy)], [.. Events.Values], [.. Reasons], Watermark, [.. PairedEmails]));
 
     /// <inheritdoc />
     public Task WritePlanAsync(OutcomePlan plan, DateTimeOffset at, CancellationToken ct)
@@ -132,6 +135,8 @@ public sealed class MemoryOutcomeStore : IOutcomeStore
         RoleKey = OpportunityKeys.RoleOf(o.Key, o.RoleTitle, o.CompanyKey), ReqId = o.ReqId, Source = o.Source, FirstContact = o.FirstContact,
         LastEvent = o.FirstContact, StageId = o.StageId, OutcomeTypeId = o.OutcomeTypeId, OutcomeAt = o.OutcomeAt, NextEventAt = o.NextEventAt,
         PulledAt = o.PulledAt, PulledEventAt = o.PulledEventAt, PulledEventSource = o.PulledEventSource, ModelState = o.ModelState, BatchId = o.BatchId,
+        MatchScore = o.MatchScore, MatchTier = o.MatchTier, OutreachArm = o.OutreachArm, PairedAt = o.PairedAt, PairedTrackerCount = o.PairedTrackerCount,
+        PairedLate = o.PairedLate, BumpDue = o.BumpDue,
     };
 }
 

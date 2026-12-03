@@ -82,6 +82,27 @@ public sealed record OpportunityView
 
     /// <summary>The tracker Counts, joined with spaces.</summary>
     public string? Counts { get; init; }
+
+    /// <summary>RULE 87's MATCH score on the application row, or null.</summary>
+    public int? MatchScore { get; init; }
+
+    /// <summary>Its tier, or null.</summary>
+    public int? MatchTier { get; init; }
+
+    /// <summary>applied_only or applied_plus_manager, or null with no application.</summary>
+    public string? OutreachArm { get; init; }
+
+    /// <summary>When the verified, same-day paired touch went.</summary>
+    public DateTimeOffset? PairedAt { get; init; }
+
+    /// <summary>That touch's tracker Count.</summary>
+    public int? PairedTrackerCount { get; init; }
+
+    /// <summary>True when the only verified paired touch came on a later day.</summary>
+    public bool PairedLate { get; init; }
+
+    /// <summary>A tier 1 application's fifth business day, a record only.</summary>
+    public DateOnly? BumpDue { get; init; }
 }
 
 /// <summary>One reason as the Reasons tab shows it.</summary>

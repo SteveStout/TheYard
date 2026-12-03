@@ -32,6 +32,8 @@ public sealed class SqlOutcomeStore(string connectionString) : IOutcomeStore
                     FirstContact = first, LastEvent = first, StageId = reader.GetByte(9), OutcomeTypeId = reader.GetByte(10), OutcomeAt = At(reader, 11),
                     NextEventAt = At(reader, 12), PulledAt = At(reader, 13), PulledEventAt = At(reader, 14), PulledEventSource = Text(reader, 15),
                     ModelState = reader.GetString(16), BatchId = reader.GetString(17),
+                    MatchScore = Number(reader, 18), MatchTier = Number(reader, 19), OutreachArm = Text(reader, 20), PairedAt = At(reader, 21),
+                    PairedTrackerCount = Number(reader, 22), PairedLate = reader.GetBoolean(23), BumpDue = reader.IsDBNull(24) ? null : DateOnly.FromDateTime(reader.GetDateTime(24)),
                 });
             }
         }
@@ -56,7 +58,8 @@ public sealed class SqlOutcomeStore(string connectionString) : IOutcomeStore
         }
         await using var mark = SqlCommands.Build(connection, OutcomeSql.Watermark);
         int watermark = await mark.ExecuteScalarAsync(ct) is int n ? n : 0;
-        return new OutcomeSnapshot(opportunities, events, reasons, watermark);
+        var emails = await RowsAsync(connection, OutreachSql.PairedEmails, r => new PairedEmail(r.GetInt32(0), Text(r, 1), r.GetDateTimeOffset(2), DateOnly.FromDateTime(r.GetDateTime(3))), ct);
+        return new OutcomeSnapshot(opportunities, events, reasons, watermark, emails);
     }
 
     /// <inheritdoc />
@@ -110,6 +113,8 @@ public sealed class SqlOutcomeStore(string connectionString) : IOutcomeStore
             Stage = r.GetString(6), OutcomeCode = r.GetString(7), Outcome = r.GetString(8), ClosedAt = At(r, 9), ReasonCode = Text(r, 10), ReasonCategory = Text(r, 11),
             Quote = Text(r, 12), Evidence = r.IsDBNull(13) ? null : $"{r.GetString(13)} {r.GetString(14)}", Confidence = Text(r, 15), BookedCall = At(r, 16), PulledAt = At(r, 17),
             LeadMinutes = r.IsDBNull(18) ? null : r.GetInt32(18), PulledAfterBooking = r.GetInt32(19) == 1, LastMinute = r.GetInt32(20) == 1, Counts = Text(r, 21),
+            MatchScore = Number(r, 22), MatchTier = Number(r, 23), OutreachArm = Text(r, 24), PairedAt = At(r, 25), PairedTrackerCount = Number(r, 26),
+            PairedLate = r.GetBoolean(27), BumpDue = r.IsDBNull(28) ? null : DateOnly.FromDateTime(r.GetDateTime(28)),
         }, ct);
         var reasons = await RowsAsync(connection, OutcomeSql.ReportReasons, r => new ReasonView(r.GetString(0), Text(r, 1), r.GetString(2), r.GetString(3), r.GetString(4), Text(r, 5),
             r.GetString(6), r.GetString(7), r.GetBoolean(8), r.GetString(9), r.GetDateTimeOffset(10)), ct);
@@ -171,6 +176,8 @@ public sealed class SqlOutcomeStore(string connectionString) : IOutcomeStore
         first = o.FirstContact.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), stage = o.StageId, outcome = o.OutcomeTypeId,
         outcome_at = o.OutcomeAt, next_event_at = o.NextEventAt, pulled_at = o.PulledAt, pulled_event_at = o.PulledEventAt,
         pulled_event_source = o.PulledEventSource, model = o.ModelState, batch = Cut(o.BatchId, 40),
+        match_score = o.MatchScore, match_tier = o.MatchTier, outreach_arm = o.OutreachArm, paired_at = o.PairedAt, paired_count = o.PairedTrackerCount,
+        paired_late = o.PairedLate, bump_due = o.BumpDue?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
     }));
 
     private static async Task ExecAsync(SqlConnection connection, SqlTransaction tx, string sql, CancellationToken ct, params (string Name, object? Value)[] parameters)
@@ -188,6 +195,8 @@ public sealed class SqlOutcomeStore(string connectionString) : IOutcomeStore
         await work(connection, tx);
         await tx.CommitAsync(ct);
     }
+
+    private static int? Number(SqlDataReader reader, int column) => reader.IsDBNull(column) ? null : Convert.ToInt32(reader.GetValue(column), CultureInfo.InvariantCulture);
 
     private static string? Text(SqlDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
 
