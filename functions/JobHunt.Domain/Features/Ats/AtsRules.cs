@@ -17,7 +17,7 @@ public static partial class AtsRules
     /// The rules' version, written beside each message the sweep leaves. Raised whenever Decide reads mail differently, so
     /// every message left under the old rules is read again once (the first such pass is dry) rather than skipped for good.
     /// </summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>The day this search began: mail before it belongs to an earlier search.</summary>
     public static readonly DateOnly SearchBegan = new(2026, 1, 1);
@@ -26,13 +26,26 @@ public static partial class AtsRules
     public static AtsKind Kind(InboxMessage message)
     {
         string text = message.Subject + "\n" + message.Text;
-        bool rejection = Rejection().IsMatch(text);
-        if (rejection)
+        if (Decided(text))
         {
             return Reason().IsMatch(text) ? AtsKind.RejectionWithReason : AtsKind.Rejection;
         }
         return Receipt().IsMatch(text) && Received().IsMatch(text) && !Asks().IsMatch(text) ? AtsKind.Receipt : AtsKind.Unknown;
     }
+
+    /// <summary>
+    /// Whether a message states a decision against Steve. Each sentence is read up to its first conditional or future
+    /// wording ("if you are not selected", "should we", "we will review"), so a receipt that says what happens if he is
+    /// not chosen is not a rejection; what is left must say the decision was made ("decided to pursue other candidates",
+    /// "will not be moving forward", "the position has been filled"). A bare "not selected" or "other candidates" is not one.
+    /// </summary>
+    /// <param name="text">The subject and the text.</param>
+    private static bool Decided(string text) =>
+        Sentence().Split(text).Any(sentence =>
+        {
+            var condition = Conditional().Match(sentence);
+            return Rejection().IsMatch(condition.Success ? sentence[..condition.Index] : sentence);
+        });
 
     /// <summary>
     /// The company a message is about: the one company with an application on the master whose name appears
@@ -138,8 +151,14 @@ public static partial class AtsRules
 
     private static string Normal(string text) => Space().Replace((text ?? string.Empty).ToLowerInvariant(), " ").Trim();
 
-    [GeneratedRegex(@"\b(not (to )?(move|moving) forward|decided (not to|to (move|pursue|proceed|go) (forward )?with (other|another|a different))|other candidates|will not be (moving|proceeding)|won't be moving|position has been filled|no longer (being )?consider|regret to inform|unable to offer|not selected)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(not (to )?(move|moving|proceed|proceeding) forward|decided (not to|against)|(decided|chosen|chose|elected) to (move|pursue|proceed|go|continue) (forward )?(with )?(other|another|a different)|(pursue|pursuing|proceed with|proceeding with|move forward with|moving forward with|go with|going with|selected) (other|another|a different|more qualified) (candidates?|applicants?|individuals?|persons?|people)|(will|would) not be (moving|proceeding)|won't be (moving|proceeding)|(position|role|job|opening) (has been|was|is now) (filled|closed)|no longer (being )?consider|regret to inform|unable to offer|(were|was) not selected|(have|has) not been selected|(haven't|hasn't) been selected|whose (\w+ ){0,4}(more closely|better) (match|matches|align|aligns|fit|fits))\b", RegexOptions.IgnoreCase)]
     private static partial Regex Rejection();
+
+    [GeneratedRegex(@"\b(if|unless|should (we|you|your)|in the event|in case|whether|once (we|our|the)|(we|you) (may|might)|we('ll| will) (review|be reviewing|carefully review|reach out|contact|be in touch))\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Conditional();
+
+    [GeneratedRegex(@"(?<=[.!?;])\s+|[\r\n]+")]
+    private static partial Regex Sentence();
 
     [GeneratedRegex(@"\b(locat(ed|ion)|reside|residen(ce|cy)|state of|time ?zone|sponsor|number of applications|applications? (limit|cap|in the last)|three applications|maximum of|eligib)", RegexOptions.IgnoreCase)]
     private static partial Regex Reason();
