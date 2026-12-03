@@ -11,7 +11,8 @@ namespace TheYard.Tests;
 /// does not sit on main, two commits ahead of main, a version that goes down, a stray file beside the results, and a
 /// Cloud card that answers with a page instead of JSON. <c>gh</c>, <c>curl</c>, <c>node</c>, <c>python3</c>,
 /// <c>dotnet</c> and <c>npx</c> are stand-ins on the path: the run's answer, a Cloud card that does not answer (or
-/// answers a page), the two results writers, which this test does not judge, and the landing check's two runners.</para>
+/// answers a page), the two results writers, which this test does not judge, and the landing check's two runners. The
+/// stand-in node hands the results check to the real node when a case names it (PromoteScriptTests.Results.cs).</para>
 /// </summary>
 public sealed partial class PromoteScriptTests : IDisposable
 {
@@ -88,7 +89,7 @@ public sealed partial class PromoteScriptTests : IDisposable
         Directory.CreateDirectory(Path.Combine(Work, Path.GetDirectoryName(resume)!));
         File.Copy(Path.Combine(Repo.Root(), resume), Path.Combine(Work, resume));
         Directory.CreateDirectory(Path.Combine(Work, "scripts"));
-        foreach (string script in new[] { "promote.sh", "versions.sh", "gate_feed.sh", "pr_size.sh", "landing_check.sh", "emdash_scan.sh" })
+        foreach (string script in new[] { "promote.sh", "versions.sh", "gate_feed.sh", "pr_size.sh", "landing_check.sh", "emdash_scan.sh", "results_check.mjs" })
         {
             File.Copy(Path.Combine(Repo.Root(), "scripts", script), Path.Combine(Work, "scripts", script));
         }
@@ -117,7 +118,8 @@ public sealed partial class PromoteScriptTests : IDisposable
 
             """);
         File.WriteAllText(Path.Combine(bin, "curl"), "#!/usr/bin/env bash\n[ -n \"$FAKE_CARD\" ] || exit 22\nprintf '%s' \"$FAKE_CARD\"\n");
-        File.WriteAllText(Path.Combine(bin, "node"), "#!/usr/bin/env bash\nexit 0\n");
+        // The results writer stands in; the results check runs on the real node when a case names it (REAL_NODE).
+        File.WriteAllText(Path.Combine(bin, "node"), "#!/usr/bin/env bash\nif [ -n \"${REAL_NODE:-}\" ] && [ \"$1\" = scripts/results_check.mjs ]; then exec \"$REAL_NODE\" \"$@\"; fi\nexit 0\n");
         File.WriteAllText(Path.Combine(bin, "python3"), "#!/usr/bin/env bash\nexit 0\n");
         // The landing check's two runners: green unless a case plants an answer (PromoteScriptTests.Landing.cs), so no
         // case starts a real test run inside a test.
