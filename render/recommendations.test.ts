@@ -53,8 +53,10 @@ describe('the recommendations page, drawn by the rendering service (ADR: The rec
     expect(html).toContain(`${data.recommendations.length} people who worked with Steven`);
     for (const entry of data.recommendations) expect(html).toContain(escapeHtml(entry.name));
     expect(html).toContain('That is everyone');
+    // Beside it only the newest three posts for the no-JavaScript summary (withLatest).
     expect(asked.filter((path) => path !== '/' && path !== '/api/version')).toEqual([
       '/api/recommendations',
+      '/api/blog/posts',
     ]);
   });
 });

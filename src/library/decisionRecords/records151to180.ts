@@ -24,4 +24,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '152',
   },
+  adrAFeedAndAPingForEveryPost: {
+    title: 'ADR: A feed and a ping for every post',
+    menuLabel: 'ADR: A feed and a ping for every post',
+    url: '/api/docs/adr-a-feed-and-a-ping-for-every-post',
+    kind: 'adr',
+    number: '@ADR@',
+  },
 } as const satisfies Record<string, RecordEntry>;

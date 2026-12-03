@@ -188,61 +188,6 @@ public sealed class ReadBlogStatsHandler(IBlogReader store, TimeProvider clock, 
 public sealed record ReadBlogStatsQuery;
 
 /// <summary>
-/// Adds a post or replaces the one with its slug, for the operator's one write path. Each saved tag is kept by its
-/// tag's key: a tag the vocabulary does not know by key or label becomes a topic, its label as typed, placed after
-/// the last (ADR: Tags and synonyms are data), so no tag is dropped for being new; a new tag works every post out again.
-/// </summary>
-/// <param name="store">Where the posts are kept.</param>
-/// <param name="clock">The clock the row is stamped with.</param>
-/// <param name="vocabularies">The kept tags and synonyms, dropped when a save adds a tag.</param>
-public sealed class SavePostHandler(IBlogStore store, TimeProvider clock, BlogVocabularyCache? vocabularies = null) : ICommandHandler<SavePostCommand, (int? Id, string? Wrong, string? Unavailable)>
-{
-    private readonly BlogVocabularyCache _vocabularies = vocabularies ?? new(store, clock);
-
-    /// <summary>The id kept under; or the one sentence wrong with the post; or the store's reason when it cannot keep posts now.</summary>
-    /// <param name="command">The post.</param>
-    /// <param name="cancellation">The request's cancellation.</param>
-    public async Task<(int? Id, string? Wrong, string? Unavailable)> HandleAsync(SavePostCommand command, CancellationToken cancellation)
-    {
-        var post = command.Post;
-        string? wrong = !BlogRules.IsSlug(post.Slug) ? "the slug is lower-case words joined by dashes, 3 to 120 characters"
-            : post.Title.Trim().Length is 0 or > 200 ? "the title is 1 to 200 characters"
-            : post.Summary.Trim().Length is 0 or > 400 ? "the summary is 1 to 400 characters"
-            : post.Body.Trim().Length == 0 ? "the body is the post's text"
-            : !post.LinkedInUrl.StartsWith("https://www.linkedin.com/", StringComparison.Ordinal) ? "the LinkedIn address starts https://www.linkedin.com/"
-            : post.Images.Any(i => i.AltText.Trim().Length == 0) ? "every image says what it shows"
-            : null;
-        if (wrong is not null)
-        {
-            return (null, wrong, null);
-        }
-        var availability = await store.AvailabilityAsync(cancellation);
-        if (!availability.Available)
-        {
-            return (null, null, availability.Reason);
-        }
-        var vocabulary = await _vocabularies.FreshAsync(cancellation);
-        var (keys, added) = TagKeys.OfSave(vocabulary, post.Tags);
-        if (added.Count > 0)
-        {
-            await store.KeepTagsAsync(added, cancellation);
-            _vocabularies.Clear();
-            vocabulary = await _vocabularies.FreshAsync(cancellation);
-        }
-        int id = await store.SaveAsync(post with { Tags = keys }, PostDerivation.Of(vocabulary, post.Title, post.Summary, post.Body), clock.GetUtcNow(), cancellation);
-        if (added.Count > 0)
-        {
-            await BlogRederive.AllAsync(store, vocabulary, cancellation);
-        }
-        return (id, null, null);
-    }
-}
-
-/// <summary>A post to add, or to replace the one with its slug.</summary>
-/// <param name="Post">The post.</param>
-public sealed record SavePostCommand(BlogPost Post);
-
-/// <summary>
 /// Derives again every post kept under an older version of the rules, or never derived (ADR: Every LinkedIn post is
 /// also a blog post, the addendum on the read model), after the starter has added the tags and synonyms the data lacks. A post never derived before takes
 /// its topics from the backfill when the backfill names it, which is how the posts saved before topics existed get

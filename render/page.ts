@@ -2,7 +2,8 @@
  * Does:      Reads the page the API serves (index.html, built with the bundle it names) and the build the API runs, keeps
  *            them for a few seconds, and cuts the page at #root, where a drawn page goes; and keeps the published
  *            posts' titles, summaries, days and tags the same way, for a post's link preview, and each document's
- *            title and first paragraph, for its page's head.
+ *            title and first paragraph, for its page's head; and the newest three posts, which the no-JavaScript
+ *            summary lists (withLatest).
  * Does not:  Draw anything (render.ts does) or read a store: it asks the API what any browser can ask it.
  * Used by:   render.ts, render.test.ts.
  */
@@ -137,6 +138,72 @@ export function keptDoc(read: typeof fetch = fetch) {
     kept.set(key, { at: Date.now(), head });
     return head;
   };
+}
+
+/** One post as the no-JavaScript summary lists it. */
+export type LatestLink = { slug: string; title: string };
+
+/** How many of the newest posts the no-JavaScript summary lists. */
+export const LATEST_LINKS = 3;
+
+/** How long the newest posts are kept: a post saved by the operator is in the summary within a minute. */
+const KEEP_LATEST_MS = 60_000;
+
+/** Where the newest posts go in the no-JavaScript summary (index.html, inside its list). */
+export const LATEST_MARK = '<!-- latest-posts -->';
+
+/**
+ * The newest three posts at one API origin, read from the blog's first page at most once a minute an origin, so the
+ * summary a crawler reads without JavaScript links the newest writing with no release (ADR: Search engines are told
+ * about every post, the addendum on the feed and the ping). Empty when the blog does not answer.
+ */
+export function keptLatest(read: typeof fetch = fetch) {
+  const kept = new Map<string, { at: number; posts: Promise<LatestLink[]> }>();
+  return (apiOrigin: string): Promise<LatestLink[]> => {
+    const hit = kept.get(apiOrigin);
+    if (hit && Date.now() - hit.at < KEEP_LATEST_MS) return hit.posts;
+    const posts = read(`${apiOrigin}/api/blog/posts`, {
+      headers: { 'User-Agent': SELF_READ },
+      signal: AbortSignal.timeout(2_000),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { cards?: LatestLink[] } | null) =>
+        (body?.cards ?? []).slice(0, LATEST_LINKS).map(({ slug, title }) => ({ slug, title }))
+      )
+      .catch(() => [] as LatestLink[]);
+    const entry = { at: Date.now(), posts };
+    kept.set(apiOrigin, entry);
+    void posts.then((found) => {
+      if (found.length === 0) entry.at = Date.now() - KEEP_LATEST_MS + KEEP_FAILED_MS;
+    });
+    return posts;
+  };
+}
+
+/**
+ * The page after #root with the newest posts in the no-JavaScript summary's list, each its title linked to its
+ * canonical path; the page as it is when it has no mark or there are no posts. A browser that runs JavaScript never
+ * shows the summary, so the drawn page is unchanged.
+ * @param after the page after #root
+ * @param posts the newest posts, newest first
+ */
+export function withLatest(after: string, posts: LatestLink[]): string {
+  if (posts.length === 0 || !after.includes(LATEST_MARK)) return after;
+  const items = posts
+    .map(
+      (post) =>
+        `<li><a href="/?view=blog&amp;post=${encodeURIComponent(post.slug)}">${escapeHtml(post.title)}</a></li>`
+    )
+    .join('');
+  return after.replace(LATEST_MARK, items);
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 /** The most posts the service keeps a head for at once: every post a burst of shared links names, and a stop on made-up ones. */

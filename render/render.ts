@@ -11,7 +11,7 @@ import { headFor, withHead, type PostHead } from './heads';
 import { blogPostFrom } from '../src/app/firstAddress';
 import { RECOMMENDATION_PLACES, recommendationsAnswerFrom } from '../src/lib/recommendations';
 import type { HookPost } from '../src/hooks/useFirstLoad';
-import { keptDoc, keptPost, servedPages, type ServedPage } from './page';
+import { keptDoc, keptLatest, keptPost, servedPages, withLatest, type ServedPage } from './page';
 import { docKeyForSlug } from '../src/library/addresses';
 import { DOCS } from '../src/library/documents';
 import { inlineScriptHashes, pageNonce, securityHeaders } from './security';
@@ -57,6 +57,7 @@ export function createRenderer(
   const pageAt = servedPages(read);
   const postAt = keptPost(read);
   const docAt = keptDoc(read);
+  const latestAt = keptLatest(read);
   // The API's page changes only with a roll, so its inline scripts' hashes are worked out once for each page read.
   const hashed = new WeakMap<ServedPage, Promise<string[]>>();
   const hashesOf = (page: ServedPage) => {
@@ -89,6 +90,7 @@ export function createRenderer(
     const cookie = headers.get('cookie');
     // The first load starts now, beside the read of a named post for the page's head, never after it.
     const loading = loadFirst(search, cookie, apiOrigin, deadlineMs, read, store);
+    const latest = latestAt(apiOrigin);
     const named = blogPostFrom(new URLSearchParams(search));
     const docSlugAsked = new URLSearchParams(search).get('doc');
     const key = docKeyForSlug(docSlugAsked);
@@ -97,7 +99,9 @@ export function createRenderer(
     const posts = named ? [await postAt(apiOrigin, named)].filter((post) => post !== null) : [];
     const doc = reading ? await reading : null;
     const head = headFor(search, posts, await recommendationsCount(search, loading), doc);
-    const shell = head ? { ...page, before: withHead(page.before, head) } : page;
+    const headed = head ? { ...page, before: withHead(page.before, head) } : page;
+    // The no-JavaScript summary lists the newest posts, so a crawler's first read carries them (withLatest).
+    const shell = { ...headed, after: withLatest(headed.after, await latest) };
     // The post an address names goes into the first load from the posts already read for its head, so its hook is
     // drawn here and the browser asks for nothing to show it (ADR-132).
     const post = postFor(search, posts);

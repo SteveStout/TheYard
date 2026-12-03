@@ -82,3 +82,9 @@ What stopped being true: that `public/sitemap.xml` lists the documents at their 
 ## Addendum, 2026-12-01 (1.0.5.241): the paragraph that says what a document is
 
 Read live on 1.0.5.240 across all 191 documents, 13 descriptions were the first paragraph but not one that says what the document is: a reading ("Date: 2026-08-31 Status: Accepted", "Current level: 0"), a dateline ("Read on 1 December 2026."), a lead-in to a list ("For Steve, when he is fresh, in this order:") or an italic pointer to another page (Architecture's). What stopped being true: that the description is the first paragraph that is not a heading, list, quote, table, fence, picture or Status line. It is now the first paragraph of at least 40 characters of text that is not a reading (a capitalised word or two and a colon), does not end in a colon and is not set wholly in italics; a document with none keeps the first paragraph of prose, as before. heads.test.ts holds each of the five shapes.
+
+## Addendum, @DATE@ (@VER@): the feed, the ping and the pages read without JavaScript
+
+What stopped being true: that the sitemap and llms.txt are the only places a crawler finds a new post. On 3 December Steve asked that the pages scanners read always carry his newest posts ("make sure our scanner pages are always scanned for my lattest blogs"), and a raw read that morning found `/feed.xml` and `/rss.xml` at 404 and no post linked from `/about` or from the plain HTML of `/` and `/?view=review`.
+
+From this version `/feed.xml` carries the newest twenty posts read per request, `/rss.xml` moves to it, every page's head names it, llms.txt has a Feed line, `/about` lists the newest five after Why I write, the no-JavaScript summary lists the newest three, and a save pings IndexNow. The decision and its reasons are their own record, [ADR: A feed and a ping for every post](https://theyard.stevenstout.biz/?doc=adr-a-feed-and-a-ping-for-every-post).

@@ -32,7 +32,10 @@ public sealed class Module : IModule
         services.AddScoped(provider => new RecordReadHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System));
         services.AddScoped(provider => new RecordEventHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System));
         services.AddScoped(provider => new ReadBlogStatsHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System, provider.GetRequiredService<IBlogImageReader>()));
-        services.AddScoped(provider => new SavePostHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System, provider.GetRequiredService<BlogVocabularyCache>()));
+        // The IndexNow ping on production only, so no test and no developer's machine calls out.
+        services.AddScoped(provider => new SavePostHandler(provider.GetRequiredService<IBlogStore>(), TimeProvider.System, provider.GetRequiredService<BlogVocabularyCache>(),
+            provider.GetRequiredService<IHostEnvironment>().IsProduction() ? new IndexNowPing(provider.GetRequiredService<CanonicalSite>()) : null));
+        services.AddScoped<ILatestPosts>(provider => new LatestPostsReader(provider.GetRequiredService<ReadFeedHandler>()));
         services.AddScoped(provider => new ReadBlogTagsHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<BlogVocabularyCache>()));
         services.AddScoped(provider => new KeepTagHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<BlogVocabularyCache>()));
         services.AddScoped(provider => new RemoveTagHandler(provider.GetRequiredService<IBlogStore>(), provider.GetRequiredService<BlogVocabularyCache>()));

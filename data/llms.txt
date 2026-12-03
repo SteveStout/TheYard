@@ -9,6 +9,7 @@
 - [Resume (PDF)](https://theyard.stevenstout.biz/api/docs/resume)
 - [LinkedIn](https://www.linkedin.com/in/stevenwstout/)
 - [The repository on GitHub](https://github.com/SteveStout/TheYard)
+- [Feed](https://theyard.stevenstout.biz/feed.xml): the blog as RSS 2.0, the newest twenty posts
 
 ## Start here
 
