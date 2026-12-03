@@ -11,7 +11,8 @@ internal static class OutcomeSql
     /// <summary>Every opportunity.</summary>
     public const string Opportunities = """
         SELECT o.[OpportunityId], o.[OpportunityKey], o.[Company], o.[CompanyKey], o.[Agency], o.[RoleTitle], o.[ReqId], o.[Source], o.[FirstContact],
-            o.[StageId], o.[OutcomeTypeId], o.[OutcomeAt], o.[NextEventAt], o.[PulledAt], o.[PulledEventAt], o.[PulledEventSource], o.[ModelState], o.[BatchId]
+            o.[StageId], o.[OutcomeTypeId], o.[OutcomeAt], o.[NextEventAt], o.[PulledAt], o.[PulledEventAt], o.[PulledEventSource], o.[ModelState], o.[BatchId],
+            o.[MatchScore], o.[MatchTier], o.[OutreachArm], o.[PairedAt], o.[PairedTrackerCount], o.[PairedLate], o.[BumpDue]
         FROM [jobhunt].[Opportunity] o;
         """;
 
@@ -40,7 +41,9 @@ internal static class OutcomeSql
             [Agency] nvarchar(200) '$.agency', [RoleTitle] nvarchar(200) '$.role', [ReqId] nvarchar(64) '$.req', [Source] nvarchar(40) '$.source',
             [FirstContact] date '$.first', [StageId] tinyint '$.stage', [OutcomeTypeId] tinyint '$.outcome', [OutcomeAt] datetimeoffset '$.outcome_at',
             [NextEventAt] datetimeoffset '$.next_event_at', [PulledAt] datetimeoffset '$.pulled_at', [PulledEventAt] datetimeoffset '$.pulled_event_at',
-            [PulledEventSource] varchar(8) '$.pulled_event_source', [ModelState] varchar(8) '$.model', [BatchId] varchar(40) '$.batch')) AS s
+            [PulledEventSource] varchar(8) '$.pulled_event_source', [ModelState] varchar(8) '$.model', [BatchId] varchar(40) '$.batch',
+            [MatchScore] tinyint '$.match_score', [MatchTier] tinyint '$.match_tier', [OutreachArm] varchar(24) '$.outreach_arm', [PairedAt] datetimeoffset '$.paired_at',
+            [PairedTrackerCount] int '$.paired_count', [PairedLate] bit '$.paired_late', [BumpDue] date '$.bump_due')) AS s
         ON t.[OpportunityKey] = s.[OpportunityKey]
         WHEN MATCHED THEN UPDATE SET
             t.[Company] = s.[Company], t.[Agency] = COALESCE(t.[Agency], s.[Agency]), t.[RoleTitle] = COALESCE(t.[RoleTitle], s.[RoleTitle]),
@@ -49,11 +52,15 @@ internal static class OutcomeSql
             t.[PulledAt] = COALESCE(t.[PulledAt], s.[PulledAt]),
             t.[PulledEventAt] = CASE WHEN t.[PulledAt] IS NULL THEN s.[PulledEventAt] ELSE t.[PulledEventAt] END,
             t.[PulledEventSource] = CASE WHEN t.[PulledAt] IS NULL THEN s.[PulledEventSource] ELSE t.[PulledEventSource] END,
-            t.[ModelState] = s.[ModelState], t.[BatchId] = s.[BatchId], t.[UpdatedAt] = @at
+            t.[ModelState] = s.[ModelState], t.[BatchId] = s.[BatchId], t.[UpdatedAt] = @at,
+            t.[MatchScore] = s.[MatchScore], t.[MatchTier] = s.[MatchTier], t.[OutreachArm] = s.[OutreachArm], t.[PairedAt] = s.[PairedAt],
+            t.[PairedTrackerCount] = s.[PairedTrackerCount], t.[PairedLate] = s.[PairedLate], t.[BumpDue] = s.[BumpDue]
         WHEN NOT MATCHED THEN INSERT ([OpportunityKey], [Company], [CompanyKey], [Agency], [RoleTitle], [ReqId], [Source], [FirstContact], [StageId],
-            [OutcomeTypeId], [OutcomeAt], [NextEventAt], [PulledAt], [PulledEventAt], [PulledEventSource], [ModelState], [BatchId], [CreatedAt], [UpdatedAt])
+            [OutcomeTypeId], [OutcomeAt], [NextEventAt], [PulledAt], [PulledEventAt], [PulledEventSource], [ModelState], [BatchId], [CreatedAt], [UpdatedAt],
+            [MatchScore], [MatchTier], [OutreachArm], [PairedAt], [PairedTrackerCount], [PairedLate], [BumpDue])
         VALUES (s.[OpportunityKey], s.[Company], s.[CompanyKey], s.[Agency], s.[RoleTitle], s.[ReqId], s.[Source], s.[FirstContact], s.[StageId],
-            s.[OutcomeTypeId], s.[OutcomeAt], s.[NextEventAt], s.[PulledAt], s.[PulledEventAt], s.[PulledEventSource], s.[ModelState], s.[BatchId], @at, @at);
+            s.[OutcomeTypeId], s.[OutcomeAt], s.[NextEventAt], s.[PulledAt], s.[PulledEventAt], s.[PulledEventSource], s.[ModelState], s.[BatchId], @at, @at,
+            s.[MatchScore], s.[MatchTier], s.[OutreachArm], s.[PairedAt], s.[PairedTrackerCount], ISNULL(s.[PairedLate], 0), s.[BumpDue]);
         """;
 
     /// <summary>Links the Counts in @rows to their opportunities; a Count already linked is left as it is.</summary>
@@ -126,8 +133,10 @@ internal static class OutcomeSql
     public const string ReportOpportunities = """
         SELECT l.[Company], l.[Agency], l.[RoleTitle], l.[ReqId], l.[Source], l.[FirstContact], l.[Stage], l.[OutcomeCode], l.[Outcome], l.[OutcomeAt],
             l.[ReasonCode], l.[ReasonCategory], l.[Quote], l.[EvidenceKind], l.[EvidenceRef], l.[Confidence], l.[PulledEventAt], l.[PulledAt],
-            l.[LeadTimeMinutes], l.[PulledAfterBooking], l.[LastMinute], l.[TrackerCounts]
-        FROM [jobhunt].[vw_OpportunityLatest] l;
+            l.[LeadTimeMinutes], l.[PulledAfterBooking], l.[LastMinute], l.[TrackerCounts],
+            o.[MatchScore], o.[MatchTier], o.[OutreachArm], o.[PairedAt], o.[PairedTrackerCount], o.[PairedLate], o.[BumpDue]
+        FROM [jobhunt].[vw_OpportunityLatest] l
+        JOIN [jobhunt].[Opportunity] o ON o.[OpportunityKey] = l.[OpportunityKey];
         """;
 
     /// <summary>Every reason as the Reasons tab reads it.</summary>

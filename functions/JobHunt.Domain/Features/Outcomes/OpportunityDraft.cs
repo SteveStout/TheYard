@@ -63,6 +63,27 @@ public sealed class OpportunityDraft
     /// <summary>none, ask, asked or done.</summary>
     public string ModelState { get; set; } = "none";
 
+    /// <summary>RULE 87's MATCH score on its application row, 1 to 10, or null.</summary>
+    public int? MatchScore { get; set; }
+
+    /// <summary>RULE 87's tier, 1 to 3, or null for an application sent before the markers.</summary>
+    public int? MatchTier { get; set; }
+
+    /// <summary>Null with no application, else applied_only or applied_plus_manager (OutreachArms.Derive only).</summary>
+    public string? OutreachArm { get; set; }
+
+    /// <summary>When the verified, same-day paired touch went.</summary>
+    public DateTimeOffset? PairedAt { get; set; }
+
+    /// <summary>That touch's tracker Count.</summary>
+    public int? PairedTrackerCount { get; set; }
+
+    /// <summary>True when the only verified paired touch came on a later day.</summary>
+    public bool PairedLate { get; set; }
+
+    /// <summary>A tier 1 application's fifth business day; a record, never a send.</summary>
+    public DateOnly? BumpDue { get; set; }
+
     /// <summary>The pass that last wrote it.</summary>
     public required string BatchId { get; set; }
 

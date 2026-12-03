@@ -56,7 +56,8 @@ public interface IOutcomeTabs
 /// <param name="Events">Every link.</param>
 /// <param name="Reasons">Every reason.</param>
 /// <param name="Watermark">The highest Count planned.</param>
-public sealed record OutcomeSnapshot(IReadOnlyList<OpportunityDraft> Opportunities, IReadOnlyList<EventLink> Events, IReadOnlyList<ReasonRow> Reasons, int Watermark);
+/// <param name="PairedEmails">The campaign's real sends of the last days that name an application's Count (RULE 87's tag).</param>
+public sealed record OutcomeSnapshot(IReadOnlyList<OpportunityDraft> Opportunities, IReadOnlyList<EventLink> Events, IReadOnlyList<ReasonRow> Reasons, int Watermark, IReadOnlyList<PairedEmail>? PairedEmails = null);
 
 /// <summary>One line of an inbox file, as the model wrote it.</summary>
 /// <param name="Line">Its number in the file, from one.</param>

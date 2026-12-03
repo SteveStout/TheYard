@@ -17,7 +17,7 @@ public static class OutcomeTabs
     public static readonly IReadOnlyList<string> Names = ["Opportunities", "Reasons", "Stats"];
 
     /// <summary>The Opportunities tab's header.</summary>
-    public static readonly IReadOnlyList<string> OpportunityHeader = ["Company", "Agency", "Role", "Req", "Source", "First contact", "Stage", "Outcome", "Closed", "Primary reason", "Reason category", "Quote", "Evidence", "Booked call", "Pulled at", "Lead hours", "Lead bucket", "Last minute", "Tracker Counts"];
+    public static readonly IReadOnlyList<string> OpportunityHeader = ["Company", "Agency", "Role", "Req", "Source", "First contact", "Stage", "Outcome", "Closed", "Primary reason", "Reason category", "Quote", "Evidence", "Booked call", "Pulled at", "Lead hours", "Lead bucket", "Last minute", "Tracker Counts", "Match score", "Match tier", "Outreach arm", "Paired at", "Paired tracker Count", "Paired late", "Bump due"];
 
     /// <summary>The Reasons tab's header.</summary>
     public static readonly IReadOnlyList<string> ReasonHeader = ["Company", "Role", "Reason code", "Category", "Stated by", "Quote", "Evidence kind", "Evidence", "Primary", "Confidence", "Captured"];
@@ -29,6 +29,8 @@ public static class OutcomeTabs
             o.Company, o.Agency ?? "", o.Role ?? "", o.Req ?? "", o.Source ?? "", CentralText.Day(o.FirstContact), o.Stage, o.Outcome, CentralText.At(o.ClosedAt),
             o.ReasonCode ?? "", o.ReasonCategory ?? "", o.Quote ?? "", o.Evidence ?? "", CentralText.At(o.BookedCall), CentralText.At(o.PulledAt),
             CentralText.Hours(o.LeadMinutes), LeadTime.Bucket(o.LeadMinutes) ?? "", o.LastMinute ? "yes" : "", o.Counts ?? "",
+            o.MatchScore is { } score ? Num(score) : "", o.MatchTier is { } tier ? Num(tier) : "", OutreachArms.Words(o.OutreachArm), CentralText.At(o.PairedAt),
+            o.PairedTrackerCount is { } paired ? Num(paired) : "", o.PairedLate ? "yes" : "", o.BumpDue is { } bump ? CentralText.Day(bump) : "",
         ])];
 
     /// <summary>The Reasons tab, header first.</summary>

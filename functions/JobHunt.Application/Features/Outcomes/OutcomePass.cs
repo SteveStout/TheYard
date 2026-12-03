@@ -27,7 +27,7 @@ public sealed class OutcomePass(IOutcomeStore store, IMergeStore share, IInboxRe
         var snapshot = await store.ReadAsync(ct);
         var now = time.GetUtcNow();
         string batch = "plan-" + now.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
-        var planner = new OutcomePlanner(snapshot.Opportunities, snapshot.Events, snapshot.Reasons, CompanyHints.From(master.Select(r => r[2])), batch);
+        var planner = new OutcomePlanner(snapshot.Opportunities, snapshot.Events, snapshot.Reasons, CompanyHints.From(master.Select(r => r[2])), batch, snapshot.PairedEmails);
         var plan = planner.Plan(master, snapshot.Watermark, mode == OutcomeMode.Shadow ? int.MaxValue : Math.Clamp(max, 1, PlanMax), DateOnly.FromDateTime(CentralClock.Local(now)));
         if (mode == OutcomeMode.Shadow)
         {

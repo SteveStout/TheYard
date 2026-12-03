@@ -21,6 +21,7 @@ public sealed class OutcomePlanner
     private readonly SortedDictionary<string, int> _byRule = new(StringComparer.Ordinal);
     private readonly CompanyHints _hints;
     private readonly string _batch;
+    private readonly IReadOnlyList<PairedEmail> _emails;
 
     /// <summary>A planner over what the tables already hold.</summary>
     /// <param name="opportunities">The opportunities in the table.</param>
@@ -28,8 +29,10 @@ public sealed class OutcomePlanner
     /// <param name="reasons">The reasons in the table.</param>
     /// <param name="hints">The agencies and parents the tracker's cells name.</param>
     /// <param name="batch">This pass's stamp.</param>
-    public OutcomePlanner(IEnumerable<OpportunityDraft> opportunities, IEnumerable<EventLink> events, IEnumerable<ReasonRow> reasons, CompanyHints hints, string batch)
+    /// <param name="emails">The campaign's real sends that name an application's Count, for RULE 87's tag; none when null.</param>
+    public OutcomePlanner(IEnumerable<OpportunityDraft> opportunities, IEnumerable<EventLink> events, IEnumerable<ReasonRow> reasons, CompanyHints hints, string batch, IEnumerable<PairedEmail>? emails = null)
     {
+        _emails = [.. emails ?? []];
         foreach (var opp in opportunities)
         {
             opp.Changed = false;
@@ -100,6 +103,7 @@ public sealed class OutcomePlanner
                 }
             }
         }
+        OutreachTagging.Apply(_byKey, _linked, rows, master, _emails, today);
         foreach (var opp in _byKey.Values.Where(o => o.Changed))
         {
             opp.BatchId = _batch;
