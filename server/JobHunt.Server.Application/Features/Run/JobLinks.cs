@@ -5,7 +5,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// ports. A note is rebuilt when the tracker holds a submitted application at the person's company with a posting link
 /// (Pairing.Submitted, on any channel: the program's own apply rows name the board, not "Application"), the board still
 /// lists it, and the rebuilt note passes the same checks the queued one did and never says he applied; otherwise the
-/// queued note goes out as it is. The application the row's queue block names wins, then today's, then the newest
+/// note is rebuilt without a posting (JobLinkNote.Cold), so every note leads with Check my work, and only a queued
+/// note in a shape neither builder reads, or whose rebuild fails a check, goes out as it is. The application the row's queue block names wins, then today's, then the newest
 /// of the week nobody has touched, then the newest ever. A row paired with an application of the last seven days carries
 /// RULE 87's PAIRED marker for its tracker row, and when its note cannot fit under 300 with the title sentence it leaves
 /// the list ("title does not fit in 300") for the next channel. Each rebuilt row's expected count is the rebuilt note's,
@@ -51,6 +52,11 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
                 texts.Remove(row.Row);
                 dropped.Add(new Dropped($"{row.Person}, {row.Company}".Trim(' ', ','), $"{JobLinkNote.NoFit}; the paired touch goes to the next channel"));
             }
+            else if (await ColdAsync(text, ct) is { } cold)
+            {
+                texts[row.Row] = cold;
+                rows.Add(row with { Expected = JobLinkNote.Expected(cold) });
+            }
             else
             {
                 rows.Add(row);
@@ -58,6 +64,9 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
         }
         return list with { Rows = rows, Texts = texts, Dropped = dropped };
     }
+
+    private async Task<string?> ColdAsync(string text, CancellationToken ct) =>
+        JobLinkNote.Cold(text) is { } note && !JobLinkNote.SaysApplied(note) && TextCheck.Problems(note, invite: true).Count == 0 && await prose.CleanAsync(note, ct) ? note : null;
 
     private static string? Newest(DayReads reads, string company) => reads.Rows
         .Where(row => row.Length >= 7 && (Pairing.Submitted(row) || string.Equals(row[3].Trim(), "Application", StringComparison.OrdinalIgnoreCase)) && ApplicationCap.Same(row[2], company))

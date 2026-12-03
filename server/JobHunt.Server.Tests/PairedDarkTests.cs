@@ -43,7 +43,8 @@ public sealed class PairedDarkTests
         Worklist list = await new JobLinks(new OneTitle(), new FakeProse()).ApplyAsync(reads, builder.InvitesAsync(reads, 14, dry: true, default), default);
 
         WorkRow andy = Assert.Single(list.Rows, row => row.Person == "Andy Conley");
-        Assert.Contains($"I saw your {Title} posting:\n\njob-boards.greenhouse.io/pathrobotics/jobs/8937704002\n", list.Texts[andy.Row], StringComparison.Ordinal);
+        Assert.Contains($"I saw your {Title} posting.\n\n{JobLinkNote.CheckLine} ", list.Texts[andy.Row], StringComparison.Ordinal);
+        Assert.Contains("\n\njob-boards.greenhouse.io/pathrobotics/jobs/8937704002\n\n", list.Texts[andy.Row], StringComparison.Ordinal);
         Assert.Equal(" | PAIRED:job-boards.greenhouse.io/pathrobotics/jobs/8937704002 | MATCH:6 T2", andy.Pair);
         Assert.Equal(Title, andy.Role);
     }
