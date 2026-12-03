@@ -159,12 +159,10 @@ public class PersistenceTests : IDisposable
     /// The database and its write-ahead log, which are one thing between them.
     /// SQLite commits into the log and checkpoints into the database later, so
     /// a hard stop can leave a one-page database beside a very full log. Both
-    /// are the data (ADR: The relational store).
+    /// are the data (ADR: The relational store). The log can be checkpointed and
+    /// deleted at any moment, so each size is read once and a missing file is none.
     /// </summary>
-    private long OnDisk() =>
-        new[] { _file, _file + "-wal" }
-            .Where(File.Exists)
-            .Sum(path => new FileInfo(path).Length);
+    private long OnDisk() => BytesOnDisk.Of([_file, _file + "-wal"]);
 
     [Fact]
     public async Task The_schema_came_from_a_migration_rather_than_from_EnsureCreated()
