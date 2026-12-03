@@ -417,10 +417,11 @@ describe('the rendering service', () => {
     expect(home).toBeGreaterThan(-1);
     expect(review).toBeGreaterThan(home);
     expect(blog).toBeGreaterThan(review);
-    // The version, the recommendations, the tests summary, the pulse and the live lot are read for it: no list, no
-    // document.
+    // The version, the recommendations, the tests summary, the pulse and the live lot are read for it, and the newest
+    // three posts for the no-JavaScript summary (withLatest): no list, no document.
     const paths = asked.map((read) => read.url.slice(API.length).split('?')[0]);
     expect([...new Set(paths.filter((path) => path !== '/'))].sort()).toEqual([
+      '/api/blog/posts',
       '/api/pulse',
       '/api/recommendations',
       '/api/review/lot',

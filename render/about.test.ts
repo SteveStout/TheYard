@@ -107,7 +107,9 @@ describe('About Steven, drawn whole by the rendering service (ADR: The sidebar, 
     expect(response.headers.get(RENDERED_HEADER)).toBe('drawn');
     expect(html).toContain('data-mock="about-page"');
     expect(html).not.toMatch(/<dialog[^>]* open=""/);
+    // The blog's first page twice: the page's own posts, and the newest three for the no-JavaScript summary (withLatest).
     expect(asked.filter((path) => path !== '/' && path !== '/api/version').sort()).toEqual([
+      '/api/blog/posts',
       '/api/blog/posts',
       '/api/docs/author',
       '/api/recommendations',

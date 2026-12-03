@@ -209,11 +209,11 @@ Measured on this build:
 
 | shape | count |
 | --- | --- |
-| sealed | 414 |
-| static | 257 |
+| sealed | 416 |
+| static | 258 |
 | abstract | 0 |
 | open | 0 |
-| records | 480 |
+| records | 481 |
 | open records | 0 |
 
 Every class in those six projects is sealed or static, and a static class cannot be inherited either,

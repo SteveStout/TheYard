@@ -32,7 +32,9 @@ public static class DiagramPage
         // What a search result says under the title, and the address it lists (ADR: Search engines are told about every
         // post, the addendum on the documents): the diagram pages stay in the sitemap, each naming itself.
         string description = WebUtility.HtmlEncode(Description(title));
-        string canonical = address.Length > 0 ? $"<link rel=\"canonical\" href=\"{WebUtility.HtmlEncode(address)}\">" : "";
+        string canonical = address.Length > 0
+            ? $"<link rel=\"canonical\" href=\"{WebUtility.HtmlEncode(address)}\">\n{FeedLink.Html(new Uri(address).GetLeftPart(UriPartial.Authority))}"
+            : "";
         return $$"""
             <!doctype html>
             <html lang="en">

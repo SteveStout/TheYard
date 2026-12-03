@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 
@@ -68,6 +69,9 @@ public static class AboutPage
     /// <summary>What the drawing beside Workshop shows, for a reader who cannot see it.</summary>
     public const string WorkshopImageAlt = "Wooden birdhouse with a teal roof";
 
+    /// <summary>How many of the newest posts the Latest writing block lists.</summary>
+    public const int LatestCount = 5;
+
     /// <summary>Why he writes the blog, in his own words, word for word as he gave them; the About page reads the same line from docs/author/AUTHOR.md.</summary>
     public const string WhyIWrite =
         "I started blogging after my friend Lee Markum, a SQL Server blogger, pushed me to write. Every post here is also on LinkedIn, with the code and the live pages it talks about. I find it a good way to share information that isn't being talked about, and a good place for others to learn.";
@@ -87,9 +91,10 @@ public static class AboutPage
     /// declares the site's face from its own file (SiteFace), or none for the fallback face, and
     /// <paramref name="vouches"/> as the list of what colleagues said (AboutRecommendations), or none, and
     /// <paramref name="hook"/> as the page's hook (PageHooks, ADR-132), the first box under the title, or none, and
-    /// <paramref name="next"/> as its "Where next" footer (PageHooks.NextHtml, ladder v7), the last thing in the page, or none.
+    /// <paramref name="next"/> as its "Where next" footer (PageHooks.NextHtml, ladder v7), the last thing in the page, or none, and
+    /// <paramref name="latest"/> as the newest posts the Latest writing block lists after Why I write, or none for no block.
     /// </summary>
-    public static string Render(string siteUrl, string? leadImage, string face = "", string vouches = "", string hook = "", string next = "")
+    public static string Render(string siteUrl, string? leadImage, string face = "", string vouches = "", string hook = "", string next = "", IReadOnlyList<LatestPost>? latest = null)
     {
         string site = siteUrl.TrimEnd('/');
         string canonical = site + "/about";
@@ -128,6 +133,7 @@ public static class AboutPage
             <meta name="description" content="{{e(Description)}}">
             <meta name="author" content="Steven Stout">
             <link rel="canonical" href="{{e(canonical)}}">
+            {{FeedLink.Html(site)}}
             <link rel="icon" href="{{ApiDocument.Favicon}}">
             <meta name="theme-color" content="#0f4452">
             <meta property="og:type" content="profile">
@@ -178,6 +184,12 @@ public static class AboutPage
               .workshop-image { flex: 0 0 160px; margin: 0; }
               .workshop-image img { display: block; width: 100%; height: auto; border: 1px solid rgba(16, 73, 90, 0.18); border-radius: 8px; }
               @media (max-width: 639.98px) { .workshop-row { flex-direction: column; align-items: flex-start; } .workshop-image { flex-basis: auto; width: 160px; } }
+              .latest-list { margin: 0; padding: 0; list-style: none; }
+              .latest-list li { margin: 0 0 14px; padding-left: 14px; border-left: 3px solid #b8923f; }
+              .latest-list a { font-weight: 600; color: #10495a; }
+              .latest-list time { display: block; font-size: 13px; color: #4a4e57; }
+              .latest-list p { margin: 2px 0 0; }
+              .latest-more { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
               .vouches h2 { margin-top: 24px; }
               .vouch-list { margin: 0; padding: 0; list-style: none; }
               .vouch-list li { margin: 0 0 16px; }
@@ -224,6 +236,7 @@ public static class AboutPage
             <h2 id="why-i-write">Why I write</h2>
             <p>{{e(WhyIWrite)}}</p>
             </section>
+            {{LatestHtml(latest ?? [])}}
             {{vouches}}
             {{AskCloseHtml.Html(Profiles[0], Profiles[1])}}
             </article>
@@ -235,4 +248,34 @@ public static class AboutPage
             """;
     }
     // #endregion page
+
+    // #region latest-writing
+    /// <summary>
+    /// The Latest writing block (ADR: Search engines are told about every post, the addendum on the feed and the ping):
+    /// the newest posts, each its title linked to its canonical address, its day and its one line, then the blog and the
+    /// feed; nothing at all when there are none, so the page never shows an empty list.
+    /// </summary>
+    /// <param name="posts">The newest posts, newest first.</param>
+    public static string LatestHtml(IReadOnlyList<LatestPost> posts)
+    {
+        if (posts.Count == 0)
+        {
+            return string.Empty;
+        }
+        string e(string value) => WebUtility.HtmlEncode(value);
+        string items = string.Join("\n", posts.Select(post =>
+            $"<li data-mock=\"latest-post\"><a href=\"{e(post.Path)}\">{e(post.Title)}</a>"
+            + $"<time datetime=\"{post.PublishedAt.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\">{post.PublishedAt.UtcDateTime.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)}</time>"
+            + $"<p>{e(post.Line)}</p></li>"));
+        return $"""
+            <section class="workshop" aria-labelledby="latest-writing" data-mock="latest-writing">
+            <h2 id="latest-writing">Latest writing</h2>
+            <ol class="latest-list">
+            {items}
+            </ol>
+            <p class="latest-more"><a href="/?view=blog">Every post on the blog</a> &middot; <a href="{FeedLink.Path}">The RSS feed</a></p>
+            </section>
+            """;
+    }
+    // #endregion latest-writing
 }
