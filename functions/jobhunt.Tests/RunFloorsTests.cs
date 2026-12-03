@@ -25,6 +25,19 @@ public sealed class RunFloorsTests
     }
 
     [Fact]
+    public void Every_process_the_watch_asks_the_site_for_is_one_the_runs_route_knows()
+    {
+        // W12 asks /api/admin/cloud/nightly/runs/<name> for each RunFloors process; the route answers 404 for a name
+        // FunctionProcesses lacks, and the watch writes "not read" for it every tick (CallWatchReplay, NetworkDryRun and
+        // OutcomesRun until they joined the table as hand runs).
+        var watched = RunFloors.All.Select(f => f.Process).Where(p => !p.Contains(' ', StringComparison.Ordinal)).Order(StringComparer.Ordinal);
+        var routed = Regex.Matches(File.ReadAllText(Path.Combine(Root(), "api", "TheYard.Domain", "Features", "Admin", "FunctionProcesses.cs")), @"new\(""(\w+)"",")
+            .Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal);
+
+        Assert.Equal(watched, routed);
+    }
+
+    [Fact]
     public void A_run_under_its_floor_comes_to_blocked_zero_results_and_an_empty_normal_run_stays()
     {
         Assert.Equal(("blocked", "zero_results"), Outcome(RunFloors.Apply(new RunLine("FreshScan", Slot).Count("read", 0).Came("success"))));

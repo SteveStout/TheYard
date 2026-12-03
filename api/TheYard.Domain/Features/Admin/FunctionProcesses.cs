@@ -43,6 +43,9 @@ public static class FunctionProcesses
         new("TodayCardHandRun", "The morning card by hand", null, "On request, with the function key.", ["TODAY_CARD"], true),
         new("CampaignTestSend", "The campaign's test send", null, "On request, with the function key; one test email to the test address.", ["CAMPAIGN_SQL"], true),
         new("Outcomes", "The outcomes pass", "0 33 * * * *", "Every hour at 33 past, clear of every other timer's minute: plans new tracker rows into opportunities, lists what only a model can settle, and admits what the evidence holds. OUTCOMES unset reads as off.", ["OUTCOMES", "OUTCOME_SHEET"], true),
+        new("OutcomesRun", "The outcomes pass by hand", null, "On request, with the function key; runs one step of the outcomes pass and sends nothing.", ["OUTCOMES"], true),
+        new("NetworkDryRun", "The network log's dry run", null, "On request, with the function key; replays the days it is asked for and sends nothing.", ["CAMPAIGN_SQL"], true),
+        new("CallWatchReplay", "The call watch's replay", null, "On request, with the function key; replays 14 days of mail through the call watch's rule and mails nothing.", [], true),
     ];
 
     /// <summary>
