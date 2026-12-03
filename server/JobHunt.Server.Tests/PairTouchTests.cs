@@ -91,6 +91,7 @@ public sealed class PairTouchTests(ITestOutputHelper output)
         Assert.Equal(1, kevin.Row);
         Assert.Contains("I saw your Staff Engineering Manager, Security posting:\n\njobs.ashbyhq.com/pomelo-care/2943fd54-30fc-4953-9ea2-bcb580521942\n", list.Texts[1], StringComparison.Ordinal);
         Assert.Equal(" | PAIRED:jobs.ashbyhq.com/pomelo-care/2943fd54-30fc-4953-9ea2-bcb580521942 | MATCH:7 T2", kevin.Pair);
+        Assert.Equal("Staff Engineering Manager, Security", kevin.Role);
         Assert.Contains(list.Dropped, d => d.What == "Amit Dhodapkar, OpenGov" && d.Reason.Contains("already invited", StringComparison.Ordinal));
         Assert.Contains(list.Dropped, d => d.What == "Hank Zill, VidMob" && d.Reason.Contains("already invited", StringComparison.Ordinal));
         Assert.Equal("Dana Cold", list.Rows.Single(r => r.Row == 2).Person);

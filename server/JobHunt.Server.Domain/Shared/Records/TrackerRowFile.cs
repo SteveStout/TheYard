@@ -36,7 +36,7 @@ public static partial class TrackerRowFile
     {
         DateTime local = RunSlot.Local(at);
         string person = record.Reported.Person is { Length: > 0 } found ? found : (record.Row.Person.Length > 0 ? record.Row.Person : "NA");
-        string channel = record.Row.Action == WorkAction.Apply ? Board(record.Row.Url) : "LinkedIn";
+        string channel = record.Row.Action == WorkAction.Apply ? Board(record.Row.Url) : InMail.Sent(record.Reported) ? InMail.Channel : "LinkedIn";
         string line = TrackerCsvText.Line([person, record.Row.Company, channel, local.ToString("M/d/yyyy", CultureInfo.InvariantCulture), string.Empty, Notes(record, local)]);
         return line + "\r\n";
     }
@@ -45,6 +45,7 @@ public static partial class TrackerRowFile
     {
         string head = record.Row.Action switch
         {
+            WorkAction.Invite when InMail.Sent(record.Reported) => "INMAIL SENT by Claude",
             WorkAction.Invite => "CONNECTION REQUEST SENT by Claude",
             WorkAction.Message => "FOLLOW-UP MESSAGE SENT by Claude",
             _ => "APPLICATION SUBMITTED by Claude",

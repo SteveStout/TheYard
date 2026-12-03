@@ -9,6 +9,7 @@ namespace JobHunt.Server.Domain.Shared.Results;
 /// or the note read back is missing: those two are read as page text, and a screenshot is the call that times out on
 /// the box while LinkedIn's dialogs are open, so the invites lane takes its one screenshot after the dialog closed as
 /// best effort, and an invite proven twice by text is not sent back to a person to read by hand for lack of a picture.
+/// An invite row the lane sent as an InMail (<see cref="InMail"/>) is held to a message's evidence.
 /// An invite's toast lasts seconds, so it is recorded on the row when the lane saw it and is never needed; the person a
 /// send names is still held to the row. A claim that fails is still recorded, marked UNVERIFIED, because a send that
 /// happened and went unrecorded is how a second touch goes out.
@@ -22,6 +23,10 @@ public static partial class EvidenceCheck
     public static IReadOnlyList<string> Missing(WorkAction action, string expected, RowResult result)
     {
         RowEvidence? evidence = result.Evidence;
+        if (action == WorkAction.Invite && InMail.Sent(result))
+        {
+            return Missing(WorkAction.Message, expected, result);
+        }
         var missing = new List<string>();
         bool readTwice = action == WorkAction.Invite && evidence?.Pending == true && Same(expected, evidence.ReadBack);
         if (string.IsNullOrWhiteSpace(evidence?.Screenshot) && !readTwice)
