@@ -25,7 +25,7 @@ public sealed record WatchPassResult(IReadOnlyList<WatchResult> Results, bool Wr
 /// <param name="setting">A setting's value by name, as the running Function reads it.</param>
 /// <param name="time">The clock.</param>
 /// <param name="web">The public reads (the site's cards, GitHub); null leaves W9, W12 and the box's snapshot not read.</param>
-/// <param name="mail">The card's sender, for the one NOT WORKING mail a failure a day to his own address (mode on); null sends nothing.</param>
+/// <param name="mail">The card's sender, for the one NOT WORKING mail a failure a day and each box alert (W20, <see cref="AlertMail"/>) to his own address (mode on); null sends nothing.</param>
 public sealed class WatchPass(IMergeStore store, Func<string, string?> setting, TimeProvider time, IWatchWeb? web = null, IMailSender? mail = null)
 {
     /// <summary>The site's two names.</summary>
@@ -93,6 +93,7 @@ public sealed class WatchPass(IMergeStore store, Func<string, string?> setting, 
         results.Add(WatchJudge.Reached(await TextAsync("TODAY.md", ct)));
         var candidates = await store.StatAsync($"nightly/jobs-candidates-{day:yyyy-MM-dd}.tsv", ct);
         results.Add(WatchJudge.Supply(candidates is null ? null : CentralClock.Local(candidates.LastWritten), await ReadyAsync(day, ct), await ReadyAsync(day.AddDays(-1), ct), local));
+        results.Add(await new AlertMail(store, mail).RunAsync(ct));
 
         await store.EnsureFolderAsync("dispatch/watch", ct);
         string log = WatchTick.ChangeLog(day);

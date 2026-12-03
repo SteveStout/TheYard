@@ -48,7 +48,8 @@ public sealed class WatchTimer(IMergeStore store, IHttpClientFactory http, TimeP
                 return new WatchPassResult([], false);
             }
             // In mode on, a new NOT WORKING line goes in one mail to his own address through the card's sender, behind the
-            // no-email-day gate (his own address passes it); without the Google settings nothing is mailed.
+            // no-email-day gate (his own address passes it), and so does each alert file the box writes (W20); without the Google
+            // settings nothing is mailed.
             IMailSender? mail = mode == WatchMode.On && GoogleCredentials.FromEnvironment() is { } google
                 ? new NoEmailDayGate(new GmailSender(http, google), await NoEmailDayGate.ReadAsync(store, ct), time, WatchHeal.Own)
                 : null;
