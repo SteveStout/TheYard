@@ -24,8 +24,16 @@ public static class SentPageProof
         {
             return missing;
         }
+        return Holds(person, cards) ? [] : [.. missing, NotOnPage];
+    }
+
+    /// <summary>True when the person is on one of the sent page's cards.</summary>
+    /// <param name="person">The person the send names.</param>
+    /// <param name="cards">The names on the sent page's cards.</param>
+    public static bool Holds(string? person, IReadOnlyCollection<string> cards)
+    {
         string name = Plain(person ?? string.Empty);
-        return name.Length > 0 && cards.Any(card => Plain(card) == name) ? [] : [.. missing, NotOnPage];
+        return name.Length > 0 && cards.Any(card => Plain(card) == name);
     }
 
     private static string Plain(string name) => PersonGate.Name(name).Replace(".", string.Empty, StringComparison.Ordinal).Trim();

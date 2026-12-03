@@ -35,8 +35,10 @@ public sealed class SentInvitesRead(IShare share, IClaudeCli claude, ServerConfi
 }
 
 /// <summary>
-/// Reads the sent page at most once a run, and only for a live invite send whose evidence fell short and whose person is
-/// the worklist's (<see cref="SentPageProof"/>). A wrong person is never settled by a name on the page.
+/// Reads the sent page at most once a run, and only for a live invite send whose person is the worklist's and whose
+/// evidence fell short (<see cref="SentPageProof"/>) or that is RULE 87's paired touch: the Function's OutreachArms counts
+/// a paired invite only as "Verified on the sent page", so whole evidence alone leaves the application "applied only".
+/// A paired send the page does not show yet stands on its own evidence. A wrong person is never settled by a name on the page.
 /// </summary>
 /// <param name="sent">The sent page, or null where none is bound.</param>
 /// <param name="start">The lane.</param>
@@ -54,7 +56,7 @@ internal sealed class SentPageCheck(ISentInvites? sent, LaneStart start, List<st
     /// <param name="ct">Stops the read.</param>
     public async Task<(IReadOnlyList<string> Missing, bool OnPage)> SettleAsync(WorkRow row, string? person, IReadOnlyList<string> missing, bool wrongPerson, CancellationToken ct)
     {
-        if (sent is null || start.Dry || row.Action != WorkAction.Invite || wrongPerson || missing.Count == 0)
+        if (sent is null || start.Dry || row.Action != WorkAction.Invite || wrongPerson || (missing.Count == 0 && row.Pair.Length == 0))
         {
             return (missing, false);
         }
@@ -62,7 +64,11 @@ internal sealed class SentPageCheck(ISentInvites? sent, LaneStart start, List<st
         {
             read = true;
             cards = await sent.ReadAsync(start, ct);
-            lines.Add(cards is null ? "Sent page not read; the evidence check stands." : $"Sent page read for the sends the evidence check could not prove: {cards.Count} Pending cards.");
+            lines.Add(cards is null ? "Sent page not read; the evidence check stands." : $"Sent page read for the paired touches and the sends the evidence check could not prove: {cards.Count} Pending cards.");
+        }
+        if (missing.Count == 0)
+        {
+            return (missing, cards is not null && SentPageProof.Holds(person, cards));
         }
         IReadOnlyList<string> settled = SentPageProof.Settle(missing, person, cards);
         return (settled, settled.Count == 0);

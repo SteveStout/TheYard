@@ -52,7 +52,7 @@ public static class EmailLeg
         {
             int? match = Pairing.Match(row.Pair);
             QueueBlock? poster = blocks.FirstOrDefault(block => block.Slot == Pairing.Poster && block.Posting.Length > 0
-                && string.Equals(Pairing.Bare(block.Posting), Pairing.Bare(row.Url), StringComparison.OrdinalIgnoreCase)
+                && Pairing.SamePosting(block.Posting, row.Url)
                 && block.Person.Length > 0 && block.Url.StartsWith("https://", StringComparison.Ordinal)
                 && (block.Source.StartsWith($"QUEUE-hotmgr-{today}", StringComparison.Ordinal) || block.Source.StartsWith($"QUEUE-pounce-{today}", StringComparison.Ordinal)));
             string? reason = !verified ? "the application did not verify"
