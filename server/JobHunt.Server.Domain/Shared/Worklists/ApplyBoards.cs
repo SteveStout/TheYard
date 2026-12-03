@@ -9,7 +9,10 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="Board">What the source says about the board.</param>
 /// <param name="Source">file:line.</param>
 /// <param name="Posted">The posted date the source read off the board, empty when it gives none.</param>
-public sealed record Posting(string Company, string Role, string Link, string Board, string Source, string Posted = "");
+/// <param name="Match">RULE 87's MATCH score, 1 to 10: the READY row's "MATCH:&lt;n&gt;" or the lead's score; null when it has none.</param>
+/// <param name="Manager">The READY row's sentence naming the hiring manager or whom the seat reports to, empty when none.</param>
+/// <param name="Remote">True when the READY row's Notes call the seat remote and never hybrid or onsite, false when they say otherwise, null with no Notes.</param>
+public sealed record Posting(string Company, string Role, string Link, string Board, string Source, string Posted = "", int? Match = null, string Manager = "", bool? Remote = null);
 
 /// <summary>
 /// Reads the postings the apply lane may work: the CONFIRMED LIVE and READY TO APPLY tables of the newest sweeps, and
@@ -44,7 +47,7 @@ public static partial class ApplyBoards
                 continue;
             }
             string[] names = Cells(lines[header]);
-            int company = Array.IndexOf(names, "Company"), role = Array.IndexOf(names, "Role"), board = Array.IndexOf(names, "Board"), link = Array.IndexOf(names, "Link"), posted = Array.IndexOf(names, "Posted");
+            int company = Array.IndexOf(names, "Company"), role = Array.IndexOf(names, "Role"), board = Array.IndexOf(names, "Board"), link = Array.IndexOf(names, "Link"), posted = Array.IndexOf(names, "Posted"), notes = Array.IndexOf(names, "Notes");
             if (company < 0 || role < 0 || link < 0)
             {
                 continue;
@@ -54,7 +57,9 @@ public static partial class ApplyBoards
                 string[] cells = Cells(lines[j]);
                 if (cells.Length > link && !lines[j].Contains("DROPPED", StringComparison.OrdinalIgnoreCase))
                 {
-                    postings.Add(new Posting(Parenthesis().Replace(cells[company], string.Empty).Trim(), cells[role], cells[link], board >= 0 && cells.Length > board ? cells[board] : string.Empty, $"{name}:{j + 1}", posted >= 0 && cells.Length > posted ? cells[posted] : string.Empty));
+                    string note = notes >= 0 && cells.Length > notes ? cells[notes] : string.Empty;
+                    postings.Add(new Posting(Parenthesis().Replace(cells[company], string.Empty).Trim(), cells[role], cells[link], board >= 0 && cells.Length > board ? cells[board] : string.Empty, $"{name}:{j + 1}", posted >= 0 && cells.Length > posted ? cells[posted] : string.Empty,
+                        Pairing.Match(note), ManagerLine().Match(note) is { Success: true } manager ? manager.Value.Trim() : string.Empty, IsRemote(note)));
                 }
             }
         }
@@ -79,7 +84,7 @@ public static partial class ApplyBoards
             {
                 continue;
             }
-            postings.Add(new Posting(lead.Groups["company"].Value.Trim(), lead.Groups["role"].Value.Trim(), cells[0].Trim(), string.Empty, $"leads/scored.tsv:{i + 1}"));
+            postings.Add(new Posting(lead.Groups["company"].Value.Trim(), lead.Groups["role"].Value.Trim(), cells[0].Trim(), string.Empty, $"leads/scored.tsv:{i + 1}", Match: score is >= 1 and <= 10 ? score : null));
         }
         return postings;
     }
@@ -105,6 +110,20 @@ public static partial class ApplyBoards
 
     [GeneratedRegex(@"\([^)]*\)")]
     private static partial Regex Parenthesis();
+
+    /// <summary>True when Notes call the seat remote and never hybrid or onsite; null when there are no Notes to read.</summary>
+    /// <param name="notes">A READY row's Notes.</param>
+    public static bool? IsRemote(string notes) =>
+        notes.Trim().Length == 0 ? null : RemoteWord().IsMatch(notes) && !OfficeWord().IsMatch(notes);
+
+    [GeneratedRegex(@"\b(?:[Hh]iring manager|[Rr]eports (?:up )?to)\b(?:[^.;(]|\([^)]*\)|\.(?=\S))*")]
+    private static partial Regex ManagerLine();
+
+    [GeneratedRegex(@"\bremote\b", RegexOptions.IgnoreCase)]
+    private static partial Regex RemoteWord();
+
+    [GeneratedRegex(@"\b(?:hybrid|onsite|on-site|in-office|in office)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex OfficeWord();
 
     [GeneratedRegex(@"(?m)^\d+\.\s+(?<company>[^|]+)\|(?<role>[^|]+)\|.*\|\s*(?<link>https://\S+)\s*$")]
     private static partial Regex LeadLine();

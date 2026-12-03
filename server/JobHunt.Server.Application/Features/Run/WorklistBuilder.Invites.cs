@@ -6,7 +6,9 @@ namespace JobHunt.Server.Application.Features.Run;
 /// The invite worklist. A queue block whose person the tracker already shows invited is closed in its own queue file
 /// the morning it is skipped for that reason (one "- Item N ... DROPPED" line, which QueueBlocks reads as closed), so the
 /// next morning offers someone new instead of the same names: a live run only, and only in a queue file the write policy
-/// lets the program write (the feed's QUEUE-hotmgr and QUEUE-pounce files). Every gate is the same as before.
+/// lets the program write (the feed's QUEUE-hotmgr and QUEUE-pounce files). Every gate is the same as before. The order is
+/// RULE 87's (Pairing.Rank): rows at a company with an application today first, the poster's before the leader's, then
+/// the week's unpaired applications, then the cold rows hottest first (HotRank), so paired touches take the room first.
 /// </summary>
 public sealed partial class WorklistBuilder
 {
@@ -17,7 +19,7 @@ public sealed partial class WorklistBuilder
     /// <param name="ct">Stops the build.</param>
     public async Task<Worklist> InvitesAsync(DayReads reads, int room, bool dry, CancellationToken ct)
     {
-        var blocks = HotRank.Order(reads.Queues.Where(block => block.Action == WorkAction.Invite), reads.Rows, reads.Day);
+        var blocks = Pairing.Rank(HotRank.Order(reads.Queues.Where(block => block.Action == WorkAction.Invite), reads.Rows, reads.Day), Pairing.Applications(reads.Rows, reads.Day), reads.Day);
         var heading = blocks.ToDictionary(block => block.Source, block => block.Person, StringComparer.Ordinal);
         var candidates = blocks
             .Select(block => new Candidate(block.Text.Contains(Placeholder, StringComparison.OrdinalIgnoreCase) ? string.Empty : block.Person, block.Company, WorkAction.Invite, block.Text, block.Url, block.Source, Budget: block.Budget));

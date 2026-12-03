@@ -12,11 +12,14 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="Hot">The block's "- Hot:" bucket, A to E, and E when it has none.</param>
 /// <param name="Url">The block's "- Profile:" address, empty when it has none.</param>
 /// <param name="Budget">True when the block carries "- Budget: yes", which lets its text ask the timeline question.</param>
-public sealed record QueueBlock(int Number, string Person, string Company, WorkAction Action, string Text, string Source, string Hot = "E", string Url = "", bool Budget = false);
+/// <param name="Slot">The block's "- Slot:" word, poster or leader (Pairing), empty when it has none.</param>
+/// <param name="Posting">The block's "- Posting:" link, the READY row's posting it pairs with, empty when it has none.</param>
+/// <param name="Match">The block's "- Match:" score, 1 to 10, or null.</param>
+public sealed record QueueBlock(int Number, string Person, string Company, WorkAction Action, string Text, string Source, string Hot = "E", string Url = "", bool Budget = false, string Slot = "", string Posting = "", int? Match = null);
 
 /// <summary>
-/// Reads the invite and message blocks of linkedin-proof/QUEUE-*.md, with the bucket, the profile address and the
-/// budget line the feed writes under each heading, and leaves out every block the file or its status
+/// Reads the invite and message blocks of linkedin-proof/QUEUE-*.md, with the bucket, the profile address, the
+/// budget line and RULE 87's slot, posting and match lines the feed writes under each heading (each optional), and leaves out every block the file or its status
 /// file says is finished. A block is open only when nothing says otherwise and its status, if it has one, says NOT SENT;
 /// anything held, dropped, replaced, pending or sent stays out, because a block wrongly left out waits a day and a block
 /// wrongly let in is a second touch.
@@ -108,10 +111,16 @@ public static partial class QueueBlocks
                 $"{name}:{i + 1}",
                 hot,
                 url,
-                meta.Any(line => line.TrimEnd('\r') == "- Budget: yes")));
+                meta.Any(line => line.TrimEnd('\r') == "- Budget: yes"),
+                Meta(meta, "Slot").ToLowerInvariant(),
+                Meta(meta, "Posting"),
+                Pairing.Match("MATCH:" + Meta(meta, "Match"))));
         }
         return blocks;
     }
+
+    private static string Meta(string[] meta, string name) =>
+        meta.Select(line => line.TrimEnd('\r')).FirstOrDefault(line => line.StartsWith($"- {name}:", StringComparison.Ordinal)) is { } line ? line[(name.Length + 3)..].Trim() : string.Empty;
 
     private static void ReadStatus(string status, HashSet<int> closed, Dictionary<int, (string Person, string Company, string Text)> texts)
     {

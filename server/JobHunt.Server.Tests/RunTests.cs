@@ -199,7 +199,14 @@ public sealed class RunTests
     [Fact]
     public async Task A_stop_mid_lane_ends_the_messages_lane_and_the_apply_lane_s_LinkedIn_rows()
     {
-        var morning = new Morning(request => IsLane(request, Lane.Invites) && !IsRecount(request) ? Answer(Result(string.Empty, "checkpoint")) : Quiet(request));
+        var invites = new Morning(request => IsLane(request, Lane.Invites) && !IsRecount(request) ? Answer(Result(string.Empty, "checkpoint")) : Quiet(request));
+        await invites.Lanes().ExecuteAsync(new RunOptions(false, null), default);
+        Assert.DoesNotContain(invites.Claude.Requests, request => IsLane(request, Lane.Messages));
+        Assert.Contains("linkedin.com", invites.Share.Files["nightly/2026-11-03/0600-apply-sonnet-5-5/worklist.tsv"], StringComparison.Ordinal);
+
+        // The apply lane runs before the invites lane since RULE 87, so the stop that closes its LinkedIn rows is one met earlier that day.
+        var morning = new Morning(Quiet);
+        morning.Share.Files["nightly/2026-11-03/0600-linkedin-closed.md"] = "the invites lane met checkpoint\n";
         await morning.Lanes().ExecuteAsync(new RunOptions(false, null), default);
 
         Assert.DoesNotContain(morning.Claude.Requests, request => IsLane(request, Lane.Messages));

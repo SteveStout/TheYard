@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace JobHunt.Server.Application.Features.Run;
@@ -13,7 +12,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// <param name="Role">An application's posting title.</param>
 /// <param name="Budget">True when its queue block carries the budget line, so its text may ask the timeline question.</param>
 /// <param name="FollowUp">True for the reply lane's drafted follow-up after an accept, which SAMPLE 73's shape checks (TextCheck.FollowUpProblems).</param>
-public sealed record Candidate(string Person, string Company, WorkAction Action, string Text, string Url, string Source, string Role = "", bool Budget = false, bool FollowUp = false);
+/// <param name="Pair">RULE 87's marker its tracker row ends on, empty for none.</param>
+public sealed record Candidate(string Person, string Company, WorkAction Action, string Text, string Url, string Source, string Role = "", bool Budget = false, bool FollowUp = false, string Pair = "");
 
 /// <summary>A lane's worklist: the rows, their texts, and what the gates left out.</summary>
 /// <param name="Rows">The rows, cut to the day's room.</param>
@@ -91,63 +91,6 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
         }
         Worklist list = await FinishAsync(candidates, reads, candidate => MessageGate(reads, candidate), room, dry, ct);
         return list with { Dropped = [.. dropped, .. list.Dropped] };
-    }
-
-    /// <summary>The apply worklist.</summary>
-    /// <param name="reads">The morning's reads.</param>
-    /// <param name="linkedInClosed">Why LinkedIn is closed today, or null; its postings then stay off the list.</param>
-    /// <param name="dry">True for a dry run.</param>
-    /// <param name="ct">Stops the build.</param>
-    public async Task<Worklist> ApplyAsync(DayReads reads, string? linkedInClosed, bool dry, CancellationToken ct)
-    {
-        var postings = reads.Role is { } role
-            ? [new Posting(role.Company, role.Title, role.Url, string.Empty, role.Path, RunSlot.Day(role.LiveAt).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))]
-            : await ApplyPostings.ReadAsync(share, reads.Day, ct);
-
-        var dropped = new List<Dropped>();
-        var blockers = new List<Posting>();
-        var candidates = new List<Candidate>();
-        foreach (Posting posting in postings.Where(posting => posting.Link.Trim().Length == 0))
-        {
-            dropped.Add(new Dropped($"{posting.Company}, {posting.Role}", $"no link in the row ({posting.Source}), nothing to apply to"));
-        }
-        foreach (Posting posting in await ApplyPostings.Unskipped(share, reads, ApplyPostings.Unapplied(postings, reads.Gate, dropped), dropped, ct))
-        {
-            string what = $"{posting.Company}, {posting.Role}";
-            if (reads.Gate.Apply(posting.Company, posting.Link, posting.Role) is { } reason)
-            {
-                dropped.Add(new Dropped(what, reason));
-            }
-            else if (RoleTitle.Failure(posting.Role) is { } title)
-            {
-                dropped.Add(new Dropped(what, title));
-            }
-            else if (linkedInClosed is not null && ApplyBoards.OnLinkedIn(posting))
-            {
-                dropped.Add(new Dropped(what, $"on LinkedIn, and LinkedIn is closed today: {linkedInClosed}"));
-            }
-            else if (ApplyBoards.Age(posting, reads.Day) is > ApplyBoards.NewestDays and int age)
-            {
-                dropped.Add(new Dropped(what, $"skipped: age {age} days (posted {posting.Posted[..10]}, {posting.Source})"));
-            }
-            else if (!ApplyBoards.Reachable(posting))
-            {
-                blockers.Add(posting);
-                dropped.Add(new Dropped(what, "skipped: account wall or no form this lane may use"));
-            }
-            else if (candidates.Any(candidate => ApplicationCap.Same(candidate.Company, posting.Company)))
-            {
-                dropped.Add(new Dropped(what, "one application a company a morning"));
-            }
-            else
-            {
-                string posted = ApplyBoards.Age(posting, reads.Day) is null ? string.Empty : $", posted {posting.Posted[..10]}";
-                candidates.Add(new Candidate(string.Empty, posting.Company, WorkAction.Apply, string.Empty, posting.Link, $"{posting.Source}, {posting.Role}{posted}", posting.Role));
-            }
-        }
-        int room = dry ? config.DryRows : config.MostApplications;
-        Worklist list = await FinishAsync(candidates, reads, _ => null, room, dry, ct);
-        return list with { Dropped = [.. dropped, .. list.Dropped], Blockers = blockers };
     }
 
     private async Task<string?> NewestReplyQueueAsync(DateOnly day, CancellationToken ct)
@@ -229,7 +172,7 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
             string file = candidate.Action == WorkAction.Apply ? string.Empty : $"texts/{number:00}.txt";
             string avoid = candidate.Person.Length == 0 && candidate.Action == WorkAction.Invite ? string.Join("; ", reads.Gate.KnownAt(candidate.Company)) : string.Empty;
             rows.Add(new WorkRow(number, candidate.Person, candidate.Company, candidate.Action, file, code, candidate.Url, candidate.Source, avoid, candidate.Role, resume,
-                candidate.Action == WorkAction.Apply ? 0 : JobLinkNote.Expected(text)));
+                candidate.Action == WorkAction.Apply ? 0 : JobLinkNote.Expected(text), candidate.Pair));
             texts[number] = text;
         }
         return new Worklist(rows, texts, dropped, []);

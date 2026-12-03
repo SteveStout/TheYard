@@ -14,7 +14,9 @@ public sealed record FeedTools(IClaudeCli Claude, IProseCheck Prose, UsageReport
 /// with check_aiisms.py, and writes the day's queue, which the invites and messages lanes read next. A live run writes
 /// linkedin-proof/QUEUE-hotmgr-&lt;day&gt;.md and never over one already there; a dry run writes the same file into its run
 /// folder only. The feed mints nothing, sends nothing and writes no tracker row. A person or company named in
-/// linkedin-proof/FEED-HOLD.md waits on Steve and is never queued by the feed. In a slot run for one caught role the
+/// linkedin-proof/FEED-HOLD.md waits on Steve and is never queued by the feed. Before the model starts it writes
+/// apply-list.tsv in its run folder, the roles the apply lane will work, built by the apply worklist's own gates, so
+/// the model finds RULE 87's poster for each. In a slot run for one caught role the
 /// model is told that role, a candidate at any other company is dropped before the gates read any, only the first
 /// that passes them is queued, a budget-flagged role's text may ask the
 /// timeline question, and the queue is QUEUE-pounce-&lt;day&gt;-&lt;key&gt;.md, so the role's blocks are a file of their own.
@@ -25,6 +27,9 @@ public sealed record FeedTools(IClaudeCli Claude, IProseCheck Prose, UsageReport
 /// <param name="time">The clock.</param>
 public sealed class FeedLane(IShare share, FeedTools tools, ServerConfig config, TimeProvider time)
 {
+    /// <summary>The apply worklist's builder, which writes apply-list.tsv (RULE 87) before the model starts; null writes none.</summary>
+    public WorklistBuilder? Applies { get; init; }
+
     /// <summary>The file naming the people the feed leaves for Steve.</summary>
     public const string HoldFile = "linkedin-proof/FEED-HOLD.md";
 
@@ -46,6 +51,7 @@ public sealed class FeedLane(IShare share, FeedTools tools, ServerConfig config,
         string folder = RunSlot.RunFolder(start.Day, Lane.Feed, lane.Model, start.Dry, start.Slot);
         string runFolder = share.Full(folder);
         var lines = new List<string>(start.Lines);
+        await WriteApplyListAsync(start, folder, reads, lines, ct);
         var request = new ClaudeRequest(ClaudeArguments.For(lane, Lane.Feed, share.Root, runFolder, start.Dry, start.Role), runFolder, $"{runFolder}/stream.jsonl", TimeSpan.FromMinutes(lane.TimeoutMinutes));
         ClaudeRun run = await tools.Claude.RunAsync(request, ct);
         lines.Add($"claude -p exit {run.ExitCode}{(run.TimedOut ? ", killed at the wall-clock limit or by a stop" : string.Empty)}.");
@@ -89,6 +95,18 @@ public sealed class FeedLane(IShare share, FeedTools tools, ServerConfig config,
         var report = new LaneReport(Lane.Feed, lane.Model, start.Dry, began, time.GetUtcNow(), start.Before, [], dropped, result, [], lines, null, run.TimedOut || result is null) { Queued = kept.Count, SignedOut = run.SignedOut };
         await share.WriteAsync($"{folder}/DONE.md", DoneNote.Render(report), finish);
         return report;
+    }
+
+    private async Task WriteApplyListAsync(LaneStart start, string folder, DayReads reads, List<string> lines, CancellationToken ct)
+    {
+        if (Applies is null)
+        {
+            return;
+        }
+        IReadOnlyList<ApplyListRow> list = await Applies.ApplyListAsync(start.Role is null ? reads : reads with { Role = start.Role, Slot = start.Slot }, null, start.Dry, ct);
+        await share.WriteAsync($"{folder}/apply-list.tsv", WorklistBuilder.ApplyListTsv(list), ct);
+        lines.Add($"apply-list.tsv written before the model started: {list.Count} roles the apply lane will work (RULE 87).");
+        lines.AddRange(list.Where(row => row.Match is null).Select(row => $"NO MATCH: {row.Company}, {row.Title} has no MATCH score; worked as Tier 3 (RULE 87 check)."));
     }
 
     private async Task WriteQueueAsync(LaneStart start, string folder, IReadOnlyList<FeedCandidate> kept, List<string> lines, CancellationToken ct)

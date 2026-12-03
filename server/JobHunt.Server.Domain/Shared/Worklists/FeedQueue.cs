@@ -1,35 +1,9 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace JobHunt.Server.Domain.Shared.Worklists;
-
-/// <summary>One person the feed lane found, as the model writes it to candidates.json.</summary>
-/// <param name="Person">The leader's name, empty when the invites lane is to find it at send.</param>
-/// <param name="Company">The company.</param>
-/// <param name="Seat">The seat as read live on the profile this run.</param>
-/// <param name="ProfileUrl">The profile's address.</param>
-/// <param name="Hot">The bucket, A to E.</param>
-/// <param name="Why">Why the company is hot, one line.</param>
-/// <param name="CommonPoint">The one thing in common, or "none found".</param>
-/// <param name="CommonSource">Where the common point was read.</param>
-/// <param name="Band">The RULE 72 pay read: the number, its source and date.</param>
-/// <param name="Text">The note or message, with theyard.stevenstout.biz/?r=[code].</param>
-/// <param name="Action">invite or message.</param>
-public sealed record FeedCandidate(
-    [property: JsonPropertyName("person")] string? Person,
-    [property: JsonPropertyName("company")] string? Company,
-    [property: JsonPropertyName("seat")] string? Seat,
-    [property: JsonPropertyName("profile_url")] string? ProfileUrl,
-    [property: JsonPropertyName("hot")] string? Hot,
-    [property: JsonPropertyName("why")] string? Why,
-    [property: JsonPropertyName("common_point")] string? CommonPoint,
-    [property: JsonPropertyName("common_source")] string? CommonSource,
-    [property: JsonPropertyName("band")] string? Band,
-    [property: JsonPropertyName("text")] string? Text,
-    [property: JsonPropertyName("action")] string? Action);
 
 /// <summary>The people and companies a decision of Steve's holds out of the feed.</summary>
 /// <param name="People">Held people's names.</param>
@@ -157,12 +131,24 @@ public static partial class FeedQueue
             {
                 queue.AppendLine("- Budget: yes");
             }
+            AppendWhen(queue, "Slot", block.Slot);
+            AppendWhen(queue, "Posting", block.Posting);
+            AppendWhen(queue, "Match", block.Score is { } match ? $"{match} {block.MatchWhy}".Trim() : null);
+            AppendWhen(queue, "Company key", block.CompanyKey);
             queue.AppendLine();
             queue.AppendLine("```");
             queue.AppendLine(block.Text);
             queue.AppendLine("```");
         }
         return queue.ToString();
+    }
+
+    private static void AppendWhen(StringBuilder queue, string name, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            queue.AppendLine($"- {name}: {value}");
+        }
     }
 
     private static string? Reason(FeedCandidate candidate, PersonGate gate, IReadOnlyList<QueueBlock> open, List<FeedCandidate> kept, bool budget)
@@ -237,7 +223,12 @@ public static partial class FeedQueue
             Line(raw.CommonSource),
             Line(raw.Band) is { Length: > 0 } band ? band : "not read",
             (raw.Text ?? string.Empty).Replace("\r", string.Empty, StringComparison.Ordinal).Trim(),
-            (raw.Action ?? string.Empty).Trim().ToLowerInvariant());
+            (raw.Action ?? string.Empty).Trim().ToLowerInvariant(),
+            Line(raw.Slot).ToLowerInvariant() is Pairing.Poster or Pairing.Leader ? Line(raw.Slot).ToLowerInvariant() : null,
+            Line(raw.Posting) is { Length: > 0 } posting && posting.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !posting.Contains(' ', StringComparison.Ordinal) ? posting : null,
+            raw.Score is null ? null : raw.Match,
+            Line(raw.MatchWhy) is { Length: > 0 } why ? why : null,
+            Line(raw.CompanyKey).ToLowerInvariant() is { Length: > 0 } key && key.Contains('.', StringComparison.Ordinal) && !key.Contains(' ', StringComparison.Ordinal) ? key : null);
     }
 
     private static string Name(string? cell) => Space().Replace(Heading().Replace(cell ?? string.Empty, " "), " ").Trim();

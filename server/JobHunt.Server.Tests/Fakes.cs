@@ -288,7 +288,7 @@ internal sealed class Morning
         return new(
             Share,
             new RunGuards(mount ?? new FakeMount(), runLock ?? new FakeLock(), desktop ?? new FakeDesktop(), Time, browser),
-            new LaneWork(new DayReader(Share), new WorklistBuilder(Share, Minter, new FakeProse(), Resumes, Config), new LaneRunner(Share, new EssayDesk(Share, Prose, Claude), Usage, Config, Time), new InviteRecount(Share, Claude, Config), new FeedLane(Share, new FeedTools(Claude, Prose, new UsageReport(Share, Usage, Config, Time)), Config, Time), new NetworkLane(Share, new NetworkTools(Claude, new UsageReport(Share, Usage, Config, Time)), Config, Time), null, new CommentLine(Share, new CommentTools(Claude, Minter, Prose, new UsageReport(Share, Usage, Config, Time), Roll), Config, Time)),
+            new LaneWork(new DayReader(Share), new WorklistBuilder(Share, Minter, new FakeProse(), Resumes, Config), new LaneRunner(Share, new EssayDesk(Share, Prose, Claude), Usage, Config, Time), new InviteRecount(Share, Claude, Config), new FeedLane(Share, new FeedTools(Claude, Prose, new UsageReport(Share, Usage, Config, Time)), Config, Time) { Applies = new WorklistBuilder(Share, Minter, new FakeProse(), Resumes, Config) }, new NetworkLane(Share, new NetworkTools(Claude, new UsageReport(Share, Usage, Config, Time)), Config, Time), null, new CommentLine(Share, new CommentTools(Claude, Minter, Prose, new UsageReport(Share, Usage, Config, Time), Roll), Config, Time)),
             Config);
     }
 
