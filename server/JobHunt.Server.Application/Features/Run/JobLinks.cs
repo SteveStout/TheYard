@@ -8,7 +8,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// queued note goes out as it is. The application the row's queue block names wins, then today's, then the newest
 /// of the week nobody has touched, then the newest ever. A row paired with an application of the last seven days carries
 /// RULE 87's PAIRED marker for its tracker row, and when its note cannot fit under 300 with the title sentence it leaves
-/// the list ("title does not fit in 300") for the next channel. Each rebuilt row's expected count is the rebuilt note's.
+/// the list ("title does not fit in 300") for the next channel. Each rebuilt row's expected count is the rebuilt note's,
+/// and its role cell is the board's title: the subject of the InMail the lane sends when Connect asks for an email address.
 /// </summary>
 /// <param name="postings">The boards.</param>
 /// <param name="prose">check_aiisms.py, which the rebuilt note passes like the queued one.</param>
@@ -39,11 +40,11 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
             bool named = block is { Posting.Length: > 0 };
             paired = named && paired is not null && !string.Equals(paired.Posting, Pairing.Bare(block!.Posting), StringComparison.OrdinalIgnoreCase) ? null : paired;
             string? url = paired is not null ? (paired.Posting.Length > 0 ? paired.Posting : null) : named ? null : Newest(reads, row.Company);
-            (string? linked, bool noFit) = url is null ? (null, false) : await NoteAsync(text, url, ct);
+            (string? linked, bool noFit, string? title) = url is null ? (null, false, null) : await NoteAsync(text, url, ct);
             if (linked is not null)
             {
                 texts[row.Row] = linked;
-                rows.Add(row with { Expected = JobLinkNote.Expected(linked), Pair = paired is { Posting.Length: > 0 } ? Pairing.PairMark(paired.Posting, block?.Match ?? paired.Match) : string.Empty });
+                rows.Add(row with { Expected = JobLinkNote.Expected(linked), Role = title!, Pair = paired is { Posting.Length: > 0 } ? Pairing.PairMark(paired.Posting, block?.Match ?? paired.Match) : string.Empty });
             }
             else if (noFit && paired is { Posting.Length: > 0 })
             {
@@ -62,17 +63,17 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
         .Where(row => row.Length >= 7 && (Pairing.Submitted(row) || string.Equals(row[3].Trim(), "Application", StringComparison.OrdinalIgnoreCase)) && ApplicationCap.Same(row[2], company))
         .Select(row => JobLinkNote.PostingUrl(row[6])).LastOrDefault(found => found is not null);
 
-    private async Task<(string? Note, bool NoFit)> NoteAsync(string text, string url, CancellationToken ct)
+    private async Task<(string? Note, bool NoFit, string? Title)> NoteAsync(string text, string url, CancellationToken ct)
     {
         if (!JobLinkNote.Readable(text) || await postings.LiveTitleAsync(url, ct) is not { Length: > 0 } title)
         {
-            return (null, false);
+            return (null, false, null);
         }
         string? note = JobLinkNote.Build(text, title, url);
         if (note is null)
         {
-            return (null, true);
+            return (null, true, title);
         }
-        return !JobLinkNote.SaysApplied(note, title) && TextCheck.Problems(note, invite: true).Count == 0 && await prose.CleanAsync(note, ct) ? (note, false) : (null, false);
+        return !JobLinkNote.SaysApplied(note, title) && TextCheck.Problems(note, invite: true).Count == 0 && await prose.CleanAsync(note, ct) ? (note, false, title) : (null, false, title);
     }
 }

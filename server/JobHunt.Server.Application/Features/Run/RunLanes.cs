@@ -222,11 +222,11 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
 
     private Task<Worklist> WorklistAsync(Lane lane, DayReads reads, Ceilings ceilings, OutreachCounts before, IReadOnlyList<LaneReport> reports, int invitesRoom, string? linkedIn, bool dry, CancellationToken ct)
     {
-        int invitesSent = reports.Where(report => report.Lane == Lane.Invites).Sum(report => report.Sends.Count);
+        var invitesSent = reports.Where(report => report.Lane == Lane.Invites).SelectMany(report => report.Sends).ToList();
         return lane switch
         {
             Lane.Invites => work.Links is { } links ? links.ApplyAsync(reads, work.Builder.InvitesAsync(reads, invitesRoom, dry, ct), ct) : work.Builder.InvitesAsync(reads, invitesRoom, dry, ct),
-            Lane.Messages => work.Builder.MessagesAsync(reads, before.MessageRoom(ceilings, invitesSent), dry, ct),
+            Lane.Messages => work.Builder.MessagesAsync(reads, before.MessageRoom(ceilings, invitesSent.Count, invitesSent.Count(send => InMail.Sent(send.Reported))), dry, ct),
             _ => work.Builder.ApplyAsync(reads, linkedIn, dry, ct),
         };
     }

@@ -227,7 +227,7 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
             {
                 missing.Add("screenshot not copied into the run folder");
             }
-            (IReadOnlyList<string> settled, bool onPage) = await page.SettleAsync(row, named.Person, missing, wrong is not null, ct);
+            (IReadOnlyList<string> settled, bool onPage) = await page.SettleAsync(InMail.Sent(named) ? row with { Action = WorkAction.Message } : row, named.Person, missing, wrong is not null, ct);
             var record = new SendRecord(row, named, text, settled, model, shot) { OnSentPage = onPage };
             sends.Add(record);
             await WriteRowAsync(record, sends.Count, lines, ct);

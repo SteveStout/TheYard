@@ -90,9 +90,10 @@ public sealed record OutreachCounts(int InvitesWeek, int InvitesToday, int Messa
 
     /// <summary>How many more messages may go today, after the invites already on the day's worklist.</summary>
     /// <param name="ceilings">The ceilings.</param>
-    /// <param name="plannedInvites">Invites this run has used or holds on its worklist.</param>
-    public int MessageRoom(Ceilings ceilings, int plannedInvites) =>
-        Math.Max(0, Math.Min(ceilings.MessagesPerDay - MessagesToday, ceilings.ActionsPerDay - ActionsToday - plannedInvites));
+    /// <param name="plannedInvites">Invites this run has used or holds on its worklist, InMails among them.</param>
+    /// <param name="inMails">Of those, the InMails the invites lane sent, which count as messages too (RULE 87, answer A7).</param>
+    public int MessageRoom(Ceilings ceilings, int plannedInvites, int inMails = 0) =>
+        Math.Max(0, Math.Min(ceilings.MessagesPerDay - MessagesToday - inMails, ceilings.ActionsPerDay - ActionsToday - plannedInvites));
 
     private static int Min(int a, int b, int c) => Math.Min(a, Math.Min(b, c));
 }
