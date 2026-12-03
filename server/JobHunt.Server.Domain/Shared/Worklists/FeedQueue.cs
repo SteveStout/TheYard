@@ -135,6 +135,7 @@ public static partial class FeedQueue
             AppendWhen(queue, "Posting", block.Posting);
             AppendWhen(queue, "Match", block.Score is { } match ? $"{match} {block.MatchWhy}".Trim() : null);
             AppendWhen(queue, "Company key", block.CompanyKey);
+            AppendWhen(queue, "Found by", block.FoundBy);
             queue.AppendLine();
             queue.AppendLine("```");
             queue.AppendLine(block.Text);
@@ -228,7 +229,8 @@ public static partial class FeedQueue
             Line(raw.Posting) is { Length: > 0 } posting && posting.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !posting.Contains(' ', StringComparison.Ordinal) ? posting : null,
             raw.Score is null ? null : raw.Match,
             Line(raw.MatchWhy) is { Length: > 0 } why ? why : null,
-            Line(raw.CompanyKey).ToLowerInvariant() is { Length: > 0 } key && key.Contains('.', StringComparison.Ordinal) && !key.Contains(' ', StringComparison.Ordinal) ? key : null);
+            Line(raw.CompanyKey).ToLowerInvariant() is { Length: > 0 } key && key.Contains('.', StringComparison.Ordinal) && !key.Contains(' ', StringComparison.Ordinal) ? key : null,
+            Line(raw.FoundBy).ToLowerInvariant() is Pairing.RungA or Pairing.RungB or Pairing.RungC ? Line(raw.FoundBy).ToLowerInvariant() : null);
     }
 
     private static string Name(string? cell) => Space().Replace(Heading().Replace(cell ?? string.Empty, " "), " ").Trim();
