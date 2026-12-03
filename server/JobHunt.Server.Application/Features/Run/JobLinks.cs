@@ -34,7 +34,11 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
             }
             QueueBlock? block = reads.Queues.FirstOrDefault(queued => queued.Source == row.Source);
             SentApplication? paired = Pairing.For(week, row.Company, block?.Posting ?? string.Empty, reads.Day);
-            string? url = paired is null ? Newest(reads, row.Company) : paired.Posting.Length > 0 ? paired.Posting : null;
+            // A block the feed wrote for one posting pairs only with that posting's application (A21): when its form did
+            // not go in, the note goes out as written, never naming another role at the company.
+            bool named = block is { Posting.Length: > 0 };
+            paired = named && paired is not null && !string.Equals(paired.Posting, Pairing.Bare(block!.Posting), StringComparison.OrdinalIgnoreCase) ? null : paired;
+            string? url = paired is not null ? (paired.Posting.Length > 0 ? paired.Posting : null) : named ? null : Newest(reads, row.Company);
             (string? linked, bool noFit) = url is null ? (null, false) : await NoteAsync(text, url, ct);
             if (linked is not null)
             {

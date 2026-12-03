@@ -36,7 +36,8 @@ public enum WorkAction
 /// <param name="Resume">An application's tailored resume.</param>
 /// <param name="Expected">The count LinkedIn's counter must show for the note (JobLinkNote.Expected); 0 with no note.</param>
 /// <param name="Pair">RULE 87's marker its tracker row ends on (Pairing.ApplicationMark or PairMark); no worklist.tsv column.</param>
-public sealed record WorkRow(int Row, string Person, string Company, WorkAction Action, string TextFile, string Code, string Url, string Source, string Avoid = "", string Role = "", ResumeBuild? Resume = null, int Expected = 0, string Pair = "");
+/// <param name="Remote">An application's READY row read as remote (ApplyBoards.IsRemote), null when unread; no worklist.tsv column.</param>
+public sealed record WorkRow(int Row, string Person, string Company, WorkAction Action, string TextFile, string Code, string Url, string Source, string Avoid = "", string Role = "", ResumeBuild? Resume = null, int Expected = 0, string Pair = "", bool? Remote = null);
 
 /// <summary>A candidate left out of a worklist, and why.</summary>
 /// <param name="What">The person or company.</param>

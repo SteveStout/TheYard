@@ -143,6 +143,18 @@ public interface ICodeMinter
     Task<string?> MintAsync(string person, string company, string role, string lane, CancellationToken ct);
 }
 
+/// <summary>hunter_find.py and leaders.py add --paired, the email leg's two helpers on the share.</summary>
+public interface IPairedEmail
+{
+    /// <summary>
+    /// RULE 87's email leg for one poster: hunter_find.py for the address (KEEP only), then leaders.py add --paired for the
+    /// Track A row. The answer is the helpers' own line: WRITTEN, REFUSED, DROP or CAP and why.
+    /// </summary>
+    /// <param name="contact">The poster.</param>
+    /// <param name="ct">Stops the helpers.</param>
+    Task<string> WriteAsync(PairedContact contact, CancellationToken ct);
+}
+
 /// <summary>build_tailored_resume.py, the one place a resume gets a posting's title as its headline.</summary>
 public interface IResumeBuilder
 {
