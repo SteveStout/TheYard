@@ -82,7 +82,7 @@ public static partial class Pairing
     /// <param name="today">The Central day.</param>
     public static IReadOnlyList<SentApplication> Applications(IReadOnlyList<string[]> rows, DateOnly today)
     {
-        var paired = rows.Where(row => row.Length >= 7).Select(row => PairedLink().Match(row[6])).Where(match => match.Success).Select(match => match.Groups[1].Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var paired = rows.Where(row => row.Length >= 7).Select(row => PairedLink().Match(row[6])).Where(match => match.Success).Select(match => Key(match.Groups[1].Value)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return [.. rows
             .Where(Submitted)
             .Select(row => (row, day: TrackerKinds.Day(row)))
@@ -90,7 +90,7 @@ public static partial class Pairing
             .Select(pair =>
             {
                 string posting = JobLinkNote.PostingUrl(pair.row[6]) ?? string.Empty;
-                return new SentApplication(pair.row[2].Trim(), posting, pair.day!.Value, Match(pair.row[6]), paired.Contains(posting.Length > 0 ? posting : pair.row[2].Trim()));
+                return new SentApplication(pair.row[2].Trim(), posting, pair.day!.Value, Match(pair.row[6]), paired.Contains(posting.Length > 0 ? Key(posting) : pair.row[2].Trim()));
             })
             .OrderByDescending(application => application.Day)];
     }
@@ -111,8 +111,7 @@ public static partial class Pairing
     public static SentApplication? For(IReadOnlyList<SentApplication> applications, string company, string posting, DateOnly today)
     {
         var at = applications.Where(application => ApplicationCap.Same(application.Company, company)).ToList();
-        string bare = Bare(posting);
-        return at.FirstOrDefault(application => bare.Length > 0 && string.Equals(application.Posting, bare, StringComparison.OrdinalIgnoreCase))
+        return at.FirstOrDefault(application => SamePosting(posting, application.Posting))
             ?? at.FirstOrDefault(application => application.Day == today)
             ?? at.FirstOrDefault(application => !application.Paired);
     }
@@ -136,6 +135,24 @@ public static partial class Pairing
     /// <summary>A posting link without its scheme or trailing slash, as JobLinkNote.PostingUrl writes it.</summary>
     /// <param name="link">A link.</param>
     public static string Bare(string link) => JobLinkNote.PostingUrl(link) ?? link.Trim().Replace("https://", string.Empty, StringComparison.OrdinalIgnoreCase).TrimEnd('/');
+
+    /// <summary>
+    /// True when two links name one posting. Greenhouse serves a posting on boards.greenhouse.io and on
+    /// job-boards.greenhouse.io alike, and the feed can name it on the one while the application row names the other;
+    /// read as two postings, the poster's invite went out cold.
+    /// </summary>
+    /// <param name="link">A link.</param>
+    /// <param name="other">Another.</param>
+    public static bool SamePosting(string link, string other) =>
+        link.Trim().Length > 0 && string.Equals(Key(link), Key(other), StringComparison.OrdinalIgnoreCase);
+
+    private static string Key(string link)
+    {
+        string bare = Bare(link);
+        return bare.StartsWith(OldGreenhouse, StringComparison.OrdinalIgnoreCase) ? "job-" + bare : bare;
+    }
+
+    private const string OldGreenhouse = "boards.greenhouse.io/";
 
     [GeneratedRegex(@"\b(SUBMITTED|APPLIED|EASY APPLY)\b")]
     private static partial Regex StatusWord();
