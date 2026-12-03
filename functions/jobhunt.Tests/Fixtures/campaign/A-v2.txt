@@ -1,8 +1,8 @@
 Pat,
 
-Good morning! I just applied for your Remote Staff Software Engineer opening.
+I just applied for your Remote Staff Software Engineer opening.
 
-I build .NET on Azure with AI in the loop, and TheYard shows how:
+I build with AI and gate it so quality never slides. You can check my work in two minutes:
 
 https://theyard.stevenstout.biz/?r=abc123
 

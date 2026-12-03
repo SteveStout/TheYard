@@ -2,9 +2,9 @@ Subject: Remote {RoleTitle} at {Company}
 
 {FirstName},
 
-Good morning! I just applied for your Remote {RoleTitle} opening.
+I just applied for your Remote {RoleTitle} opening.
 
-I build .NET on Azure with AI in the loop, and TheYard shows how:
+I build with AI and gate it so quality never slides. You can check my work in two minutes:
 
 {SiteLink}
 

@@ -16,15 +16,18 @@ public sealed class LeaderTemplateTests
     // 8:00 CST on Friday 6 November 2026.
     private static readonly DateTimeOffset Eight = new(2026, 11, 6, 14, 0, 5, TimeSpan.Zero);
 
-    /// <summary>The text of J:\mentor\AUTOHUNT-L-DONE-2026-11-09.md, LEFT FOR STEVE A, approved "Send approve" 16:47 CST 11/11.</summary>
+    /// <summary>
+    /// The text of J:\mentor\email-templates\TEMPLATE-A-posted-v3.md as rewritten 12/3 (Steve 09:22 CST, "Make all of these
+    /// changes": the Check my work line leads); its close is the one approved "Send approve" 16:47 CST 11/11.
+    /// </summary>
     private const string Approved = """
         Subject: Remote {RoleTitle} at {Company}
 
         {FirstName},
 
-        Good morning! I just applied for the Remote {RoleTitle} opening on your team.
+        I just applied for the Remote {RoleTitle} opening on your team.
 
-        I build .NET on Azure with AI in the loop, and TheYard shows how:
+        I build with AI and gate it so quality never slides. You can check my work in two minutes:
 
         {SiteLink}
 
@@ -34,13 +37,48 @@ public sealed class LeaderTemplateTests
 
         """;
 
+    /// <summary>The text of J:\mentor\email-templates\TEMPLATE-A-posted-v2.md as rewritten 12/3 (Steve 09:22 CST).</summary>
+    private const string ApprovedV2 = """
+        Subject: Remote {RoleTitle} at {Company}
+
+        {FirstName},
+
+        I just applied for your Remote {RoleTitle} opening.
+
+        I build with AI and gate it so quality never slides. You can check my work in two minutes:
+
+        {SiteLink}
+
+        Would it be a bad idea to set up a time to talk?
+
+        Steve
+
+        """;
+
     [Fact]
-    public void A_v3_is_the_approved_text_word_for_word_and_v2_stays_beside_it()
+    public void A_v3_and_A_v2_are_the_approved_text_word_for_word()
     {
         var v3 = CampaignTemplate.All.Single(t => t.Id == "A" && t.Version == "v3");
         Assert.Equal(Approved.Replace("\r\n", "\n", StringComparison.Ordinal), v3.Text.Replace("\r\n", "\n", StringComparison.Ordinal));
-        Assert.Contains(CampaignTemplate.All, t => t.Id == "A" && t.Version == "v2" && t.Text.Contains("Would it be a bad idea to set up a time to talk?", StringComparison.Ordinal));
+        var v2 = CampaignTemplate.All.Single(t => t.Id == "A" && t.Version == "v2");
+        Assert.Equal(ApprovedV2.Replace("\r\n", "\n", StringComparison.Ordinal), v2.Text.Replace("\r\n", "\n", StringComparison.Ordinal));
         Assert.Equal("v2", CampaignTemplate.CurrentFor('A'));
+    }
+
+    // CONVENTIONS, FIRST TOUCHES LEAD WITH "CHECK MY WORK" (12/3): the first three lines after the greeting hold the
+    // sentence and then the tagged Site link, the same check J:\check_draft.py runs on a drafted first touch.
+    [Theory]
+    [InlineData("v2")]
+    [InlineData("v3")]
+    public void A_first_touch_leads_with_check_my_work_and_the_review_link(string version)
+    {
+        var lead = CampaignSendTests.Lead('A', edit: b => b.SiteLink = "https://theyard.stevenstout.biz/?view=review&r=abc123");
+        var email = TemplateRender.Render(CampaignTemplate.All.Single(t => t.Id == "A" && t.Version == version), TemplateRender.Values(lead, Eight), TemplateRender.Optional);
+        string[] lines = [.. email.Text!.Split('\n').Skip(1).Where(line => line.Trim().Length > 0).Take(3)];
+
+        Assert.Contains("check my work in two minutes", string.Join('\n', lines), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("https://theyard.stevenstout.biz/?view=review&r=abc123", lines[2]);
+        Assert.DoesNotContain("TheYard shows how", email.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -90,11 +128,11 @@ public sealed class LeaderTemplateTests
     }
 
     [Theory]
-    [InlineData("Senior Staff Principal Software Engineer Lead Platform Reliability Data Systems", null)]
-    [InlineData("Senior Staff Principal Software Engineer Lead Platform Reliability Data Systems Team", "over sixty words: 61")]
+    [InlineData("Senior Staff Principal Software Engineer Lead Platform Reliability Data", null)]
+    [InlineData("Senior Staff Principal Software Engineer Lead Platform Reliability Data Systems", "over sixty words: 62")]
     public void A_v3_whose_title_runs_it_past_sixty_words_is_held_and_the_lead_is_not_blocked(string title, string? held)
     {
-        // v3 names the title twice beside 39 fixed words, so ten title words come to 59 and eleven to 61.
+        // v3 names the title twice beside 42 fixed words (12/3 text), so nine title words come to 60 and ten to 62.
         var lead = CampaignSendTests.Lead('A', edit: b => { b.CreatedBy = TrackAFeed.RunFor("leaders-20261111"); b.RoleTitle = title; b.AppliedAt = Eight.AddHours(-1); });
         var (verdict, email, block) = CampaignSend.Check(lead, [], [], [], DateOnly.FromDateTime(Eight.UtcDateTime), Eight);
 

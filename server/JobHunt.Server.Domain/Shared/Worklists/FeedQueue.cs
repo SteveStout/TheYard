@@ -172,7 +172,7 @@ public static partial class FeedQueue
         {
             return "a message needs the person and the profile address";
         }
-        if (TextCheck.Code(text).Length > 0 || !text.Contains("?r=[code]", StringComparison.Ordinal))
+        if (TextCheck.Code(text).Length > 0 || !(text.Contains("?r=[code]", StringComparison.Ordinal) || text.Contains("?view=review&r=[code]", StringComparison.Ordinal)))
         {
             return "the text must carry ?r=[code]; the program mints the code at send";
         }

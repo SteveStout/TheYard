@@ -129,7 +129,8 @@ public static partial class TextCheck
         return code == "[code]" ? string.Empty : code;
     }
 
-    [GeneratedRegex(@"(?:https?://)?theyard\.stevenstout\.biz/\?r=(?<code>[a-z0-9]{6}|\[code\])", RegexOptions.IgnoreCase)]
+    // The review route (make_ref.py's Site link, the one the Check my work line carries) carries the code like the bare one.
+    [GeneratedRegex(@"(?:https?://)?theyard\.stevenstout\.biz/\?(?:view=review&)?r=(?<code>[a-z0-9]{6}|\[code\])", RegexOptions.IgnoreCase)]
     private static partial Regex Tagged();
 
     [GeneratedRegex(@"^(?:https?://)?theyard\.stevenstout\.biz/\S*[?&]r=(?<code>[a-z0-9]{6}|\[code\])\W*$", RegexOptions.IgnoreCase)]

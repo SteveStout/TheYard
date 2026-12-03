@@ -207,11 +207,13 @@ public sealed class CampaignSendTests
         var named = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(Lead(track), Eight), TemplateRender.Optional);
         var mailbox = Lead(track, edit: b => { b.FirstName = ""; b.ContactName = "Acme Dental"; b.ContactTitle = LeadSpool.CompanyMailbox; b.ContactEmail = "careers@acmedental.com"; });
         var email = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(mailbox, Eight), TemplateRender.OptionalFor(mailbox));
+        // A v2 opens on the role since 12/3 (the Check my work line leads, Steve 09:22 CST); B v1 on the greeting.
+        string opener = track == 'A' ? "I just applied " : "Good morning! ";
         Assert.True(email.Complete, string.Join(", ", email.Blanks));
-        Assert.StartsWith("Good morning! ", email.Text, StringComparison.Ordinal);
-        Assert.StartsWith("<div dir=\"ltr\">\n<div>Good morning! ", email.Html, StringComparison.Ordinal);
+        Assert.StartsWith(opener, email.Text, StringComparison.Ordinal);
+        Assert.StartsWith("<div dir=\"ltr\">\n<div>" + opener, email.Html, StringComparison.Ordinal);
         string namedText = named.Text!;
-        Assert.Equal(namedText[namedText.IndexOf("Good morning! ", StringComparison.Ordinal)..], email.Text);
+        Assert.Equal(namedText[namedText.IndexOf(opener, StringComparison.Ordinal)..], email.Text);
         Assert.Equal(named.Subject, email.Subject);
     }
 

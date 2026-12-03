@@ -89,7 +89,8 @@ public sealed class PairTouchTests(ITestOutputHelper output)
 
         WorkRow kevin = Assert.Single(list.Rows, r => r.Person == "Kevin Hobson");
         Assert.Equal(1, kevin.Row);
-        Assert.Contains("I saw your Staff Engineering Manager, Security posting:\n\njobs.ashbyhq.com/pomelo-care/2943fd54-30fc-4953-9ea2-bcb580521942\n", list.Texts[1], StringComparison.Ordinal);
+        Assert.Contains($"I saw your Staff Engineering Manager, Security posting.\n\n{JobLinkNote.CheckLine} ", list.Texts[1], StringComparison.Ordinal);
+        Assert.Contains("\n\njobs.ashbyhq.com/pomelo-care/2943fd54-30fc-4953-9ea2-bcb580521942\n\n", list.Texts[1], StringComparison.Ordinal);
         Assert.Equal(" | PAIRED:jobs.ashbyhq.com/pomelo-care/2943fd54-30fc-4953-9ea2-bcb580521942 | MATCH:7 T2", kevin.Pair);
         Assert.Equal("Staff Engineering Manager, Security", kevin.Role);
         Assert.Contains(list.Dropped, d => d.What == "Amit Dhodapkar, OpenGov" && d.Reason.Contains("already invited", StringComparison.Ordinal));
@@ -101,7 +102,7 @@ public sealed class PairTouchTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task A_poster_block_whose_application_did_not_send_goes_out_as_written()
+    public async Task A_poster_block_whose_application_did_not_send_goes_out_naming_no_role_and_leading_with_check_my_work()
     {
         (Morning morning, DayReads reads) = await DayAsync();
         reads = reads with { Rows = [.. reads.Rows.Where(row => !row[6].Contains("pomelo-care", StringComparison.Ordinal))] };
@@ -111,7 +112,8 @@ public sealed class PairTouchTests(ITestOutputHelper output)
         Worklist list = await new JobLinks(new Titles(), new FakeProse()).ApplyAsync(reads, builder.InvitesAsync(reads, 14, dry: true, default), default);
 
         WorkRow kevin = Assert.Single(list.Rows, r => r.Person == "Kevin Hobson");
-        Assert.DoesNotContain("posting:", list.Texts[kevin.Row], StringComparison.Ordinal);
+        Assert.DoesNotContain("I saw your", list.Texts[kevin.Row], StringComparison.Ordinal);
+        Assert.Contains(JobLinkNote.CheckLine + " theyard.stevenstout.biz/?view=review&r=", list.Texts[kevin.Row], StringComparison.Ordinal);
         Assert.Empty(kevin.Pair);
     }
 
