@@ -100,4 +100,19 @@ public sealed class DarkCountsTests
     {
         public HttpClient CreateClient(string name) => throw new InvalidOperationException("no network in this test");
     }
+
+    [Theory]
+    [InlineData("paired: yesterday 1/3 | **SHORT**", "applications 3/? | paired **SHORT** 1/3 | emails")]
+    [InlineData("paired: yesterday 0/3 | **SHORT**", "applications 3/? | paired **DARK** 0/3 | emails")]
+    [InlineData("paired: yesterday 3/3 | every application paired", "applications 3/? | paired 3/3 | emails")]
+    [InlineData("paired: yesterday 0/0 | no applications", "applications 3/? | paired 0/0 | emails")]
+    public void The_paired_count_follows_the_applications_short_or_dark(string pairedLine, string expected)
+    {
+        var now = new DateTimeOffset(2026, 12, 3, 13, 30, 0, TimeSpan.Zero);
+        string text = "# DARK COUNTS, written by dark_lanes.py 2026-12-03T13:10:29Z (Thu 12/03 07:10 CST)\n\ninvites: yesterday 12/14 | zero days in a row 0 | last send x\n"
+            + "messages: yesterday 2/26 | zero days in a row 0 | last send x\napply: yesterday 3/? | zero days in a row 0 | last send x\ncampaign: yesterday 10/10 | zero days in a row 0 | last send x\n"
+            + pairedLine + "\n";
+
+        Assert.Contains(expected, DarkCounts.Line(text, now, 0), StringComparison.Ordinal);
+    }
 }

@@ -28,6 +28,15 @@ public static partial class DarkCounts
     /// <summary>Each lane as the count file names it, with the word the line gives it, in the line's order.</summary>
     private static readonly (string Key, string Word)[] Lanes = [("messages", "messages"), ("invites", "invites"), ("apply", "applications"), ("campaign", "emails")];
 
+    /// <summary>
+    /// RULE 87 item 5's count, drawn after the applications when the file carries it: the applications of the day a verified,
+    /// same-day paired touch answered, against every application that day; under all of them **SHORT**, none of them **DARK**.
+    /// </summary>
+    public const string Paired = "paired";
+
+    private static string Mark(long n, string of) =>
+        long.TryParse(of, NumberStyles.None, CultureInfo.InvariantCulture, out long all) && all > 0 && n < all ? (n == 0 ? "**DARK** " : "**SHORT** ") : string.Empty;
+
     /// <summary>When the file says it was written, or null when its title line is not there.</summary>
     /// <param name="text">The count file's text.</param>
     public static DateTimeOffset? Written(string text) =>
@@ -59,7 +68,11 @@ public static partial class DarkCounts
         var counts = Count().Matches(text).ToDictionary(m => m.Groups["lane"].Value, m => (N: long.Parse(m.Groups["n"].Value, CultureInfo.InvariantCulture), Cap: m.Groups["cap"].Value), StringComparer.Ordinal);
         var parts = Lanes.Select(l => counts.TryGetValue(l.Key, out var c)
             ? $"{l.Word} {(c.N == 0 ? "**DARK** " : string.Empty)}{c.N}/{c.Cap}"
-            : $"{l.Word} **UNKNOWN**");
+            : $"{l.Word} **UNKNOWN**").ToList();
+        if (counts.TryGetValue(Paired, out var p))
+        {
+            parts.Insert(Lanes.Length - 1, $"paired {Mark(p.N, p.Cap)}{p.N}/{p.Cap}");
+        }
         return Opening + string.Join(" | ", parts) + $" | interviews booked this week {booked}/{BookedTarget}";
     }
 

@@ -2,7 +2,8 @@ namespace JobHunt.Server.Application.Features.Run;
 
 /// <summary>
 /// The morning: mount, lock, registry, then the lanes in order, the feed first and the queues read again after it so the
-/// invites lane works what the feed just wrote, the comment line after the feed, which a second driver or the stop file holds
+/// invites lane works what the feed just wrote, the comment line after the feed, the apply lane before the invites lane
+/// so the day is read again and the invites lane pairs today's applications first (RULE 87), which a second driver or the stop file holds
 /// and an edit run with no result closes LinkedIn after, the network lane after the messages lane, then the card and the close
 /// row. The network lane reads LinkedIn Messaging and sends nothing, but it is a drive: a second driver or the day's stop
 /// file holds it like a sending lane, and only a hard stop it met closes LinkedIn for the day. The feed reads LinkedIn and sends
@@ -15,11 +16,11 @@ namespace JobHunt.Server.Application.Features.Run;
 /// run. The invite room is cut from the live count in code, so the pause at 90 is the program's and
 /// not only the model's. A stop from the service holds what has not started, and everything after it still closes.
 /// A slot run works one caught role the same way under the same lock, gates and day's stop file: the feed for that role,
-/// then the invites lane on that role's queue only, then the apply lane on that role's posting only, its folders and card
+/// then the apply lane on that role's posting only, then the invites lane on that role's queue only, its folders and card
 /// named for its slot. It never starts from 05:30 to 07:00 Central, the morning's own window, nor so close before 05:30
 /// that its lanes' limits could carry it past then, and that is read again once the lock is held, because the wait for
 /// it counts too. A slot whose lane already ran live does not run that lane again, and a hand-off must name the slot's
-/// own posting. The day is read again before the apply lane, so a form another computer sent since the run began is off its list.
+/// own posting. The day is read again before the apply and invites lanes: a form another computer sent is off the list, and the rows apply wrote are in.
 /// </summary>
 /// <param name="share">The share.</param>
 /// <param name="guards">The checks.</param>
@@ -113,6 +114,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
             {
                 continue;
             }
+            reads = lane is Lane.Apply or Lane.Invites && reads is not null ? await work.Reader.ReadAsync(day, ct) : reads;
             OutreachCounts? before = reads is null ? null : OutreachCounts.From(reads.Rows, day);
             var start = run with { Lane = lane, Before = before, Lines = [$"Lane doc nightly/{RunSlot.Doc(lane)}, the tracker, outreach-limits.md, CONVENTIONS.md, systemRules.md, responders.md and BLACKLIST.md read this run."] };
             string? linkedIn = linkedInStop ?? await SecondDriverAsync(ct);
@@ -158,7 +160,6 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
                 invitesRoom = recount.Room;
                 start = start with { Lines = [.. start.Lines, .. recount.Lines], LiveCount = recount.Live };
             }
-            reads = lane == Lane.Apply ? await work.Reader.ReadAsync(day, ct) : reads;
             DayReads worked = run.Role is null ? reads! : reads! with { Queues = await RoleQueueAsync(reads!, run, ct), Slot = run.Slot, Role = run.Role };
             Worklist list = await WorklistAsync(lane, worked, ceilings!, before!, reports, invitesRoom, linkedIn, dry, ct);
             (LaneReport report, string? ended) = await stops.AfterAsync(lane, await work.Runner.RunAsync(start, list, ct), dry, ct);

@@ -41,15 +41,20 @@ public static class RunSlot
     /// <summary>The canary's slot: a dry run of one lane on one row, its folders and card apart from the morning's.</summary>
     public const string Canary = "canary";
 
-    /// <summary>The lanes in run order: the comment line right after the feed, while the morning's LinkedIn session is fresh and before any send.</summary>
-    public static readonly IReadOnlyList<Lane> Order = [Lane.Feed, Lane.Commentline, Lane.Invites, Lane.Messages, Lane.Network, Lane.Apply];
+    /// <summary>
+    /// The lanes in run order: the comment line right after the feed, while the morning's LinkedIn session is fresh and
+    /// before any send; then the apply lane, so the invites lane after it reads the application rows it just wrote and
+    /// sends RULE 87's paired touches first, so every application gets one the same day.
+    /// </summary>
+    public static readonly IReadOnlyList<Lane> Order = [Lane.Feed, Lane.Commentline, Lane.Apply, Lane.Invites, Lane.Messages, Lane.Network];
 
     /// <summary>
-    /// The lanes a run for one caught role works: the feed finds the leader and writes the role's queue, the invites lane
-    /// sends it, and the apply lane applies to that one posting when nothing on its form needs Steve. A message block
-    /// the feed queues waits for the morning's messages lane.
+    /// The lanes a run for one caught role works: the feed finds the poster or the leader and writes the role's queue, the
+    /// apply lane applies to that one posting when nothing on its form needs Steve, and the invites lane then sends the
+    /// queue, named for the role when the application went in and unpaired when it did not. A message block the feed
+    /// queues waits for the morning's messages lane.
     /// </summary>
-    public static readonly IReadOnlyList<Lane> RoleOrder = [Lane.Feed, Lane.Invites, Lane.Apply];
+    public static readonly IReadOnlyList<Lane> RoleOrder = [Lane.Feed, Lane.Apply, Lane.Invites];
 
     /// <summary>Where the morning's run sits, Central: no slot run starts from its start to its end.</summary>
     public static readonly (TimeSpan From, TimeSpan To) Morning = (new(5, 30, 0), new(7, 0, 0));
