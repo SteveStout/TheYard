@@ -68,14 +68,19 @@ public static partial class ApplySkips
 
     /// <summary>
     /// The postings skipped for a question with no banked answer on or before the day standard-answers.md last changed:
-    /// the answer may be banked now, so they come off the skip list that day rather than a week on.
+    /// the answer may be banked now, so they come off the skip list that day rather than a week on. A posting skipped
+    /// again after the change was read against the bank as it stands and stays off, or a company whose form the bank
+    /// still does not answer takes a row every morning.
     /// </summary>
     /// <param name="table">apply-skipped.tsv.</param>
     /// <param name="day">The Central day.</param>
     /// <param name="answersChanged">The Central day standard-answers.md last changed.</param>
-    public static HashSet<string> Answered(string table, DateOnly day, DateOnly answersChanged) =>
-        [.. Recent(table, day).Where(cells => cells.Length >= 3 && Unbanked().IsMatch(cells[2])
-            && DateOnly.ParseExact(cells[1], "yyyy-MM-dd", CultureInfo.InvariantCulture) <= answersChanged).Select(cells => Key(cells[0]))];
+    public static HashSet<string> Answered(string table, DateOnly day, DateOnly answersChanged)
+    {
+        var recent = Recent(table, day).Select(cells => (Key: Key(cells[0]), Written: DateOnly.ParseExact(cells[1], "yyyy-MM-dd", CultureInfo.InvariantCulture), Cells: cells)).ToList();
+        var readAgain = recent.Where(skip => skip.Written > answersChanged).Select(skip => skip.Key).ToHashSet(StringComparer.Ordinal);
+        return [.. recent.Where(skip => skip.Cells.Length >= 3 && Unbanked().IsMatch(skip.Cells[2]) && skip.Written <= answersChanged && !readAgain.Contains(skip.Key)).Select(skip => skip.Key)];
+    }
 
     private static IEnumerable<string[]> Recent(string table, DateOnly day) =>
         table.Split('\n').Select(line => line.TrimEnd('\r').Split('\t'))
