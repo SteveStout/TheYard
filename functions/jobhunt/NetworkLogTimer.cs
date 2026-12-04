@@ -90,7 +90,7 @@ public sealed class NetworkLogTimer(IMergeStore store, IHttpClientFactory http, 
                 await store.WriteAsync(NetworkFiles.FlippedPath(day), TrackerCsvText.Encode($"{CentralClock.Local(now):yyyy-MM-dd HH:mm:ss} NETWORK_SEND read on after the day's shadow pass\n"), ct);
             }
             await database.StartPassAsync(day, modeName, now, ct);
-            IDraftWriter drafts = mode == NetworkMode.On ? new GmailDrafts(http, google) : new NoDraftWriter();
+            IDraftWriter drafts = mode == NetworkMode.On ? new GmailDrafts(http, google, time) : new NoDraftWriter();
             var threads = new GmailThreads(http, google, time);
             var sender = send == SendMode.On ? new GmailSender(http, google, time) : null;
             // The reconnect's sends pass the no-email-day gate like every send of the Function; Sent is still read from Gmail itself.

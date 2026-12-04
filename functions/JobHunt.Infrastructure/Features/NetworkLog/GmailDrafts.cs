@@ -12,14 +12,14 @@ namespace JobHunt.Infrastructure.Features.NetworkLog;
 /// </summary>
 /// <param name="http">The client factory.</param>
 /// <param name="google">The lane's credentials.</param>
-/// <param name="time">The clock a rate answer is waited out on; the system's when none is given.</param>
-public sealed class GmailDrafts(IHttpClientFactory http, GoogleCredentials google, TimeProvider? time = null) : IDraftWriter
+/// <param name="time">The clock a rate answer is waited out on.</param>
+public sealed class GmailDrafts(IHttpClientFactory http, GoogleCredentials google, TimeProvider time) : IDraftWriter
 {
     private const string Api = GmailHttp.Api;
 
     private readonly Dictionary<string, string> _labels = new(StringComparer.Ordinal);
 
-    private readonly GmailHttp _gmail = new(http, google, time ?? TimeProvider.System);
+    private readonly GmailHttp _gmail = new(http, google, time);
 
     private bool _listed;
 

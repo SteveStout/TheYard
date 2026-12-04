@@ -105,7 +105,7 @@ public sealed class NetworkGmailTests
         var gmail = new ScriptedGmail();
         gmail.On("GET", "/labels", """{"labels":[{"id":"L1","name":"Follow-up"}]}""");
         gmail.On("POST", "/labels", """{"id":"L2","name":"Follow-up/Ready"}""");
-        var drafts = new GmailDrafts(gmail, Google);
+        var drafts = new GmailDrafts(gmail, Google, TimeProvider.System);
         Assert.Equal("L1", await drafts.EnsureLabelAsync("Follow-up", CancellationToken.None));
         Assert.Equal("L2", await drafts.EnsureLabelAsync("Follow-up/Ready", CancellationToken.None));
         Assert.Equal("L2", await drafts.EnsureLabelAsync("Follow-up/Ready", CancellationToken.None));
@@ -122,7 +122,7 @@ public sealed class NetworkGmailTests
         gmail.On("POST", "/messages/m-9/modify", """{"id":"m-9"}""");
         gmail.On("GET", "/drafts/r-1?format=minimal", """{"id":"r-1"}""");
         gmail.On("GET", "/drafts/r-2?format=minimal", "", HttpStatusCode.NotFound);
-        var drafts = new GmailDrafts(gmail, Google);
+        var drafts = new GmailDrafts(gmail, Google, TimeProvider.System);
         var draft = new DraftMail("t9", "pat@acme.com", "Re: Platform role", "Hi Pat,", "<div>Hi Pat,</div>", "<a1@acme.com>", "<a1@acme.com>");
 
         var (id, message) = await drafts.CreateDraftAsync(draft, CancellationToken.None);

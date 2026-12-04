@@ -66,7 +66,7 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
             // writes no_email_day on its run line, counts nothing against the day's cap, and the next open day sends.
             IMailSender sender = mode == CampaignMode.On
                 ? GoogleCredentials.FromEnvironment() is { } google
-                    ? new NoEmailDayGate(new GmailSender(http, google), await NoEmailDayGate.ReadAsync(store, ct), time, TodayMail.To)
+                    ? new NoEmailDayGate(new GmailSender(http, google, time), await NoEmailDayGate.ReadAsync(store, ct), time, TodayMail.To)
                     : throw new InvalidOperationException("EMAIL_CAMPAIGN is on and the Google settings are not set")
                 : new NoSender();
             var database = new SqlCampaignStore(sql);
@@ -82,7 +82,7 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
             }
             // Gmail's Sent settles a send that was recorded and then not known to have gone (CampaignSend.SettleAsync);
             // it is a read, so it is given whenever the Google settings are there, in shadow too.
-            ISentSearch? sentBox = GoogleCredentials.FromEnvironment() is { } reader ? new GmailSender(http, reader) : null;
+            ISentSearch? sentBox = GoogleCredentials.FromEnvironment() is { } reader ? new GmailSender(http, reader, time) : null;
             // FOLLOWUP_SEND picks what happens to a Day 7 follow-up that is due (DaySeven): shadow writes it to campaign/shadow/, on sends it.
             var followUps = Mode(Environment.GetEnvironmentVariable("FOLLOWUP_SEND"));
             var result = await new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted, FollowUpMode = followUps }.RunAsync(mode, ct);
