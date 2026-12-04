@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **@VER@** (@DATE@): Every Gmail request the job hunt Function makes now waits for its slot and waits out a rate answer, the 7:30 card's read of its own sent labels included, and every Gmail adapter is handed its timer's clock rather than falling back to the system's, the two Minors CodeRabbit left on 1.0.5.48.
 - **1.0.5.271** (2026-12-04): The job hunt's 6 AM apply lane puts a form skipped for a question with no banked answer back on the list when the standard answers change only if no skip since the change says the bank still does not answer it, so Axon and Anduril, read and skipped again every morning after the 30 November change, stop taking two of the morning's rows.
 - **1.0.5.270** (2026-12-03): The test that weighs the database file and its write-ahead log on disk reads each size once and counts a log SQLite has just checkpointed away as nothing, so it no longer fails at random when the log vanishes between a look and a read, as it did on 11/20 on a commit that passed when pushed again unchanged.
 - **1.0.5.269** (2026-12-03): The promote refuses a results file with a test that passed only on its retry, naming the spec and its row before anything is committed, so a flaky first try can no longer reach main and turn every later gate red as it did at 1.0.5.200.

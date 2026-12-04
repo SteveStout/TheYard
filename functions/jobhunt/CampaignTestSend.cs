@@ -64,7 +64,7 @@ public sealed class CampaignTestSend(IMergeStore store, IHttpClientFactory http,
             SentMail sent;
             try
             {
-                sent = await new NoEmailDayGate(new GmailSender(http, google), await NoEmailDayGate.ReadAsync(store, ct), time, TodayMail.To).SendAsync(mail.Mail, ct);
+                sent = await new NoEmailDayGate(new GmailSender(http, google, time), await NoEmailDayGate.ReadAsync(store, ct), time, TodayMail.To).SendAsync(mail.Mail, ct);
             }
             catch (MailHeldException held)
             {

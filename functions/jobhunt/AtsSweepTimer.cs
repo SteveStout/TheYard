@@ -74,7 +74,7 @@ public sealed class AtsSweepTimer(IMergeStore store, IHttpClientFactory http, Ti
         }
         var watch = Stopwatch.StartNew();
         var started = CentralClock.Local(time.GetUtcNow());
-        var inbox = new GmailInbox(http, google);
+        var inbox = new GmailInbox(http, google, time);
         _refused = false;
         string atsLine = ats is "shadow" or "on"
             ? await PartAsync("ats sweep", token => new AtsSweep(store, inbox, time).RunAsync(ats == "on", token), ct)
