@@ -92,6 +92,8 @@ The reply drafts were not the only caller over the quota. The campaign part's 40
 
 Held by GmailHttpTests and NetworkGmailTests; their row is in ADR-075's table.
 
+Correction, 1.0.5.279: the paragraph above says the 07:30 card's one label read still calls Gmail directly. From this version it goes through `GmailHttp` too (`TodayCardTimer.SentLabelsAsync`), so it waits for its slot and waits out a rate answer like every other request, and still reads "not read (<the exception>)" on any failure; ADR-075's row that every Gmail request the job hunt Function sends waits for its slot now holds as written. `GmailInbox`, `GmailSender` and `GmailDrafts` take the clock as a required argument, as `GmailThreads` already did, and every timer passes the one it holds; the sweep's inbox, the network log's draft writer and six senders had fallen back to the system clock (CodeRabbit on #59). GmailHttpTests holds the card's read.
+
 ## Where it sits
 
 A feature slice in each of the Function's rings and a card in the site's Admin module, with the shared concerns the campaign now reads from too. Separation of duties is the principle: the model reads and summarises, code decides and writes, a person sends. It cost a schema, an hourly timer and one sign-in. What would change it: Steve saying `send` for email, which would be a new record, not an addendum.

@@ -51,7 +51,7 @@ public sealed class WatchTimer(IMergeStore store, IHttpClientFactory http, TimeP
             // no-email-day gate (his own address passes it), and so does each alert file the box writes (W20); without the Google
             // settings nothing is mailed.
             IMailSender? mail = mode == WatchMode.On && GoogleCredentials.FromEnvironment() is { } google
-                ? new NoEmailDayGate(new GmailSender(http, google), await NoEmailDayGate.ReadAsync(store, ct), time, WatchHeal.Own)
+                ? new NoEmailDayGate(new GmailSender(http, google, time), await NoEmailDayGate.ReadAsync(store, ct), time, WatchHeal.Own)
                 : null;
             var web = new JobHunt.Infrastructure.Features.Watch.WatchWeb(http);
             // W19 compares the commit this build was published from, the one the health route answers, with main's functions code.
