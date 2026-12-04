@@ -65,7 +65,7 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             bool watchOn = CallChange.Mode(Environment.GetEnvironmentVariable(CallChange.Setting)) == CallChange.On;
             var calls = new CallWatchPass(share, new GoogleCallCalendar(http), watchOn)
             {
-                Mail = watchOn ? new NoEmailDayGate(new GmailSender(http, google), await NoEmailDayGate.ReadAsync(store, ct), time, HumanMail.Steve) : null,
+                Mail = watchOn ? new NoEmailDayGate(new GmailSender(http, google, time), await NoEmailDayGate.ReadAsync(store, ct), time, HumanMail.Steve) : null,
                 Drafts = gmailDrafts is null ? null : new WatchDrafts(gmailDrafts),
             };
             var pass = await new ReplyDrafts(share, gmail, drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail, Calls = calls }.RunAsync(ct);

@@ -14,12 +14,12 @@ namespace JobHunt.Infrastructure.Features.Ats;
 /// </summary>
 /// <param name="http">The client factory.</param>
 /// <param name="google">The lane's credentials.</param>
-/// <param name="time">The clock a rate answer is waited out on; the system's when none is given.</param>
-public sealed partial class GmailInbox(IHttpClientFactory http, GoogleCredentials google, TimeProvider? time = null) : IInbox
+/// <param name="time">The clock a rate answer is waited out on.</param>
+public sealed partial class GmailInbox(IHttpClientFactory http, GoogleCredentials google, TimeProvider time) : IInbox
 {
     private const string Api = GmailHttp.Api;
 
-    private readonly GmailHttp _gmail = new(http, google, time ?? TimeProvider.System);
+    private readonly GmailHttp _gmail = new(http, google, time);
 
     public async Task<IReadOnlyList<string>> FindAsync(MailSearch search, int max, CancellationToken ct) =>
         [.. (await FindInThreadsAsync(search, max, ct)).Select(found => found.Id)];

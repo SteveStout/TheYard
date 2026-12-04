@@ -7,8 +7,8 @@ namespace JobHunt.Functions.Tests;
 /// Every Gmail adapter through the one helper, against a scripted Gmail and a clock whose waits end at once: a 403 with
 /// a rate reason and a 429 are waited out on doubling waits and then answer, a 403 that refuses fails on the first try
 /// with Gmail's reason word, a rate answer that never clears fails after six tries with that word on the pass's FAILED
-/// line, a POST is made again after a rate answer but a send is never made twice after a server error, and two adapters
-/// share one slot clock.
+/// line, a POST is made again after a rate answer but a send is never made twice after a server error, the card's
+/// label read waits out a rate answer like the rest, and two adapters share one slot clock.
 /// </summary>
 public sealed class GmailHttpTests
 {
@@ -122,6 +122,22 @@ public sealed class GmailHttpTests
     }
 
     [Fact]
+    public async Task The_cards_label_read_waits_out_a_rate_answer_and_names_a_refusal()
+    {
+        var gmail = new ScriptedGmail();
+        gmail.On("GET", "/messages/s1?format=minimal", Rate, HttpStatusCode.Forbidden);
+        gmail.On("GET", "/messages/s1?format=minimal", """{"id":"s1","labelIds":["SENT","INBOX"]}""");
+        gmail.On("GET", "/messages/s2?format=minimal", """{"error":{"code":403,"errors":[{"reason":"insufficientPermissions"}]}}""", HttpStatusCode.Forbidden);
+        var clock = new InstantWaits();
+        var card = new GmailHttp(gmail, Google, clock);
+
+        Assert.Equal("INBOX,SENT", await TodayCardTimer.SentLabelsAsync(card, "s1", CancellationToken.None));
+        Assert.Equal([TimeSpan.FromSeconds(2)], clock.Waits);
+        Assert.Equal("not read (HttpRequestException)", await TodayCardTimer.SentLabelsAsync(card, "s2", CancellationToken.None));
+        Assert.Single(gmail.Requests, r => r.Contains("/messages/s2", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Two_adapters_share_one_slot_clock()
     {
         var gmail = new ScriptedGmail();
@@ -129,7 +145,7 @@ public sealed class GmailHttpTests
         {
             gmail.On("GET", "/threads/t?format=metadata", """{"id":"t","messages":[]}""");
         }
-        var sweep = new GmailInbox(gmail, Google);
+        var sweep = new GmailInbox(gmail, Google, TimeProvider.System);
         var network = new GmailThreads(gmail, Google, TimeProvider.System);
         await sweep.ThreadSendersAsync("t", CancellationToken.None);
         await network.ReadSummaryAsync("t", CancellationToken.None);

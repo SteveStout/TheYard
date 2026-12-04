@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Logging;
@@ -151,13 +150,22 @@ public sealed class TodayCardTimer(IMergeStore store, IHttpClientFactory http, T
         _ => "on",
     };
 
-    /// <summary>The sent message's label ids as Gmail holds them, read with the same token, or why they were not read.</summary>
-    private async Task<string> LabelsAsync(string id, CancellationToken ct)
+    /// <summary>The sent message's label ids, read with the same token the card was sent with.</summary>
+    private Task<string> LabelsAsync(string id, CancellationToken ct) =>
+        SentLabelsAsync(new GmailHttp(http, GoogleCredentials.FromEnvironment()!, time), id, ct);
+
+    /// <summary>
+    /// A sent message's label ids as Gmail holds them, read through <see cref="GmailHttp"/> (its slot and its rate retry),
+    /// or why they were not read.
+    /// </summary>
+    /// <param name="gmail">The Gmail requests.</param>
+    /// <param name="id">The sent message's id.</param>
+    /// <param name="ct">The cancellation token.</param>
+    public static async Task<string> SentLabelsAsync(GmailHttp gmail, string id, CancellationToken ct)
     {
         try
         {
-            using var client = await GoogleCredentials.FromEnvironment()!.ClientAsync(http, ct);
-            using var json = JsonDocument.Parse(await client.GetStringAsync($"https://gmail.googleapis.com/gmail/v1/users/me/messages/{id}?format=minimal", ct));
+            using var json = await gmail.GetAsync($"{GmailHttp.Api}/messages/{id}?format=minimal", ct);
             return string.Join(",", json.RootElement.GetProperty("labelIds").EnumerateArray().Select(l => l.GetString()).Order(StringComparer.Ordinal));
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -169,6 +177,6 @@ public sealed class TodayCardTimer(IMergeStore store, IHttpClientFactory http, T
     /// <summary>The card's sender behind the no-email-day gate: the card goes to his own address, so it passes on every day.</summary>
     private IMailSender Sender(NoEmailDays days) =>
         GoogleCredentials.FromEnvironment() is { } google
-            ? new NoEmailDayGate(new GmailSender(http, google), days, time, TodayMail.To)
+            ? new NoEmailDayGate(new GmailSender(http, google, time), days, time, TodayMail.To)
             : throw new InvalidOperationException("the Google settings are not set, so the card cannot be mailed");
 }
