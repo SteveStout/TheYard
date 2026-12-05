@@ -6,7 +6,9 @@ namespace JobHunt.Server.Infrastructure.Shared.Share;
 /// The share through its rclone mount. A read retries, because the mount can answer an I/O error while it catches up
 /// with a file the share has grown, and a second look usually clears it. A folder's listing retries the same way, because
 /// the mount answers an I/O error for a folder while the share's name will not resolve, and one such listing used to stop
-/// the whole morning. Every write is held to the write policy first.
+/// the whole morning. A write the mount answers with an I/O error (Errno 5) is tried once more, two seconds later, and a
+/// second failure throws: one such error writing a spool file stopped a whole canary run, and the 06:00 run has no second
+/// try of its own. Every write is held to the write policy first.
 /// </summary>
 public sealed class ShareFolder : IShare
 {
@@ -30,6 +32,12 @@ public sealed class ShareFolder : IShare
 
     /// <summary>A folder's folders that match a pattern; a test stands in a mount that fails.</summary>
     public Func<string, string, IEnumerable<string>> FolderNames { get; init; } = Directory.EnumerateDirectories;
+
+    /// <summary>The wait before a write the mount answered with an I/O error is tried once more.</summary>
+    public TimeSpan WriteWait { get; init; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>Bytes onto a file in a mode; a test stands in a mount that fails.</summary>
+    public Func<string, byte[], FileMode, CancellationToken, Task> Put { get; init; } = PutAsync;
 
     /// <inheritdoc/>
     public string Full(string relative) => relative.Length == 0 ? Root : Path.Combine(Root, relative.Replace('\\', '/'));
@@ -83,7 +91,8 @@ public sealed class ShareFolder : IShare
     {
         string full = Allowed(relative);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        await File.WriteAllTextAsync(full, text, Utf8, ct);
+        byte[] bytes = Utf8.GetBytes(text);
+        await OnceMoreAsync(() => Put(full, bytes, FileMode.Create, ct), () => Task.FromResult(false), ct);
     }
 
     /// <inheritdoc/>
@@ -91,10 +100,7 @@ public sealed class ShareFolder : IShare
     {
         string full = Allowed(relative);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        await using (var stream = new FileStream(full, FileMode.CreateNew, FileAccess.Write))
-        {
-            await stream.WriteAsync(Utf8.GetBytes(text), ct);
-        }
+        await OnceMoreAsync(() => Put(full, Utf8.GetBytes(text), FileMode.CreateNew, ct), () => LandedNewAsync(relative, full, text, ct), ct);
         if (await ReadAsync(relative, ct) != text)
         {
             throw new IOException($"{relative} did not read back as written");
@@ -106,7 +112,9 @@ public sealed class ShareFolder : IShare
     {
         string full = Allowed(relative);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        await File.AppendAllTextAsync(full, text, Utf8, ct);
+        byte[] bytes = Utf8.GetBytes(text);
+        long before = File.Exists(full) ? new FileInfo(full).Length : 0;
+        await OnceMoreAsync(() => Put(full, bytes, FileMode.Append, ct), () => LandedAppendAsync(full, before, bytes, ct), ct);
     }
 
     /// <inheritdoc/>
@@ -118,11 +126,74 @@ public sealed class ShareFolder : IShare
         return Task.CompletedTask;
     }
 
+    /// <summary>Writes bytes to a file opened in a mode: Create for a whole write, CreateNew for a spool file, Append.</summary>
+    /// <param name="full">The file's full path.</param>
+    /// <param name="bytes">What to write.</param>
+    /// <param name="mode">How the file opens.</param>
+    /// <param name="ct">Stops the write.</param>
+    public static async Task PutAsync(string full, byte[] bytes, FileMode mode, CancellationToken ct)
+    {
+        await using var stream = new FileStream(full, mode, FileAccess.Write);
+        await stream.WriteAsync(bytes, ct);
+    }
+
     private static string Decode(byte[] bytes) =>
         bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? Utf8.GetString(bytes, 3, bytes.Length - 3) : Utf8.GetString(bytes);
 
     private string Allowed(string relative) =>
         WritePolicy.Allowed(relative) ? Full(relative) : throw new UnauthorizedAccessException($"{relative} is outside what this process may write");
+
+    private static bool IsEio(IOException failure) =>
+        failure.HResult == 5 || failure.Message.Contains("Input/output error", StringComparison.Ordinal);
+
+    private async Task OnceMoreAsync(Func<Task> write, Func<Task<bool>> landed, CancellationToken ct)
+    {
+        try
+        {
+            await write();
+            return;
+        }
+        catch (IOException failure) when (IsEio(failure))
+        {
+            await Task.Delay(WriteWait, ct);
+        }
+        if (!await landed())
+        {
+            await write();
+        }
+    }
+
+    private async Task<bool> LandedNewAsync(string relative, string full, string text, CancellationToken ct)
+    {
+        if (!File.Exists(full))
+        {
+            return false;
+        }
+        string there = await ReadAsync(relative, ct);
+        if (there == text)
+        {
+            return true;
+        }
+        if (!text.StartsWith(there, StringComparison.Ordinal))
+        {
+            throw new IOException($"{relative} holds text this write did not make after the mount's I/O error, so it is left as it is");
+        }
+        File.Delete(full);
+        return false;
+    }
+
+    private static async Task<bool> LandedAppendAsync(string full, long before, byte[] bytes, CancellationToken ct)
+    {
+        if (!File.Exists(full) || new FileInfo(full).Length < before + bytes.Length)
+        {
+            return false;
+        }
+        await using var stream = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        stream.Seek(before, SeekOrigin.Begin);
+        byte[] there = new byte[bytes.Length];
+        await stream.ReadExactlyAsync(there, ct);
+        return there.AsSpan().SequenceEqual(bytes);
+    }
 
     private async Task<T> RetryAsync<T>(Func<Task<T>> read, CancellationToken ct)
     {
