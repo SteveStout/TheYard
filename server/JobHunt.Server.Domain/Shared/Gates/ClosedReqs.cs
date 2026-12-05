@@ -13,7 +13,8 @@ namespace JobHunt.Server.Domain.Shared.Gates;
 /// reads, not the employer, so a closing nobody has logged still passes. A name in the parenthesis of an application's
 /// company cell counts as the company, because the tracker files one employer under both. A links block's labels
 /// ("Resume: https://...") and the proof line's software ("four applications onto one .NET 10 platform") are no words
-/// about applying: read as such, every Version A follow-up was held.
+/// about applying: read as such, every Version A follow-up was held. An invite this side sent closes nothing: its read-back
+/// ("Pending with Withdraw", the sent page's button) read as a withdrawal and held the first follow-up to an accept.
 /// </summary>
 public static partial class ClosedReqs
 {
@@ -62,6 +63,10 @@ public static partial class ClosedReqs
 
     private static bool Closes(string[] row)
     {
+        if (TrackerKinds.IsInvite(row))
+        {
+            return false;
+        }
         string note = Bracket().Replace(row[6], string.Empty);
         return Closed().IsMatch(note[..Math.Min(HeadLength, note.Length)]);
     }

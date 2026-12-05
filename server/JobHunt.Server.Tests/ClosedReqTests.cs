@@ -179,6 +179,17 @@ public sealed class ClosedReqTests
         Assert.NotNull(ClosedReqs.Why("AHEAD", "I applied for the Remote Software Engineering Manager, Foundry role at AHEAD.", rows));
     }
 
+    [Fact]
+    public void An_invite_read_back_as_pending_with_withdraw_closes_nothing()
+    {
+        string[][] rows =
+        [
+            Row("3847", "Esri", "Greenhouse", "11/23/2026", "APPLICATION SUBMITTED by Claude (apply1123 chat lane) ~07:58 CST 11/23. Sr. Software Engineer - Generative AI & Assistants, ArcGIS Pro (C#/.NET, LLM), Greenhouse 5291879007"),
+            ["3957", "Sathya Prasad", "Esri", "LinkedIn", "11/29/2026", "", "CONNECTION REQUEST SENT by Claude (server6am, the 6 AM timer, WickedAwsome Chrome, claude-sonnet-5-5) 06:33 Central. Verified on the sent page, name and Pending with Withdraw (was UNVERIFIED: no screenshot)"],
+        ];
+        Assert.Null(ClosedReqs.Why("Esri", "Thanks for connecting.\n\nI recently applied for the Remote Sr. Software Engineer - Generative AI & Assistants, ArcGIS Pro role at Esri.", rows));
+    }
+
     [Theory]
     [InlineData("I put in for the Senior Software Engineer II, Risk role at Aledade.")]
     [InlineData("I sent my resume for the Risk role at Aledade.")]
