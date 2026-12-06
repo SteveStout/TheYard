@@ -74,7 +74,7 @@ public sealed partial class PostingsSqlTests
     [Fact]
     public void The_four_tables_carry_the_columns_the_postings_prompt_names()
     {
-        Assert.Superset(new HashSet<string>(["Source", "BoardToken", "PostingId", "CompanyKey", "Title", "Level", "RemoteStance", "Location", "CompMin", "CompMax", "CompCurrency", "CompInterval", "CompSource", "Url", "FirstSeenAt", "LastSeenAt", "ClosedAt", "ContentHash", "PublishedAt"]), Columns("Postings"));
+        Assert.Superset(new HashSet<string>(["Source", "BoardToken", "PostingId", "CompanyKey", "Title", "Level", "RemoteStance", "Location", "CompMin", "CompMax", "CompCurrency", "CompInterval", "CompSource", "Url", "FirstSeenAt", "LastSeenAt", "ClosedAt", "ContentHash", "PublishedAt", "Country"]), Columns("Postings"));
         Assert.Superset(new HashSet<string>(["PostingKey", "Hash", "Text", "SeenAt"]), Columns("PostingDescriptions"));
         Assert.Superset(new HashSet<string>(["PostingKey", "Field", "OldValue", "NewValue", "ChangedAt"]), Columns("PostingChanges"));
         Assert.Superset(new HashSet<string>(["PostingKey", "Kind", "Value", "Source", "WrittenAt"]), Columns("PostingNotes"));

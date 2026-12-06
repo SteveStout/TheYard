@@ -32,9 +32,9 @@ internal static class PostingsSql
 
     internal const string Add = """
         INSERT INTO [jobhunt].[Postings] ([Source], [BoardToken], [PostingId], [CompanyKey], [Title], [Level], [RemoteStance], [Location], [CompMin], [CompMax],
-            [CompCurrency], [CompInterval], [CompSource], [Url], [PostedAt], [PublishedAt], [FirstSeenAt], [LastSeenAt], [ContentHash])
+            [CompCurrency], [CompInterval], [CompSource], [Url], [PostedAt], [PublishedAt], [FirstSeenAt], [LastSeenAt], [ContentHash], [Country])
         OUTPUT INSERTED.[Id]
-        VALUES (@source, @token, @id, @company, @title, @level, @stance, @location, @min, @max, @currency, @interval, @compSource, @url, @posted, @published, @at, @at, @hash)
+        VALUES (@source, @token, @id, @company, @title, @level, @stance, @location, @min, @max, @currency, @interval, @compSource, @url, @posted, @published, @at, @at, @hash, @country)
         """;
 
     internal const string Update = """

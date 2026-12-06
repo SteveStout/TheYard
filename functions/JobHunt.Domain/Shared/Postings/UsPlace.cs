@@ -57,6 +57,13 @@ public static partial class UsPlace
     public static bool TextSaysAbroad(string? text) =>
         !string.IsNullOrEmpty(text) && TextAbroad().IsMatch(text) && !TextUs().IsMatch(text);
 
+    /// <summary>
+    /// True when a board's country field names the US, in any form the boards write it: Lever's code "US", Ashby's
+    /// "US", "USA" or "United States". Empty is not the US: it names nothing.
+    /// </summary>
+    /// <param name="country">The board's country field as written.</param>
+    public static bool IsUsCountry(string? country) => UsCountry().IsMatch((country ?? string.Empty).Trim());
+
     /// <summary>Every US state's code and DC.</summary>
     public static readonly IReadOnlySet<string> States = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -86,6 +93,9 @@ public static partial class UsPlace
 
     [GeneratedRegex(@"\b(United States|USA|U\.S\.A?\.?)(?![A-Za-z])|\bUS\b|\bBay Area\b|\bNew York City\b|\bNYC\b|\bWashington,? D\.?C\.?", RegexOptions.IgnoreCase)]
     private static partial Regex UsWords();
+
+    [GeneratedRegex(@"^(?:US|USA|U\.S\.(?:A\.)?|United States(?: of America)?)$", RegexOptions.IgnoreCase)]
+    private static partial Regex UsCountry();
 
     [GeneratedRegex(@"\b(Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Tennesee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming)\b")]
     private static partial Regex UsStateName();

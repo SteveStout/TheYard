@@ -63,7 +63,8 @@ public sealed class SqlPostingBook(string connectionString) : IPostingBook, IWat
         try
         {
             return Convert.ToInt64(await ScalarAsync(PostingsSql.Add, ct, [.. Fields(posting), ("@source", posting.Source), ("@token", Clip(posting.BoardToken, 100)), ("@id", Clip(posting.PostingId, 100)),
-                ("@company", companyKey is { } k ? Clip(k, 253) : null), ("@published", posting.PublishedAt), ("@at", seenAt)]), CultureInfo.InvariantCulture);
+                ("@company", companyKey is { } k ? Clip(k, 253) : null), ("@published", posting.PublishedAt), ("@at", seenAt),
+                ("@country", posting.Country is { Length: > 0 } country ? Clip(country, 100) : null)]), CultureInfo.InvariantCulture);
         }
         catch (SqlException ex) when (ex.Number is DuplicateKey or DuplicateIndex)
         {

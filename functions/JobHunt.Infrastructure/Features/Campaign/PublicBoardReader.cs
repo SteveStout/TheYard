@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using JobHunt.Domain.Shared.Postings;
 
 namespace JobHunt.Infrastructure.Features.Campaign;
 
@@ -14,7 +15,8 @@ namespace JobHunt.Infrastructure.Features.Campaign;
 /// JSON (a page of HTML, an error object), so one slow or odd board never stops the scan of the rest. Each posting
 /// also carries the instant the board says it went up: Greenhouse's first_published (never updated_at), Lever's
 /// createdAt in epoch milliseconds, Ashby's publishedAt. Greenhouse's list without content and pay is the fresh pass's
-/// light read: about a twentieth of the bytes of the whole boards (7.8 MB against 157 MB for 112 boards).
+/// light read: about a twentieth of the bytes of the whole boards (7.8 MB against 157 MB for 112 boards). Lever's
+/// country code and Ashby's addressCountry come back as the posting's country; Greenhouse names none.
 /// </summary>
 public sealed class PublicBoardReader(IHttpClientFactory http) : IBoardReader
 {
@@ -130,6 +132,7 @@ public sealed class PublicBoardReader(IHttpClientFactory http) : IBoardReader
             CompCurrency = paid ? Text(salary, "currency") : null,
             CompInterval = paid ? Text(salary, "interval") : null,
             PublishedAt = created,
+            Country = Text(job, "country") is { Length: > 0 } country ? country.Trim() : null,
         };
     }
 
@@ -151,7 +154,25 @@ public sealed class PublicBoardReader(IHttpClientFactory http) : IBoardReader
             CompCurrency = paid ? Text(salary, "currencyCode") : null,
             CompInterval = paid ? Text(salary, "interval") : null,
             PublishedAt = Instant(Text(job, "publishedAt")),
+            Country = Country(job),
         };
+    }
+
+    /// <summary>
+    /// Ashby's country: the addressCountry of the posting's address and of each secondary location's, as written. A
+    /// posting listed in the US anywhere is a US posting, so a US country wins; else the first one named; null when none is.
+    /// </summary>
+    private static string? Country(JsonElement job)
+    {
+        var places = new List<JsonElement> { job };
+        if (job.TryGetProperty("secondaryLocations", out var more) && more.ValueKind == JsonValueKind.Array)
+        {
+            places.AddRange(more.EnumerateArray().Where(place => place.ValueKind == JsonValueKind.Object));
+        }
+        var countries = places.Select(place => place.TryGetProperty("address", out var address) && address.ValueKind == JsonValueKind.Object
+                && address.TryGetProperty("postalAddress", out var postal) && postal.ValueKind == JsonValueKind.Object ? Text(postal, "addressCountry").Trim() : "")
+            .Where(country => country.Length > 0).ToList();
+        return countries.FirstOrDefault(UsPlace.IsUsCountry) ?? countries.FirstOrDefault();
     }
 
     /// <summary>

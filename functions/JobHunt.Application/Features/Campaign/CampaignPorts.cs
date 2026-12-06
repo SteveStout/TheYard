@@ -68,6 +68,9 @@ public sealed record BoardPosting(string Title, string Text, DateOnly? Posted)
 
     /// <summary>The instant the board says the posting went up, when it gives one (never an update time).</summary>
     public DateTimeOffset? PublishedAt { get; init; }
+
+    /// <summary>The board's country field as written (Lever's country, Ashby's addressCountry), or null when it has none.</summary>
+    public string? Country { get; init; }
 }
 
 /// <summary>

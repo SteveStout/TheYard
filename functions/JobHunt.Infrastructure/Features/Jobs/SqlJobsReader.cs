@@ -31,7 +31,7 @@ public sealed class SqlJobsReader(string connectionString) : IJobsPostings, ITra
         var rows = new List<(long, Candidate)>();
         while (await reader.ReadAsync(ct))
         {
-            rows.Add((reader.GetInt64(0), Role(reader) with { BoardToken = reader.GetString(2), PostingId = reader.GetString(14) }));
+            rows.Add((reader.GetInt64(0), Role(reader) with { BoardToken = reader.GetString(2), PostingId = reader.GetString(14), Country = Country(reader, 15) }));
         }
         return rows;
     }
@@ -45,7 +45,7 @@ public sealed class SqlJobsReader(string connectionString) : IJobsPostings, ITra
         var rows = new List<FreshPosting>();
         while (await reader.ReadAsync(ct))
         {
-            rows.Add(new FreshPosting(reader.GetInt64(0), Role(reader), reader.GetDateTimeOffset(7), reader.IsDBNull(14) ? null : reader.GetDateTimeOffset(14), reader.IsDBNull(15) ? null : reader.GetString(15)));
+            rows.Add(new FreshPosting(reader.GetInt64(0), Role(reader) with { Country = Country(reader, 16) }, reader.GetDateTimeOffset(7), reader.IsDBNull(14) ? null : reader.GetDateTimeOffset(14), reader.IsDBNull(15) ? null : reader.GetString(15)));
         }
         return rows;
     }
@@ -128,6 +128,9 @@ public sealed class SqlJobsReader(string connectionString) : IJobsPostings, ITra
             BandMin = yearly && !reader.IsDBNull(10) ? reader.GetInt32(10) : null,
         };
     }
+
+    /// <summary>The board's country column, empty when the board gave none.</summary>
+    private static string Country(SqlDataReader reader, int column) => reader.IsDBNull(column) ? "" : reader.GetString(column);
 
     private async Task<SqlConnection> ConnectAsync(CancellationToken ct)
     {

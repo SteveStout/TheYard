@@ -137,6 +137,7 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
             CompCurrency = board.CompCurrency,
             CompInterval = board.CompInterval,
             PublishedAt = board.PublishedAt,
+            Country = board.Country,
             Text = board.Text,
         };
 
