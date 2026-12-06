@@ -10,7 +10,7 @@ public sealed partial class WorklistBuilder
     /// another section that points at section B is no hold on the person section B carries with a draft, and a held reason
     /// for a person whose only earlier outbound is the invite note never cites Rule 25 (LeftOut.FirstFollowUp).
     /// </summary>
-    private async Task<Worklist> MessagesTwoAsync(string newest, string queue, DayReads reads, List<Candidate> candidates, int room, bool dry, CancellationToken ct)
+    private async Task<Worklist> MessagesTwoAsync(string newest, string queue, DayReads reads, List<Candidate> candidates, IReadOnlyList<SequencePerson> sequence, int room, bool dry, CancellationToken ct)
     {
         var dropped = new List<Dropped>();
         var retired = await share.ExistsAsync(WritePolicy.RetiredTable, ct) ? LeftOut.Retired(await share.ReadAsync(WritePolicy.RetiredTable, ct)) : [];
@@ -73,7 +73,7 @@ public sealed partial class WorklistBuilder
         {
             await share.AppendAsync(WritePolicy.RetiredTable, string.Concat(retiring), ct);
         }
-        Worklist list = await FinishAsync(candidates, reads, candidate => MessageGate(reads, candidate), room, dry, ct);
+        Worklist list = await FinishAsync(candidates, reads, candidate => SequenceMessageGate(reads, candidate, sequence), room, dry, ct);
         return list with { Dropped = [.. dropped, .. list.Dropped] };
     }
 }

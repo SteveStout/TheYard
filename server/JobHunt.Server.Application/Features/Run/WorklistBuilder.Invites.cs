@@ -10,7 +10,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// RULE 87's (Pairing.Rank): rows at a company with an application today first, the poster's before the leader's, then
 /// the week's unpaired applications, then the campaign's decision makers (CampaignContacts: the people the
 /// leaders lane found for a posting, applied or not), then the other cold rows hottest first (HotRank), so paired touches
-/// take the room first and the campaign's come next. No ceiling moves.
+/// take the room first and the campaign's come next. No ceiling moves. A person the campaign's sequence file shows closed
+/// (30 quiet days after the last touch) or at three touches in 14 days is left out (SequenceFile.Invite).
 /// </summary>
 public sealed partial class WorklistBuilder
 {
@@ -23,13 +24,15 @@ public sealed partial class WorklistBuilder
     {
         var applications = Pairing.Applications(reads.Rows, reads.Day);
         var blocks = CampaignContacts.Order(Pairing.Rank(HotRank.Order(reads.Queues.Where(block => block.Action == WorkAction.Invite), reads.Rows, reads.Day), applications, reads.Day), applications, await CampaignAsync(reads.Day, ct), reads.Day);
+        var (_, sequence) = await SequenceAsync(reads.Day, ct);
         var heading = blocks.ToDictionary(block => block.Source, block => block.Person, StringComparer.Ordinal);
         var candidates = blocks
             .Select(block => new Candidate(block.Text.Contains(Placeholder, StringComparison.OrdinalIgnoreCase) ? string.Empty : block.Person, block.Company, WorkAction.Invite, block.Text, block.Url, block.Source, Budget: block.Budget));
         var invited = new List<string>();
         Worklist list = await FinishAsync(candidates, reads, candidate =>
         {
-            string? reason = Held(reads, candidate) ?? reads.Gate.Invite(candidate.Person, candidate.Company) ?? HeadingGate(reads, candidate, heading);
+            string? reason = Held(reads, candidate) ?? reads.Gate.Invite(candidate.Person, candidate.Company) ?? HeadingGate(reads, candidate, heading)
+                ?? SequenceFile.Invite(sequence, candidate.Person.Length > 0 ? candidate.Person : heading.GetValueOrDefault(candidate.Source, string.Empty), candidate.Company);
             if (reason is "already invited" || reason?.EndsWith(": already invited", StringComparison.Ordinal) == true)
             {
                 invited.Add(candidate.Source);

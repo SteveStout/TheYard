@@ -10,7 +10,8 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// days of a year (the pounce's budget flag) may ask the timeline question in place of the no-oriented one, because a
 /// seat opened then is often money that must be spent before the year closes; no other row may. A text that fails is
 /// dropped with its reasons; the program never edits one. The [code] and [First name] placeholders count
-/// as they stand, which is at least as long as what fills them.
+/// as they stand, which is at least as long as what fills them. The campaign's Day 7 follow-up is held to its own
+/// checks (SequenceProblems): Steve's line, no link at all.
 /// </summary>
 public static partial class TextCheck
 {
@@ -114,6 +115,42 @@ public static partial class TextCheck
         return problems;
     }
 
+    /// <summary>
+    /// Every check the campaign's Day 7 follow-up fails, empty when it passes (RULE 25 as amended for the campaign). Its text is Steve's
+    /// own line with no link (SequenceFile.FollowUp), so the one tagged link a cold note must carry is the one thing it must
+    /// not: any link fails it, and so do an em dash, more than sixty words, other than one question and a live process.
+    /// </summary>
+    /// <param name="text">The follow-up's text.</param>
+    public static IReadOnlyList<string> SequenceProblems(string text)
+    {
+        var problems = new List<string>();
+        if (text.Contains(EmDash, StringComparison.Ordinal))
+        {
+            problems.Add("em dash");
+        }
+        int words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        if (words > MostWords)
+        {
+            problems.Add($"{words} words");
+        }
+        // A role's own words may read like a domain ("ASP.NET"), so only an address with a scheme, www or a known host counts here.
+        int links = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Count(token => Address().IsMatch(token));
+        if (links > 0)
+        {
+            problems.Add($"{links} links, the follow-up carries none");
+        }
+        int questions = text.Count(c => c == '?');
+        if (questions != 1)
+        {
+            problems.Add($"{questions} questions");
+        }
+        if (LiveProcess().IsMatch(text) || Meets().IsMatch(text))
+        {
+            problems.Add("names a live process");
+        }
+        return problems;
+    }
+
     /// <summary>The code a text's tagged link carries, or an empty string for a [code] placeholder or no link.</summary>
     /// <param name="text">The text.</param>
     public static string Code(string text)
@@ -135,6 +172,9 @@ public static partial class TextCheck
 
     [GeneratedRegex(@"^\W*(?:https?://|www\.)|stevenstout\.biz|linkedin\.com|github\.com", RegexOptions.IgnoreCase)]
     private static partial Regex LinkToken();
+
+    [GeneratedRegex(@"https?://|www\.|\b[\w-]+\.(?:com|biz|io|org|co)/|stevenstout\.biz|linkedin\.com|github\.com", RegexOptions.IgnoreCase)]
+    private static partial Regex Address();
 
     [GeneratedRegex(@"\battached\b", RegexOptions.IgnoreCase)]
     private static partial Regex Attached();

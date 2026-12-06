@@ -97,6 +97,15 @@ public sealed partial class PersonGate
     public string? Message(string person, string company) =>
         Outreach(person, company) ?? (Touched(person, TrackerKinds.IsMessage) ? "Rule 25: already messaged" : null);
 
+    /// <summary>
+    /// Why the campaign's Day 7 follow-up may not go, or null: the company gates every message has, or the person wrote in.
+    /// Rule 25's "already messaged" is not one of them: RULE 25 as amended for the campaign gives a decision maker up to three touches,
+    /// and the Function's Sequence, which wrote the person due, already counted them.
+    /// </summary>
+    /// <param name="person">The person.</param>
+    /// <param name="company">The company.</param>
+    public string? SequenceMessage(string person, string company) => Outreach(person, company) ?? WroteIn(person);
+
     /// <summary>Why a follow-up after an accept may not go because the person wrote in, or null: their thread is the reply lane's.</summary>
     /// <param name="person">The person.</param>
     public string? WroteIn(string person) =>

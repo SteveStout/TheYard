@@ -14,7 +14,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// <param name="FollowUp">True for the reply lane's drafted follow-up after an accept, which SAMPLE 73's shape checks (TextCheck.FollowUpProblems).</param>
 /// <param name="Pair">RULE 87's marker its tracker row ends on, empty for none.</param>
 /// <param name="Remote">An application's READY row read as remote, null when unread.</param>
-public sealed record Candidate(string Person, string Company, WorkAction Action, string Text, string Url, string Source, string Role = "", bool Budget = false, bool FollowUp = false, string Pair = "", bool? Remote = null);
+/// <param name="Sequence">True for the campaign's Day 7 follow-up (SequenceFile), built by code with no link, so no code is minted for it.</param>
+public sealed record Candidate(string Person, string Company, WorkAction Action, string Text, string Url, string Source, string Role = "", bool Budget = false, bool FollowUp = false, string Pair = "", bool? Remote = null, bool Sequence = false);
 
 /// <summary>A lane's worklist: the rows, their texts, and what the gates left out.</summary>
 /// <param name="Rows">The rows, cut to the day's room.</param>
@@ -52,15 +53,16 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
     public async Task<Worklist> MessagesAsync(DayReads reads, int room, bool dry, CancellationToken ct)
     {
         var dropped = new List<Dropped>();
-        var candidates = reads.Queues.Where(block => block.Action == WorkAction.Message)
-            .Select(block => new Candidate(block.Person, block.Company, WorkAction.Message, block.Text, Profile(reads, block.Person, block.Company) is { Length: > 0 } tracked ? tracked : block.Url, block.Source, Budget: block.Budget))
+        var (fileDay, sequence) = await SequenceAsync(reads.Day, ct);
+        var candidates = SequenceCandidates(sequence, reads, fileDay).Concat(reads.Queues.Where(block => block.Action == WorkAction.Message)
+            .Select(block => new Candidate(block.Person, block.Company, WorkAction.Message, block.Text, Profile(reads, block.Person, block.Company) is { Length: > 0 } tracked ? tracked : block.Url, block.Source, Budget: block.Budget)))
             .ToList();
         if (await NewestReplyQueueAsync(reads.Day, ct) is { } newest)
         {
             string queue = await share.ReadAsync(newest, ct);
             if (ReplyQueueTwo.Is(queue))
             {
-                return await MessagesTwoAsync(newest, queue, reads, candidates, room, dry, ct);
+                return await MessagesTwoAsync(newest, queue, reads, candidates, sequence, room, dry, ct);
             }
             dropped.AddRange(ReplyQueue.Unread(queue).Select(section => new Dropped($"{newest} section {section}", "holds text this program could not read as items; read it by hand")));
             string? drafts = ReplyQueue.DraftFolder(queue);
@@ -90,7 +92,7 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
                 candidates.Add(new Candidate(person, company, WorkAction.Message, body, Profile(reads, person, company), $"{item.Source}, {path}", FollowUp: true));
             }
         }
-        Worklist list = await FinishAsync(candidates, reads, candidate => MessageGate(reads, candidate), room, dry, ct);
+        Worklist list = await FinishAsync(candidates, reads, candidate => SequenceMessageGate(reads, candidate, sequence), room, dry, ct);
         return list with { Dropped = [.. dropped, .. list.Dropped] };
     }
 
@@ -143,7 +145,7 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
         foreach (Candidate candidate in kept.Take(Math.Max(0, limit)))
         {
             string code = TextCheck.Code(candidate.Text);
-            if (code.Length == 0 && candidate.Action != WorkAction.Apply)
+            if (code.Length == 0 && candidate.Action != WorkAction.Apply && !candidate.Sequence)
             {
                 string who = candidate.Person.Length > 0 ? candidate.Person : $"Leader at {candidate.Company}, name found at send";
                 string? minted = dry ? DryCode : await minter.MintAsync(who, candidate.Company, string.Empty, reads.Slot == RunSlot.Hour ? RegistryRows.Lane : reads.Slot, ct);
@@ -196,12 +198,16 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
         {
             return $"code {code} already on a tracker row that records a send";
         }
-        var problems = candidate.FollowUp ? TextCheck.FollowUpProblems(candidate.Text) : TextCheck.Problems(candidate.Text, candidate.Action == WorkAction.Invite, candidate.Budget);
+        var problems = candidate.Sequence ? TextCheck.SequenceProblems(candidate.Text)
+            : candidate.FollowUp ? TextCheck.FollowUpProblems(candidate.Text) : TextCheck.Problems(candidate.Text, candidate.Action == WorkAction.Invite, candidate.Budget);
         if (problems.Count > 0)
         {
             return "text failed: " + string.Join(", ", problems);
         }
-        if (reads.Gate.ClosedReq(candidate.Company, candidate.Text) is { } closed)
+        // The Day 7 line names the posting's role and never an application ("following up on the X role"), so the closed-req
+        // gate, which holds any text about a role it cannot tie to an application, does not read it: the Function's
+        // Sequence ends the person's sequence on a closed posting before the file says they are due.
+        if (!candidate.Sequence && reads.Gate.ClosedReq(candidate.Company, candidate.Text) is { } closed)
         {
             return closed;
         }
