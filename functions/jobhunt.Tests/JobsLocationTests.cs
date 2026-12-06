@@ -138,11 +138,12 @@ public sealed class JobsLocationTests
     [Fact]
     public void An_Ashby_posting_reads_its_address_country_and_a_US_secondary_location_makes_it_a_US_posting()
     {
-        var roles = Scanned("ashby", """{"jobs":[{"id":"1","title":"Principal Engineer","location":"Virtual","address":{"postalAddress":{"addressCountry":"Brazil"}},"descriptionPlain":"x"},{"id":"2","title":"Principal Engineer","location":"Global","address":{"postalAddress":{"addressCountry":"United Kingdom"}},"secondaryLocations":[{"location":"HQ","address":{"postalAddress":{"addressCountry":"United States"}}}],"descriptionPlain":"x"},{"id":"3","title":"Principal Engineer","location":"All Locations","descriptionPlain":"Engineers based in Canada."}]}""");
-        Assert.Equal(["Brazil", "United States", ""], roles.Select(r => r.Country));
+        var roles = Scanned("ashby", """{"jobs":[{"id":"1","title":"Principal Engineer","location":"Virtual","address":{"postalAddress":{"addressCountry":"Brazil"}},"descriptionPlain":"x"},{"id":"2","title":"Principal Engineer","location":"Global","address":{"postalAddress":{"addressCountry":"United Kingdom"}},"secondaryLocations":[{"location":"HQ","address":{"postalAddress":{"addressCountry":"United States"}}}],"descriptionPlain":"x"},{"id":"3","title":"Principal Engineer","location":"All Locations","descriptionPlain":"Engineers based in Canada."},{"id":"4","title":"Staff AI Engineer","location":"Remote - Global","address":{"postalAddress":{"addressCountry":"Remote"}},"descriptionPlain":"x"}]}""");
+        Assert.Equal(["Brazil", "United States", "", ""], roles.Select(r => r.Country));
         Assert.Equal("outside the US: Virtual (board country Brazil)", Gate(roles[0]).Failed);
         Assert.Null(Gate(roles[1]).Failed);
         Assert.Equal("outside the US: All Locations", Gate(roles[2]).Failed);
+        Assert.Null(Gate(roles[3]).Failed);
     }
 
     [Fact]
@@ -159,6 +160,9 @@ public sealed class JobsLocationTests
     [InlineData("Remoto", "usa", null)]
     [InlineData("Remoto", " United States of America ", null)]
     [InlineData("Remoto", "UK", "outside the US: Remoto (board country UK)")]
+    [InlineData("Remoto", "U.S.A", null)]
+    [InlineData("Remoto", "Remote", null)]
+    [InlineData("Remoto", "Global", null)]
     public void The_board_country_decides_only_where_the_location_places_nothing(string location, string country, string? failed) =>
         Assert.Equal(failed, JobsGates.LocationFailure("not remote: " + location, location, "", country));
 

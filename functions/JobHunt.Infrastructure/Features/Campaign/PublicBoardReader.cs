@@ -161,6 +161,7 @@ public sealed class PublicBoardReader(IHttpClientFactory http) : IBoardReader
     /// <summary>
     /// Ashby's country: the addressCountry of the posting's address and of each secondary location's, as written. A
     /// posting listed in the US anywhere is a US posting, so a US country wins; else the first one named; null when none is.
+    /// A field that names no country ("Remote") is not kept.
     /// </summary>
     private static string? Country(JsonElement job)
     {
@@ -171,7 +172,7 @@ public sealed class PublicBoardReader(IHttpClientFactory http) : IBoardReader
         }
         var countries = places.Select(place => place.TryGetProperty("address", out var address) && address.ValueKind == JsonValueKind.Object
                 && address.TryGetProperty("postalAddress", out var postal) && postal.ValueKind == JsonValueKind.Object ? Text(postal, "addressCountry").Trim() : "")
-            .Where(country => country.Length > 0).ToList();
+            .Where(country => UsPlace.BoardCountry(country).Length > 0).ToList();
         return countries.FirstOrDefault(UsPlace.IsUsCountry) ?? countries.FirstOrDefault();
     }
 

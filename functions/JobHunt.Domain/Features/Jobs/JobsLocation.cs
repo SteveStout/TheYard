@@ -20,7 +20,8 @@ public static partial class JobsGates
     /// words, the brackets and the separators taken out. The named-states read still fails with its own words. When the
     /// location places nothing and the board's own country field names one (Lever's country, Ashby's addressCountry),
     /// that field decides, remote or not: the US passes, any other country fails "outside the US: &lt;place&gt; (board
-    /// country &lt;country&gt;)". An empty field leaves the location and text reads as they were.
+    /// country &lt;country&gt;)". An empty field, or one that names no country ("Remote"), leaves the location and text
+    /// reads as they were.
     /// </summary>
     /// <param name="remote">What RemoteRead gave.</param>
     /// <param name="location">The location as written.</param>
@@ -34,7 +35,7 @@ public static partial class JobsGates
             return remote;
         }
         var placed = UsPlace.Of(where);
-        string board = (country ?? string.Empty).Trim();
+        string board = UsPlace.BoardCountry(country);
         string place = remote == "remote" ? RemotePlace(where) : where;
         if (placed == Placed.Unplaced && board.Length > 0)
         {
