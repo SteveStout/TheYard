@@ -52,6 +52,7 @@ public sealed partial class CampaignSqlTests
         ["l"] = "Leads",
         ["e"] = "EmailsSent",
         ["v"] = "CompanyEvidence",
+        ["s"] = "SequenceTouch",
     };
 
     private static IEnumerable<(string Name, string Sql)> Statements() =>
@@ -64,7 +65,7 @@ public sealed partial class CampaignSqlTests
     public void Every_column_a_statement_names_is_declared_by_the_sql_project()
     {
         var tables = Tables();
-        Assert.Equal(["Companies", "CompanyEvidence", "EmailsSent", "Leads"], tables.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["Companies", "CompanyEvidence", "EmailsSent", "Leads", "SequenceTouch"], tables.Keys.Order(StringComparer.Ordinal));
         var wrong = new List<string>();
         foreach (var (name, sql) in Statements())
         {

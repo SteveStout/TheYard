@@ -64,15 +64,7 @@ public static partial class OutreachArms
 
     /// <summary>True for a touch the program verified: never UNVERIFIED, a draft, a NOT SENT record or a shadow; an invite seen Pending on the sent page.</summary>
     /// <param name="notes">The row's Notes.</param>
-    public static bool Verified(string notes)
-    {
-        string opening = notes.TrimStart()[..Math.Min(TrackerRows.OpeningLength, notes.TrimStart().Length)];
-        if (notes.Contains("UNVERIFIED", StringComparison.Ordinal) || !notes.Contains("Verified", StringComparison.Ordinal) || NotASend().IsMatch(opening))
-        {
-            return false;
-        }
-        return !Invite().IsMatch(opening) || notes.Contains("Verified on the sent page", StringComparison.Ordinal);
-    }
+    public static bool Verified(string notes) => VerifiedTouch.Is(notes);
 
     /// <summary>RULE 87's words for an arm, as the Sheet and the scorecard show them; empty for no application.</summary>
     /// <param name="arm">applied_plus_manager, applied_only or null.</param>
@@ -160,9 +152,6 @@ public static partial class OutreachArms
 
     [GeneratedRegex(@"\b(DRAFT(ED)?|NOT SENT|SHADOW|DRY)\b", RegexOptions.IgnoreCase)]
     private static partial Regex NotASend();
-
-    [GeneratedRegex(@"CONNECTION REQUEST|INVITE", RegexOptions.IgnoreCase)]
-    private static partial Regex Invite();
 
     [GeneratedRegex(@"\b(\d{2}):(\d{2}) Central\b")]
     private static partial Regex Clock();

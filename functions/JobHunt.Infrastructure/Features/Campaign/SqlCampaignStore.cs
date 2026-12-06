@@ -106,12 +106,7 @@ public sealed class SqlCampaignStore(string connectionString) : ICompanyBook, IL
         var sends = new List<LoggedEmail>();
         while (await reader.ReadAsync(ct))
         {
-            sends.Add(new LoggedEmail(
-                reader.GetInt64(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetString(3),
-                DateOnly.FromDateTime(reader.GetDateTime(4)), reader.GetBoolean(5))
-            {
-                To = reader.GetString(6),
-            });
+            sends.Add(SqlLoggedEmail.Read(reader));
         }
         return sends;
     }
