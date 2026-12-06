@@ -59,10 +59,21 @@ public static partial class UsPlace
 
     /// <summary>
     /// True when a board's country field names the US, in any form the boards write it: Lever's code "US", Ashby's
-    /// "US", "USA" or "United States". Empty is not the US: it names nothing.
+    /// "US", "USA", "U.S.A" or "United States". Empty is not the US: it names nothing.
     /// </summary>
     /// <param name="country">The board's country field as written.</param>
     public static bool IsUsCountry(string? country) => UsCountry().IsMatch((country ?? string.Empty).Trim());
+
+    /// <summary>
+    /// A board's country field as the gate reads it: trimmed, and empty when it names no country. Ashby lets a company
+    /// write "Remote" there (on "Remote - Global" postings), which says where nobody has to be.
+    /// </summary>
+    /// <param name="country">The board's country field as written.</param>
+    public static string BoardCountry(string? country)
+    {
+        string named = (country ?? string.Empty).Trim();
+        return NoCountry().IsMatch(named) ? string.Empty : named;
+    }
 
     /// <summary>Every US state's code and DC.</summary>
     public static readonly IReadOnlySet<string> States = new HashSet<string>(StringComparer.Ordinal)
@@ -94,8 +105,11 @@ public static partial class UsPlace
     [GeneratedRegex(@"\b(United States|USA|U\.S\.A?\.?)(?![A-Za-z])|\bUS\b|\bBay Area\b|\bNew York City\b|\bNYC\b|\bWashington,? D\.?C\.?", RegexOptions.IgnoreCase)]
     private static partial Regex UsWords();
 
-    [GeneratedRegex(@"^(?:US|USA|U\.S\.(?:A\.)?|United States(?: of America)?)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:U\.?S\.?(?:A\.?)?|United States(?: of America)?)$", RegexOptions.IgnoreCase)]
     private static partial Regex UsCountry();
+
+    [GeneratedRegex(@"^(?:remote|global|anywhere|worldwide|international|virtual|n/?a|none|other)$", RegexOptions.IgnoreCase)]
+    private static partial Regex NoCountry();
 
     [GeneratedRegex(@"\b(Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Tennesee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming)\b")]
     private static partial Regex UsStateName();
