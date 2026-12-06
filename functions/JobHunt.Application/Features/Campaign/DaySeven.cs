@@ -25,6 +25,9 @@ public static partial class DaySeven
     /// <summary>The templates whose first email named a role: A v2, A v3, P v1, P v2.</summary>
     public static readonly IReadOnlySet<string> RoleTemplates = new HashSet<string>(StringComparer.Ordinal) { "A-v2", "A-v3", "P-v1", "P-v2" };
 
+    /// <summary>The marker the 06:00 program ends a LinkedIn Day 7 follow-up's tracker row on: that touch is the follow-up.</summary>
+    public const string LinkedInMark = "| SEQUENCE: day 7";
+
     /// <summary>The hold for a follow-up that is due while FOLLOWUP_SEND is off.</summary>
     public const string SwitchOff = "follow-up: FOLLOWUP_SEND is off";
 
@@ -49,7 +52,7 @@ public static partial class DaySeven
         var mine = real.Where(e => e.LeadId == lead.Id && !e.Shadow).ToList();
         var rows = master.Where(row => Person(row, lead)).ToList();
         var touches = rows.Where(LinkedInTouch).Select(row => (Row: row, Day: Day(row[4]))).Where(r => r.Day is not null)
-            .Select(r => new SequenceStep(r.Day!.Value, Sequence.LinkedIn) { TrackerCount = Count(r.Row[0]) })
+            .Select(r => new SequenceStep(r.Day!.Value, Sequence.LinkedIn, r.Row[6].Contains(LinkedInMark, StringComparison.Ordinal)) { TrackerCount = Count(r.Row[0]) })
             .Concat(mine.Select(e => new SequenceStep(e.CentralDay, Sequence.Email, e.Touch == 2 || e.Template?.StartsWith("F-", StringComparison.Ordinal) == true) { At = e.SentAt }))
             .OrderBy(t => t.Day).ToList();
         var inbound = rows.Where(row => Inbound().IsMatch(Opening(row))).Select(row => Day(row[4])).OfType<DateOnly>()
