@@ -84,10 +84,24 @@ public static partial class JobsFiles
         string band = c.BandMax is { } max ? c.BandMin is { } min && min != max ? $"{Dollars(min)}-{Dollars(max)}" : Dollars(max) : "";
         return new[]
         {
-            c.Source, c.Company, c.Title, c.Level, c.Url, c.BoardKind, c.Posted?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
+            c.Source, c.Company, c.Title, c.Level, ApplyUrl(c), c.BoardKind, c.Posted?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
             v.DaysOld.ToString(CultureInfo.InvariantCulture), band, v.BandFlag, v.Remote, c.Confirmed, v.Stack, v.TrackerNote, v.WhyPassed, v.Hold, v.Form, v.DiscoverySource,
         }.Select(Flat);
     }
+
+    /// <summary>
+    /// The address a row's Url cell gives: the board's own, except a Greenhouse posting whose board sends the applicant
+    /// to the company's own site, which gets Greenhouse's embedded form for the same posting (the form that site frames),
+    /// so the 6 AM apply lane reaches it on a Greenhouse host with no account instead of stopping at the company's site.
+    /// </summary>
+    /// <param name="c">The role.</param>
+    public static string ApplyUrl(Candidate c) =>
+        c.BoardKind == "greenhouse" && c.BoardToken.Length > 0 && c.PostingId.Length > 0 && !GreenhouseHost().IsMatch(c.Url)
+            ? $"https://job-boards.greenhouse.io/embed/job_app?for={Uri.EscapeDataString(c.BoardToken)}&token={Uri.EscapeDataString(c.PostingId)}"
+            : c.Url;
+
+    [GeneratedRegex(@"^https://([a-z0-9-]+\.)*greenhouse\.io/", RegexOptions.IgnoreCase)]
+    private static partial Regex GreenhouseHost();
 
     private static string Dollars(int value) => "$" + value.ToString("N0", CultureInfo.InvariantCulture);
 

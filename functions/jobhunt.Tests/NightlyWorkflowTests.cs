@@ -25,6 +25,15 @@ public sealed class NightlyWorkflowTests
     }
 
     [Fact]
+    public void A_mirror_404_on_the_share_s_mount_tools_refreshes_the_index_and_installs_once_more()
+    {
+        string mount = Step("Mount the share");
+
+        Assert.Contains("sudo apt-get install -y -qq cifs-utils > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq cifs-utils > /dev/null; }", mount, StringComparison.Ordinal);
+        Assert.True(mount.IndexOf("apt-get update", StringComparison.Ordinal) < mount.IndexOf("sudo mount -t cifs", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Only_a_failed_step_with_no_execution_file_and_nothing_written_runs_again()
     {
         string began = Step("Did the lane begin");

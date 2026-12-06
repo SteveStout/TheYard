@@ -278,6 +278,19 @@ public sealed partial class JobsTests
         Assert.EndsWith("\tposted 40 days ago", lines[^1], StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("https://www.klaviyo.com/careers/jobs/8215592003?gh_jid=8215592003", "greenhouse", "klaviyo", "8215592003", "https://job-boards.greenhouse.io/embed/job_app?for=klaviyo&token=8215592003")]
+    [InlineData("https://job-boards.greenhouse.io/acme/jobs/1", "greenhouse", "acme", "1", "https://job-boards.greenhouse.io/acme/jobs/1")]
+    [InlineData("https://job-boards.eu.greenhouse.io/acme/jobs/1", "greenhouse", "acme", "1", "https://job-boards.eu.greenhouse.io/acme/jobs/1")]
+    [InlineData("https://www.asm.com/open-vacancies/?gh_jid=5019886101", "greenhouse", "", "", "https://www.asm.com/open-vacancies/?gh_jid=5019886101")]
+    [InlineData("https://acme.com/careers/1", "lever", "acme", "1", "https://acme.com/careers/1")]
+    public void A_Greenhouse_row_whose_board_sends_the_applicant_to_the_company_s_site_is_written_with_the_embedded_form(string url, string kind, string token, string id, string written)
+    {
+        var role = Role() with { Url = url, BoardKind = kind, BoardToken = token, PostingId = id };
+        Assert.Equal(written, JobsFiles.ApplyUrl(role));
+        Assert.Contains("\t" + written + "\t", JobsFiles.Write("s", [JobsGates.Judge(role, [], [], Today)], []), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void An_alert_file_s_other_tables_and_rows_that_did_not_pass_are_not_read()
     {

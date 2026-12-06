@@ -117,7 +117,9 @@ jobs:
         env:
           KEY: ${{ secrets.JOBHUNT_STORAGE_KEY }}
         run: |
-          sudo apt-get install -y -qq cifs-utils > /dev/null
+          # A runner image whose package index is older than the mirror reads 404 on the samba libraries;
+          # the index is refreshed and the install tried once more before the run is lost.
+          sudo apt-get install -y -qq cifs-utils > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq cifs-utils > /dev/null; }
           sudo mkdir -p /mnt/jobhunt
           sudo mount -t cifs "$SHARE" /mnt/jobhunt -o "vers=3.1.1,username=stjobhuntss,password=$KEY,uid=$(id -u),gid=$(id -g),dir_mode=0775,file_mode=0664,serverino,nosharesock,actimeo=30"
           mkdir -p "/mnt/jobhunt/${{ steps.day.outputs.run_dir }}"
