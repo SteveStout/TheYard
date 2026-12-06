@@ -2,7 +2,8 @@ namespace JobHunt.Server.Domain.Shared.Slots;
 
 /// <summary>
 /// Where the program may write on the share: a run folder or the day's folder under nightly/, the runs table, the
-/// two merger inboxes it spools to, the feed's one queue file a day in linkedin-proof/ and one for each caught role it
+/// two merger inboxes it spools to, the day's posted-contacts file under nightly/ (the email-first rows of a morning the
+/// browser was down), the feed's one queue file a day in linkedin-proof/ and one for each caught role it
 /// ran for, and the network log's LinkedIn
 /// spool: its TSV files and thread texts under networklog/linkedin-inbox/, its high-water mark and its backlog floor; and
 /// the archive job's two folders, its zips and log under _archive/datamove1123/ and the originals it moves under
@@ -24,6 +25,7 @@ public static class WritePolicy
     private const string Registry = "inbox/append-inbox/state.md/";
     private const string FeedQueue = "linkedin-proof/QUEUE-hotmgr-";
     private const string RoleQueue = "linkedin-proof/QUEUE-pounce-";
+    private const string Posted = "nightly/posted-contacts-";
 
     /// <summary>Where the network lane's TSV files go for the Function to read.</summary>
     public const string LinkedInInbox = "networklog/linkedin-inbox/";
@@ -70,6 +72,10 @@ public static class WritePolicy
         if (path.StartsWith(LinkedInInbox, StringComparison.Ordinal))
         {
             return path.EndsWith(".tsv", StringComparison.Ordinal) && !path[LinkedInInbox.Length..].Contains('/');
+        }
+        if (path.StartsWith(Posted, StringComparison.Ordinal))
+        {
+            return path.EndsWith(".tsv", StringComparison.Ordinal) && !path[Posted.Length..].Contains('/');
         }
         if (path.StartsWith(Tracker, StringComparison.Ordinal))
         {

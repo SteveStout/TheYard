@@ -49,7 +49,7 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
     {
         DateTimeOffset now = time.GetUtcNow();
         LaneConfig lane = config.For(start.Lane);
-        var report = new LaneReport(start.Lane, lane.Model, start.Dry, now, now, start.Before, [], [], null, [], start.Lines, held);
+        var report = new LaneReport(start.Lane, lane.Model, start.Dry, now, now, start.Before, [], [], null, [], await HeldLinesAsync(start, held, ct), held);
         string folder = RunFolder(start, lane);
         string note = await share.ExistsAsync($"{folder}/progress.tsv", ct) ? "HELD.md" : "DONE.md";
         await share.WriteAsync($"{folder}/{note}", DoneNote.Render(report), ct);
@@ -139,6 +139,7 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
             }
             result = await ReadResultAsync(run, start, folder, list, lines, finish);
             sends = await RecordAsync(start, folder, lane.Model, list, result, lines, finish);
+            await InviteAfterword.WriteAsync(share, Seats, start, list, result, sends, lines, finish);
             if (start.Lane == Lane.Apply)
             {
                 await ApplyAfterword.WriteAsync(share, start, folder, list, result, sends, lines, finish);
