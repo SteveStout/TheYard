@@ -33,6 +33,9 @@ public sealed record Candidate(string Source, string Company, string Title, stri
 
     /// <summary>The board's own id for the posting, for a posting the scan read; empty for an alert.</summary>
     public string PostingId { get; init; } = "";
+
+    /// <summary>The board's country field as the scan kept it (Lever's country, Ashby's addressCountry); empty when the board has none.</summary>
+    public string Country { get; init; } = "";
 }
 
 /// <summary>A candidate as the gates left it: the gate it failed (null when it passed) and what each gate read.</summary>
@@ -96,7 +99,7 @@ public static partial class JobsGates
         string? failed = blacklist?.Hit(c.Company, url: c.Url) is { } row ? row.Reason
             : Staffing().IsMatch(c.Company) ? "staffing firm placing an unnamed client"
             : FormerEmployers.Of(c.Company, null) is not null ? "former employer"
-            : LocationFailure(remote, c.Location, c.Text) is { } place ? place
+            : LocationFailure(remote, c.Location, c.Text, c.Country) is { } place ? place
             : days > MaxDays ? $"posted {days} days ago"
             : RoleTitle.Failure(c.Title)
             ?? LevelFailure(c)

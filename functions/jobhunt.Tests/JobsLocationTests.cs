@@ -7,7 +7,9 @@ namespace JobHunt.Functions.Tests;
 /// RULE 76 check 1 and its amendment of 30 November (item A) read at the location gate itself (JobsGates.LocationFailure
 /// and UsPlace): a US role passes whatever its location line says, and a role fails only when its location places it
 /// abroad. The first two theories take their locations and stances verbatim from the 30 November scan's FAILED section
-/// (J:\nightly\jobs-candidates-2026-11-30.tsv), where each one failed on location alone.
+/// (J:\nightly\jobs-candidates-2026-11-30.tsv), where each one failed on location alone. The board's own country
+/// field is read through the scan's own path, one test a board shape: Lever's country code, Ashby's addressCountry on
+/// the posting and its secondary locations, and Greenhouse, which has none.
 /// </summary>
 public sealed class JobsLocationTests
 {
@@ -17,8 +19,13 @@ public sealed class JobsLocationTests
     private static (string Remote, string? Failed) Gate(Candidate c)
     {
         string remote = JobsGates.RemoteRead(c);
-        return (remote, JobsGates.LocationFailure(remote, c.Location, c.Text));
+        return (remote, JobsGates.LocationFailure(remote, c.Location, c.Text, c.Country));
     }
+
+    /// <summary>A board's JSON through the scan's own read and row, to the role the picker reads back from the row.</summary>
+    private static IReadOnlyList<Candidate> Scanned(string kind, string json) =>
+        [.. PublicBoardReader.Read(kind, json).Select(board => BoardScan.Of(kind, "acme", board)).Select(p =>
+            new Candidate("feed:" + kind, "Acme", p.Title, p.Url, kind, null, p.Location, p.RemoteStance, 220_000, "feed", p.Text) { Country = p.Country ?? "" })];
 
     [Theory]
     [InlineData("Chicago", "Unknown", "not remote: Chicago")]
@@ -117,6 +124,43 @@ public sealed class JobsLocationTests
         Assert.Null(Gate(Role("North America", "Unknown", "We sell across North America and Europe.")).Failed);
         Assert.Null(Gate(Role("Remote", "Remote", "Engineers based in India join our standups.")).Failed);
     }
+
+    [Fact]
+    public void A_Lever_posting_the_location_cannot_place_fails_when_its_country_code_is_abroad_and_passes_when_it_is_US()
+    {
+        var roles = Scanned("lever", """[{"id":"1","text":"Staff Engineer","categories":{"location":"Remoto"},"country":"MX","descriptionPlain":"x"},{"id":"2","text":"Staff Engineer","categories":{"location":"Remoto"},"country":"US","descriptionPlain":"x"},{"id":"3","text":"Staff Engineer","categories":{"location":"Remote"},"workplaceType":"remote","country":"IT","descriptionPlain":"x"}]""");
+        Assert.Equal(["MX", "US", "IT"], roles.Select(r => r.Country));
+        Assert.Equal("outside the US: Remoto (board country MX)", Gate(roles[0]).Failed);
+        Assert.Null(Gate(roles[1]).Failed);
+        Assert.Equal("outside the US: board country IT", Gate(roles[2]).Failed);
+    }
+
+    [Fact]
+    public void An_Ashby_posting_reads_its_address_country_and_a_US_secondary_location_makes_it_a_US_posting()
+    {
+        var roles = Scanned("ashby", """{"jobs":[{"id":"1","title":"Principal Engineer","location":"Virtual","address":{"postalAddress":{"addressCountry":"Brazil"}},"descriptionPlain":"x"},{"id":"2","title":"Principal Engineer","location":"Global","address":{"postalAddress":{"addressCountry":"United Kingdom"}},"secondaryLocations":[{"location":"HQ","address":{"postalAddress":{"addressCountry":"United States"}}}],"descriptionPlain":"x"},{"id":"3","title":"Principal Engineer","location":"All Locations","descriptionPlain":"Engineers based in Canada."}]}""");
+        Assert.Equal(["Brazil", "United States", ""], roles.Select(r => r.Country));
+        Assert.Equal("outside the US: Virtual (board country Brazil)", Gate(roles[0]).Failed);
+        Assert.Null(Gate(roles[1]).Failed);
+        Assert.Equal("outside the US: All Locations", Gate(roles[2]).Failed);
+    }
+
+    [Fact]
+    public void A_Greenhouse_posting_has_no_country_so_an_unplaced_location_reads_as_before()
+    {
+        var roles = Scanned("greenhouse", """{"jobs":[{"id":1,"title":"Staff Engineer","location":{"name":"Remoto"},"content":"x"}]}""");
+        Assert.Equal("", roles[0].Country);
+        Assert.Null(Gate(roles[0]).Failed);
+    }
+
+    [Theory]
+    [InlineData("Chicago", "GB", null)]
+    [InlineData("London, United Kingdom", "US", "outside the US: London, United Kingdom")]
+    [InlineData("Remoto", "usa", null)]
+    [InlineData("Remoto", " United States of America ", null)]
+    [InlineData("Remoto", "UK", "outside the US: Remoto (board country UK)")]
+    public void The_board_country_decides_only_where_the_location_places_nothing(string location, string country, string? failed) =>
+        Assert.Equal(failed, JobsGates.LocationFailure("not remote: " + location, location, "", country));
 
     [Theory]
     [InlineData("AZ_Mesa_HQ", Placed.Us)]

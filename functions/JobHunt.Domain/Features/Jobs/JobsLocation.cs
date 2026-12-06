@@ -17,12 +17,16 @@ public static partial class JobsGates
     /// code, a bare city or no location at all. A role fails "outside the US: &lt;place&gt;" only when its location places it
     /// abroad (UsPlace), or, for a read that is not remote, when the location places nothing and the posting's text ties the
     /// hire to a place abroad; the place is the location as written, or for a remote read the location with the remote
-    /// words, the brackets and the separators taken out. The named-states read still fails with its own words.
+    /// words, the brackets and the separators taken out. The named-states read still fails with its own words. When the
+    /// location places nothing and the board's own country field names one (Lever's country, Ashby's addressCountry),
+    /// that field decides, remote or not: the US passes, any other country fails "outside the US: &lt;place&gt; (board
+    /// country &lt;country&gt;)". An empty field leaves the location and text reads as they were.
     /// </summary>
     /// <param name="remote">What RemoteRead gave.</param>
     /// <param name="location">The location as written.</param>
     /// <param name="text">The posting's text, empty for an alert.</param>
-    public static string? LocationFailure(string remote, string location, string text = "")
+    /// <param name="country">The board's country field, empty when the board has none (Greenhouse, an alert).</param>
+    public static string? LocationFailure(string remote, string location, string text = "", string? country = "")
     {
         string where = (location ?? string.Empty).Trim();
         if (remote.StartsWith(NamedStates, StringComparison.Ordinal))
@@ -30,11 +34,16 @@ public static partial class JobsGates
             return remote;
         }
         var placed = UsPlace.Of(where);
+        string board = (country ?? string.Empty).Trim();
+        string place = remote == "remote" ? RemotePlace(where) : where;
+        if (placed == Placed.Unplaced && board.Length > 0)
+        {
+            return UsPlace.IsUsCountry(board) ? null : "outside the US: " + (place.Length > 0 ? $"{place} (board country {board})" : $"board country {board}");
+        }
         if (placed == Placed.Us || (placed == Placed.Unplaced && (remote == "remote" || !UsPlace.TextSaysAbroad(text))))
         {
             return null;
         }
-        string place = remote == "remote" ? RemotePlace(where) : where;
         return "outside the US: " + (place.Length > 0 ? place : "the posting's text names the country");
     }
 

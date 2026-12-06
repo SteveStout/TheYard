@@ -24,6 +24,7 @@ CREATE TABLE [jobhunt].[Postings] (
     [ClosedAt]      datetimeoffset NULL,
     [ContentHash]   char(64)       NOT NULL,  -- lower-case hex SHA-256 of the description's text
     [PublishedAt]   datetimeoffset NULL,      -- the instant the board says it went up, when the board gives one
+    [Country]       nvarchar(100)  NULL,      -- the board's country field as written (Lever, Ashby), kept on add, never compared
     CONSTRAINT [PK_Postings] PRIMARY KEY ([Id]),
     CONSTRAINT [CK_Postings_Source] CHECK ([Source] IN ('greenhouse', 'lever', 'ashby', 'employer-page')),
     CONSTRAINT [CK_Postings_RemoteStance] CHECK ([RemoteStance] IN ('Unknown', 'Remote', 'Hybrid', 'Onsite'))

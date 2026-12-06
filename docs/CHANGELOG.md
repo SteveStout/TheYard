@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **1.0.5.281** (2026-12-06): The job hunt's board scan keeps each Lever and Ashby posting's own country, and the night picker fails a role whose location it cannot place as outside the US when that country is abroad, and passes it when the country is the US.
 - **1.0.5.280** (2026-12-06): The job hunt's night picker writes Greenhouse's embedded application form for a posting whose board sends applicants to the company's own site, so the 6 AM apply lane can reach it, and the nightly runs refresh the runner's package index and try again when the share's mount tools fail to install.
 - **1.0.5.279** (2026-12-06): Every Gmail request the job hunt Function makes now waits for its slot and waits out a rate answer, the 7:30 card's read of its own sent labels included, and every Gmail adapter is handed its timer's clock rather than falling back to the system's, the two Minors CodeRabbit left on 1.0.5.48.
 - **1.0.5.278** (2026-12-06): The job hunt's daily sequence file also lists the decision makers reached on LinkedIn only, so a person who accepted the invite and has no email gets the Day 7 follow-up on LinkedIn and is held to three touches like everyone else.

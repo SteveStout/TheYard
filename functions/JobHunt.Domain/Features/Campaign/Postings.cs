@@ -43,6 +43,12 @@ public sealed record Posting(string Source, string BoardToken, string PostingId,
     /// </summary>
     public DateTimeOffset? PublishedAt { get; init; }
 
+    /// <summary>
+    /// The board's own country field, when it has one: Lever's country code, Ashby's addressCountry. Kept on the row when
+    /// it is first written and never compared, so a re-scan never reads it as a change; null when the board has none.
+    /// </summary>
+    public string? Country { get; init; }
+
     /// <summary>The description as plain text; hashed for ContentHash and stored only when the hash is new.</summary>
     public string Text { get; init; } = "";
 
