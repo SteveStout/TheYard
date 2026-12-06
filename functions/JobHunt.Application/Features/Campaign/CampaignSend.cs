@@ -2,32 +2,6 @@ using System.Globalization;
 
 namespace JobHunt.Application.Features.Campaign;
 
-/// <summary>The campaign's switch, EMAIL_CAMPAIGN: absent or anything but these two is off.</summary>
-public enum CampaignMode
-{
-    /// <summary>Nothing runs.</summary>
-    Off,
-
-    /// <summary>Every rule runs and the would-sends are written with Shadow = 1; Gmail is never called.</summary>
-    Shadow,
-
-    /// <summary>The emails go out from Steve's Gmail, the cap and the ramp holding the count.</summary>
-    On,
-}
-
-/// <summary>A pass's outcome: what it came to, its counts and its line for campaign/pass.log.</summary>
-public sealed record CampaignPassResult(string Came, int Open, int Eligible, int Written, IReadOnlyDictionary<string, int> Held, string Line)
-{
-    /// <summary>The emails this pass wrote or sent, each with its lead, for the shadow week's daily report.</summary>
-    public IReadOnlyList<(LeadRecord Lead, RenderedEmail Email)> Emails { get; init; } = [];
-
-    /// <summary>The open leads with an address, counted by the kind of public page it came from (CampaignReport.SourceKind).</summary>
-    public IReadOnlyDictionary<string, int> AddressesBySource { get; init; } = new Dictionary<string, int>();
-
-    /// <summary>The Gmail thread of each real send, by lead id, for the send-time link-token row (the review, F17).</summary>
-    public IReadOnlyDictionary<long, string> Threads { get; init; } = new Dictionary<long, string>();
-}
-
 /// <summary>
 /// The send (ADR-118): every open lead through the rules in the review's order, the ones that pass ranked, and
 /// as many as today's cap allows written (shadow) or sent (on). The order: the former employer, do-not-email,
@@ -51,6 +25,9 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
 
     /// <summary>The wait between two real sends; the tests set it to nothing.</summary>
     public TimeSpan Spacing { get; init; } = CampaignRules.Spacing;
+
+    /// <summary>POSTED_SEND: a posted lead (PostedFeed) is held (off), written to campaign/shadow/ and never sent (shadow), or sent (on).</summary>
+    public CampaignMode Posted { get; init; }
 
     /// <summary>Gmail's Sent, which settles a recorded send whose outcome is not known; with none, such a row is left as sent.</summary>
     public ISentSearch? SentBox { get; init; }
@@ -91,7 +68,9 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         var ready = new List<(LeadRecord Lead, RenderedEmail Email, RankedLead Rank)>();
         foreach (var lead in open)
         {
-            var (verdict, email, block) = Check(lead, TrackAFeed.IsGeneralMailbox(lead.ContactEmail) ? sends : personSends, doNotApply, master, today, now);
+            bool posted = PostedFeed.IsPosted(lead.CreatedBy) && lead.AppliedAt is null;
+            var (verdict, email, block) = posted && Posted == CampaignMode.Off ? (CampaignVerdict.Hold(PostedFeed.SwitchOff), null, false)
+                : Check(lead, TrackAFeed.IsGeneralMailbox(lead.ContactEmail) ? sends : personSends, doNotApply, master, today, now);
             if (!verdict.Allowed)
             {
                 string reason = verdict.Reason.Split(':')[0];
@@ -104,13 +83,14 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             }
             int strength = Strength.Score(Inputs(lead), today, lead.StrengthStep, HiringNow.Has(hiring, Company(lead).Names));
             int linkedIn = LinkedInOrder.Rank(lead.LinkedInAcceptedAt, lead.LinkedInInviteSentAt, now);
-            ready.Add((lead, email!, new RankedLead(lead.Id, linkedIn, strength, lead.CreatedAt) { Track = lead.Track, AppliedAt = lead.AppliedAt }));
+            ready.Add((lead, email!, new RankedLead(lead.Id, linkedIn, strength, lead.CreatedAt) { Track = lead.Track, AppliedAt = lead.AppliedAt, Posted = posted, DayZero = posted ? PostedFeed.DayTwo(lead, master, today).DayZero : null }));
         }
 
         int written = 0;
         var emails = new List<(LeadRecord Lead, RenderedEmail Email)>();
         var threads = new Dictionary<long, string>();
         var chosenCompanies = new List<PastSend>();
+        var wouldSend = new List<(LeadRecord Lead, RenderedEmail Email)>();
         foreach (var rank in SendOrder.Sort(ready.Select(r => r.Rank)))
         {
             if (written >= left)
@@ -121,6 +101,11 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             if (!ThirtyDayRule.Check(Company(lead), chosenCompanies, today).Allowed)
             {
                 held["30-day rule"] = held.GetValueOrDefault("30-day rule") + 1;
+                continue;
+            }
+            if (rank.Posted && Posted == CampaignMode.Shadow)
+            {
+                wouldSend.Add((lead, email));
                 continue;
             }
             if (written > 0 && !shadow)
@@ -170,13 +155,22 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             written++;
         }
 
+        string postedWords = wouldSend.Count > 0 ? await PostedFeed.ShadowAsync(store, today, wouldSend, ct) : string.Empty;
         string heldWords = held.Count == 0 ? "none" : string.Join(", ", held.OrderByDescending(h => h.Value).ThenBy(h => h.Key, StringComparer.Ordinal).Select(h => $"{h.Value} {h.Key}"));
-        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}{settled}";
+        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}{settled}{postedWords}";
         string came = written > 0 ? (shadow ? "planned" : "success") : "unchanged";
         var sources = open.Where(l => l.ContactEmail is not null && l.EmailSource is not null)
             .GroupBy(l => CampaignReport.SourceKind(l.EmailSource!, l.Company.Key)).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
         return new CampaignPassResult(came, open.Count, ready.Count, written, held, line) { Emails = emails, AddressesBySource = sources, Threads = threads };
     }
+
+    /// <summary>
+    /// Whether a catch-up pass is due in the 12 or 16 o'clock hour (CentralClock.IsCatchUpHour): the pass log holds no line
+    /// for the Central day that says "sent of", so the 8 o'clock pass failed or never ran. A second pass the same day sends
+    /// only what the day's count has room for (IX_EmailsSent_Lead_Touch_Sent).
+    /// </summary>
+    public static bool CatchUpDue(string passLog, DateOnly today) =>
+        !passLog.Split('\n').Any(line => line.StartsWith(today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), StringComparison.Ordinal) && line.Contains(" sent of ", StringComparison.Ordinal));
 
     /// <summary>The rules for one lead in order: the verdict, the rendered email when it passes, and whether a hold marks the row.</summary>
     public static (CampaignVerdict Verdict, RenderedEmail? Email, bool Block) Check(
@@ -220,7 +214,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         {
             return (gate, null, false);
         }
-        var thread = LiveThreadRule.Check(company.Names, master, today);
+        var thread = LiveThreadRule.Check(company.Names, PostedFeed.IsPosted(lead.CreatedBy) ? [.. master.Where(row => !PostedFeed.OwnDayZero(row, lead))] : master, today);
         if (!thread.Allowed)
         {
             return (thread, null, false);
@@ -233,13 +227,12 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         {
             return (CampaignVerdict.Hold(SharedBoxNamed), null, false);
         }
-        if (lead.Track == 'A')
+        // A posted lead before its application waits on its Day 2 (PostedFeed.DayTwo); every other Track A lead on its seven days.
+        string? wait = lead.Track != 'A' ? null : PostedFeed.IsPosted(lead.CreatedBy) && lead.AppliedAt is null ? PostedFeed.DayTwo(lead, master, today).Hold
+            : AppliedWhen.Check(lead.AppliedAt, now) is { Allowed: false } applied ? applied.Reason : null;
+        if (wait is not null)
         {
-            var applied = AppliedWhen.Check(lead.AppliedAt, now);
-            if (!applied.Allowed)
-            {
-                return (applied, null, false);
-            }
+            return (CampaignVerdict.Hold(wait), null, false);
         }
         var template = CampaignTemplate.For(lead);
         var values = TemplateRender.Values(lead, now);

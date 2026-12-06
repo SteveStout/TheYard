@@ -265,6 +265,10 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // Steve's Gmail, at most ten a day with a three, five, ten start; anything else is off. 'on' is Steve's
         // switch after seven mornings of shadow, never a deploy's.
         { name: 'EMAIL_CAMPAIGN', value: 'shadow' }
+        // The posted leads (functions/JobHunt.Application/Features/Campaign/PostedFeed.cs): a decision maker named for a
+        // posting with no application yet. 'shadow' writes the Day 2 would-sends to campaign/shadow/ on the share and sends
+        // none; 'on' sends them with the rest of the day's ten; anything else holds them. 'on' is set after a read shadow pass.
+        { name: 'POSTED_SEND', value: 'shadow' }
         // The network log (functions/jobhunt/NetworkLogTimer.cs), in the 6 o'clock hour Central: 'shadow' logs every
         // two-way conversation and writes the Monday would-drafts to the share; 'on' writes Gmail drafts under
         // Follow-up/Ready, and sends email reconnects only when NETWORK_SEND reads 'on'; anything else is off.

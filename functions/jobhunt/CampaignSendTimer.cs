@@ -12,8 +12,11 @@ namespace JobHunt.Functions;
 /// </summary>
 // #endregion summary
 /// <remarks>
-/// Every hour on the hour (UTC); acts only in the 8 o'clock hour Central (CentralClock.IsCampaignHour), so the
-/// November clock change moves nothing. EMAIL_CAMPAIGN picks the mode: "shadow" writes the would-sends to
+/// Every hour on the hour (UTC); acts in the 8 o'clock hour Central (CentralClock.IsCampaignHour), so the
+/// November clock change moves nothing, and again in the 12 and 16 o'clock hours when the day's pass log has no "sent of"
+/// line (CentralClock.IsCatchUpHour, CampaignSend.CatchUpDue): a failed 8 o'clock pass is caught up the same day.
+/// POSTED_SEND picks what happens to a posted lead, a decision maker for a posting with no application yet (PostedFeed):
+/// "shadow" writes its would-send to campaign/shadow/, "on" sends it with the rest, anything else holds it and writes none. EMAIL_CAMPAIGN picks the mode: "shadow" writes the would-sends to
 /// EmailsSent with Shadow = 1, "on" sends from Steve's Gmail five seconds apart, anything else is off.
 /// CAMPAIGN_SQL is the database's connection string, managed identity and no secret; without it the pass is
 /// blocked and says so. A trip row in campaign/switch.log (two bounces in a Central day) holds an "on" campaign in
@@ -34,7 +37,9 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
                 run.Came("unchanged", "switch_off");
                 return;
             }
-            if (!CentralClock.IsCampaignHour(now))
+            if (!CentralClock.IsCampaignHour(now) && !(CentralClock.IsCatchUpHour(now) && CampaignSend.CatchUpDue(
+                await store.ExistsAsync(CampaignSend.PassLog, ct) ? TrackerCsvText.Decode(await store.ReadAsync(CampaignSend.PassLog, ct)) : string.Empty,
+                DateOnly.FromDateTime(CentralClock.Local(now)))))
             {
                 run.Came("unchanged", "not_the_hour");
                 return;
@@ -65,10 +70,16 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
             const string scan = "scanned 01:00";
             // Track A first in the hour: the week's applications with a named person become leads before the send ranks them.
             string trackA = await new TrackAFeed(store, new SqlTrackABook(sql), new DohMxCheck(http), time).RunAsync(ct);
+            // Then the posted leads, only while POSTED_SEND is shadow or on.
+            var posted = Mode(Environment.GetEnvironmentVariable("POSTED_SEND"));
+            if (posted != CampaignMode.Off)
+            {
+                trackA += " | " + await new PostedFeed(store, new SqlTrackABook(sql), new DohMxCheck(http), time).RunAsync(ct);
+            }
             // Gmail's Sent settles a send that was recorded and then not known to have gone (CampaignSend.SettleAsync);
             // it is a read, so it is given whenever the Google settings are there, in shadow too.
             ISentSearch? sentBox = GoogleCredentials.FromEnvironment() is { } reader ? new GmailSender(http, reader) : null;
-            var result = await new CampaignSend(database, database, sender, store, time) { SentBox = sentBox }.RunAsync(mode, ct);
+            var result = await new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted }.RunAsync(mode, ct);
             var local = CentralClock.Local(time.GetUtcNow());
             await store.EnsureFolderAsync("campaign", ct);
             await store.AppendAsync(CampaignSend.PassLog, TrackerCsvText.Encode($"{local:yyyy-MM-dd HH:mm:ss} scan: {scan} | {trackA} | {result.Line}\r\n"), ct);

@@ -67,6 +67,16 @@ public sealed partial class TrackAFeed(IMergeStore store, ITrackABook book, IMxC
             .Select(row => (Company: row[2].Trim(), Count: row[0].Trim(), Day: Day(row[4])!.Value)).OrderBy(a => a.Day).ToList();
         var contacts = new List<TrackAContact>();
         int unread = 0;
+        // A person named for the posting before the application (PostedFeed) is the application's person when no Track A row
+        // names one: read first, so a Track A row for the same company wins, and the lead PostedFeed wrote gets its AppliedAt.
+        for (int back = WindowDays - 1; back >= 0; back--)
+        {
+            string path = PostedContacts.File(today.AddDays(-back));
+            if (await store.ExistsAsync(path, ct))
+            {
+                contacts.AddRange(PostedContacts.Parse(TrackerCsvText.Decode(await store.ReadAsync(path, ct))).Rows.Select(p => p.Contact));
+            }
+        }
         for (int back = WindowDays - 1; back >= 0; back--)
         {
             string path = TrackAContacts.File(today.AddDays(-back));
