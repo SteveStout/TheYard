@@ -119,13 +119,15 @@ public sealed partial class TrackATests
         Assert.Equal(0, mail.Calls);
     }
 
-    [Fact]
-    public void The_window_s_statement_names_only_columns_the_sql_project_declares()
+    [Theory]
+    [InlineData("TrackAKeys")]
+    [InlineData("PostedKeys")]
+    public void The_window_s_statement_names_only_columns_the_sql_project_declares(string statement)
     {
         string Table(string name) => File.ReadAllText(Path.Combine(Root(), "functions", "JobHunt.Database", "Tables", name + ".sql"));
         var leads = Regex.Matches(Table("Leads"), @"^\s*\[(\w+)\]", RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
         var companies = Regex.Matches(Table("Companies"), @"^\s*\[(\w+)\]", RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
-        string sql = (string)typeof(SqlTrackABook).GetField("TrackAKeys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetRawConstantValue()!;
+        string sql = (string)typeof(SqlTrackABook).GetField(statement, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetRawConstantValue()!;
         Assert.All(Regex.Matches(sql, @"\bl\.\[(\w+)\]").Select(m => m.Groups[1].Value), column => Assert.Contains(column, leads));
         Assert.All(Regex.Matches(sql, @"\bc\.\[(\w+)\]").Select(m => m.Groups[1].Value), column => Assert.Contains(column, companies));
         Assert.DoesNotMatch(@"\b(INSERT|UPDATE|DELETE|MERGE)\b", sql);
@@ -178,6 +180,8 @@ public sealed partial class TrackATests
 
         public Task<IReadOnlyList<string>> TrackAKeysAsync(DateTimeOffset since, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<string>>([.. Leads.Where(l => l.Lead.AppliedAt >= since).Select(l => l.Lead.CompanyKey).Distinct()]);
+
+        public Task<IReadOnlyList<string>> PostedKeysAsync(DateTimeOffset since, CancellationToken ct) => TrackAKeysAsync(since, ct);
 
         public Task<int> CompanyIdAsync(SpoolCompany company, string run, DateTimeOffset at, CancellationToken ct) => Task.FromResult(company.Key.Length);
 

@@ -27,6 +27,12 @@ public static class CentralClock
     /// </summary>
     public static bool IsCampaignHour(DateTimeOffset utcNow) => Local(utcNow).Hour == CampaignHour;
 
+    /// <summary>
+    /// The campaign's catch-up hours, Central: 12 and 16. The send runs again in one of them only when
+    /// the day's pass log holds no "sent of" line (a failed or missed 8 o'clock pass); the day's count stops a double send.
+    /// </summary>
+    public static bool IsCatchUpHour(DateTimeOffset utcNow) => Local(utcNow).Hour is 12 or 16;
+
     /// <summary>The campaign's hour, Central: 8, the hour <see cref="IsCampaignHour"/> asks for and the health route's next send is counted from.</summary>
     public const int CampaignHour = 8;
 

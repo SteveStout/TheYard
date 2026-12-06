@@ -15,14 +15,25 @@ public sealed class SqlTrackABook(string connectionString) : ITrackABook
         WHERE l.[Track] = 'A' AND l.[AppliedAt] >= @since
         """;
 
+    /// <summary>The statement for the companies that already have their one person by email: a Track A lead or a posted lead.</summary>
+    internal const string PostedKeys = """
+        SELECT DISTINCT c.[Key] FROM [campaign].[Leads] l JOIN [campaign].[Companies] c ON c.[Id] = l.[CompanyId]
+        WHERE l.[Track] = 'A' AND (l.[AppliedAt] >= @since OR (l.[CreatedBy] LIKE N'posted/%' AND l.[CreatedAt] >= @since))
+        """;
+
     private readonly SqlCampaignStore campaign = new(connectionString);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<string>> TrackAKeysAsync(DateTimeOffset since, CancellationToken ct)
+    public Task<IReadOnlyList<string>> TrackAKeysAsync(DateTimeOffset since, CancellationToken ct) => KeysAsync(TrackAKeys, since, ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<string>> PostedKeysAsync(DateTimeOffset since, CancellationToken ct) => KeysAsync(PostedKeys, since, ct);
+
+    private async Task<IReadOnlyList<string>> KeysAsync(string statement, DateTimeOffset since, CancellationToken ct)
     {
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync(ct);
-        await using var command = SqlCommands.Build(connection, TrackAKeys, ("@since", since));
+        await using var command = SqlCommands.Build(connection, statement, ("@since", since));
         await using var reader = await command.ExecuteReaderAsync(ct);
         var keys = new List<string>();
         while (await reader.ReadAsync(ct))

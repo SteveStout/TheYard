@@ -29,9 +29,29 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
     public static CampaignTemplate For(char track) =>
         All.Single(t => t.Id == (track == 'A' ? "A" : "B") && t.Version == CurrentFor(track));
 
-    /// <summary>The template for one lead: A v3 for a Track A lead the leaders lane wrote, else the current one for its track.</summary>
-    public static CampaignTemplate For(LeadRecord lead) =>
-        lead.Track == 'A' && TrackAFeed.IsLeadersRun(lead.CreatedBy) ? All.Single(t => t.Id == "A" && t.Version == LeaderVersion) : For(lead.Track);
+    /// <summary>
+    /// The template for a posted lead before its application is in: P, A's text with the "I saw" first line
+    /// in place of "I just applied", so nothing says applied before the tracker does. v1 is A v2's (the poster), v2 is A v3's
+    /// (the leader the leaders lane named, and the HR or talent leader).
+    /// </summary>
+    public const string PostedId = "P";
+
+    /// <summary>
+    /// The template for one lead: for a posted lead with no AppliedAt, P v2 when the leaders lane named its person and P v1
+    /// otherwise; once TrackAFeed has given it its AppliedAt, A v3 or A v2 as for any Track A lead. A v3 for a Track A lead
+    /// the leaders lane wrote, else the current one for its track.
+    /// </summary>
+    public static CampaignTemplate For(LeadRecord lead)
+    {
+        if (lead.Track == 'A' && PostedFeed.IsPosted(lead.CreatedBy))
+        {
+            bool leader = PostedFeed.IsLeader(lead.CreatedBy);
+            return lead.AppliedAt is null
+                ? All.Single(t => t.Id == PostedId && t.Version == (leader ? "v2" : "v1"))
+                : All.Single(t => t.Id == "A" && t.Version == (leader ? LeaderVersion : CurrentFor('A')));
+        }
+        return lead.Track == 'A' && TrackAFeed.IsLeadersRun(lead.CreatedBy) ? All.Single(t => t.Id == "A" && t.Version == LeaderVersion) : For(lead.Track);
+    }
 
     private static List<CampaignTemplate> Load()
     {

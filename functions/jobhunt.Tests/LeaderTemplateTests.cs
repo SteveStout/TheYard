@@ -235,6 +235,8 @@ public sealed class LeaderTemplateTests
 
         public Task<IReadOnlyList<string>> TrackAKeysAsync(DateTimeOffset since, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>([.. Runs.Keys]);
 
+        public Task<IReadOnlyList<string>> PostedKeysAsync(DateTimeOffset since, CancellationToken ct) => TrackAKeysAsync(since, ct);
+
         public Task<int> CompanyIdAsync(SpoolCompany company, string run, DateTimeOffset at, CancellationToken ct) => Task.FromResult(company.Key.Length);
 
         public Task SaveLeadAsync(int companyId, SpoolLead lead, bool? mx, int strength, string inputsHash, string run, DateTimeOffset at, CancellationToken ct)

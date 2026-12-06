@@ -147,7 +147,8 @@ public sealed class CampaignSendTests
         {
             Assert.All(TemplateFill.Variables(template.Text), variable => Assert.True(values.ContainsKey(variable), $"{template.Id}-{template.Version} names {{{variable}}}"));
         }
-        Assert.Equal(["A", "B"], CampaignTemplate.All.Where(t => t.Version == CampaignTemplate.CurrentFor(t.Id[0])).Select(t => t.Id).Order());
+        // P is no track: a posted lead picks it by its CreatedBy (CampaignTemplate.For(lead)), never by CurrentFor.
+        Assert.Equal(["A", "B"], CampaignTemplate.All.Where(t => t.Id != CampaignTemplate.PostedId && t.Version == CampaignTemplate.CurrentFor(t.Id[0])).Select(t => t.Id).Order());
         var blank = TemplateRender.Render(CampaignTemplate.For('B'), TemplateRender.Values(Lead(edit: b => b.WhatTheyDo = " "), Eight), TemplateRender.Optional);
         Assert.False(blank.Complete);
         Assert.Equal(["WhatTheyDo"], blank.Blanks);
