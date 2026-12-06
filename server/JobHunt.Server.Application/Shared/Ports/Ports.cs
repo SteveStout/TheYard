@@ -155,6 +155,18 @@ public interface IPairedEmail
     Task<string> WriteAsync(PairedContact contact, CancellationToken ct);
 }
 
+/// <summary>leaders.py confirm, which writes a sent invite's live profile read back as the seat's proof.</summary>
+public interface ISeatProof
+{
+    /// <summary>
+    /// Sets the seat's source and date on the person's contact row and lifts its --unconfirmed hold, or drops the person
+    /// as moved. The answer is the helper's own line: CONFIRMED, MOVED or NOTFOUND and who.
+    /// </summary>
+    /// <param name="read">The seat read.</param>
+    /// <param name="ct">Stops the helper.</param>
+    Task<string> ConfirmAsync(SeatRead read, CancellationToken ct);
+}
+
 /// <summary>build_tailored_resume.py, the one place a resume gets a posting's title as its headline.</summary>
 public interface IResumeBuilder
 {

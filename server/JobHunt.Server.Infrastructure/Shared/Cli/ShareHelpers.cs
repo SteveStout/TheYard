@@ -5,13 +5,13 @@ namespace JobHunt.Server.Infrastructure.Shared.Cli;
 
 /// <summary>
 /// The Python helpers on the share, make_ref.py, check_aiisms.py, build_tailored_resume.py, and for RULE 87's email leg
-/// dispatch/leaders/hunter_find.py and leaders.py add --paired, run as every other lane runs them. Their
+/// dispatch/leaders/hunter_find.py, leaders.py add --paired and leaders.py confirm, run as every other lane runs them. Their
 /// answers are read from their output and their exit code, and neither is reimplemented here, so a change to the
 /// rules they hold reaches this process with no build.
 /// </summary>
 /// <param name="python">The Python to run under.</param>
 /// <param name="share">The share.</param>
-public sealed partial class ShareHelpers(string python, IShare share) : ICodeMinter, IProseCheck, IResumeBuilder, IPairedEmail
+public sealed partial class ShareHelpers(string python, IShare share) : ICodeMinter, IProseCheck, IResumeBuilder, IPairedEmail, ISeatProof
 {
     /// <summary>How long a resume build may run.</summary>
     public TimeSpan BuildLimit { get; init; } = TimeSpan.FromMinutes(3);
@@ -69,6 +69,16 @@ public sealed partial class ShareHelpers(string python, IShare share) : ICodeMin
             null, "dispatch/leaders/leaders.py", ct);
         return written.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("WRITTEN", StringComparison.Ordinal) || line.StartsWith("REFUSED", StringComparison.Ordinal))
             ?? $"leaders.py gave no answer: {written.Trim()}";
+    }
+
+    /// <inheritdoc/>
+    public async Task<string> ConfirmAsync(SeatRead read, CancellationToken ct)
+    {
+        string day = read.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        (_, string output) = await RunAsync(
+            ["--root", share.Root, "confirm", "--profile", read.Profile, "--seat-date", day, "--name", read.Person, "--company", read.Company, .. read.Moved ? ["--moved"] : Array.Empty<string>()],
+            null, "dispatch/leaders/leaders.py", ct);
+        return output.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0) ?? "leaders.py confirm gave no answer";
     }
 
     /// <inheritdoc/>

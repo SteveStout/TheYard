@@ -90,7 +90,8 @@ public sealed class PairTouchTests(ITestOutputHelper output)
         WorkRow kevin = Assert.Single(list.Rows, r => r.Person == "Kevin Hobson");
         Assert.Equal(1, kevin.Row);
         Assert.Contains($"I saw your Staff Engineering Manager, Security posting.\n\n{JobLinkNote.CheckLine} ", list.Texts[1], StringComparison.Ordinal);
-        Assert.Contains("\n\njobs.ashbyhq.com/pomelo-care/2943fd54-30fc-4953-9ea2-bcb580521942\n\n", list.Texts[1], StringComparison.Ordinal);
+        // The invite note carries one link: the review link, never the posting.
+        Assert.DoesNotContain("jobs.ashbyhq.com/pomelo-care", list.Texts[1], StringComparison.Ordinal);
         Assert.Equal(" | PAIRED:jobs.ashbyhq.com/pomelo-care/2943fd54-30fc-4953-9ea2-bcb580521942 | MATCH:7 T2", kevin.Pair);
         Assert.Equal("Staff Engineering Manager, Security", kevin.Role);
         Assert.Contains(list.Dropped, d => d.What == "Amit Dhodapkar, OpenGov" && d.Reason.Contains("already invited", StringComparison.Ordinal));

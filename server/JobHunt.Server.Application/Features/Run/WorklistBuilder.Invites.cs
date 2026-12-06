@@ -8,7 +8,9 @@ namespace JobHunt.Server.Application.Features.Run;
 /// next morning offers someone new instead of the same names: a live run only, and only in a queue file the write policy
 /// lets the program write (the feed's QUEUE-hotmgr and QUEUE-pounce files). Every gate is the same as before. The order is
 /// RULE 87's (Pairing.Rank): rows at a company with an application today first, the poster's before the leader's, then
-/// the week's unpaired applications, then the cold rows hottest first (HotRank), so paired touches take the room first.
+/// the week's unpaired applications, then the campaign's decision makers (CampaignContacts: the people the
+/// leaders lane found for a posting, applied or not), then the other cold rows hottest first (HotRank), so paired touches
+/// take the room first and the campaign's come next. No ceiling moves.
 /// </summary>
 public sealed partial class WorklistBuilder
 {
@@ -19,7 +21,8 @@ public sealed partial class WorklistBuilder
     /// <param name="ct">Stops the build.</param>
     public async Task<Worklist> InvitesAsync(DayReads reads, int room, bool dry, CancellationToken ct)
     {
-        var blocks = Pairing.Rank(HotRank.Order(reads.Queues.Where(block => block.Action == WorkAction.Invite), reads.Rows, reads.Day), Pairing.Applications(reads.Rows, reads.Day), reads.Day);
+        var applications = Pairing.Applications(reads.Rows, reads.Day);
+        var blocks = CampaignContacts.Order(Pairing.Rank(HotRank.Order(reads.Queues.Where(block => block.Action == WorkAction.Invite), reads.Rows, reads.Day), applications, reads.Day), applications, await CampaignAsync(reads.Day, ct), reads.Day);
         var heading = blocks.ToDictionary(block => block.Source, block => block.Person, StringComparer.Ordinal);
         var candidates = blocks
             .Select(block => new Candidate(block.Text.Contains(Placeholder, StringComparison.OrdinalIgnoreCase) ? string.Empty : block.Person, block.Company, WorkAction.Invite, block.Text, block.Url, block.Source, Budget: block.Budget));
@@ -54,6 +57,26 @@ public sealed partial class WorklistBuilder
                 $"- Item {block.Number} ({(block.Person.Length > 0 ? block.Person + ", " : string.Empty)}{block.Company}): DROPPED, already invited (the tracker shows the invite), closed by the 6 AM program {day:yyyy-MM-dd} so it is not offered again\n")));
             await share.AppendAsync(path, "\n" + lines, ct);
         }
+    }
+
+    /// <summary>The campaign's people: the leaders lane's feed blocks, its Track A rows and the posted contacts of the last week.</summary>
+    private async Task<IReadOnlySet<string>> CampaignAsync(DateOnly day, CancellationToken ct)
+    {
+        var feeds = new List<string>();
+        var trackA = new List<string>();
+        var posted = new List<string>();
+        for (int back = 0; back < CampaignContacts.Days; back++)
+        {
+            DateOnly on = day.AddDays(-back);
+            foreach ((string path, List<string> into) in new[] { (CampaignContacts.FeedFile(on), feeds), (CampaignContacts.TrackAFile(on), trackA), (CampaignContacts.PostedFile(on), posted) })
+            {
+                if (await share.ExistsAsync(path, ct))
+                {
+                    into.Add(await share.ReadAsync(path, ct));
+                }
+            }
+        }
+        return CampaignContacts.People(feeds, trackA, posted);
     }
 
     private static string? HeadingGate(DayReads reads, Candidate candidate, IReadOnlyDictionary<string, string> heading) =>

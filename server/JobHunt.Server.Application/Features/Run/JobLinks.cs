@@ -2,7 +2,8 @@ namespace JobHunt.Server.Application.Features.Run;
 
 /// <summary>
 /// The job link step of the invite worklist (JobLinkNote): run on the finished list, so the builder keeps its five
-/// ports. A note is rebuilt when the tracker holds a submitted application at the person's company with a posting link
+/// ports. The posting link finds the application and its live title; since the one-link invite note the note names the title
+/// and carries only the tagged review link. A note is rebuilt when the tracker holds a submitted application at the person's company with a posting link
 /// (Pairing.Submitted, on any channel: the program's own apply rows name the board, not "Application"), the board still
 /// lists it, and the rebuilt note passes the same checks the queued one did and never says he applied; otherwise the
 /// note is rebuilt without a posting (JobLinkNote.Cold), so every note leads with Check my work, and only a queued
@@ -78,7 +79,7 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
         {
             return (null, false, null);
         }
-        string? note = JobLinkNote.Build(text, title, url);
+        string? note = JobLinkNote.Build(text, title);
         if (note is null)
         {
             return (null, true, title);

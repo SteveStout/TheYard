@@ -44,7 +44,7 @@ public sealed class PairedDarkTests
 
         WorkRow andy = Assert.Single(list.Rows, row => row.Person == "Andy Conley");
         Assert.Contains($"I saw your {Title} posting.\n\n{JobLinkNote.CheckLine} ", list.Texts[andy.Row], StringComparison.Ordinal);
-        Assert.Contains("\n\njob-boards.greenhouse.io/pathrobotics/jobs/8937704002\n\n", list.Texts[andy.Row], StringComparison.Ordinal);
+        Assert.DoesNotContain("greenhouse.io", list.Texts[andy.Row], StringComparison.Ordinal);
         Assert.Equal(" | PAIRED:job-boards.greenhouse.io/pathrobotics/jobs/8937704002 | MATCH:6 T2", andy.Pair);
         Assert.Equal(Title, andy.Role);
     }
