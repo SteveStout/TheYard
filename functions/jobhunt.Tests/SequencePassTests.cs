@@ -58,6 +58,31 @@ public sealed class SequencePassTests
     }
 
     [Fact]
+    public void A_person_reached_on_linkedin_only_is_read_from_the_posted_contacts_and_the_tracker()
+    {
+        var contact = new TrackAContact("Brightly", "brightly.com", "Staff Engineer", null, "Kim", "Kim Ota", "VP Engineering", "https://brightly.com/team", null, null, "k1m0ta", null, null);
+        var lead = Lead("Pat Lee", "Acme Dental", "acmedental.com", email: "pat@acmedental.com", touches: 1);
+        var again = new TrackAContact("Acme Dental", "acmedental.com", "Staff Engineer", null, "Pat", "Pat Lee", "VP", "https://acmedental.com/team", null, null, "p4tl33", null, null);
+
+        var (lines, _) = SequencePass.Read([lead], [Email(lead, Today.AddDays(-5))], Master(), Today, [new PostedContact(contact, Today, false), new PostedContact(again, Today, false)]);
+
+        Assert.Equal(["acmedental.com/pat lee", "brightly.com/kim ota"], lines.Select(l => l.PersonKey));
+        Assert.Equal((Sequence.LinkedIn, "Staff Engineer", 1), (lines[1].Answer.Due, lines[1].RoleTitle, lines[1].TouchCount));
+    }
+
+    [Fact]
+    public void The_06_00_program_s_linkedin_follow_up_closes_the_sequence()
+    {
+        var kim = Lead("Kim Ota", "Brightly", "brightly.com");
+        string sent = "5006,Kim Ota,Brightly,LinkedIn,12/8/2026,https://www.linkedin.com/in/kimota,\"LINKEDIN MESSAGE SENT by Claude 6:44 AM CST. Verified in the thread. | SEQUENCE: day 7\"\r\n";
+        var master = TrackerCsvText.Parse(Rows + sent).Where(row => row.Length >= 7 && int.TryParse(row[0], out _)).ToList();
+
+        var line = Assert.Single(SequencePass.Read([kim], [], master, Today.AddDays(1)).Lines);
+
+        Assert.Equal((Sequence.Closed, Sequence.None, Sequence.Quiet, 2), (line.Answer.State, line.Answer.Due, line.Answer.Reason, line.TouchCount));
+    }
+
+    [Fact]
     public void A_person_quiet_more_than_thirty_days_after_the_end_drops_out()
     {
         var lou = Lead("Lou Fox", "Cobalt", "cobalt.com");
