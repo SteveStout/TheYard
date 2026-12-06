@@ -20,7 +20,10 @@ namespace JobHunt.Functions;
 /// EmailsSent with Shadow = 1, "on" sends from Steve's Gmail five seconds apart, anything else is off.
 /// CAMPAIGN_SQL is the database's connection string, managed identity and no secret; without it the pass is
 /// blocked and says so. A trip row in campaign/switch.log (two bounces in a Central day) holds an "on" campaign in
-/// shadow. One line a pass goes to campaign/pass.log on the share. No model runs here (ADR-118).
+/// shadow. FOLLOWUP_SEND picks what happens to a due Day 7 follow-up (DaySeven): "shadow" writes it to campaign/shadow/,
+/// "on" sends it as a reply in the first email's thread, anything else holds it. From the 5 o'clock Central hour the day's
+/// campaign/sequence-&lt;day&gt;.tsv is written once (SequencePass). One line a pass goes to campaign/pass.log on the share.
+/// No model runs here (ADR-118).
 /// </remarks>
 public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http, TimeProvider time, ILogger<CampaignSendTimer> log)
 {
@@ -37,6 +40,7 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
                 run.Came("unchanged", "switch_off");
                 return;
             }
+            await SequenceAsync(now, ct);
             if (!CentralClock.IsCampaignHour(now) && !(CentralClock.IsCatchUpHour(now) && CampaignSend.CatchUpDue(
                 await store.ExistsAsync(CampaignSend.PassLog, ct) ? TrackerCsvText.Decode(await store.ReadAsync(CampaignSend.PassLog, ct)) : string.Empty,
                 DateOnly.FromDateTime(CentralClock.Local(now)))))
@@ -79,7 +83,9 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
             // Gmail's Sent settles a send that was recorded and then not known to have gone (CampaignSend.SettleAsync);
             // it is a read, so it is given whenever the Google settings are there, in shadow too.
             ISentSearch? sentBox = GoogleCredentials.FromEnvironment() is { } reader ? new GmailSender(http, reader) : null;
-            var result = await new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted }.RunAsync(mode, ct);
+            // FOLLOWUP_SEND picks what happens to a Day 7 follow-up that is due (DaySeven): shadow writes it to campaign/shadow/, on sends it.
+            var followUps = Mode(Environment.GetEnvironmentVariable("FOLLOWUP_SEND"));
+            var result = await new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted, FollowUpMode = followUps }.RunAsync(mode, ct);
             var local = CentralClock.Local(time.GetUtcNow());
             await store.EnsureFolderAsync("campaign", ct);
             await store.AppendAsync(CampaignSend.PassLog, TrackerCsvText.Encode($"{local:yyyy-MM-dd HH:mm:ss} scan: {scan} | {trackA} | {result.Line}\r\n"), ct);
@@ -119,6 +125,32 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
         finally
         {
             RunLines.Write(log, run, time.GetUtcNow());
+        }
+    }
+
+    /// <summary>
+    /// The day's sequence file for the 06:00 program (SequencePass): in the 5 o'clock Central hour, or the first later hour
+    /// that finds it missing, written with campaign.SequenceTouch and its line appended to campaign/sequence.log. A failure is
+    /// logged and the send's hour still runs.
+    /// </summary>
+    private async Task SequenceAsync(DateTimeOffset now, CancellationToken ct)
+    {
+        string? sql = Environment.GetEnvironmentVariable("CAMPAIGN_SQL");
+        var day = DateOnly.FromDateTime(CentralClock.Local(now));
+        if (string.IsNullOrWhiteSpace(sql) || !SequencePass.Due(now, await store.ExistsAsync(SequencePass.File(day), ct)))
+        {
+            return;
+        }
+        try
+        {
+            var database = new SqlCampaignStore(sql);
+            string line = await new SequencePass(database, database, new SqlSequenceBook(sql), store, time).RunAsync(ct);
+            await store.AppendAsync(SequencePass.Log, TrackerCsvText.Encode($"{CentralClock.Local(time.GetUtcNow()):yyyy-MM-dd HH:mm:ss} {line}\r\n"), ct);
+            log.LogInformation("sequence pass: {Line}", line);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            log.LogError(ex, "sequence pass failed; the send runs without it");
         }
     }
 

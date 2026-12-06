@@ -148,7 +148,7 @@ public sealed class CampaignSendTests
             Assert.All(TemplateFill.Variables(template.Text), variable => Assert.True(values.ContainsKey(variable), $"{template.Id}-{template.Version} names {{{variable}}}"));
         }
         // P is no track: a posted lead picks it by its CreatedBy (CampaignTemplate.For(lead)), never by CurrentFor.
-        Assert.Equal(["A", "B"], CampaignTemplate.All.Where(t => t.Id != CampaignTemplate.PostedId && t.Version == CampaignTemplate.CurrentFor(t.Id[0])).Select(t => t.Id).Order());
+        Assert.Equal(["A", "B"], CampaignTemplate.All.Where(t => t.Id != CampaignTemplate.PostedId && t.Id != CampaignTemplate.FollowUp.Id && t.Version == CampaignTemplate.CurrentFor(t.Id[0])).Select(t => t.Id).Order());
         var blank = TemplateRender.Render(CampaignTemplate.For('B'), TemplateRender.Values(Lead(edit: b => b.WhatTheyDo = " "), Eight), TemplateRender.Optional);
         Assert.False(blank.Complete);
         Assert.Equal(["WhatTheyDo"], blank.Blanks);
@@ -717,7 +717,11 @@ public sealed class CampaignSendTests
             Reads++;
             // The log holds SQL's range, so a pass that asks for a day SQL cannot carry fails here as it would in Azure.
             ArgumentOutOfRangeException.ThrowIfLessThan(centralDay, SqlFloor);
-            return Task.FromResult<IReadOnlyList<LoggedEmail>>([.. Emails.Where(e => e.CentralDay >= centralDay).Select(e => new LoggedEmail(e.LeadId, e.Key, e.ParentKey, e.Company, e.CentralDay, e.Shadow) { To = e.To })]);
+            return Task.FromResult<IReadOnlyList<LoggedEmail>>([.. Emails.Where(e => e.CentralDay >= centralDay).Select(e => new LoggedEmail(e.LeadId, e.Key, e.ParentKey, e.Company, e.CentralDay, e.Shadow)
+            {
+                To = e.To, Touch = e.Touch, Template = e.TemplateId + "-" + e.TemplateVersion, Subject = e.Subject, ThreadId = e.GmailThreadId,
+                RfcMessageId = e.RfcMessageId, SentAt = e.SentAt,
+            })]);
         }
 
         public Task<IReadOnlyList<DateOnly>> OnDaysAsync(CancellationToken ct)

@@ -1,0 +1,104 @@
+namespace JobHunt.Application.Features.Campaign;
+
+/// <summary>
+/// The send's rules for one lead, in the review's order (CampaignSend): the former employer, do-not-email, an address with
+/// its public source, not bounced, the follow-up's own rules for a lead already emailed (DaySeven), MX, the company's 30 days
+/// and the do-not-apply list, a live thread, a named person's address, the Track A wait, no blank, WhatTheyDo, no tell, sixty
+/// words, and "applied today" only when true.
+/// </summary>
+public static class CampaignCheck
+{
+    /// <summary>The rules for one lead in order (ADR-118): the verdict, the rendered email when it passes, and whether a hold marks the row.</summary>
+    public static (CampaignVerdict Verdict, RenderedEmail? Email, bool Block) Run(
+        LeadRecord lead, IReadOnlyList<PastSend> sends, IReadOnlyList<DoNotApply> doNotApply, IReadOnlyList<string[]> master, DateOnly today, DateTimeOffset now, FollowUps followUps)
+    {
+        var company = CampaignSend.Company(lead);
+        var former = company.Names.Select(n => FormerEmployers.Of(n, null)).FirstOrDefault(e => e is not null)
+            ?? FormerEmployers.Of(null, lead.ContactEmail ?? company.Key)
+            ?? FormerEmployers.Of(null, company.Key);
+        if (former is not null)
+        {
+            return (CampaignVerdict.Hold($"former employer: {former.Name}"), null, false);
+        }
+        if (lead.Company.DoNotEmail)
+        {
+            return (CampaignVerdict.Hold("do not email: the company asked"), null, false);
+        }
+        if (string.IsNullOrWhiteSpace(lead.ContactEmail))
+        {
+            return (CampaignVerdict.Hold(lead.Track == 'A' ? TrackAFeed.NoNamedAddress : "no address: no public source yet, finder none"), null, false);
+        }
+        if (string.IsNullOrWhiteSpace(lead.EmailSource) || !lead.EmailSource.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return (CampaignVerdict.Hold("no source: an address without its public page"), null, false);
+        }
+        if (lead.Verified == false)
+        {
+            return (CampaignVerdict.Hold("bounced: the address took no mail"), null, false);
+        }
+        if (lead.Touches > 0)
+        {
+            // An emailed lead's one next email is the Day 7 follow-up in its own thread, with rules of its own (DaySeven).
+            var (verdict, reply) = DaySeven.Check(lead, followUps, doNotApply, master, today, now);
+            return (verdict, reply, false);
+        }
+        var recipient = RecipientDomainRule.Check(lead.ContactEmail, lead.MxChecked);
+        if (!recipient.Allowed)
+        {
+            return (recipient, null, false);
+        }
+        var gate = CompanyGate.Check(company, sends, doNotApply, today);
+        if (!gate.Allowed)
+        {
+            return (gate, null, false);
+        }
+        var thread = LiveThreadRule.Check(company.Names, PostedFeed.IsPosted(lead.CreatedBy) ? [.. master.Where(row => !PostedFeed.OwnDayZero(row, lead))] : master, today);
+        if (!thread.Allowed)
+        {
+            return (thread, null, false);
+        }
+        if (lead.Track == 'A' && (LeadSpool.IsCompanyMailbox(lead.ContactTitle) || TrackAFeed.IsGeneralMailbox(lead.ContactEmail)))
+        {
+            return (CampaignVerdict.Hold(TrackAFeed.NoNamedAddress), null, false);
+        }
+        if (TrackAFeed.IsGeneralMailbox(lead.ContactEmail) && !LeadSpool.IsCompanyMailbox(lead.ContactTitle))
+        {
+            return (CampaignVerdict.Hold(CampaignSend.SharedBoxNamed), null, false);
+        }
+        // A posted lead before its application waits on its Day 2 (PostedFeed.DayTwo); every other Track A lead on its seven days.
+        string? wait = lead.Track != 'A' ? null : PostedFeed.IsPosted(lead.CreatedBy) && lead.AppliedAt is null ? PostedFeed.DayTwo(lead, master, today).Hold
+            : AppliedWhen.Check(lead.AppliedAt, now) is { Allowed: false } applied ? applied.Reason : null;
+        if (wait is not null)
+        {
+            return (CampaignVerdict.Hold(wait), null, false);
+        }
+        var template = CampaignTemplate.For(lead);
+        var values = TemplateRender.Values(lead, now);
+        var email = TemplateRender.Render(template, values, TemplateRender.OptionalFor(lead));
+        if (!email.Complete)
+        {
+            return (CampaignVerdict.Hold("blank: " + string.Join(", ", email.Blanks)), null, true);
+        }
+        if (template.Text.Contains("{WhatTheyDo}", StringComparison.Ordinal) && WhatTheyDoRule.Check(lead.WhatTheyDo, company.Names) is { } what)
+        {
+            return (CampaignVerdict.Hold(what), null, true);
+        }
+        var tells = Tells.Find(email.Subject + "\n" + email.Text);
+        if (tells.Count > 0)
+        {
+            return (CampaignVerdict.Hold("tell in the email: " + string.Join(", ", tells)), null, true);
+        }
+        // The title is the posting's, so an A email over sixty words holds this send and does not mark the lead.
+        int words = lead.Track == 'A' ? EmailWords.Count(email.Text ?? string.Empty) : 0;
+        if (words > EmailWords.Max)
+        {
+            return (CampaignVerdict.Hold($"over sixty words: {words}"), null, false);
+        }
+        // v1 of Template A says "so I applied today" in words: it goes out only when that is true (F8).
+        if (lead.Track == 'A' && template.Text.Contains("applied today", StringComparison.Ordinal) && values["AppliedWhen"] != "today")
+        {
+            return (CampaignVerdict.Hold($"template A {template.Version} says applied today: applied {values["AppliedWhen"]}"), null, false);
+        }
+        return (CampaignVerdict.Pass, email, false);
+    }
+}

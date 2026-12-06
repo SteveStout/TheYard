@@ -39,7 +39,9 @@ internal static class CampaignSql
         """;
 
     internal const string Since = """
-        SELECT e.[LeadId], e.[Key], e.[ParentKey], e.[Company], e.[CentralDay], e.[Shadow], e.[To] FROM [campaign].[EmailsSent] e WHERE e.[CentralDay] >= @day
+        SELECT e.[LeadId], e.[Key], e.[ParentKey], e.[Company], e.[CentralDay], e.[Shadow], e.[To],
+               e.[Touch], e.[TemplateId], e.[TemplateVersion], e.[Subject], e.[GmailThreadId], e.[RfcMessageId], e.[Bounced], e.[ReplyReceivedAt], e.[SentAt]
+        FROM [campaign].[EmailsSent] e WHERE e.[CentralDay] >= @day
         """;
 
     internal const string OnDays = """
@@ -141,8 +143,8 @@ internal static class CampaignSql
         """;
 
     // A lead waits on the finder when it has no address, or only a shared box (@boxes, TrackAContacts.GeneralBoxes with
-    // commas) under a named person's greeting, and has had no real email: an emailed lead can have nothing more until a
-    // second-touch template is approved (SecondTouch.NoTemplate), so the month's few calls go to first emails.
+    // commas) under a named person's greeting, and has had no real email: an emailed lead's next email is the follow-up in
+    // its own thread (DaySeven), never a new address, so the month's few calls go to first emails.
     internal const string WaitingLeads = """
         SELECT l.[Id], c.[Key], l.[ContactName]
         FROM [campaign].[Leads] l JOIN [campaign].[Companies] c ON c.[Id] = l.[CompanyId]
@@ -168,5 +170,15 @@ internal static class CampaignSql
         WHERE [ContactEmail] IS NOT NULL AND [Id] IN (SELECT CAST([value] AS bigint) FROM STRING_SPLIT(@ids, ','))
           AND NOT (CHARINDEX('@', [ContactEmail]) > 1
                    AND LEFT([ContactEmail], CHARINDEX('@', [ContactEmail]) - 1) IN (SELECT [value] FROM STRING_SPLIT(@boxes, ',')))
+        """;
+
+    // The sequence pass replaces every row (SequenceTouch is rebuilt from the tracker and EmailsSent each time).
+    internal const string ClearSequence = """
+        DELETE s FROM [campaign].[SequenceTouch] s
+        """;
+
+    internal const string AddSequenceTouch = """
+        INSERT INTO [campaign].[SequenceTouch] ([PersonKey], [CompanyKey], [RoleTitle], [TouchNo], [Channel], [SentAt], [TrackerCount])
+        VALUES (@person, @company, @role, @no, @channel, @sent, @count)
         """;
 }

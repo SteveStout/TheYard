@@ -8,8 +8,8 @@ namespace JobHunt.Functions.Tests;
 /// A shared box under a leader's greeting is never sent, on any track: 99 of the campaign's first 105 emails went to
 /// info@, press@ and the like with a leader's first name on top, read by whoever opens that box. And a lead that already
 /// had its first email never gets it again: the leads stay open after a send, so once the 30-day hold lapsed the pass
-/// would have mailed the same note twice. A second, different email waits on an approved template, and never goes to a
-/// shared box or a third time.
+/// would have mailed the same note twice. The one next email is the Day 7 follow-up (DaySeven), only after a first email
+/// that named a role, and never to a shared box or a third time.
 /// </summary>
 public sealed class CampaignSharedBoxTests
 {
@@ -82,7 +82,7 @@ public sealed class CampaignSharedBoxTests
 
         var (verdict, email, block) = Check(lead);
 
-        Assert.Equal(SecondTouch.NoTemplate, verdict.Reason);
+        Assert.Equal(SecondTouch.NoRole, verdict.Reason);
         Assert.Null(email);
         Assert.False(block);
     }

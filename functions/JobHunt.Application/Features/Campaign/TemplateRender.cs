@@ -20,6 +20,12 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
     public static string CurrentFor(char track) => track == 'A' ? "v2" : "v1";
 
     /// <summary>
+    /// The Day 7 follow-up (RULE 25 as amended 12/5, Steve's wording 17:30): F v1, a reply in the first email's thread with
+    /// no subject line of its own and no link. Only a lead whose first email named a role gets it (DaySeven).
+    /// </summary>
+    public static CampaignTemplate FollowUp => All.Single(t => t.Id == "F" && t.Version == "v1");
+
+    /// <summary>
     /// The version a Track A lead gets when the leaders lane named its person, the leader one level above the seat:
     /// A v3, whose close asks to be sent down to the team (RULE 73 check 2).
     /// </summary>
@@ -124,6 +130,21 @@ public static class TemplateRender
         }
         string[] lines = body.Text!.Split('\n');
         return new RenderedEmail(subject.Text!, Plain(lines), Html(lines), []);
+    }
+
+    /// <summary>
+    /// Render a reply template, which has no Subject line of its own (Template F, the Day 7 follow-up): the subject is the
+    /// one given, "Re: " and the first email's, and the body is the whole file filled from the row.
+    /// </summary>
+    public static RenderedEmail Reply(CampaignTemplate template, IReadOnlyDictionary<string, string?> values, string subject)
+    {
+        var body = TemplateFill.Fill(template.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Trim('\n'), values, Optional);
+        if (!body.Complete)
+        {
+            return new RenderedEmail(null, null, null, body.Blanks);
+        }
+        string[] lines = body.Text!.Split('\n');
+        return new RenderedEmail(subject, Plain(lines), Html(lines), []);
     }
 
     /// <summary>The variables a lead's row gives the templates.</summary>
