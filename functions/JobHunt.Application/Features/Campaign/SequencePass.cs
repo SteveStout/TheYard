@@ -45,12 +45,23 @@ public sealed class SequencePass(ILeadStore leads, IEmailLog log, ISequenceBook 
         companyKey.Trim().ToLowerInvariant() + "/" + string.Join(' ', name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).ToLowerInvariant();
 
     /// <summary>Every campaign person and their touches on one day, from the open leads, the real emails and the tracker.</summary>
+    /// <param name="open">The open leads.</param>
+    /// <param name="real">The real emails of the window.</param>
+    /// <param name="master">The tracker's rows.</param>
+    /// <param name="today">The Central day.</param>
+    /// <param name="posted">
+    /// The posted contacts of the window (nightly/posted-contacts-&lt;date&gt;.tsv): a person reached on LinkedIn only, with no
+    /// lead because PostedFeed emails one person a company, is in a sequence too, and is read from the tracker alone.
+    /// </param>
     public static (IReadOnlyList<SequenceLine> Lines, IReadOnlyList<SequenceTouchRow> Touches) Read(
-        IReadOnlyList<LeadRecord> open, IReadOnlyList<LoggedEmail> real, IReadOnlyList<string[]> master, DateOnly today)
+        IReadOnlyList<LeadRecord> open, IReadOnlyList<LoggedEmail> real, IReadOnlyList<string[]> master, DateOnly today, IReadOnlyList<PostedContact>? posted = null)
     {
         var lines = new Dictionary<string, SequenceLine>(StringComparer.Ordinal);
         var touches = new Dictionary<string, IReadOnlyList<SequenceTouchRow>>(StringComparer.Ordinal);
-        foreach (var lead in open.Where(l => l.Track == 'A' && !string.IsNullOrWhiteSpace(l.ContactName)))
+        var people = open.Where(l => l.Track == 'A' && !string.IsNullOrWhiteSpace(l.ContactName)).ToList();
+        var named = people.Select(l => PersonKey(l.Company.Key, l.ContactName)).ToHashSet(StringComparer.Ordinal);
+        people.AddRange((posted ?? []).Select(p => p.Contact).Where(c => !string.IsNullOrWhiteSpace(c.ContactName) && named.Add(PersonKey(c.CompanyKey, c.ContactName))).Select(LinkedInOnly));
+        foreach (var lead in people)
         {
             var facts = DaySeven.Facts(lead, real, master);
             if (facts.Touches.Count == 0)
@@ -75,6 +86,22 @@ public sealed class SequencePass(ILeadStore leads, IEmailLog log, ISequenceBook 
         return ([.. lines.Values.OrderBy(l => l.PersonKey, StringComparer.Ordinal)], [.. touches.Values.SelectMany(t => t)]);
     }
 
+    /// <summary>A posted contact with no lead, as the sequence reads a person: no id, no address, its role named.</summary>
+    private static LeadRecord LinkedInOnly(TrackAContact c) => new()
+    {
+        Id = 0,
+        Company = new CompanyRecord(0, c.CompanyKey, null, [c.Company], "Unknown", null, null, 0, false),
+        Track = 'A',
+        CompanyName = c.Company,
+        RoleTitle = c.RoleTitle,
+        WhatTheyDo = "",
+        FirstName = c.FirstName,
+        ContactName = c.ContactName,
+        ContactTitle = c.ContactTitle,
+        FirstSeen = DateOnly.MinValue,
+        CreatedAt = DateTimeOffset.MinValue,
+    };
+
     /// <summary>The file's text: the header, then one tab-separated row a person; tabs and line breaks in a cell become spaces.</summary>
     public static string Text(IReadOnlyList<SequenceLine> lines)
     {
@@ -96,7 +123,16 @@ public sealed class SequencePass(ILeadStore leads, IEmailLog log, ISequenceBook 
         var real = (await log.SinceAsync(today.AddDays(-(Sequence.QuietDays + Sequence.WindowDays + 1)), ct)).Where(e => !e.Shadow).ToList();
         var master = TrackerCsvText.Parse(TrackerCsvText.Decode(await store.ReadAsync(MergePaths.Master, ct)))
             .Where(row => row.Length >= 7 && int.TryParse(row[0].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out _)).ToList();
-        var (lines, touches) = Read(open, real, master, today);
+        var posted = new List<PostedContact>();
+        for (int back = 0; back <= Sequence.QuietDays + Sequence.WindowDays; back++)
+        {
+            string file = PostedContacts.File(today.AddDays(-back));
+            if (await store.ExistsAsync(file, ct))
+            {
+                posted.AddRange(PostedContacts.Parse(TrackerCsvText.Decode(await store.ReadAsync(file, ct))).Rows);
+            }
+        }
+        var (lines, touches) = Read(open, real, master, today, posted);
         string path = File(today);
         await store.EnsureFolderAsync("campaign", ct);
         await store.WriteAsync(path + ".tmp", new UTF8Encoding(false).GetBytes(Text(lines)), ct);
