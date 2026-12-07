@@ -29,6 +29,16 @@ public interface ICallDrafts
     Task DeleteDraftAsync(string draftId, CancellationToken ct);
 }
 
+/// <summary>The outcomes pass as the call watch hands it a cancel notice: one line in outcomes/inbox/, or none.</summary>
+public interface ICallOutcomes
+{
+    /// <summary>Writes the notice's line when it says the role ended and one open opportunity is its; true when a line was written.</summary>
+    /// <param name="message">The notice.</param>
+    /// <param name="booked">True when its sender was on a call the calendar held.</param>
+    /// <param name="ct">The pass's cancellation.</param>
+    Task<bool> CancelledAsync(InboxMessage message, bool booked, CancellationToken ct);
+}
+
 /// <summary>
 /// The call watch, run by the reply pass on each message it reads, for the email the calendar has not caught up with: a message that cancels
 /// or moves a booked call (CallChange) is told to Steve that pass, in one mail to his own address a call a day, and one
@@ -37,7 +47,9 @@ public interface ICallDrafts
 /// is named in the mail as "do not send"; the calendar is never written, and an event of that company's in the next 48
 /// hours is named. One tracker row a call a day through the spool, with the mail. Its calls are the calendar's, read once a pass, joined
 /// with the ones it read before (inbox-pass/call-changes/calls.tsv), because Google takes an event off the calendar
-/// seconds after its organizer cancels it. In shadow it writes the card line and the would-mail text and mails nothing,
+/// seconds after its organizer cancels it. On, a cancel whose words say the role ended is handed to the outcomes pass
+/// (ICallOutcomes) as one line its next hourly ingest judges, and the tracker row names the message so that line can be
+/// admitted. In shadow it writes the card line and the would-mail text and mails nothing,
 /// deletes nothing and rows nothing.
 /// </summary>
 /// <param name="store">The job-hunt share.</param>
@@ -54,6 +66,9 @@ public sealed class CallWatchPass(IMergeStore store, ICallCalendar calendar, boo
     /// <summary>Each call mailed, a line a Central day, so a call gets one mail a day however many messages.</summary>
     public const string MailedPath = Folder + "/mailed.tsv";
 
+    /// <summary>Each call handed to the outcomes pass, a line a Central day as mailed.tsv keeps it, so a call's twin notices hand one line.</summary>
+    public const string HandedPath = Folder + "/handed.tsv";
+
     /// <summary>The calls the calendar held when last read.</summary>
     public const string CallsPath = Folder + "/calls.tsv";
 
@@ -68,6 +83,9 @@ public sealed class CallWatchPass(IMergeStore store, ICallCalendar calendar, boo
 
     /// <summary>The drafts, listed, read and deleted; null names and deletes nothing.</summary>
     public ICallDrafts? Drafts { get; init; }
+
+    /// <summary>The outcomes pass's hand-off; null hands nothing.</summary>
+    public ICallOutcomes? Outcomes { get; init; }
 
     /// <summary>The call changes this pass found.</summary>
     public int Found { get; private set; }
@@ -96,7 +114,7 @@ public sealed class CallWatchPass(IMergeStore store, ICallCalendar calendar, boo
         }
         Found++;
         string address = message.Address.Trim().ToLowerInvariant();
-        var notice = new CallChangeNotice(verdict, message.Name.Length > 0 ? message.Name : address, CallChangeText.Company(address, tracker), address, message.ThreadId, CallChange.Sentences(message.Text), message.At);
+        var notice = new CallChangeNotice(verdict, message.Name.Length > 0 ? message.Name : address, CallChangeText.Company(address, tracker), address, message.ThreadId, CallChange.Sentences(message.Text), message.At, message.Id);
         var retired = await RetireAsync(address, message.At, ct);
         DateTime local = CentralClock.Local(now);
         retired.AddRange(calls!.Where(c => c.At >= local && c.At <= local.AddHours(48) && notice.Company.Length >= 3 && c.Summary.Contains(notice.Company, StringComparison.OrdinalIgnoreCase))
@@ -104,6 +122,7 @@ public sealed class CallWatchPass(IMergeStore store, ICallCalendar calendar, boo
         string day = local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         string key = CallChange.Key(verdict, address);
         await store.EnsureFolderAsync(Folder, ct);
+        bool rowed = false;
         if (!(await TextAsync(MailedPath, ct)).Contains($"{day}\t{key}\n", StringComparison.Ordinal))
         {
             string text = CallChangeText.Body(notice, retired);
@@ -129,14 +148,45 @@ public sealed class CallWatchPass(IMergeStore store, ICallCalendar calendar, boo
             await store.ReplaceAsync(MergePaths.Temp(CallChangeText.Path), CallChangeText.Path, ct);
             if (on)
             {
-                await store.EnsureFolderAsync(AtsSweep.Spool, ct);
-                await store.WriteAsync($"{AtsSweep.Spool}/{Stamp(now)}-callwatch-{message.Id}.csv", TrackerCsvText.Encode(
-                    "Person,Company,Communication,Date,Phone/Email,Notes\r\n" + TrackerCsvText.Line(CallChangeText.Row(notice)) + "\r\n"), ct);
+                await RowAsync(notice, now, ct);
+                rowed = true;
             }
+        }
+        // The outcomes pass admits the line only when a linked row names the message: a second message about a call
+        // already rowed today gets a row of its own when, and only when, its line was written.
+        if (on && verdict.Class == CallChange.Cancelled && await HandOffAsync(message, verdict.Call is not null, $"{day}\t{key}", ct) && !rowed)
+        {
+            await RowAsync(notice, now, ct);
         }
         await store.AppendAsync(SeenPath, TrackerCsvText.Encode($"{message.Id}\t{verdict.Class}\t{key}\n"), ct);
         seen[message.Id] = verdict.Class;
         return verdict;
+    }
+
+    /// <summary>One tracker row through the spool, named for the message.</summary>
+    private async Task RowAsync(CallChangeNotice notice, DateTimeOffset now, CancellationToken ct)
+    {
+        await store.EnsureFolderAsync(AtsSweep.Spool, ct);
+        await store.WriteAsync($"{AtsSweep.Spool}/{Stamp(now)}-callwatch-{notice.MessageId}.csv", TrackerCsvText.Encode(
+            "Person,Company,Communication,Date,Phone/Email,Notes\r\n" + TrackerCsvText.Line(CallChangeText.Row(notice)) + "\r\n"), ct);
+    }
+
+    /// <summary>The hand-off to the outcomes pass; a failure (the tables out of reach) hands nothing and never fails the pass.</summary>
+    private async Task<bool> HandOffAsync(InboxMessage message, bool booked, string handed, CancellationToken ct)
+    {
+        try
+        {
+            if (Outcomes is null || (await TextAsync(HandedPath, ct)).Split('\n').Contains(handed, StringComparer.Ordinal) || !await Outcomes.CancelledAsync(message, booked, ct))
+            {
+                return false;
+            }
+            await store.AppendAsync(HandedPath, TrackerCsvText.Encode(handed + "\n"), ct);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     /// <summary>The calls: the calendar's, read once a pass, joined with the ones read before that have not yet passed.</summary>
