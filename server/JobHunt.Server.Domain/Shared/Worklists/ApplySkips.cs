@@ -10,8 +10,9 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// ten forms and never reach the postings behind them. A skip is kept for a week, by the posting's address, in one table
 /// of three cells (address, day, reason); a skip that is the run's own trouble (a browser that froze, a run that ended
 /// before the row) is not kept, because the form was never read. A skip whose reason is the company's and not the posting's
-/// (see <see cref="Boards"/>) holds the company's whole board for the week. Taking a line out of the table, or naming the
-/// address in apply-reopen.tsv, puts the posting back on the list.
+/// (see <see cref="Boards"/>) holds the company's whole board for the week. A posting the lane read closed (see
+/// <see cref="Closed"/>) is held for good, because a closed posting does not come back. Taking a line out of the table,
+/// or naming the address in apply-reopen.tsv, puts the posting back on the list.
 /// </summary>
 public static partial class ApplySkips
 {
@@ -34,6 +35,21 @@ public static partial class ApplySkips
     /// <param name="table">The table's text.</param>
     /// <param name="day">The Central day.</param>
     public static HashSet<string> Remembered(string table, DateOnly day) => [.. Recent(table, day).Select(cells => Key(cells[0]))];
+
+    /// <summary>
+    /// The addresses the lane read closed on any day up to this one, as <see cref="Key"/> reads them: a skip whose reason
+    /// begins "closed" or "gone or closed", or that quotes LinkedIn's "No longer accepting applications" or "Not currently
+    /// accepting applications". The week does not end them: on 11/30 three of the four LinkedIn rows the lane found closed
+    /// had been read closed on 11/19, and each took a row of the day again.
+    /// </summary>
+    /// <param name="table">The table's text.</param>
+    /// <param name="day">The Central day.</param>
+    public static HashSet<string> Closed(string table, DateOnly day) =>
+        [.. Rows(table).Where(cells => cells.Length >= 3 && Written(cells) is { } written && written <= day && IsClosed(cells[2])).Select(cells => Key(cells[0]))];
+
+    /// <summary>True when the lane's reason says the posting is closed, a kind that never reopens.</summary>
+    /// <param name="reason">The reason the lane gave.</param>
+    public static bool IsClosed(string reason) => ClosedReason().IsMatch(reason.Trim());
 
     /// <summary>
     /// The company boards skipped within the last <see cref="Days"/> days for a reason that is the company's, as
@@ -83,8 +99,12 @@ public static partial class ApplySkips
     }
 
     private static IEnumerable<string[]> Recent(string table, DateOnly day) =>
-        table.Split('\n').Select(line => line.TrimEnd('\r').Split('\t'))
-            .Where(cells => cells.Length >= 2 && DateOnly.TryParseExact(cells[1], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly written) && day.DayNumber - written.DayNumber is >= 0 and < Days);
+        Rows(table).Where(cells => Written(cells) is { } written && day.DayNumber - written.DayNumber is >= 0 and < Days);
+
+    private static IEnumerable<string[]> Rows(string table) => table.Split('\n').Select(line => line.TrimEnd('\r').Split('\t'));
+
+    private static DateOnly? Written(string[] cells) =>
+        cells.Length >= 2 && DateOnly.TryParseExact(cells[1], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly written) ? written : null;
 
     /// <summary>
     /// A posting's address reduced to what names it: lower case, no trailing slash, no query or fragment, and no closing
@@ -102,6 +122,9 @@ public static partial class ApplySkips
 
     [GeneratedRegex(@"^(?:skipped:\s*)?no banked answer\b", RegexOptions.IgnoreCase)]
     private static partial Regex Unbanked();
+
+    [GeneratedRegex(@"^(?:skipped:\s*)?(?:gone or )?closed\b|\b(?:no longer|not currently) accepting applications\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ClosedReason();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();

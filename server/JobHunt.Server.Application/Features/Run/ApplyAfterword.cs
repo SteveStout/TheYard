@@ -76,16 +76,24 @@ public static partial class ApplyAfterword
         var kept = (result?.Rows ?? []).Where(row => row.Outcome == "skipped" && row.Reason is not null)
             .Select(row => (Row: list.Rows.FirstOrDefault(work => work.Row == row.Row), row.Reason))
             .Where(found => found.Row is not null)
-            .Select(found => ApplySkips.Line(found.Row!.Url, found.Reason!, day))
-            .OfType<string>()
-            .Distinct(StringComparer.Ordinal)
+            .Select(found => (Line: ApplySkips.Line(found.Row!.Url, found.Reason!, day), Closed: ApplySkips.IsClosed(found.Reason!)))
+            .Where(found => found.Line is not null)
+            .DistinctBy(found => found.Line, StringComparer.Ordinal)
             .ToList();
         if (kept.Count == 0)
         {
             return;
         }
-        await share.AppendAsync(WritePolicy.SkipsTable, string.Concat(kept), ct);
-        lines.Add($"{kept.Count} skipped forms kept off the list for {ApplySkips.Days} days: {WritePolicy.SkipsTable} (take a line out to try that posting again)");
+        await share.AppendAsync(WritePolicy.SkipsTable, string.Concat(kept.Select(found => found.Line)), ct);
+        int closed = kept.Count(found => found.Closed);
+        if (kept.Count > closed)
+        {
+            lines.Add($"{kept.Count - closed} skipped forms kept off the list for {ApplySkips.Days} days: {WritePolicy.SkipsTable} (take a line out to try that posting again)");
+        }
+        if (closed > 0)
+        {
+            lines.Add($"{closed} closed postings kept off the list for good: {WritePolicy.SkipsTable} (take a line out to try that posting again)");
+        }
     }
 
     private static async Task EssaysAsync(IShare share, DateOnly day, string folder, IReadOnlyList<SendRecord> sends, List<string> lines, CancellationToken ct)

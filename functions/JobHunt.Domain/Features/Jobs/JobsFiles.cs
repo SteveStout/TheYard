@@ -12,7 +12,8 @@ namespace JobHunt.Domain.Features.Jobs;
 /// unseen. A passed row's Hold cell names what keeps it off READY (the resume headline the builder will refuse), and
 /// the jobs lane writes such a row under NEEDS STEVE with the Hold as its control. Its Form cell names what the
 /// posting's application form requires that no bank answers ("FORM: essay required"), for the row's Notes. Its
-/// DiscoverySource cell names where the role was first discovered (DiscoverySources), for the scorecard.
+/// DiscoverySource cell names where the role was first discovered (DiscoverySources), for the scorecard. Also in: the
+/// 6 AM apply lane's skip table (nightly/apply-skipped.tsv), read for the postings the lane found closed.
 /// </summary>
 public static partial class JobsFiles
 {
@@ -24,6 +25,38 @@ public static partial class JobsFiles
 
     /// <summary>The inbox pass's leads file for a Central day.</summary>
     public static string Leads(DateOnly day) => $"nightly/leads-{day:yyyy-MM-dd}.md";
+
+    /// <summary>The 6 AM apply lane's table of the postings it read and would not submit: address, day, reason.</summary>
+    public const string Skips = "nightly/apply-skipped.tsv";
+
+    /// <summary>The gate a posting the apply lane read closed fails.</summary>
+    public const string ClosedFailure = "closed: the apply lane read this posting closed (" + Skips + ")";
+
+    /// <summary>
+    /// The addresses the apply lane read closed on any day up to this one, reduced as <see cref="Key"/> reduces them: a
+    /// skip whose reason begins "closed" or "gone or closed", or that quotes LinkedIn's "No longer accepting applications"
+    /// or "Not currently accepting applications". A closed posting does not come back, so the picker drops it however old
+    /// the line is; the server's ApplySkips.Closed reads the same table the same way for the morning.
+    /// </summary>
+    /// <param name="table">The skip table's text.</param>
+    /// <param name="today">The Central day.</param>
+    public static HashSet<string> ClosedKeys(string table, DateOnly today) =>
+        [.. table.Split('\n').Select(line => line.TrimEnd('\r').Split('\t'))
+            .Where(cells => cells.Length >= 3 && DateOnly.TryParseExact(cells[1], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly written) && written <= today && ClosedReason().IsMatch(cells[2].Trim()))
+            .Select(cells => Key(cells[0]))];
+
+    /// <summary>
+    /// A posting's address reduced to what names it: lower case, no trailing slash, no query or fragment, and no closing
+    /// /application (an Ashby form and its posting are one page).
+    /// </summary>
+    /// <param name="link">The address.</param>
+    public static string Key(string link)
+    {
+        string trimmed = link.Trim();
+        int end = trimmed.IndexOfAny(['?', '#']);
+        string path = (end < 0 ? trimmed : trimmed[..end]).TrimEnd('/').ToLowerInvariant();
+        return path.EndsWith("/application", StringComparison.Ordinal) ? path[..^"/application".Length] : path;
+    }
 
     /// <summary>The columns, in order.</summary>
     public static readonly IReadOnlyList<string> Columns = ["Source", "Company", "Title", "Level", "Url", "BoardKind", "Posted", "DaysOld", "Band", "BandFlag", "Remote", "Confirmed", "Stack", "TrackerNote", "WhyPassed", "Hold", "Form", "DiscoverySource"];
@@ -109,6 +142,9 @@ public static partial class JobsFiles
 
     [GeneratedRegex(@"^## \S+ \| ([^,|]+)[^|]*\| (\d{4}-\d{2}-\d{2}) \d{2}:\d{2} Central \|")]
     private static partial Regex Section();
+
+    [GeneratedRegex(@"^(?:skipped:\s*)?(?:gone or )?closed\b|\b(?:no longer|not currently) accepting applications\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ClosedReason();
 
     [GeneratedRegex(@"\$(\d{2,3})K", RegexOptions.IgnoreCase)]
     private static partial Regex Thousands();

@@ -38,8 +38,8 @@ public static class ApplyPostings
     }
 
     /// <summary>
-    /// The postings less the ones the lane read and skipped on their forms in the last week (<see cref="ApplySkips"/>),
-    /// and less every other posting on the board of a company whose form stopped the lane for the company's own reason
+    /// The postings less the ones the lane read closed on any morning (<see cref="ApplySkips.Closed"/>), less the ones it
+    /// read and skipped on their forms in the last week (<see cref="ApplySkips"/>), and less every other posting on the board of a company whose form stopped the lane for the company's own reason
     /// (<see cref="ApplySkips.Boards"/>), as one count line each. A form the reopen list names is worked first, never
     /// held back by the memory, and a slot run's caught role is its own posting.
     /// </summary>
@@ -55,14 +55,21 @@ public static class ApplyPostings
             return postings;
         }
         string table = await share.ReadAsync(WritePolicy.SkipsTable, ct);
+        var closed = ApplySkips.Closed(table, reads.Day);
         var skipped = ApplySkips.Remembered(table, reads.Day);
         var boards = ApplySkips.Boards(table, reads.Day);
-        var reopened = skipped.Count > 0 && await share.ExistsAsync(ReopenList, ct) ? ReopenKeys(await share.ReadAsync(ReopenList, ct)).ToHashSet(StringComparer.Ordinal) : [];
+        var reopened = skipped.Count + closed.Count > 0 && await share.ExistsAsync(ReopenList, ct) ? ReopenKeys(await share.ReadAsync(ReopenList, ct)).ToHashSet(StringComparer.Ordinal) : [];
         if (skipped.Count > 0 && (await share.ListAsync(string.Empty, StandardAnswers, ct)).FirstOrDefault() is { } answers)
         {
             reopened.UnionWith(ApplySkips.Answered(table, reads.Day, RunSlot.Day(answers.Changed)));
         }
+        closed.ExceptWith(reopened);
         skipped.ExceptWith(reopened);
+        int gone = postings.RemoveAll(posting => closed.Contains(ApplySkips.Key(posting.Link)));
+        if (gone > 0)
+        {
+            dropped.Add(new Dropped($"{gone} postings", $"off the list before the gates: the lane read them closed, and a closed posting does not come back ({WritePolicy.SkipsTable})"));
+        }
         int held = postings.RemoveAll(posting => skipped.Contains(ApplySkips.Key(posting.Link)));
         if (held > 0)
         {
