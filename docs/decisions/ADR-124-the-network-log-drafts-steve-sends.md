@@ -156,3 +156,7 @@ What stopped being true: "Shadow, the default and the shipped setting" in the ad
 - **The health route says the switch**, `on` or `shadow` as the pass reads it.
 
 The stop is one setting: `NETWORK_SEND=shadow` puts every reconnect back to a draft at the next pass. `ReconnectGateTests`, `ReconnectRetryTests`, `ReconnectSendTests` and `MergerHealthTests` hold it.
+
+## Addendum, @DATE@ (@VER@): RECONNECT-v2 carries one link
+
+What stopped being true: that an email reconnect carries the seven portfolio links (the addenda of 1.0.5.196 and 1.0.5.200). RECONNECT-v2 is v1 word for word with the block replaced by the one link, the review page with the send's code, on its own line before "Thanks,"; its first screen holds the resume, the recommendations, About, GitHub, LinkedIn and the blog (ADR-118, the addendum "one link in every message, and no attachment"). The golden files changed with it, and `ReconnectTemplateTests` and `ReconnectGateTests` hold it.

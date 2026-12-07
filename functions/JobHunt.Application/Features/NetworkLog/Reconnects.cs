@@ -20,7 +20,7 @@ public enum SendMode
 public sealed record ReconnectResult(int Sent, int Drafted, IReadOnlyDictionary<string, int> Held, IReadOnlyList<string> Failed);
 
 /// <summary>
-/// The week's email reconnects in RECONNECT-v1, which send themselves once NETWORK_SEND reads on. Each due email row passes the guards with its thread read now, gets one code the
+/// The week's email reconnects in RECONNECT-v2, which send themselves once NETWORK_SEND reads on. Each due email row passes the guards with its thread read now, gets one code the
 /// make_ref.py way, and is rendered with the second question its tracker rows call for. In shadow it is written as a
 /// draft into its thread, as before, and as the HTML that would send; in `on` it goes out through the campaign's
 /// mail port into its thread, counts only once Gmail shows it under Sent, and is recorded: the row marked with the

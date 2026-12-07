@@ -4,8 +4,8 @@ namespace JobHunt.Functions.Tests;
 
 /// <summary>
 /// What of a written draft reaches Gmail (ReplyDraftBody, the placer): only the greeting onward, never the OBJECTIVE or
-/// NO-LINKS lines above it; the Portfolio block built by code under one new code, between the last paragraph and the
-/// sign-off, unless NO-LINKS names the carve-out; and a draft that holds a note to Steve, an OBJECTIVE line, a typed
+/// NO-LINKS lines above it; the one link built by code under one new code, after the drafter's "two minutes:" lead-in or
+/// alone between the last paragraph and the sign-off, unless NO-LINKS names the carve-out; and a draft that holds a note to Steve, an OBJECTIVE line, a typed
 /// portfolio or google.com/url address, or a sign-off other than Thanks and Steve is refused with its reason, written again
 /// once, and closed unplaced the second time. People, companies and addresses are invented.
 /// </summary>
@@ -19,7 +19,7 @@ public sealed partial class ReplyDraftTests
     private const string AllFour = Objective + "\nDana,\n\nThursday works.\n\n[Note to Steve: confirm the rate first]\n\nResume: https://theyard.stevenstout.biz/?view=review\nLinkedIn: https://www.linkedin.com/in/stevenwstout\n\nThanks,\nSteven\n";
 
     [Fact]
-    public void Only_the_greeting_onward_is_placed_and_the_block_carries_one_code_on_all_seven_links()
+    public void Only_the_greeting_onward_is_placed_and_the_one_link_carries_the_code_before_the_sign_off()
     {
         var reply = ReplyDraftBody.Read(Clean)!;
         Assert.Null(reply.Refused);
@@ -29,14 +29,30 @@ public sealed partial class ReplyDraftTests
         Assert.StartsWith("Dana,\n\nGood afternoon!\n", mail.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("OBJECTIVE", mail.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("OBJECTIVE", mail.Html, StringComparison.Ordinal);
-        Assert.EndsWith("Thursday at 2 PM Central?\n\nPortfolio\n" + string.Join("\n", Portfolio.Links("abc123").Select(l => $"{l.Label} -> {l.Url}")) + "\n\nThanks,\nSteve", mail.Text, StringComparison.Ordinal);
+        Assert.EndsWith("Thursday at 2 PM Central?\n\nhttps://theyard.stevenstout.biz/?view=review&r=abc123\n\nThanks,\nSteve", mail.Text, StringComparison.Ordinal);
         Assert.StartsWith("<div>Dana,</div><div><br></div><div>Good afternoon!</div>", mail.Html, StringComparison.Ordinal);
-        Assert.Contains("<div>Could you send the invite for <b>Thursday at 2 PM Central</b>?</div><div><br></div><div><b>Portfolio</b></div><ul>", mail.Html, StringComparison.Ordinal);
-        Assert.EndsWith("</ul><div><br></div><div>Thanks,</div><div>Steve</div>", mail.Html, StringComparison.Ordinal);
-        Assert.Equal(7, mail.Html.Split("<li><a href=").Length - 1);
-        Assert.Equal(7, mail.Html.Split("r=abc123").Length - 1);
+        Assert.EndsWith("<div>Could you send the invite for <b>Thursday at 2 PM Central</b>?</div><div><br></div><div><a href=\"https://theyard.stevenstout.biz/?view=review&amp;r=abc123\">theyard.stevenstout.biz/?view=review&amp;r=abc123</a></div><div><br></div><div>Thanks,</div><div>Steve</div>", mail.Html, StringComparison.Ordinal);
+        Assert.Equal(1, mail.Html.Split("<a href=").Length - 1);
+        Assert.Equal(1, mail.Text.Split("https://").Length - 1);
         Assert.DoesNotContain(">http", mail.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("**", mail.Text, StringComparison.Ordinal);
+    }
+
+    // The qualifier reply as the messages mock draws it (card ANY DAY): NEW 3, the one link after it, in place of the
+    // Verified line and the seven links; it is still a draft that waits to be sent by hand.
+    private const string Qualifier = Objective + "\nDana,\n\nThank you for following up on the **Remote Staff Software Engineer** role.\n\nI cut release cycles in half on .NET 10 on Azure.\n\nYou can confirm who I am and see my work in two minutes:\n\nIf I get these answers confirmed in writing, I can move fast:\n\n- Which company is hiring for this role?\n\nWhat do we need to move this forward?\n\nThanks,\nSteve\n";
+
+    [Fact]
+    public void The_qualifier_carries_the_one_link_after_its_two_minutes_line_and_nowhere_else()
+    {
+        var mail = ReplyDraftBody.Mail(ReplyDraftBody.Read(Qualifier)!, "abc123");
+
+        Assert.Contains("\n\nYou can confirm who I am and see my work in two minutes: https://theyard.stevenstout.biz/?view=review&r=abc123\n\nIf I get these answers confirmed in writing, I can move fast:\n", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("<div>You can confirm who I am and see my work in two minutes: <a href=\"https://theyard.stevenstout.biz/?view=review&amp;r=abc123\">theyard.stevenstout.biz/?view=review&amp;r=abc123</a></div>", mail.Html, StringComparison.Ordinal);
+        Assert.EndsWith("What do we need to move this forward?\n\nThanks,\nSteve", mail.Text, StringComparison.Ordinal);
+        Assert.Equal(1, mail.Text.Split("https://").Length - 1);
+        Assert.Equal(1, mail.Html.Split("<a href=").Length - 1);
+        Assert.DoesNotContain(">http", mail.Html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -45,8 +61,8 @@ public sealed partial class ReplyDraftTests
         var reply = ReplyDraftBody.Read("NO-LINKS: the 10/29 logistics carve-out, a day-before confirmation\n" + Clean)!;
         Assert.True(reply.NoLinks);
         var mail = ReplyDraftBody.Mail(reply, null);
-        Assert.DoesNotContain("Portfolio", mail.Text, StringComparison.Ordinal);
-        Assert.DoesNotContain("<ul>", mail.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain(Portfolio.Site, mail.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("<a ", mail.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("NO-LINKS", mail.Text, StringComparison.Ordinal);
         Assert.EndsWith("2 PM Central?\n\nThanks,\nSteve", mail.Text, StringComparison.Ordinal);
         Assert.False(ReplyDraftBody.Read("NO-LINKS: he has them\n" + Clean)!.NoLinks);
@@ -134,7 +150,7 @@ public sealed partial class ReplyDraftTests
 
         await new ReplyDrafts(scratch.Store, Mailbox(), writer, new Fixed(Now.AddMinutes(5))).RunAsync(CancellationToken.None);
 
-        Assert.DoesNotContain("Portfolio", Assert.Single(writer.Mails).Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Portfolio.Site, Assert.Single(writer.Mails).Text, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(scratch.Root, "inbox", "link-tokens")));
     }
 

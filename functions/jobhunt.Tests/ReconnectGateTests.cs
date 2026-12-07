@@ -138,7 +138,7 @@ public sealed class ReconnectGateTests : IDisposable
     }
 
     [Fact]
-    public async Task The_rendered_reconnect_carries_the_blog_and_no_old_about_path()
+    public async Task The_sent_reconnect_carries_the_one_link_to_the_review_page_and_no_old_about_path()
     {
         await _w.AddAsync(ReconnectWorld.Due("pat@acme.example.com", 1));
 
@@ -146,8 +146,9 @@ public sealed class ReconnectGateTests : IDisposable
 
         var sent = Assert.Single(_w.Mail.Sent);
         Assert.DoesNotContain("/about", sent.Text + sent.Html, StringComparison.Ordinal);
-        Assert.Contains("view=blog", sent.Text, StringComparison.Ordinal);
-        Assert.Contains("view=blog", sent.Html, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(sent.Text, "https?://"));
+        Assert.Contains("view=review&r=", sent.Text, StringComparison.Ordinal);
+        Assert.Contains("view=review&amp;r=", sent.Html, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -4,7 +4,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// RECONNECT-v1 against Steve's own shape of 17 November, byte for byte from golden files (both second questions, the
+/// RECONNECT-v2 (Steve's own shape of 17 November, the seven links become the one link), byte for byte from golden files (both second questions, the
 /// plain part and the HTML part); the checks a reconnect must pass; the second question read from the tracker; one
 /// test a guard; and the code minted the make_ref.py way.
 /// </summary>
@@ -28,33 +28,26 @@ public sealed class ReconnectTemplateTests
     [Theory]
     [InlineData(ReconnectQuestion.Status, "status")]
     [InlineData(ReconnectQuestion.Remote, "remote")]
-    public void RECONNECT_v1_renders_Steve_s_shape_byte_for_byte(ReconnectQuestion question, string file)
+    public void RECONNECT_v2_renders_Steve_s_shape_byte_for_byte(ReconnectQuestion question, string file)
     {
         var mail = ReconnectTemplate.Render("Pat", "the platform consolidation on .NET 10.", "RE: Platform role", question, "abc123");
         Assert.Equal(Golden(file + ".txt"), mail.Text);
         Assert.Equal(Golden(file + ".html"), mail.Html);
         Assert.Equal("Re: Platform role", mail.Subject);
         Assert.Empty(ReconnectTemplate.Check(mail, "abc123"));
-        Assert.Equal("RECONNECT-v1", ReconnectTemplate.Version);
+        Assert.Equal("RECONNECT-v2", ReconnectTemplate.Version);
     }
 
     [Fact]
-    public void The_About_link_opens_the_author_page_never_the_page_for_crawlers()
+    public void The_one_link_is_the_review_page_and_no_other_address_is_printed()
     {
+        Assert.Equal("https://theyard.stevenstout.biz/?view=review&r=abc123", ReconnectTemplate.Link("abc123"));
         var mail = ReconnectTemplate.Render("Pat", "the role", "Role", ReconnectQuestion.Remote, "abc123");
-        Assert.Equal("https://theyard.stevenstout.biz/?doc=author&r=abc123", ReconnectTemplate.Links("abc123").Single(link => link.Label == "About").Url);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(mail.Text, "https?://"));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(mail.Html, "<a href="));
         Assert.DoesNotContain("/about", mail.Text + mail.Html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_links_are_seven_with_the_blog_after_about()
-    {
-        // Steve 11/29 08:16 CST: "All emails like this should include my blog link".
-        Assert.Equal(["Resume", "Site", "GitHub", "LinkedIn \u2713 identity verified", "About", "Blog", "Recommendations"], ReconnectTemplate.Links("abc123").Select(link => link.Label));
-        Assert.Equal("https://theyard.stevenstout.biz/?view=blog&r=abc123", ReconnectTemplate.Links("abc123").Single(link => link.Label == "Blog").Url);
-        var mail = ReconnectTemplate.Render("Pat", "the role", "Role", ReconnectQuestion.Remote, "abc123");
-        Assert.Contains("<li><a href=\"https://theyard.stevenstout.biz/?view=blog&amp;r=abc123\"><b>Blog</b></a></li>", mail.Html, StringComparison.Ordinal);
-        Assert.Contains("Blog -> https://theyard.stevenstout.biz/?view=blog&r=abc123", mail.Text, StringComparison.Ordinal);
+        Assert.Empty(ReconnectTemplate.Check(mail, "abc123"));
+        Assert.Contains("links", ReconnectTemplate.Check(mail with { Text = mail.Text.Replace("r=abc123", "r=zzz999", StringComparison.Ordinal) }, "abc123"));
     }
 
     [Fact]

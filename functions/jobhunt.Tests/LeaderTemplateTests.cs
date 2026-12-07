@@ -8,7 +8,7 @@ namespace JobHunt.Functions.Tests;
 /// Template A v3 (ADR-118, the addendum "A leader's email asks to be sent down"): the leaders lane names the leader one
 /// level above the seat (RULE 73), so the Track A email it leads to closes with the ask to be sent down to the team, in
 /// the words Steve approved on 11 November; the lane's row says so in a Lane cell the jobs lane's rows do not carry; the
-/// lead keeps it as the run that wrote it; and only that lead gets v3. Every other A keeps v2, B keeps v1, and v2 stays
+/// lead keeps it as the run that wrote it; and only that lead gets v3. Every other A keeps v2, B is v2, and v2 stays
 /// readable. Every person, company and address here is made up.
 /// </summary>
 public sealed class LeaderTemplateTests
@@ -92,7 +92,7 @@ public sealed class LeaderTemplateTests
         Assert.Equal(("A", "v3"), (CampaignTemplate.For(leader).Id, CampaignTemplate.For(leader).Version));
         Assert.Equal(("A", "v2"), (CampaignTemplate.For(jobs).Id, CampaignTemplate.For(jobs).Version));
         Assert.Equal(("A", "v2"), (CampaignTemplate.For(unknown).Id, CampaignTemplate.For(unknown).Version));
-        Assert.Equal(("B", "v1"), (CampaignTemplate.For(cold).Id, CampaignTemplate.For(cold).Version));
+        Assert.Equal(("B", "v2"), (CampaignTemplate.For(cold).Id, CampaignTemplate.For(cold).Version));
     }
 
     [Theory]

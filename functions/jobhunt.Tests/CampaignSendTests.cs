@@ -63,6 +63,7 @@ public sealed class CampaignSendTests
     [Theory]
     [InlineData('A', "A-v2", 1)]
     [InlineData('B', "B-v1", 7)]
+    [InlineData('B', "B-v2", 1)]
     [InlineData('A', "A-v1", 7)]
     public void F12_each_approved_template_renders_byte_for_byte(char track, string fixture, int links)
     {
@@ -96,9 +97,10 @@ public sealed class CampaignSendTests
     }
 
     // The LinkedIn bullet says what LinkedIn checked (ADR-118 and ADR-124, the addenda on it). The linked word stays
-    // "LinkedIn" and the words after the mark read as plain text, in every email the repository writes with the block.
+    // "LinkedIn" and the words after the mark read as plain text, in the two templates that still read back with the block
+    // (the reconnect carries the one link since the addendum on one link in every message).
     [Fact]
-    public void The_LinkedIn_line_reads_identity_verified_in_A_v1_B_v1_and_the_reconnect()
+    public void The_LinkedIn_line_reads_identity_verified_in_A_v1_and_B_v1()
     {
         const string Words = "LinkedIn \u2713 identity verified";
         const string Address = "https://theyard.stevenstout.biz/api/go/linkedin?r=abc123";
@@ -110,9 +112,6 @@ public sealed class CampaignSendTests
             Assert.Contains($"\n{Words}: {Address}\n", email.Text, StringComparison.Ordinal);
             Assert.Contains(Html, email.Html, StringComparison.Ordinal);
         }
-        var reconnect = ReconnectTemplate.Render("Pat", "the platform", "RE: Role", ReconnectQuestion.Remote, "abc123");
-        Assert.Contains($"\n{Words} -> {Address}\n", reconnect.Text, StringComparison.Ordinal);
-        Assert.Contains(Html, reconnect.Html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -125,7 +124,7 @@ public sealed class CampaignSendTests
 
         Assert.Equal("https://theyard.stevenstout.biz/?view=blog&r=xyz789", values["BlogLink"]);
         Assert.Equal("https://theyard.stevenstout.biz/api/go/linkedin-recs?r=xyz789", values["RecommendationsLink"]);
-        var email = TemplateRender.Render(CampaignTemplate.For('B'), TemplateRender.Values(Lead(edit: b => b.RefCode = null), Eight), TemplateRender.Optional);
+        var email = TemplateRender.Render(CampaignTemplate.All.Single(t => t.Id == "B" && t.Version == "v1"), TemplateRender.Values(Lead(edit: b => b.RefCode = null), Eight), TemplateRender.Optional);
         Assert.False(email.Complete);
         Assert.Equal(["BlogLink", "RecommendationsLink"], email.Blanks);
     }
@@ -196,7 +195,7 @@ public sealed class CampaignSendTests
         Assert.StartsWith("[TEST] ", mail.Subject, StringComparison.Ordinal);
         Assert.DoesNotContain("pat@acmedental.com", mail.Text + mail.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("r=abc123", mail.Text + mail.Html, StringComparison.Ordinal);
-        Assert.Equal(7, System.Text.RegularExpressions.Regex.Matches(mail.Html, "r=tst001").Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(mail.Html, "r=tst001"));
         Assert.Null(CampaignTestSend.TestMail(Lead('B', edit: b => b.WhatTheyDo = " "), "steve@example.com", Eight));
     }
 
@@ -208,7 +207,7 @@ public sealed class CampaignSendTests
         var named = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(Lead(track), Eight), TemplateRender.Optional);
         var mailbox = Lead(track, edit: b => { b.FirstName = ""; b.ContactName = "Acme Dental"; b.ContactTitle = LeadSpool.CompanyMailbox; b.ContactEmail = "careers@acmedental.com"; });
         var email = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(mailbox, Eight), TemplateRender.OptionalFor(mailbox));
-        // A v2 opens on the role since 12/3 (the Check my work line leads, Steve 09:22 CST); B v1 on the greeting.
+        // A v2 opens on the role since 12/3 (the Check my work line leads, Steve 09:22 CST); B on the greeting.
         string opener = track == 'A' ? "I just applied " : "Good morning! ";
         Assert.True(email.Complete, string.Join(", ", email.Blanks));
         Assert.StartsWith(opener, email.Text, StringComparison.Ordinal);
@@ -411,7 +410,7 @@ public sealed class CampaignSendTests
         var result = await send.RunAsync(CampaignMode.On, CancellationToken.None);
 
         var sent = Assert.Single(db.Emails, e => e.CentralDay == new DateOnly(2026, 10, 24));
-        Assert.Equal(("dustin.johnson@seeq.com", "B", "v1"), (sent.To, sent.TemplateId, sent.TemplateVersion));
+        Assert.Equal(("dustin.johnson@seeq.com", "B", "v2"), (sent.To, sent.TemplateId, sent.TemplateVersion));
         Assert.Equal(1, result.Held["30-day rule"]);
         Assert.Equal(1, mail.Calls);
     }

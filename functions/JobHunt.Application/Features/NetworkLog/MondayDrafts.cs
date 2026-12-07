@@ -17,7 +17,7 @@ public sealed record MondayResult(int Due, int Drafted, int RenderFailed, IReadO
 
 /// <summary>
 /// The week's follow-ups, on a Monday: the due rows through FOLLOWUP-v1 and its checks, written to the share as
-/// would-drafts in shadow. In `on`, a row whose newest exchange was by email is a reconnect in RECONNECT-v1 (Reconnects):
+/// would-drafts in shadow. In `on`, a row whose newest exchange was by email is a reconnect in RECONNECT-v2 (Reconnects):
 /// its guards, its code, and, while NETWORK_SEND reads shadow, a Gmail draft into its own thread under
 /// Follow-up/Ready read back before the row is marked Drafted, beside the HTML that would send; with NETWORK_SEND on,
 /// the send itself. A row is Drafted only once its DraftId is stored, so a second build the same Monday writes
