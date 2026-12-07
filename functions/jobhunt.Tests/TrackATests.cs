@@ -18,7 +18,7 @@ public sealed partial class TrackATests
     public void A_v2_is_the_only_A_the_send_selects_and_v1_stays_in_the_code_for_history()
     {
         Assert.Equal(("A", "v2"), (CampaignTemplate.For('A').Id, CampaignTemplate.For('A').Version));
-        Assert.Equal("v1", CampaignTemplate.For('B').Version);
+        Assert.Equal("v2", CampaignTemplate.For('B').Version);
         Assert.Contains(CampaignTemplate.All, t => t.Id == "A" && t.Version == "v1");
         Assert.Equal(["v2"], CampaignTemplate.All.Where(t => t.Id == "A" && t.Version == CampaignTemplate.CurrentFor('A')).Select(t => t.Version));
     }

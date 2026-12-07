@@ -12,12 +12,13 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
 
     /// <summary>
     /// The version the send renders for a track: A v2 (approved 10/28, the short post-application email with its one
-    /// link) and B v1. Templates are code, not configuration, and change only on an approval, which is why a new one
+    /// link) and B v2 (approved with one link in every message, B v1's words with its links list keeping the Site line only: one link in every
+    /// message). Templates are code, not configuration, and change only on an approval, which is why a new one
     /// arrives as its own files beside the old ones and this one line moves to it: the text that went out can still be
     /// read back at the version that sent it, A v1 among them, and nothing already sent is rewritten by the change.
     /// Nothing selects a version that is not current, except A v3 for a lead the leaders lane wrote (LeaderVersion).
     /// </summary>
-    public static string CurrentFor(char track) => track == 'A' ? "v2" : "v1";
+    public static string CurrentFor(char track) => track is 'A' or 'B' ? "v2" : "v1";
 
     /// <summary>
     /// The Day 7 follow-up (RULE 25 as amended 12/5, Steve's wording 17:30): F v1, a reply in the first email's thread with
@@ -87,8 +88,8 @@ public sealed record RenderedEmail(string? Subject, string? Text, string? Html, 
 /// adds nothing. The plain body drops the Markdown marks and leaves the links bare; the HTML body is Gmail's
 /// own shape, a div a line with no p and no pre, because Gmail adds its own indentation to those two and the
 /// message arrives broken; Links in bold, so the one part a reader is meant to act on is the part they see
-/// first; the seven links (Resume, Site, GitHub, LinkedIn, About, Blog, Recommendations) a list of anchors whose bold
-/// label is the link text, the address only in the href, each carrying its ?r= code; and a line that is
+/// first; a links list (B v2's one Site line; B v1's seven, Resume to Recommendations, read back as sent) a list of
+/// anchors whose bold label is the link text, the address only in the href, each carrying its ?r= code; and a line that is
 /// one address alone, as Template A v2's one link is, an anchor in HTML and the bare address in the plain body. A required
 /// blank renders nothing and names the blank.
 /// </summary>

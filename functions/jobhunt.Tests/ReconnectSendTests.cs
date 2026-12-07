@@ -4,7 +4,7 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// The email reconnect's two modes end to end on fakes: shadow never calls the mail port and drafts in RECONNECT-v1
+/// The email reconnect's two modes end to end on fakes: shadow never calls the mail port and drafts in RECONNECT-v2
 /// beside the would-send HTML; `on` never calls the draft port for an email row, sends into the thread, counts a send
 /// only once Sent shows it, and records it (the row, the code's spool row, the tracker fragment, the day's sent file);
 /// a guard holds and drafts nothing; a flip of NETWORK_SEND sends the day's drafts and deletes them; a bounce asks
@@ -134,7 +134,7 @@ public sealed class ReconnectSendTests : IDisposable
         Assert.StartsWith("code,person,company,channel,role,thread,sent,lane\r\n", token, StringComparison.Ordinal);
         Assert.EndsWith(",Pat Lee,Acme,Email,,t-1,2026-11-23T12:00:00Z,NetworkLogPass\r\n", token, StringComparison.Ordinal);
         Assert.Contains(token.Split("\r\n")[1][..6], sent.Text, StringComparison.Ordinal);
-        Assert.Contains("SENT by NetworkLogPass 6:00 AM CST 11/23: email reconnect RECONNECT-v1", Read("inbox/tracker-inbox/" + Assert.Single(Files("inbox/tracker-inbox"))), StringComparison.Ordinal);
+        Assert.Contains("SENT by NetworkLogPass 6:00 AM CST 11/23: email reconnect RECONNECT-v2", Read("inbox/tracker-inbox/" + Assert.Single(Files("inbox/tracker-inbox"))), StringComparison.Ordinal);
         Assert.StartsWith("06:00\tPat Lee\tAcme\tpat@acme.com\tt-1\ts-1\t", Read("networklog/sent/2026-11-23.tsv"), StringComparison.Ordinal);
         Assert.Empty(Files("networklog/would-sends/2026-11-23"));
     }

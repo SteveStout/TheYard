@@ -20,8 +20,10 @@ public sealed record ReplyMail(string Text, string Html);
 /// "Name," greeting, then prose and a sign-off; only the greeting onward is placed, and the header lines are read as
 /// fields. A draft is refused, with the reason its row carries after "needs fix: ", when it has no greeting line, when a
 /// note to Steve or an OBJECTIVE line sits in the body, when the body types its own portfolio address or a google.com/url
-/// one, or when the line after the sign-off word is not "Steve". The Portfolio block is never the drafter's: it is built
-/// here, from the shared Portfolio builder, between the last paragraph and the sign-off, unless NO-LINKS stands.
+/// one, or when the line after the sign-off word is not "Steve". The one link is never the drafter's: it is built here,
+/// from the shared Portfolio builder, after the drafter's lead-in line ("You can confirm who I am and see my work in two
+/// minutes:", any line ending "two minutes:"), or on its own line between the last paragraph and the sign-off when the
+/// draft has no lead-in, unless NO-LINKS stands.
 /// </summary>
 public static partial class ReplyDraftBody
 {
@@ -74,25 +76,36 @@ public static partial class ReplyDraftBody
     public static bool HoldsNote(string text) => Note().IsMatch(text) || Objective().IsMatch(text);
 
     /// <summary>
-    /// The mail for a draft that may be placed: its prose, a blank line, the Portfolio block carrying the code (none when
-    /// the code is null, for NO-LINKS), a blank line and the sign-off with the name. A **bold** span is bold in the HTML
-    /// and plain in the text.
+    /// The mail for a draft that may be placed: its prose with the one link carrying the code after the drafter's lead-in
+    /// line, or, with no lead-in, the prose, a blank line and the link alone; then a blank line and the sign-off with the
+    /// name. No link and no line for it when the code is null, for NO-LINKS. A **bold** span is bold in the HTML and plain
+    /// in the text.
     /// </summary>
     /// <param name="reply">The draft as read.</param>
-    /// <param name="code">The send's code, or null for no block.</param>
+    /// <param name="code">The send's code, or null for no link.</param>
     public static ReplyMail Mail(ReplyText reply, string? code)
     {
         string[] prose = reply.Prose.Split('\n');
         string[] tail = ["", reply.SignOff, Name];
-        IReadOnlyList<string> block = code is null ? [] : ["", .. Portfolio.Lines(code)];
-        string text = string.Join("\n", [.. prose.Select(l => Bold().Replace(l, "$1")), .. block, .. tail]);
-        string html = string.Concat(prose.Select(Div)) + (code is null ? string.Empty : "<div><br></div>" + Portfolio.Html(code)) + string.Concat(tail.Select(Div));
+        int lead = code is null ? -1 : Array.FindLastIndex(prose, l => LeadIn().IsMatch(l));
+        IReadOnlyList<string> alone = code is null || lead >= 0 ? [] : ["", Portfolio.Line(null, code)];
+        string text = string.Join("\n", [.. prose.Select((l, i) => i == lead ? Portfolio.Line(Plain(l), code!) : Plain(l)), .. alone, .. tail]);
+        string html = string.Concat(prose.Select((l, i) => i == lead ? Portfolio.Html(Inline(l), code!) : Div(l)))
+            + (alone.Count == 0 ? string.Empty : "<div><br></div>" + Portfolio.Html(null, code!)) + string.Concat(tail.Select(Div));
         return new ReplyMail(text, html);
     }
 
     /// <summary>One prose line as Gmail's div, its **bold** spans as b.</summary>
-    private static string Div(string line) =>
-        line.Trim().Length == 0 ? "<div><br></div>" : $"<div>{Bold().Replace(WebUtility.HtmlEncode(line), "<b>$1</b>")}</div>";
+    private static string Div(string line) => line.Trim().Length == 0 ? "<div><br></div>" : $"<div>{Inline(line)}</div>";
+
+    /// <summary>One prose line as HTML, its **bold** spans as b.</summary>
+    private static string Inline(string line) => Bold().Replace(WebUtility.HtmlEncode(line), "<b>$1</b>");
+
+    /// <summary>One prose line as plain text, its **bold** marks taken out.</summary>
+    private static string Plain(string line) => Bold().Replace(line, "$1");
+
+    [GeneratedRegex(@"\btwo minutes:\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex LeadIn();
 
     [GeneratedRegex(@"^[A-Z][a-zA-Z.\- ]{1,30},\s*$")]
     private static partial Regex Greeting();
