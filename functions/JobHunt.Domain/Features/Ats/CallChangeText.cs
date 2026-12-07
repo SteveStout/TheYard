@@ -10,7 +10,8 @@ namespace JobHunt.Domain.Features.Ats;
 /// <param name="ThreadId">The Gmail thread.</param>
 /// <param name="Sentences">Their first two sentences.</param>
 /// <param name="At">When it was received.</param>
-public sealed record CallChangeNotice(CallChangeVerdict Verdict, string Name, string Company, string Address, string ThreadId, string Sentences, DateTimeOffset At);
+/// <param name="MessageId">The Gmail message, which the tracker row names so the outcomes pass can admit it.</param>
+public sealed record CallChangeNotice(CallChangeVerdict Verdict, string Name, string Company, string Address, string ThreadId, string Sentences, DateTimeOffset At, string MessageId = "");
 
 /// <summary>
 /// The call watch's words: the mail to Steve's own address, the line on dispatch/CALL-CHANGES.md the card prints, and
@@ -62,10 +63,11 @@ public static class CallChangeText
             + string.Concat(new[] { line }.Concat(kept).Select(l => $"- {l}\n"));
     }
 
-    /// <summary>The tracker row through the spool: person, company, what happened, the day, the address, their words and the thread.</summary>
+    /// <summary>The tracker row through the spool: person, company, what happened, the day, the address, their words, the thread and the message.</summary>
     /// <param name="n">The change.</param>
     public static string[] Row(CallChangeNotice n) =>
-        [n.Name, n.Company, $"Email received: call {n.Verdict.Class}", CentralClock.Local(n.At).ToString("M/d/yyyy", Inv), n.Address, $"\"{n.Sentences}\" Gmail thread {n.ThreadId}."];
+        [n.Name, n.Company, $"Email received: call {n.Verdict.Class}", CentralClock.Local(n.At).ToString("M/d/yyyy", Inv), n.Address,
+            $"\"{n.Sentences}\" Gmail thread {n.ThreadId}." + (n.MessageId.Length > 0 ? $" Gmail message {n.MessageId}." : string.Empty)];
 
     /// <summary>The company a tracker row gives the address, else its work domain's first label.</summary>
     /// <param name="address">The sender.</param>

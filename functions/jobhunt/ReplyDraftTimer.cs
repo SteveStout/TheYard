@@ -1,3 +1,5 @@
+using JobHunt.Application.Features.Outcomes;
+using JobHunt.Infrastructure.Features.Outcomes;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
@@ -26,7 +28,8 @@ namespace JobHunt.Functions;
 /// screened or would_screen. CALL_WATCH picks the call watch's mode (CallWatchPass): "on" mails Steve's own address a
 /// booked call an email cancelled or moved, deletes the Function's own untouched drafts to that person and rows it;
 /// anything else, unset included, is shadow, which writes dispatch/CALL-CHANGES.md and the would-mail text only; the run
-/// line counts call_changes or would_call_changes.
+/// line counts call_changes or would_call_changes. With CALL_WATCH on, OUTCOMES on and CAMPAIGN_SQL set, a cancel whose
+/// words say the role ended also drops one line in outcomes/inbox/ for the outcomes pass's next hourly ingest (OutcomeHandoff).
 /// </remarks>
 public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, TimeProvider time, ILogger<ReplyDraftTimer> log)
 {
@@ -67,6 +70,7 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             {
                 Mail = watchOn ? new NoEmailDayGate(new GmailSender(http, google, time), await NoEmailDayGate.ReadAsync(store, ct), time, HumanMail.Steve) : null,
                 Drafts = gmailDrafts is null ? null : new WatchDrafts(gmailDrafts),
+                Outcomes = watchOn ? Handoff(share) : null,
             };
             var pass = await new ReplyDrafts(share, gmail, drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail, Calls = calls }.RunAsync(ct);
             backfilled |= rows is { Broken: false };
@@ -116,6 +120,18 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             log.LogWarning(ex, "reply drafts: the rows' table could not be asked for; the pass runs on its files");
             return (null, 1);
         }
+    }
+
+    /// <summary>The outcomes pass's hand-off when OUTCOMES is on and CAMPAIGN_SQL is set; null otherwise, so a cancel waits for the daily model step.</summary>
+    private WatchOutcomes? Handoff(IMergeStore share) =>
+        OutcomesTimer.Mode(Environment.GetEnvironmentVariable("OUTCOMES")) == OutcomeMode.On && Environment.GetEnvironmentVariable("CAMPAIGN_SQL") is { Length: > 0 } sql
+            ? new WatchOutcomes(new OutcomeHandoff(new SqlOutcomeStore(sql), share, time)) : null;
+
+    /// <summary>The outcomes pass's hand-off as the call watch asks it: one line in outcomes/inbox/, or none.</summary>
+    private sealed class WatchOutcomes(OutcomeHandoff handoff) : ICallOutcomes
+    {
+        /// <inheritdoc />
+        public async Task<bool> CancelledAsync(InboxMessage message, bool booked, CancellationToken ct) => await handoff.CancelAsync(message, booked, ct) is not null;
     }
 
     /// <summary>The network log's draft writer as the reply pass asks it: one draft, its plain and HTML parts, into the thread, nothing sent.</summary>
