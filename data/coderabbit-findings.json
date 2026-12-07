@@ -7448,6 +7448,31 @@
       "prs": [
         428
       ]
+    },
+    {
+      "version": "1.0.5.297",
+      "pr": 429,
+      "sha": "44839b89",
+      "level": 0,
+      "at": "2026-12-07T17:25:59Z",
+      "waited_seconds": 431,
+      "review_seconds": 436,
+      "conclusion": "success",
+      "reviewed": "full",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 0,
+        "minor": 1,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        429
+      ]
     }
   ]
 }

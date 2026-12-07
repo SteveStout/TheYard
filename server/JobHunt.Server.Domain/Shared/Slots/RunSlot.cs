@@ -123,10 +123,14 @@ public static class RunSlot
     public static string RunFolder(DateOnly day, Lane lane, string model, bool dry, string slot = Hour) =>
         $"{DayFolder(day)}/{slot}-{Word(lane)}-{ModelShort(model)}{(dry ? "-dry" : string.Empty)}";
 
-    /// <summary>A slot's card, relative to the share's root.</summary>
+    /// <summary>
+    /// A slot's card, relative to the share's root. A dry run's card ends -dry as its lane folders do, so a dry run by
+    /// hand never replaces the morning's real card, the one W6 times and the status command reads.
+    /// </summary>
     /// <param name="day">The Central day.</param>
     /// <param name="slot">The slot.</param>
-    public static string Card(DateOnly day, string slot) => $"{DayFolder(day)}/{slot}-card.md";
+    /// <param name="dry">True for a dry run.</param>
+    public static string Card(DateOnly day, string slot, bool dry = false) => $"{DayFolder(day)}/{slot}-card{(dry ? "-dry" : string.Empty)}.md";
 
     /// <summary>True for the morning's slot or pounce- and a posting key of digits, the only names a folder may carry.</summary>
     /// <param name="slot">A slot name from the command line.</param>

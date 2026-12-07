@@ -233,12 +233,12 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
 
     private async Task<string> CloseAsync(CloseOf run, CancellationToken ct)
     {
-        (IReadOnlyList<LaneReport> reports, DateTimeOffset started, DateOnly day, _, string? broke, bool oneLane, string slot) = run;
+        (IReadOnlyList<LaneReport> reports, DateTimeOffset started, DateOnly day, bool dry, string? broke, bool oneLane, string slot) = run;
         string card = $"{RegistryRows.Lane}: the card could not be built.\n";
         try
         {
             card = await CardAsync(run, ct);
-            string path = RunSlot.Card(day, slot);
+            string path = RunSlot.Card(day, slot, dry);
             if ((reports.Count > 0 || broke is not null) && !(oneLane && await share.ExistsAsync(path, ct)))
             {
                 await share.WriteAsync(path, card, ct);
