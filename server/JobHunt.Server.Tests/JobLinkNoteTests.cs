@@ -195,4 +195,14 @@ public sealed class JobLinkNoteTests
     {
         public Task<string?> LiveTitleAsync(string url, CancellationToken ct) => Task.FromResult(title);
     }
+
+    [Fact]
+    public void The_day_0_card_is_the_mock_s_words_only_and_null_when_it_cannot_fit()
+    {
+        string note = Charley;
+        Assert.Equal("Charley,\n\nI saw your Staff Software Engineer, Platform posting.\n\n" + JobLinkNote.CheckLine + " theyard.stevenstout.biz/?view=review&r=gupojr\n\nIs it a bad idea to connect?\n\nSteve\n",
+            JobLinkNote.DayZero(note, " Staff Software Engineer, Platform "));
+        Assert.Null(JobLinkNote.DayZero(note, new string('x', 200)));
+        Assert.Null(JobLinkNote.DayZero("Hi there, no link here.", "Staff Engineer"));
+    }
 }

@@ -27,6 +27,42 @@ public sealed class CampaignContactsTests
     }
 
     [Fact]
+    public void A_campaign_person_s_posting_comes_from_the_contact_row_first_then_the_feed_block_s_role_line()
+    {
+        // The leaders lane's feed block as it writes it (staging/apply-<day>-leaders/OUTREACH-DRAFTS.md).
+        const string Feed = "## 1Password - Nancy Wang, Chief Technology Officer\n- Profile: not read\n- Seat: read 2026-12-05 at https://1password.com/about\n"
+            + "- Role: Staff Developer, Authentication Enablement, posting not read; applications Counts 3994\n\n"
+            + "## VidMob - Joseph Galarneau, Chief Product & Technology Officer\n- Role: Senior Director, Engineering, https://jobs.ashbyhq.com/Vidmob/6fb3; applications Counts 4137\n";
+        string posted = CampaignContacts.Header + "\n" + Posted("Joseph Galarneau", "VidMob", string.Empty, "linkedin");
+
+        var roles = CampaignContacts.Roles([Feed], [], [posted]);
+
+        Assert.Equal(new CampaignRole("1Password", "Staff Developer, Authentication Enablement"), roles["nancy wang"]);
+        Assert.Equal(new CampaignRole("VidMob", "Staff Engineer"), roles["joseph galarneau"]);
+    }
+
+    [Fact]
+    public async Task A_campaign_invite_no_application_pairs_names_the_posting_in_the_day_0_card()
+    {
+        // The 6 December campaign invites carried the feed's common-ground line: the "I saw" line was built for a paired row only.
+        (Morning morning, DayReads reads) = await PairTouchTests.DayAsync();
+        morning.Share.Files[CampaignContacts.PostedFile(Day)] = CampaignContacts.Header + "\n" + Posted("Dana Cold", "Ripple", string.Empty, "linkedin")
+            .Replace("\tStaff Engineer\t", "\tStaff Software Engineer, Platform\t", StringComparison.Ordinal);
+        var builder = new WorklistBuilder(morning.Share, morning.Minter, new FakeProse(), morning.Resumes, morning.Config);
+        morning.Config.DryRows = 20;
+        Worklist list = await new JobLinks(new PairTouchTests.Titles(), new FakeProse()).ApplyAsync(reads, builder.InvitesAsync(reads, 14, dry: true, default), await builder.CampaignRolesAsync(Day, default), default);
+
+        WorkRow dana = Assert.Single(list.Rows, row => row.Person == "Dana Cold");
+        string note = list.Texts[dana.Row];
+        Assert.Equal($"Dana,\n\nI saw your Staff Software Engineer, Platform posting.\n\n{JobLinkNote.CheckLine} theyard.stevenstout.biz/?view=review&r=dryrun\n\nIs it a bad idea to connect?\n\nSteve\n", note);
+        Assert.Equal((string.Empty, string.Empty, JobLinkNote.Expected(note)), (dana.Role, dana.Pair, dana.Expected));
+        Assert.Contains("I saw your Staff Engineering Manager, Security posting.", list.Texts[Assert.Single(list.Rows, row => row.Person == "Kevin Hobson").Row], StringComparison.Ordinal);
+
+        Worklist plain = await new JobLinks(new PairTouchTests.Titles(), new FakeProse()).ApplyAsync(reads, builder.InvitesAsync(reads, 14, dry: true, default), default);
+        Assert.DoesNotContain("I saw your", plain.Texts[Assert.Single(plain.Rows, row => row.Person == "Dana Cold").Row], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_campaign_s_rows_go_right_after_the_paired_rows_and_ahead_of_every_other_cold_invite()
     {
         string[][] rows = [["1", "NA", "Beta", "Ashby", "12/2/2026", "", "APPLICATION SUBMITTED by Claude. Page https://jobs.ashbyhq.com/beta/2. | MATCH:9 T1"]];

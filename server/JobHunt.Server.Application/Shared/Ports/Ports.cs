@@ -104,6 +104,13 @@ public interface IBrowserCheck
     Task<(bool Ok, string Line)> CheckAsync(CancellationToken ct);
 }
 
+/// <summary>How long the box has been up since its last boot, so a run the timer caught up after a boot can wait for the browser.</summary>
+public interface IUptime
+{
+    /// <summary>The time since the boot, or null when it could not be read.</summary>
+    TimeSpan? Read();
+}
+
 /// <summary>One headless model run.</summary>
 /// <param name="Arguments">The CLI's arguments.</param>
 /// <param name="WorkingFolder">Where it runs.</param>

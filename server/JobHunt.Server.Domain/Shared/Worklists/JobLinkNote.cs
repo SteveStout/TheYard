@@ -82,6 +82,18 @@ public static partial class JobLinkNote
     }
 
     /// <summary>
+    /// The messages mock's DAY 0 card word for word, for a campaign person no application pairs: the greeting, "I saw your
+    /// &lt;title&gt; posting.", the Check my work line with the tagged link, the ask and the name, and nothing of the queued
+    /// note but its greeting and code; null when the queued note is not in the shape this reads or the card does not fit.
+    /// </summary>
+    /// <param name="note">The queued note with its code filled in.</param>
+    /// <param name="role">The posting's own title.</param>
+    public static string? DayZero(string note, string role) =>
+        Parts(note) is var (greeting, _, _, code) && Join(greeting, $"I saw your {role.Trim()} posting.\n\n{CheckLine} {Review(code)}", string.Empty, false) is var card && Fits(card)
+            ? card
+            : null;
+
+    /// <summary>
     /// The note for a row with no posting to name: the hook, the Check my work line with the review link, the proof and the
     /// ask, down the same ladder; null when the queued note is not in the shape this reads.
     /// </summary>

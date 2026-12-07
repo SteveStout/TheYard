@@ -181,13 +181,24 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
         return new Worklist(rows, texts, dropped, []);
     }
 
+    /// <summary>
+    /// True when a tracker row's person may be the block's: the same name, or either side with none. A block's source is
+    /// file and line, and a day's queue written again reuses its lines, so a sent block's source alone would close a new
+    /// person's block on the same line; the person gate still stops a second touch of the same person.
+    /// </summary>
+    private static bool SamePerson(string tracked, string person)
+    {
+        (string row, string block) = (CampaignContacts.Key(tracked), CampaignContacts.Key(person));
+        return row.Length == 0 || row == "na" || block.Length == 0 || row == block;
+    }
+
     private async Task<string?> TextReasonAsync(Candidate candidate, DayReads reads, CancellationToken ct)
     {
         if (candidate.Action == WorkAction.Apply)
         {
             return null;
         }
-        if (reads.Rows.Any(row => row.Length >= 7 && Regex.IsMatch(row[6], $@"Source {Regex.Escape(candidate.Source)}(?!\d)")))
+        if (reads.Rows.Any(row => row.Length >= 7 && Regex.IsMatch(row[6], $@"Source {Regex.Escape(candidate.Source)}(?!\d)") && SamePerson(row[1], candidate.Person)))
         {
             return "this block already went out";
         }

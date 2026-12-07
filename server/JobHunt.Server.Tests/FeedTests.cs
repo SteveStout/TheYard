@@ -270,6 +270,34 @@ public sealed class FeedTests
     }
 
     [Fact]
+    public async Task A_feed_run_again_the_same_day_adds_only_new_people_after_the_queue_s_last_block()
+    {
+        // The day's first run met browser_down; a run after the browser came back found people the file did not hold.
+        const string Kim = """{"person":"Kim Hot","company":"Delta","seat":"VP Engineering","profile_url":"https://www.linkedin.com/in/kimhot","hot":"A","why":"Tier 1","common_point":"Mizzou","common_source":"LinkedIn","band":"$200K","text":"Kim,\n\nYour platform work caught my eye.\n\ntheyard.stevenstout.biz/?r=[code]\n\nWould it be a bad idea to connect?\n\nThanks,\nSteve","action":"invite"}""";
+        string lee = Kim.Replace("Kim Hot", "Lee New", StringComparison.Ordinal).Replace("kimhot", "leenew", StringComparison.Ordinal).Replace("Kim,", "Lee,", StringComparison.Ordinal).Replace("Delta", "Northwind", StringComparison.Ordinal);
+        Morning morning = null!;
+        morning = new Morning(request =>
+        {
+            if (request.Arguments[1].Contains("FEED-LANE.md", StringComparison.Ordinal))
+            {
+                morning.Share.Files[$"{FeedFolder}/candidates.json"] = $$"""{"candidates":[{{Kim}},{{lee}}]}""";
+            }
+            return new ClaudeRun(0, false, ResultLine.Empty);
+        });
+        morning.Config.Lanes["feed"].Enabled = true;
+        const string Path = "linkedin-proof/QUEUE-hotmgr-2026-11-03.md";
+        string earlier = FeedQueue.Render(Today, new DateTime(2026, 11, 3, 6, 9, 0), FeedFolder, [Candidate("Kim Hot", "Delta", "A"), Candidate("Ann Old", "Contoso", "B")]);
+        morning.Share.Files[Path] = earlier;
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Feed), default);
+
+        string queue = morning.Share.Files[Path];
+        Assert.StartsWith(earlier, queue, StringComparison.Ordinal);
+        Assert.Contains("### 3. Lee New, Northwind (VP Engineering). Code [code].", queue, StringComparison.Ordinal);
+        Assert.Single(QueueBlocks.All("QUEUE-hotmgr-2026-11-03.md", queue), block => block.Person == "Kim Hot");
+        Assert.Contains("Queue added to and read back: linkedin-proof/QUEUE-hotmgr-2026-11-03.md, 1 new blocks after the 2 it held.", morning.Share.Files[$"{FeedFolder}/DONE.md"], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_dry_feed_writes_its_queue_into_its_run_folder_only()
     {
         Morning morning = null!;
