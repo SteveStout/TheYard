@@ -13,6 +13,8 @@ namespace JobHunt.Application.Features.Merge;
 /// rejected-logged/ with its README row. Two such rows became Counts 3789 and 3795, from two reply-lane spool files of 11/19.
 /// A Communication that is a sentence opening with a channel word ("Email sent: booking reply") is written as that
 /// word, the sentence kept at the front of Notes, so the Sheet mirror's channel gate does not stop behind the row.
+/// A header that names Person and Company in any other shape ("Stamp,Lane,Person,Company,Channel,...") has its rows read
+/// by name (<see cref="SpoolColumns"/>), and a file with a row it refuses goes to rejected/ whole, the master untouched.
 /// </summary>
 public sealed class RowMerge(MergeContext context)
 {
@@ -68,8 +70,10 @@ public sealed class RowMerge(MergeContext context)
         List<string[]> rows = (await context.ParseAsync(MergePaths.In(spool, name), ct))
             .Where(r => string.Concat(r).Trim().Length > 0)
             .ToList();
-        if (rows.Count > 0 && (IsHeader(rows[0][0], "Count") || IsHeader(rows[0][0], "Person"))) { rows.RemoveAt(0); }
-        int artifacts = rows.RemoveAll(IsArtifact);
+        SpoolColumns? columns = rows.Count > 0 ? SpoolColumns.Of(rows[0]) : null;
+        int artifacts = columns is null ? 0 : 1;
+        if (columns is not null || (rows.Count > 0 && (IsHeader(rows[0][0], "Count") || IsHeader(rows[0][0], "Person")))) { rows.RemoveAt(0); }
+        artifacts += rows.RemoveAll(r => RepeatsHeader(r) || (columns?.IsEmpty(r) ?? IsArtifact(r)));
         if (rows.Count == 0)
         {
             string reason = artifacts == 0 ? "no data rows" : $"no data rows ({artifacts} header line(s) or empty row(s), never a tracker row)";
@@ -79,15 +83,28 @@ public sealed class RowMerge(MergeContext context)
             return;
         }
 
+        var bodies = new List<string[]>();
+        var refusals = new List<string>();
+        foreach (string[] row in rows)
+        {
+            if (columns is null) { bodies.Add(Positional(row)); }
+            else if (columns.Read(row, out string? refused) is { } body) { bodies.Add(body); }
+            else { refusals.Add($"row {bodies.Count + refusals.Count + 1} {refused}"); }
+        }
+        if (refusals.Count > 0)
+        {
+            await context.LogAsync($"REJECTED {name}: {string.Join("; ", refusals)}", ct);
+            await context.MoveSafeAsync(spool, name, MergePaths.Rejected(spool), ct);
+            return;
+        }
+
         int next = TrackerCsvText.MaxCount(TrackerCsvText.Parse(masterText).Concat(TrackerCsvText.Parse(movedOutText))) + 1;
         var added = new StringBuilder();
         var channels = new List<string>();
         if (!masterText.EndsWith('\n')) { added.Append("\r\n"); }
         for (int i = 0; i < rows.Count; i++)
         {
-            string[] source = rows[i].Length >= 7 ? rows[i][1..7] : rows[i];
-            var body = new string[6];
-            for (int k = 0; k < 6; k++) { body[k] = k < source.Length ? source[k] : string.Empty; }
+            string[] body = bodies[i];
             if (TrackerChannel.ChannelOf(body[2]) is { } channel)
             {
                 channels.Add($"  {name}: Count {next + i}'s Communication '{body[2].Trim()}' is written as '{channel}', the whole text kept at the front of its Notes");
@@ -118,6 +135,15 @@ public sealed class RowMerge(MergeContext context)
         await context.MoveSafeAsync(spool, name, MergePaths.Merged(spool), ct);
     }
 
+    /// <summary>A row read by position: seven cells or more are a Count and the six after it, fewer are the six padded.</summary>
+    private static string[] Positional(string[] row)
+    {
+        string[] source = row.Length >= 7 ? row[1..7] : row;
+        var body = new string[6];
+        for (int k = 0; k < 6; k++) { body[k] = k < source.Length ? source[k] : string.Empty; }
+        return body;
+    }
+
     private static bool IsHeader(string cell, string word) =>
         string.Equals(TrackerCsvText.Letters(cell), word, StringComparison.OrdinalIgnoreCase);
 
@@ -134,10 +160,13 @@ public sealed class RowMerge(MergeContext context)
     /// </summary>
     public static bool IsArtifact(string[] row)
     {
-        if (row.Count(cell => HeaderWords.Contains(TrackerCsvText.Letters(cell))) >= 3) { return true; }
+        if (RepeatsHeader(row)) { return true; }
         string[] source = row.Length >= 7 ? row[1..7] : row;
         return source.Take(4).All(cell => cell.Trim().Length == 0);
     }
+
+    /// <summary>A header line: three or more of its cells are header words.</summary>
+    private static bool RepeatsHeader(string[] row) => row.Count(cell => HeaderWords.Contains(TrackerCsvText.Letters(cell))) >= 3;
 
     /// <summary>The file's row in rejected-logged/README.md, so a reader of the folder knows why it is there.</summary>
     private async Task ReadmeRowAsync(string spool, string name, string reason, CancellationToken ct)

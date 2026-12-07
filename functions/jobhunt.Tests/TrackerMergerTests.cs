@@ -69,11 +69,12 @@ public sealed class TrackerMergerTests
     }
 
     /// <summary>The two reply-lane spool files of 11/19 (inbox/tracker-inbox/merged/, read 14:2x CST): their header lines became Counts 3789 and 3795.</summary>
-    private const string Closes = "Stamp,Lane,Person,Company,Channel,Subject,RefCode,Verified\r\n"
-        + "20261119-142524Z,replies1119,Rahul Chauhan,Pyramid Consulting,Email,RTR- Senior/Manager .NET Cloud Lead-EYJP,17oax8,SENT verified in Gmail Sent 14:25:24Z\r\n";
+    internal const string Closes = "Stamp,Lane,Person,Company,Channel,Subject,RefCode,Verified\r\n"
+        + "20261119-142524Z,replies1119,Dana Whitlow,Larkspur Consulting,Email,RTR- Senior .NET Cloud Lead,q7zk2m,SENT verified in Gmail Sent 14:25:24Z\r\n";
 
-    private const string RealManage = "Stamp,Lane,Person,Company,Communication,Date,Notes\r\n"
-        + "20261119-145100Z,replies1119,Elizabeth Bailey,RealManage,Application,11/19/2026,PAYCOM APPLICATION 1312191\r\n";
+    /// <summary>The second shape: the header names a Date, and a Communication rather than a Channel.</summary>
+    internal const string RealManage = "Stamp,Lane,Person,Company,Communication,Date,Notes\r\n"
+        + "20261119-145100Z,replies1119,Corin Vale,Fenwick Property Group,Application,11/19/2026,PAYCOM APPLICATION 4471023\r\n";
 
     [Fact]
     public async Task A_header_line_is_never_merged_as_a_row_so_the_11_19_VOID_rows_cannot_happen_again()
