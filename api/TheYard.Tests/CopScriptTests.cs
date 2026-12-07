@@ -97,8 +97,8 @@ public sealed class CopScriptTests : IDisposable
         return Git("rev-parse HEAD");
     }
 
-    /// <summary>A lane's one commit on <paramref name="from"/>: its own file, a changed line of the shared file when named, and its changelog line with the placeholders.</summary>
-    private string Lane(string from, string name, string? shared = null)
+    /// <summary>A lane's one commit on <paramref name="from"/>: its own file, a changed line of the shared file when named, and its changelog line with the placeholders, saying <paramref name="says"/> when given.</summary>
+    private string Lane(string from, string name, string? shared = null, string? says = null)
     {
         Git($"checkout -q --detach {from}");
         Write($"{name}.txt", name + "\n");
@@ -108,7 +108,7 @@ public sealed class CopScriptTests : IDisposable
         }
         string log = Read("docs/CHANGELOG.md");
         int top = log.IndexOf("- **", StringComparison.Ordinal);
-        Write("docs/CHANGELOG.md", log[..top] + $"- **{Ver}** ({Day}): {name} shipped.\n" + log[top..]);
+        Write("docs/CHANGELOG.md", log[..top] + $"- **{Ver}** ({Day}): {says ?? name + " shipped."}\n" + log[top..]);
         Git("add -A");
         Git($"commit -q -m \"TheYard {Ver}: {name}\"");
         return Git("rev-parse HEAD");
@@ -136,6 +136,16 @@ public sealed class CopScriptTests : IDisposable
     private void Lands(string filled) => Git($"push -q origin {filled}:refs/heads/main");
 
     private string MainOnOrigin() => Run(_root, "git", "--git-dir origin.git rev-parse main").Output.Trim();
+
+    /// <summary>Main lands 1.0.4.106, which changes gate.yml to <paramref name="gate"/> and nothing else but its line.</summary>
+    private void MainMovesTheGate(string gate)
+    {
+        Git("checkout -q main");
+        Write(".github/workflows/gate.yml", gate);
+        Write("docs/CHANGELOG.md", "# Changelog\n\n- **1.0.4.106** (2026-10-28): the gate moved.\n- **1.0.4.105** (2026-10-27): a line.\n- **1.0.4.104** (2026-10-27): a line.\n");
+        Git("commit -q -am \"TheYard 1.0.4.106: the gate moved\"");
+        Git("push -q origin main");
+    }
     // #endregion the-sandbox
 
     // #region the-cases
@@ -263,18 +273,57 @@ public sealed class CopScriptTests : IDisposable
             Git("commit -q --amend --no-edit");
             lane = Git("rev-parse HEAD");
         }
-        Git("checkout -q main");
-        Write(".github/workflows/gate.yml", Gate(true) + "# main moved on\n");
-        Git("commit -q -am \"TheYard 1.0.4.106: the gate moved\"");
-        Write("docs/CHANGELOG.md", "# Changelog\n\n- **1.0.4.106** (2026-10-28): the gate moved.\n- **1.0.4.105** (2026-10-27): a line.\n- **1.0.4.104** (2026-10-27): a line.\n");
-        Git("commit -q -a --amend --no-edit");
-        Git("push -q origin main");
+        MainMovesTheGate(Gate(true) + "concurrency: gate\n");
 
         var (code, output, said) = Cop(lane, "ready/alpha-" + lane[..8]);
 
         Assert.True(code == 0, output);
         Assert.Equal("skip", Said(said, "landed"));
         Assert.Contains(changesItself ? "conflicts" : "older gate.yml", Said(said, "reason"), StringComparison.Ordinal);
+    }
+
+    /// <summary>A gate.yml that differs from main's only in its comments and blank lines runs the same gate, so the branch lands, on main's gate.yml.</summary>
+    [Fact]
+    public void A_ready_branch_cut_before_a_comment_only_gate_yml_change_lands()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        string main = Main();
+        string lane = Lane(main, "alpha");
+        string commented = "# The gate, explained.\n\n" + Gate(true).Replace("  push:\n", "  # Every ready push.\n  push:\n", StringComparison.Ordinal) + "\n   # the end\n";
+        MainMovesTheGate(commented);
+
+        var (code, output, said) = Cop(lane, "ready/alpha-" + lane[..8]);
+
+        Assert.True(code == 0, output);
+        Assert.Equal("go", Said(said, "landed"));
+        Assert.Equal("1.0.4.107", Said(said, "version"));
+        Git($"checkout -q --detach {Said(said, "sha")}");
+        Assert.Equal(commented, Read(".github/workflows/gate.yml"));
+    }
+
+    /// <summary>The lane's line goes back on top byte for byte: a backslash stays a backslash, so a Windows path is not read as an escape.</summary>
+    [Fact]
+    public void The_lifted_line_keeps_every_backslash()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        string main = Main();
+        const string Says = @"the watch mails each alert file the box writes to J:\dispatch\alerts\ and moves it to alerts\sent\ (\n is not a newline, \t not a tab).";
+        string lane = Lane(main, "alpha", says: Says);
+
+        var (code, output, said) = Cop(lane, "ready/alpha-" + lane[..8]);
+
+        Assert.True(code == 0, output);
+        Assert.Equal("go", Said(said, "landed"));
+        Git($"checkout -q --detach {Said(said, "sha")}");
+        string top = Read("docs/CHANGELOG.md").Split('\n').First(line => line.StartsWith("- **", StringComparison.Ordinal));
+        Assert.Matches(@"^- \*\*1\.0\.4\.106\*\* \(\d{4}-\d{2}-\d{2}\): ", top);
+        Assert.EndsWith("): " + Says, top, StringComparison.Ordinal);
     }
 
     /// <summary>A version that changes a workflow with no PROMOTE_TOKEN is still gated, green, with the notice that a hand promote is owed.</summary>
