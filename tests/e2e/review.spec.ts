@@ -181,10 +181,12 @@ for (const [width, height] of [
       1
     );
     if (width < 640) {
-      expect(
-        Math.abs(face.width - proof.width),
-        'the row’s width, as its siblings'
-      ).toBeLessThanOrEqual(1);
+      // See the work spans the row and Resume (PDF) shares the next with Book 20 minutes, half each (easyyes1205).
+      const next = (await page.getByTestId('review-book').boundingBox())!;
+      expect(Math.abs(face.y - next.y), 'on Book’s row').toBeLessThanOrEqual(1);
+      expect(Math.abs(face.width - next.width), 'as wide as Book').toBeLessThanOrEqual(1);
+      expect(Math.abs(face.x - proof.x), 'at the row’s left edge').toBeLessThanOrEqual(1);
+      expect(face.y, 'under See the work').toBeGreaterThan(proof.y + proof.height - 1);
       const book = (await page
         .getByTestId('review-close')
         .getByRole('link', { name: 'Book 20 minutes' })
@@ -201,6 +203,60 @@ for (const [width, height] of [
     }
     await first.click({ modifiers: ['ControlOrMeta'] });
     await expect.poll(() => actions).toContain('resume');
+  });
+}
+
+// Every door on the first screen (easyyes1205, Steve 12/5: "the other pages should be obvious once they land"): the gold
+// Resume (PDF) and the roles card's five, all inside the first screen of a phone and of a desk, each reporting its own
+// action with the code the page opened on.
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+] as const) {
+  test(`at ${width} by ${height} all six doors are on the first screen and each reports its action`, async ({
+    page,
+  }) => {
+    const actions: string[] = [];
+    await page.route('**/api/review/reached', async (route) => {
+      const body = route.request().postDataJSON() as { action?: string };
+      if (body.action) actions.push(body.action);
+      await route.fulfill({ status: 204 });
+    });
+    await page.setViewportSize({ width, height });
+    await freshRoute(page);
+    await openTheYard(page, '/?view=review');
+    const doors = page.locator('[data-mock="roles"] [data-mock="doors"] [data-mock="door"]');
+    await expect(doors).toHaveText([
+      'Recommendations',
+      'About Steven',
+      'GitHub',
+      'LinkedIn',
+      'Blog',
+    ]);
+    await expect(page.locator('[data-mock="doors"]')).toHaveAttribute(
+      'aria-label',
+      'Go straight to'
+    );
+    for (const door of [page.locator('[data-mock="door-resume"]'), ...(await doors.all())]) {
+      const box = (await door.boundingBox())!;
+      expect(
+        box.y,
+        `${await door.textContent()} starts on the first screen`
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        box.y + box.height,
+        `${await door.textContent()} ends on the first screen`
+      ).toBeLessThanOrEqual(height);
+    }
+    // Each press reports; the address is not followed, so no page outside the site is opened.
+    for (const door of await doors.all())
+      await door.evaluate((each) => {
+        each.addEventListener('click', (event) => event.preventDefault(), { once: true });
+        (each as HTMLAnchorElement).click();
+      });
+    await expect
+      .poll(() => actions)
+      .toEqual(expect.arrayContaining(['recommendations', 'about', 'github', 'linkedin', 'blog']));
   });
 }
 

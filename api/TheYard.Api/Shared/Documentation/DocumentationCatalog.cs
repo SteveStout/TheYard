@@ -184,6 +184,7 @@ public static class DocumentationCatalog
         ["adr-moving-to-dotnet-11-in-four-ships"] = "docs/decisions/ADR-151-moving-to-dotnet-11-in-four-ships.md",
         ["adr-coding-lanes-run-in-a-sandbox-on-wickedawsome"] = "docs/decisions/ADR-152-coding-lanes-run-in-a-sandbox-on-wickedawsome.md",
         ["adr-a-feed-and-a-ping-for-every-post"] = "docs/decisions/ADR-153-a-feed-and-a-ping-for-every-post.md",
+        ["adr-the-review-routes-first-screen-holds-every-door"] = "docs/decisions/ADR-@ADR@-the-review-routes-first-screen-holds-every-door.md",
         ["incidents"] = "docs/incidents/INCIDENTS.md",
         ["inc-001-the-share-that-billed-for-looking"] = "docs/incidents/INC-001-the-share-that-billed-for-looking.md",
         ["style-guide"] = "docs/style/STYLE-GUIDE.md",

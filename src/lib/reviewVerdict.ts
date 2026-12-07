@@ -5,7 +5,7 @@
  * Does not:  Read anything or draw anything; no React in here.
  * Used by:   ReviewVerdict.tsx, ReviewLeadQuote.tsx, ReviewMirror.tsx, GatePanel.tsx, NameStrip.tsx, ReviewPage.tsx,
  *            verified.ts, StoreBar.tsx, LandingHead.tsx, LandingVoices.tsx, QualityFoot.tsx, landingMoves.ts, AskClose.tsx, sections.ts,
- *            reviewVerdict.test.ts.
+ *            reviewVerdict.test.ts, DoorIcon.tsx, ReviewVerdict.test.ts.
  */
 import { proofFigures, type TestSummary } from './landingProof';
 import type { Recommendation } from './recommendations';
@@ -98,12 +98,31 @@ export const RECOMMENDATIONS_ADDRESS = '/?view=recommendations';
 /** The tour's own anchor on the page. */
 export const TOUR_ID = 'review-tour';
 
-/** The three pills under "Open to remote Senior, Lead, Staff and Principal roles.", each at the address the rail held. */
+/**
+ * The five doors under "Open to remote Senior, Lead, Staff and Principal roles." (easyyes1205): with the gold Resume
+ * (PDF) above them, every page a reader might want is on the first screen. Each has its key (the icon it draws), its
+ * address and the action its press reports.
+ */
 export const ROLE_LINKS = [
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/stevenwstout/', action: 'linkedin' },
-  { label: 'GitHub', href: 'https://github.com/SteveStout/TheYard', action: 'github' },
-  { label: 'About Steven', href: '/?view=about', action: 'about' },
-] as const;
+  {
+    key: 'recommendations',
+    label: 'Recommendations',
+    href: RECOMMENDATIONS_ADDRESS,
+    action: 'recommendations',
+  },
+  { key: 'about', label: 'About Steven', href: '/?view=about', action: 'about' },
+  {
+    key: 'github',
+    label: 'GitHub',
+    href: 'https://github.com/SteveStout/TheYard',
+    action: 'github',
+  },
+  { key: 'linkedin', label: 'LinkedIn', href: LINKEDIN_ADDRESS, action: 'linkedin' },
+  { key: 'blog', label: 'Blog', href: '/?view=blog', action: 'blog' },
+] as const satisfies readonly { key: string; label: string; href: string; action: ReviewAction }[];
+
+/** A door's key, which names its icon. */
+export type DoorKey = (typeof ROLE_LINKS)[number]['key'];
 
 /**
  * One proof tile: the figure, what it counts, where it comes from, whether it is read live from this build, and the
