@@ -9,8 +9,11 @@
 #            name). The files that handle the placeholders spell each in two parts (an at sign, the word, an at sign)
 #            so the scan finds nothing to exempt; docs/, the changelog and the commit message carry them whole and are
 #            not read.
-# Does not:  Read an untracked file, fill or change anything, or judge a comment: one placeholder, anywhere under those
-#            five folders, is a hit.
+#            One placement is not a hit: a new record's number in the two places every new record names it, its line in
+#            DocumentationCatalog.cs and its entry in src/library/decisionRecords/records<n>to<m>.ts. The fill writes the
+#            record's number there and nothing reads it as a version or a date.
+# Does not:  Read an untracked file, fill or change anything, or judge a comment: one placeholder, anywhere else under
+#            those five folders, is a hit.
 # Used by:   scripts/preflight.sh (the placeholders check), before every push.
 #
 #   bash scripts/check_placeholders.sh     exit 0 when clean, 1 with one line per hit (file:line: text)
@@ -23,7 +26,11 @@ for mark in "${marks[@]}"; do
   args+=(-e "$mark")
 done
 
-hits=$(git grep -nI -F "${args[@]}" -- api server functions src scripts)
+# A new record's number where the record is named: the catalogue's line and the menu's entry, the record mark alone.
+record='^(api/TheYard\.Api/Shared/Documentation/DocumentationCatalog\.cs|src/library/decisionRecords/records[0-9]+to[0-9]+\.ts):[0-9]+:'
+hits=$(git grep -nI -F "${args[@]}" -- api server functions src scripts |
+  awk -v record="$record" -v ver="${marks[0]}" -v day="${marks[1]}" -v adr="${marks[2]}" \
+    '!($0 ~ record && index($0, adr) && !index($0, ver) && !index($0, day))')
 if [ -z "$hits" ]; then
   exit 0
 fi

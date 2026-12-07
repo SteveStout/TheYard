@@ -2,7 +2,8 @@
  * Does:      Draws the review route's first screen (ADR: The review route gives a reason before it asks, and ADR: The
  *            sales pages set the site's look) as the sales1120 picture draws it: the eyebrow, the claim, the lede, three
  *            proof tiles (two from the record, one live from this build), each a door to its case card, the first moves
- *            in order (See the work, the gold Resume (PDF), Book 20 minutes), the roles row under them, and at the side
+ *            in order (See the work, the gold Resume (PDF), Book 20 minutes), the roles card under them with its five
+ *            doors (Recommendations, About Steven, GitHub, LinkedIn, Blog), and at the side
  *            the dark live panel, "TheYard, right now", over the one named quote. Every button reports its action; See
  *            the work and the tiles' doors scroll down to the work and report work.
  *            The grid, the eyebrow, the title and the lede are the shared page head every landing view opens with.
@@ -32,6 +33,7 @@ import { PageHead } from '../../shared/PageHead';
 import { PdfMark } from '../../shared/PdfMark';
 import { ProofTile } from '../../shared/ProofTile';
 import { ReviewLeadQuote } from '../ReviewLeadQuote';
+import { DoorIcon } from './DoorIcon';
 import styles from './ReviewVerdict.module.css';
 
 export function ReviewVerdict({
@@ -122,6 +124,7 @@ export function ReviewVerdict({
           onClick={() => onAction('resume')}
           data-action="review.resume"
           data-testid="review-resume"
+          data-mock="door-resume"
         >
           <PdfMark />
           {VERDICT.resume}
@@ -145,15 +148,18 @@ export function ReviewVerdict({
         data-mock="roles"
       >
         <p className={styles.rolesLine}>{VERDICT.roles}</p>
-        <ul className={styles.roleLinks}>
+        <ul className={styles.roleLinks} aria-label="Go straight to" data-mock="doors">
           {ROLE_LINKS.map((link) => (
-            <li key={link.action}>
+            <li key={link.key}>
               <a
-                className="op-pill-secondary"
+                className={`op-pill-secondary ${styles.door}`}
                 href={link.href}
                 onClick={() => onAction(link.action)}
                 data-action={`review.${link.action}`}
+                data-mock="door"
+                data-door={link.key}
               >
+                <DoorIcon door={link.key} />
                 {link.label}
               </a>
             </li>

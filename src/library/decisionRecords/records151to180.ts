@@ -31,4 +31,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '153',
   },
+  adrTheReviewRoutesFirstScreenHoldsEveryDoor: {
+    title: "ADR: The review route's first screen holds every door",
+    menuLabel: "ADR: The review route's first screen holds every door",
+    url: '/api/docs/adr-the-review-routes-first-screen-holds-every-door',
+    kind: 'adr',
+    number: '154',
+  },
 } as const satisfies Record<string, RecordEntry>;

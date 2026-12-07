@@ -112,6 +112,37 @@ public sealed class PlaceholderScanScriptTests : IDisposable
         Assert.True(code == 0, output);
     }
 
+    /// <summary>
+    /// A new record names its number in the catalogue's line and the menu's entry, which the fill numbers as it numbers
+    /// the record's file; the record mark there passes, and a version or a date there, or the record mark in any other
+    /// file, is still refused.
+    /// </summary>
+    [Fact]
+    public void A_new_records_number_in_the_catalogue_and_the_menu_passes_and_nothing_else_does()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        const string Catalog = "api/TheYard.Api/Shared/Documentation/DocumentationCatalog.cs";
+        const string Menu = "src/library/decisionRecords/records151to180.ts";
+        var (code, output) = Scan(
+            (Catalog, $"        [\"adr-one\"] = \"docs/decisions/ADR-{Adr}-one.md\",\n"),
+            (Menu, $"    number: '{Adr}',\n"));
+        Assert.True(code == 0, output);
+
+        Directory.Delete(_work, recursive: true);
+        (code, output) = Scan(
+            (Catalog, $"        [\"adr-one\"] = \"docs/decisions/ADR-{Adr}-one.md\",\n"),
+            (Menu, $"    number: '{Adr}',\n    // the addendum of {Ver}\n"),
+            ("src/library/decisionRecords/records.ts", $"    number: '{Adr}',\n"));
+        Assert.Equal(1, code);
+        Assert.Contains(Menu + ":2:", output, StringComparison.Ordinal);
+        Assert.Contains("src/library/decisionRecords/records.ts:1:", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(Catalog, output, StringComparison.Ordinal);
+        Assert.DoesNotContain(Menu + ":1:", output, StringComparison.Ordinal);
+    }
+
     /// <summary>Each of the five folders, and each of the three placeholders, is read.</summary>
     [Theory]
     [InlineData("server/Host/Program.cs", "ver")]

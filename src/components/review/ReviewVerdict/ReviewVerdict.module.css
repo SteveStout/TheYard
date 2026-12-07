@@ -1,10 +1,11 @@
 /**
  * Does:      Lays out the review route's first screen as the sales1120 picture: from 1280 the claim, the tiles, the
  *            moves and the roles row in a wide column with the live panel and the quote beside it; under 1280 one column
- *            with those two side by side under it; on a phone the moves come straight after the lede, before the tiles,
- *            so the primary button is on the first screen, and the roles row comes last in the column. From 640 the three
+ *            with those two side by side under it; on a phone the moves come straight after the lede, then the roles
+ *            card, then the tiles, so every door is on the first screen. From 640 the three
  *            moves stand in the tiles' own columns, each as wide as the tile above it; from 1280 the two columns end on
- *            one line, the quote's bottom level with the roles row's.
+ *            one line, the quote's bottom level with the roles row's. The roles card holds its sentence over one row of
+ *            five doors, each an icon and its name; on a phone it comes straight after the moves, two doors over three.
  * Does not:  Lay out the head's grid, its eyebrow, title and lede (PageHead and sales.css do), draw a panel's glass
  *            (panels.css does), a tile (ProofTile.module.css does), the pills' own look
  *            (pills.css does), or the roles row and the live panel (sales.css, op-roles-row and op-live-panel, do).
@@ -57,9 +58,18 @@
     0 10px 24px color-mix(in srgb, var(--color-teal-deep) 28%, transparent);
 }
 
-/* The roles row's shape is sales.css's op-roles-row; this sheet only names it. */
+/* The roles card (easyyes1205): its sentence over one row of five doors, inside the card's own edges. sales.css's
+   op-roles-row, which About shares, lays the sentence beside its pills; this card overrides it here and leaves it be. */
 .roles {
   min-width: 0;
+}
+
+section.roles {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
 }
 
 .rolesLine {
@@ -69,13 +79,46 @@
   font-weight: var(--weight-semibold);
 }
 
+/* The five doors share the row, each an icon and its name, all one height. */
 .roleLinks {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  justify-content: stretch;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.roleLinks > li {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.door {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  gap: var(--space-2);
+  white-space: nowrap;
+  font-weight: var(--weight-semibold);
+}
+
+.door svg {
+  flex: none;
+  width: calc(var(--icon-md) - 2px);
+  height: calc(var(--icon-md) - 2px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The GitHub mark is a filled shape, not a line. */
+.door[data-door='github'] svg {
+  fill: currentColor;
+  stroke: none;
 }
 
 /* From 640 the first screen's three moves (not the mirror's, which shares .moves) take the tiles' own columns and gap,
@@ -132,7 +175,9 @@
   }
 }
 
-/* A phone: the claim, then the moves, then the proof, so the primary button is on the first screen. */
+/* A phone: the claim, then the moves, then the roles card, then the proof, so all six doors (the gold Resume (PDF) and
+   the card's five) are on the first screen. See the work spans the row and Resume and Book share the next; the card's
+   doors sit two over three. */
 @media (max-width: 639.98px) {
   .line {
     display: inline;
@@ -144,6 +189,45 @@
     align-items: stretch;
     gap: var(--space-3);
     margin-top: var(--space-4);
+  }
+
+  .moveRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .moveRow > a {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 var(--space-3);
+  }
+
+  .moveRow > a:first-child {
+    grid-column: 1 / -1;
+  }
+
+  section.roles {
+    order: 3;
+    margin-top: var(--space-3);
+  }
+
+  .roleLinks {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .roleLinks > li {
+    grid-column: span 2;
+  }
+
+  .roleLinks > li:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+
+  .door {
+    min-width: 0;
+    gap: var(--space-1);
+    padding: 0 var(--space-1);
   }
 
   .tiles {
