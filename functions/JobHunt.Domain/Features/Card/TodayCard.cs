@@ -214,7 +214,7 @@ public static class TodayCard
         var sent = inputs.Reconnects.Split('\n').Select(l => l.Split('\t')).Where(c => c.Length >= 3 && c[1].Length > 0).ToList();
         if (sent.Count > 0)
         {
-            head.Append(CultureInfo.InvariantCulture, $"## Reconnects sent ({sent.Count})\n\nFrom {ReconnectsPath(DateOnly.FromDateTime(inputs.At))}, sent by the 6 AM network pass in RECONNECT-v1.\n\n");
+            head.Append(CultureInfo.InvariantCulture, $"## Reconnects sent ({sent.Count})\n\nFrom {ReconnectsPath(DateOnly.FromDateTime(inputs.At))}, sent by the 6 AM network pass in RECONNECT-v2.\n\n");
             foreach (var c in sent)
             {
                 head.Append(CultureInfo.InvariantCulture, $"- {c[1]}, {(c[2].Length > 0 ? c[2] : "no company")}, sent {c[0]}\n");

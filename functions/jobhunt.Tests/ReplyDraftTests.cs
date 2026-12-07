@@ -16,8 +16,8 @@ public sealed partial class ReplyDraftTests
 
     private static Inbox Mailbox() => new(Mails());
 
-    /// <summary>The Portfolio block's plain part as a placed draft carries it, its code shown as CODE.</summary>
-    private static string Block => string.Join("\n", Portfolio.Lines("CODE"));
+    /// <summary>The one link's plain line as a placed draft carries it, its code shown as CODE.</summary>
+    private static string Block => Portfolio.Line(null, "CODE");
 
     private static Mail1[] Mails() => [
         new Mail1("m1", "t1", "Dana Whitfield <dana@zephyrlabs.com>", "Re: Staff Software Engineer - Web", Now.AddMinutes(-4), "Thanks Steve, do you have time Thursday?") { MessageId = "<dana-1@zephyrlabs.com>", References = "<steve-0@mail.gmail.com>" },

@@ -32,7 +32,7 @@ public sealed partial class ReplyDraftTests
         string ready = scratch.Text(ReplyDraft.LinkedInPath("l1"));
         Assert.StartsWith("Ana,\n\nGood afternoon!", ready, StringComparison.Ordinal);
         Assert.DoesNotContain("OBJECTIVE", ready, StringComparison.Ordinal);
-        Assert.Contains("\nPortfolio\nResume -> https://theyard.stevenstout.biz/?view=review&r=", ready, StringComparison.Ordinal);
+        Assert.Contains("\n\nhttps://theyard.stevenstout.biz/?view=review&r=", ready, StringComparison.Ordinal);
         Assert.StartsWith("linkedin: text ready ", scratch.Text(ReplyDraft.PlacedPath("l1")), StringComparison.Ordinal);
         Assert.Contains("linkedin: text ready for l1 at inbox-pass/reply-drafts/l1.linkedin.txt, no Gmail draft", scratch.Text(ReplyDraft.Log), StringComparison.Ordinal);
         Assert.Contains(",Ana Ruiz,,LinkedIn,,u1,", File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(scratch.Root, "inbox", "link-tokens")))), StringComparison.Ordinal);
