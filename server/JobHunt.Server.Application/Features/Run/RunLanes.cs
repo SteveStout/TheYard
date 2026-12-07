@@ -21,6 +21,7 @@ namespace JobHunt.Server.Application.Features.Run;
 /// that its lanes' limits could carry it past then, and that is read again once the lock is held, because the wait for
 /// it counts too. A slot whose lane already ran live does not run that lane again, and a hand-off must name the slot's
 /// own posting. The day is read again before the apply and invites lanes: a form another computer sent is off the list, and the rows apply wrote are in.
+/// Before each lane a live run steps the browser retry ladder, and a lane its wait ran out on is held, never closed (<see cref="LadderGate"/>).
 /// </summary>
 /// <param name="share">The share.</param>
 /// <param name="guards">The checks.</param>
@@ -93,10 +94,9 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
 
     private async Task WorkAsync(IReadOnlyList<Lane> lanes, LaneStart run, List<LaneReport> reports, CancellationToken ct)
     {
-        (DateOnly day, bool dry) = (run.Day, run.Dry);
-        DayReads? reads = null;
-        (Ceilings? ceilings, string? closed) = (null, null);
-        var stops = new LaneStops(guards.Browser);
+        (DateOnly day, bool dry, DayReads? reads) = (run.Day, run.Dry, null);
+        (Ceilings? ceilings, string? closed, LadderGate ladder) = (null, null, new LadderGate(guards, run));
+        var stops = new LaneStops(ladder.AfterFreeze, work.AfterInvites);
         try
         {
             reads = await work.Reader.ReadAsync(day, ct);
@@ -121,7 +121,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
             string? held = closed
                 ?? (ct.IsCancellationRequested ? "the service was stopped" : null) ?? (run.Slot == RunSlot.Canary ? null : await BreakerHold.ReadAsync(share, lane, ct))
                 ?? (RunSlot.OnLinkedIn(lane) || lane is Lane.Network or Lane.Commentline ? linkedIn : lane == Lane.Feed ? linkedInStop : null)
-                ?? await work.Runner.CrashedAsync(start, ct);
+                ?? await work.Runner.CrashedAsync(start, ct) ?? await ladder.BeforeAsync(ct);
             if (held is not null)
             {
                 reports.Add(await work.Runner.HoldAsync(start, held, CancellationToken.None));
@@ -162,7 +162,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
             }
             DayReads worked = run.Role is null ? reads! : reads! with { Queues = await RoleQueueAsync(reads!, run, ct), Slot = run.Slot, Role = run.Role };
             Worklist list = await WorklistAsync(lane, worked, ceilings!, before!, reports, invitesRoom, linkedIn, dry, ct);
-            (LaneReport report, string? ended) = await stops.AfterAsync(lane, await work.Runner.RunAsync(start, list, ct), dry, ct);
+            (LaneReport report, string? ended) = await stops.AfterAsync(start, await work.Runner.RunAsync(start, list, ct), ct);
             reports.Add(report);
             linkedInStop ??= ended is null ? null : await CloseLinkedInAsync(day, ended, dry, CancellationToken.None);
         }

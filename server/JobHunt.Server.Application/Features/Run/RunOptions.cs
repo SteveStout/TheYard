@@ -75,7 +75,8 @@ public sealed record RunOptions(bool Dry, Lane? Only, string Slot = RunSlot.Hour
 /// <param name="Time">The clock.</param>
 /// <param name="Browser">The browser check run after a lane froze; with none, a freeze closes LinkedIn for the day.</param>
 /// <param name="Uptime">How long the box has been up; with none, a run never waits for the browser after a boot.</param>
-public sealed record RunGuards(IMount Mount, IRunLock Lock, IDesktop Desktop, TimeProvider Time, IBrowserCheck? Browser = null, IUptime? Uptime = null);
+/// <param name="Ladder">The browser retry ladder a live run steps before each lane, after a boot and after a freeze; with none, the probe alone.</param>
+public sealed record RunGuards(IMount Mount, IRunLock Lock, IDesktop Desktop, TimeProvider Time, IBrowserCheck? Browser = null, IUptime? Uptime = null, IBrowserLadder? Ladder = null);
 
 /// <summary>The three steps of a lane: what the morning reads, what it builds and what it runs.</summary>
 /// <param name="Reader">The morning's reads.</param>
@@ -86,4 +87,5 @@ public sealed record RunGuards(IMount Mount, IRunLock Lock, IDesktop Desktop, Ti
 /// <param name="Network">The network log's LinkedIn half, after the messages lane.</param>
 /// <param name="Links">The job links an invite note may carry.</param>
 /// <param name="Comments">The comment line, after the feed.</param>
-public sealed record LaneWork(DayReader Reader, WorklistBuilder Builder, LaneRunner Runner, InviteRecount Recounter, FeedLane Feed, NetworkLane Network, JobLinks? Links = null, CommentLine? Comments = null);
+/// <param name="AfterInvites">The feed read after a live invites run that ended with no result; with none, that run closes LinkedIn for the day.</param>
+public sealed record LaneWork(DayReader Reader, WorklistBuilder Builder, LaneRunner Runner, InviteRecount Recounter, FeedLane Feed, NetworkLane Network, JobLinks? Links = null, CommentLine? Comments = null, FeedCheck? AfterInvites = null);

@@ -352,16 +352,18 @@ public sealed class AdapterTests : IDisposable
         Assert.Equal("probe: Chrome would not start", why);
     }
 
+    private static LaneStart Start(Lane lane, bool dry) => new(lane, new DateOnly(2026, 11, 28), dry, null, []);
+
     [Fact]
     public async Task A_lane_s_stops_spend_the_check_once_and_never_on_a_dry_run()
     {
         var probe = new FakeBrowserCheck(true, "the browser probe passed at 06:21");
         var stops = new LaneStops(probe);
         LaneReport frozen = new(Lane.Invites, "m", false, default, default, null, [], [], new LaneResult([], null, "browser_down", null, null), [], [], null);
-        Assert.Null((await stops.AfterAsync(Lane.Invites, frozen, true, default)).Report.Recovery);
+        Assert.Null((await stops.AfterAsync(Start(Lane.Invites, true), frozen, default)).Report.Recovery);
         Assert.Equal(0, probe.Calls);
-        Assert.Null((await stops.AfterAsync(Lane.Invites, frozen, false, default)).Stop);
-        Assert.Equal("messages lane did not finish clean, read its DONE note", (await stops.AfterAsync(Lane.Messages, frozen, false, default)).Stop);
+        Assert.Null((await stops.AfterAsync(Start(Lane.Invites, false), frozen, default)).Stop);
+        Assert.Equal("messages lane did not finish clean, read its DONE note", (await stops.AfterAsync(Start(Lane.Messages, false), frozen, default)).Stop);
         Assert.Equal(1, probe.Calls);
     }
 
@@ -384,7 +386,7 @@ public sealed class AdapterTests : IDisposable
             ],
             null, stop, "Row 1 (Perr&Knight, Lever) hit an hCaptcha on Submit and was parked blocked.", null);
         LaneReport report = new(Lane.Apply, "m", false, default, default, null, rows, [], answer, [], [], null);
-        Assert.Equal(closed, (await new LaneStops(null).AfterAsync(Lane.Apply, report, false, default)).Stop);
+        Assert.Equal(closed, (await new LaneStops(null).AfterAsync(Start(Lane.Apply, false), report, default)).Stop);
     }
 
     [Fact]

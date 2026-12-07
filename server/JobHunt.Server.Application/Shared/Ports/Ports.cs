@@ -104,6 +104,25 @@ public interface IBrowserCheck
     Task<(bool Ok, string Line)> CheckAsync(CancellationToken ct);
 }
 
+/// <summary>One step of the box's browser retry ladder.</summary>
+/// <param name="Up">True when the browser answered (the step exited 0).</param>
+/// <param name="Line">What the step printed: the check it read, the rung it climbed, or why it waits.</param>
+/// <param name="Next">When the ladder's state file says its next check is due, or null when it names none.</param>
+public sealed record LadderStep(bool Up, string Line, DateTimeOffset? Next);
+
+/// <summary>
+/// The browser retry ladder the dispatcher and the canary already climb (RULE 86 item 4): three retries with backoff, a
+/// Chrome restart, one push to Steve's phone, then a check every ten minutes. The ladder is the dispatch folder's own
+/// program; the run calls it a step at a time and never carries a copy of its rungs.
+/// </summary>
+public interface IBrowserLadder
+{
+    /// <summary>Climbs one rung, or answers from the state file when the next check is not due yet.</summary>
+    /// <param name="fresh">True to drop a trusted pass first, for a caller that saw the browser fail or follows a boot.</param>
+    /// <param name="ct">Stops the step.</param>
+    Task<LadderStep> StepAsync(bool fresh, CancellationToken ct);
+}
+
 /// <summary>How long the box has been up since its last boot, so a run the timer caught up after a boot can wait for the browser.</summary>
 public interface IUptime
 {

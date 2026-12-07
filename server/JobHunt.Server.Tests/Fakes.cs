@@ -217,6 +217,18 @@ internal sealed class FakeBrowserCheck(bool ok, string line) : IBrowserCheck
     }
 }
 
+/// <summary>A browser retry ladder that answers its steps in order (the last one repeats) and keeps what it was asked.</summary>
+internal sealed class ScriptedLadder(params LadderStep[] steps) : IBrowserLadder
+{
+    public List<bool> Fresh { get; } = [];
+
+    public Task<LadderStep> StepAsync(bool fresh, CancellationToken ct)
+    {
+        Fresh.Add(fresh);
+        return Task.FromResult(steps[Math.Min(Fresh.Count, steps.Length) - 1]);
+    }
+}
+
 /// <summary>A sent-invitations page with fixed cards, null when it was not read, that counts how often it was read.</summary>
 internal sealed class FakeSentInvites(IReadOnlyList<string>? cards) : ISentInvites
 {
@@ -283,12 +295,12 @@ internal sealed class Morning
         },
     };
 
-    public RunLanes Lanes(IMount? mount = null, IRunLock? runLock = null, IDesktop? desktop = null, IBrowserCheck? browser = null, IUptime? uptime = null)
+    public RunLanes Lanes(IMount? mount = null, IRunLock? runLock = null, IDesktop? desktop = null, IBrowserCheck? browser = null, IUptime? uptime = null, IBrowserLadder? ladder = null, bool feedRead = false)
     {
         return new(
             Share,
-            new RunGuards(mount ?? new FakeMount(), runLock ?? new FakeLock(), desktop ?? new FakeDesktop(), Time, browser, uptime),
-            new LaneWork(new DayReader(Share), new WorklistBuilder(Share, Minter, new FakeProse(), Resumes, Config), new LaneRunner(Share, new EssayDesk(Share, Prose, Claude), Usage, Config, Time), new InviteRecount(Share, Claude, Config), new FeedLane(Share, new FeedTools(Claude, Prose, new UsageReport(Share, Usage, Config, Time)), Config, Time) { Applies = new WorklistBuilder(Share, Minter, new FakeProse(), Resumes, Config) }, new NetworkLane(Share, new NetworkTools(Claude, new UsageReport(Share, Usage, Config, Time)), Config, Time), null, new CommentLine(Share, new CommentTools(Claude, Minter, Prose, new UsageReport(Share, Usage, Config, Time), Roll), Config, Time)),
+            new RunGuards(mount ?? new FakeMount(), runLock ?? new FakeLock(), desktop ?? new FakeDesktop(), Time, browser, uptime, ladder),
+            new LaneWork(new DayReader(Share), new WorklistBuilder(Share, Minter, new FakeProse(), Resumes, Config), new LaneRunner(Share, new EssayDesk(Share, Prose, Claude), Usage, Config, Time), new InviteRecount(Share, Claude, Config), new FeedLane(Share, new FeedTools(Claude, Prose, new UsageReport(Share, Usage, Config, Time)), Config, Time) { Applies = new WorklistBuilder(Share, Minter, new FakeProse(), Resumes, Config) }, new NetworkLane(Share, new NetworkTools(Claude, new UsageReport(Share, Usage, Config, Time)), Config, Time), null, new CommentLine(Share, new CommentTools(Claude, Minter, Prose, new UsageReport(Share, Usage, Config, Time), Roll), Config, Time), feedRead ? new FeedCheck(Share, Claude, Config) : null),
             Config);
     }
 
