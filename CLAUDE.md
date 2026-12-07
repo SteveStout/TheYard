@@ -177,7 +177,8 @@ git push origin --delete <the ready branch>
 
 The preflight checks the ship's shape (one commit on origin/main, the top line still the placeholder), runs the four
 gate checks that fit on a shipping machine (`dotnet format`, Prettier, oxlint, the type check) and says whether this
-version changes `.github/workflows` and whether PROMOTE_TOKEN will carry it. The browser suite and the two passes on
+version changes `.github/workflows` and whether PROMOTE_TOKEN will carry it. The preflight runs the quality ratchet, red on any worse line as the gate is, and `scripts/ratchet_margin.py` warns,
+never red, when the test-to-production ratio is within 0.002 of the rounding line under its floor and names the test lines that restore the margin. The browser suite and the two passes on
 Cosmos DB are the gate's, on its 16 GB runner. CodeRabbit reviews the ready commit itself (ADR-129).
 
 **The gate frees at live, and main is proven before the next promote** (ADR-098, the addendum on the gate freeing
