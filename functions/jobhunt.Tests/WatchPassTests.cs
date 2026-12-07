@@ -94,4 +94,25 @@ public sealed class WatchPassTests
         Assert.Equal("live since 2026-11-19 14:48 CST", WatchPass.Recorded(Switches, "POUNCE_RUN"));
         Assert.Null(WatchPass.Recorded(Switches, "WATCH"));
     }
+
+    [Fact]
+    public async Task A_dry_run_s_card_never_counts_as_the_morning_s_for_W6_the_06_00_run()
+    {
+        // A by-hand dry run's card once stood at 0600-card.md and W6 read its time; its first line says DRY RUN.
+        var tenFortyThree = new DateTimeOffset(2026, 11, 20, 16, 43, 0, TimeSpan.Zero);
+        var (s, setting) = World(new() { ["MERGER"] = "on" });
+        using (s)
+        {
+            string card = Path.Combine(s.Root, "nightly", "2026-11-20", "0600-card.md");
+            s.Write("nightly/2026-11-20/0600-card.md", "server6am Fri 11/20 DRY RUN, nothing sent:\ninvites: 0 sent\n");
+            File.SetLastWriteTimeUtc(card, new DateTime(2026, 11, 20, 12, 33, 0, DateTimeKind.Utc));
+            await new WatchPass(s.Store, setting, new At(tenFortyThree)).RunAsync(WatchMode.Shadow, default);
+            Assert.Contains("| W6 | the 06:00 run | FAIL | nothing today |", s.Text(WatchTick.File), StringComparison.Ordinal);
+
+            s.Write("nightly/2026-11-20/0600-card.md", "server6am Fri 11/20:\ninvites: 4 sent\n");
+            File.SetLastWriteTimeUtc(card, new DateTime(2026, 11, 20, 12, 33, 0, DateTimeKind.Utc));
+            await new WatchPass(s.Store, setting, new At(tenFortyThree)).RunAsync(WatchMode.Shadow, default);
+            Assert.Contains("| W6 | the 06:00 run | pass | 06:33 |", s.Text(WatchTick.File), StringComparison.Ordinal);
+        }
+    }
 }

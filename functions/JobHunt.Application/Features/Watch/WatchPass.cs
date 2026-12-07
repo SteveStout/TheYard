@@ -82,7 +82,7 @@ public sealed class WatchPass(IMergeStore store, Func<string, string?> setting, 
             using var review = await web.GetAsync($"{Site}/api/admin/review?cb={now.ToUnixTimeSeconds()}", ct);
             results.Add(WatchBeats.Review(Number(review, "opened"), review is not null && review.RootElement.TryGetProperty("second", out var second) && second.TryGetProperty("second_action", out var reached) && reached.TryGetInt32(out int n) ? n : null));
         }
-        results.AddRange(WatchBeats.Slots(local, await NewestAsync($"nightly/{day:yyyy-MM-dd}", "0400-reply-", "DONE.md", ct), await WrittenAsync($"nightly/{day:yyyy-MM-dd}/0600-card.md", ct),
+        results.AddRange(WatchBeats.Slots(local, await NewestAsync($"nightly/{day:yyyy-MM-dd}", "0400-reply-", "DONE.md", ct), await MorningCardAsync($"nightly/{day:yyyy-MM-dd}/0600-card.md", ct),
             web is null ? null : await RunTodayAsync(web, "NetworkLogPass", day, ct), web is null ? null : await RunTodayAsync(web, "TodayCard", day, ct)));
         if (code is not null)
         {
@@ -182,6 +182,13 @@ public sealed class WatchPass(IMergeStore store, Func<string, string?> setting, 
         var row = Rows(runs).FirstOrDefault(r => Text(r, "day") == today);
         return row.ValueKind == JsonValueKind.Object && TimeOnly.TryParse(Text(row, "when"), CultureInfo.InvariantCulture, out var at) ? day.ToDateTime(at) : null;
     }
+
+    /// <summary>
+    /// When the morning's card was written, or null when its first line says DRY RUN: a dry run by hand is not the
+    /// 06:00 run, and one fired after 10:00 that stood in that file failed W6.
+    /// </summary>
+    private async Task<DateTime?> MorningCardAsync(string path, CancellationToken ct) =>
+        await WrittenAsync(path, ct) is { } at && !(await TextAsync(path, ct)).Split('\n', 2)[0].Contains("DRY RUN", StringComparison.Ordinal) ? at : null;
 
     private async Task<DateTime?> WrittenAsync(string path, CancellationToken ct) =>
         await store.StatAsync(path, ct) is { } entry ? CentralClock.Local(entry.LastWritten) : null;

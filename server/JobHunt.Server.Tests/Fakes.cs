@@ -24,6 +24,9 @@ internal sealed class MemoryShare : IShare
     /// <summary>A file's last change, where a test sets one; every other file reads 2 November.</summary>
     public Dictionary<string, DateTimeOffset> Changed { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Every path a whole write replaced, in order: a file the run left alone is not here.</summary>
+    public List<string> Written { get; } = [];
+
     public string? Refused { get; set; }
 
     public int RefuseSpool { get; set; }
@@ -66,6 +69,7 @@ internal sealed class MemoryShare : IShare
     public Task WriteAsync(string relative, string text, CancellationToken ct)
     {
         Files[Allowed(relative)] = text;
+        Written.Add(relative);
         return Task.CompletedTask;
     }
 

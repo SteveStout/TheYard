@@ -37,7 +37,8 @@ public sealed class RunTests
         Assert.Contains("nightly/2026-11-03/0600-invites-sonnet-5-5-dry/DONE.md", morning.Share.Files.Keys);
         Assert.Contains("nightly/2026-11-03/0600-messages-sonnet-5-5-dry/DONE.md", morning.Share.Files.Keys);
         Assert.Contains("nightly/2026-11-03/0600-apply-sonnet-5-5-dry/DONE.md", morning.Share.Files.Keys);
-        Assert.Contains("nightly/2026-11-03/0600-card.md", morning.Share.Files.Keys);
+        Assert.StartsWith("server6am Tue 11/3 DRY RUN, nothing sent:", morning.Share.Files["nightly/2026-11-03/0600-card-dry.md"], StringComparison.Ordinal);
+        Assert.DoesNotContain("nightly/2026-11-03/0600-card.md", morning.Share.Files.Keys);
         Assert.Contains("nightly/2026-11-03/0600-invites-sonnet-5-5-dry/usage.json", morning.Share.Files.Keys);
     }
 
@@ -64,7 +65,8 @@ public sealed class RunTests
         var morning = new Morning(Quiet);
         morning.Config.DryRun = true;
         await morning.Lanes().ExecuteAsync(new RunOptions(false, null), default);
-        Assert.Contains("nightly/2026-11-03/0600-card.md", morning.Share.Files.Keys);
+        Assert.Contains("nightly/2026-11-03/0600-card-dry.md", morning.Share.Files.Keys);
+        Assert.DoesNotContain("nightly/2026-11-03/0600-card.md", morning.Share.Files.Keys);
         Assert.Contains(morning.Share.Files.Keys, path => path.EndsWith("-dry/DONE.md", StringComparison.Ordinal));
     }
 
@@ -754,10 +756,35 @@ public sealed class RunTests
     }
 
     [Fact]
+    public async Task A_dry_run_by_hand_leaves_the_morning_s_real_card_byte_for_byte_and_writes_its_own_beside_it()
+    {
+        // A dry run fired at 10:12 once replaced the real 06:33 card, and W6 read 10:12 against its 10:00 ceiling.
+        var morning = new Morning(Quiet);
+        const string Real = "server6am Tue 11/3:\ninvites: 4 sent\n";
+        morning.Share.Files["nightly/2026-11-03/0600-card.md"] = Real;
+        await morning.Lanes().ExecuteAsync(new RunOptions(true, null), default);
+        Assert.Equal(Real, morning.Share.Files["nightly/2026-11-03/0600-card.md"]);
+        Assert.DoesNotContain("nightly/2026-11-03/0600-card.md", morning.Share.Written);
+        Assert.Contains("DRY RUN", morning.Share.Files["nightly/2026-11-03/0600-card-dry.md"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_live_run_still_writes_the_morning_s_card_and_no_dry_one()
+    {
+        var morning = new Morning(Quiet);
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, null), default);
+        Assert.Contains("nightly/2026-11-03/0600-card.md", morning.Share.Written);
+        Assert.DoesNotContain("DRY RUN", morning.Share.Files["nightly/2026-11-03/0600-card.md"], StringComparison.Ordinal);
+        Assert.DoesNotContain("nightly/2026-11-03/0600-card-dry.md", morning.Share.Files.Keys);
+    }
+
+    [Fact]
     public async Task The_status_command_finds_the_newest_card()
     {
         var share = new MemoryShare();
         var time = new FixedTime(Morning.At);
+        Assert.Contains("No card", await new LastCard(share, time).ExecuteAsync(default), StringComparison.Ordinal);
+        share.Files["nightly/2026-11-03/0600-card-dry.md"] = "server6am Tue 11/3 DRY RUN, nothing sent:";
         Assert.Contains("No card", await new LastCard(share, time).ExecuteAsync(default), StringComparison.Ordinal);
         share.Files["nightly/2026-11-01/0600-card.md"] = "the card";
         Assert.Contains("the card", await new LastCard(share, time).ExecuteAsync(default), StringComparison.Ordinal);

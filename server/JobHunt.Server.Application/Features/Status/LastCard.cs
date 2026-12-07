@@ -1,6 +1,6 @@
 namespace JobHunt.Server.Application.Features.Status;
 
-/// <summary>Finds the last run's card, today's or the newest of the week before.</summary>
+/// <summary>Finds the last run's card, today's or the newest of the week before; a dry run's card is never it.</summary>
 /// <param name="share">The share.</param>
 /// <param name="time">The clock.</param>
 public sealed class LastCard(IShare share, TimeProvider time)
@@ -14,7 +14,7 @@ public sealed class LastCard(IShare share, TimeProvider time)
         DateOnly today = RunSlot.Day(time.GetUtcNow());
         for (int back = 0; back <= DaysBack; back++)
         {
-            string path = $"{RunSlot.DayFolder(today.AddDays(-back))}/{RunSlot.Hour}-card.md";
+            string path = RunSlot.Card(today.AddDays(-back), RunSlot.Hour);
             if (await share.ExistsAsync(path, ct))
             {
                 return $"{path}\n{await share.ReadAsync(path, ct)}";
