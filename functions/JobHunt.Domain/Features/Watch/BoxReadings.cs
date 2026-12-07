@@ -25,7 +25,7 @@ public static class BoxReadings
     public const string Step = "no heal item: only the dispatcher starts one, and systemd restarts it on its own";
 
     /// <summary>The NOT WORKING line's "Tried:".</summary>
-    public const string Tried = "no heal item (the queue it would go to is the one that stopped); systemd's restart";
+    public const string Tried = "no heal item (it would wait in the stopped queue); systemd's restart";
 
     /// <summary>True for W17's heartbeat and box-snapshot readings.</summary>
     /// <param name="r">The reading.</param>
