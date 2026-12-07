@@ -7,7 +7,8 @@
 #            path, the version claim check (scripts/versions.sh), taken only while main's gate.yml has no ready/**
 #            trigger and red after. Then the checks the gate runs that a shipping machine can also
 #            run, in under three minutes and inside 8 GB: the placeholder scan (scripts/check_placeholders.sh), dotnet
-#            format, Prettier, oxlint and the type check, each
+#            format, Prettier, oxlint and the type check, the quality ratchet through the catch list (red on any worse
+#            line) and its margin warning (scripts/ratchet_margin.py), each
 #            named with the first lines of its output when it is red, and then one line saying whether this version
 #            changes .github/workflows and whether the secret PROMOTE_TOKEN will carry it. Exits non-zero on any red.
 # Does not:  Run the browser suite or the two passes on Cosmos DB. Those need the 16 GB runner, which is why
@@ -85,6 +86,11 @@ check tsc npx tsc -b
 # The catch list (ADR-098, the addendum on the catch list): the gate's own em dash scan and ratchet, the version's
 # size against its band, the og card and the specs the change touches, under a printed two-minute cap.
 check catch bash scripts/catch_list.sh
+# The ratchet itself is the catch list's (scripts/quality_ratchet.sh, red on any worse line). This is the margin it hides: a
+# test-to-production ratio within 0.002 of the rounding line under its floor passes here and can read worse once main moves
+# under the commit in the queue (ready/jhfix1119-3aca8b27, 0.885 against 0.89). A warning, never red.
+printf '%-9s ' margin
+python3 scripts/ratchet_margin.py | sed 's/^ratchet margin: //'
 # A comment stands on its own (Steve's rule of 9/30): no lane name as the reason, in functions/, server/ and
 # scripts/box-agent. The checker's own test runs first, so a broken checker is never read as a clean tree.
 check comments sh -c 'python3 scripts/test_check_comments.py > /dev/null 2>&1 || { python3 scripts/test_check_comments.py; exit 1; }; python3 scripts/check_comments.py'
