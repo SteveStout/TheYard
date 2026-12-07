@@ -169,7 +169,7 @@ public sealed class NotWorkingTests
 
         var second = HealLadder.Plan([Heartbeat], HeartbeatFailedAt("08:58"), string.Empty, string.Empty, NoneOpen, true, NineThirteen);
         Assert.Empty(second.Items);
-        Assert.Equal("NOT WORKING: W17 the dispatcher's heartbeat since 11/20 08:58. Tried: no heal item (the queue it would go to is the one that stopped); systemd's restart. Needs you: nothing yet, systemd's restart is given 10 more minutes.",
+        Assert.Equal("NOT WORKING: W17 the dispatcher's heartbeat since 11/20 08:58. Tried: no heal item (it would wait in the stopped queue); systemd's restart. Needs you: nothing yet, systemd's restart is given 10 more minutes.",
             Assert.Single(second.NotWorking));
 
         var later = HealLadder.Plan([Heartbeat], HeartbeatFailedAt("08:28"), string.Empty, string.Empty, NoneOpen, true, NineThirteen);
@@ -180,6 +180,23 @@ public sealed class NotWorkingTests
         Assert.Empty(HealLadder.Plan([snapshot], $"08:28\tW17\t{snapshot.Name}\tFAIL\t40 min\n", string.Empty, string.Empty, NoneOpen, true, NineThirteen).Items);
         var tick = Heartbeat with { Name = "the watch's last tick" };
         Assert.Single(HealLadder.Plan([tick], $"08:28\tW17\t{tick.Name}\tFAIL\t40 min\n", string.Empty, string.Empty, NoneOpen, true, NineThirteen).Items);
+    }
+
+    [Fact]
+    public void The_box_lines_on_the_whole_card_pass_W14()
+    {
+        // The card of Sun 12/6 07:30 (heal-w14-what-reached-him-20261207): both W17 box readings said "the box", and the
+        // Tried words "the queue it would go to" read as a "queue it" twice.
+        var snapshot = Heartbeat with { Name = "the box card's snapshot", Source = "/api/admin/cloud/box" };
+        string log = HeartbeatFailedAt("08:28") + $"08:28\tW17\t{snapshot.Name}\tFAIL\t40 min\n";
+        var plan = HealLadder.Plan([Heartbeat, snapshot], log, string.Empty, string.Empty, NoneOpen, true, NineThirteen);
+        Assert.Equal(2, plan.NotWorking.Count);
+        var inputs = new TodayInputs(Local, null, string.Empty, new Dictionary<string, string>(), new HashSet<string>(), new Dictionary<string, string>(),
+            string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null, string.Empty, string.Empty, []);
+        string card = TodayCard.Render(inputs with { NotWorking = [.. plan.NotWorking] });
+
+        Assert.Contains("- " + plan.NotWorking[0] + "\n", card, StringComparison.Ordinal);
+        Assert.Equal("0 lines outside his two jobs", WatchJudge.Reached(card).Number);
     }
 
     [Fact]
