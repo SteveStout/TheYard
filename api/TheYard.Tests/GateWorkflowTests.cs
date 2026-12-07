@@ -85,7 +85,7 @@ public class GateWorkflowTests
         { "Prettier", "npm run format:check" },
         { "oxlint", "npm run lint" },
         { "the type check", "npx tsc -b" },
-        { "Vitest", "npx vitest run" },
+        { "Vitest", "npx vitest run --coverage" },
         { "the browser suite on SQLite", "npx playwright test --shard=\"$SHARD/2\" --workers=2 --retries=1" },
         { "the store specs on Cosmos DB", "tests/e2e/store-toggle.spec.ts tests/e2e/account.spec.ts tests/e2e/admin.spec.ts" },
         { "the em dash scan", "bash scripts/emdash_scan.sh" },
@@ -99,6 +99,30 @@ public class GateWorkflowTests
         Assert.True(Workflow().Contains(command, StringComparison.Ordinal), $"gate.yml should run {check}: {command}");
     }
     // #endregion every-check
+
+    // #region the-coverage-floor
+    /// <summary>
+    /// The node job's Vitest holds the coverage floor CI on main holds: npm test is <c>vitest run --coverage</c>, and
+    /// vite.config.ts' thresholds are read only with it. On 20 November 1.0.5.128 passed every gate check and turned
+    /// CI on main red on that floor (functions 97.14, branches 90.57), because the gate ran Vitest without it. A floor
+    /// missed is its own result, coverage, which this job's verdict and the gate's both read, so the run says
+    /// "vitest coverage" and not a bare "vitest" with no failing test to find.
+    /// </summary>
+    [Fact]
+    public void The_node_job_s_Vitest_holds_the_coverage_floor_CI_on_main_holds()
+    {
+        string node = Job("node");
+        Assert.Contains("npx vitest run --coverage --reporter=default --reporter=json", node, StringComparison.Ordinal);
+        Assert.Contains("\"test\": \"vitest run --coverage\"", File.ReadAllText(Path.Combine(Repo.Root(), "package.json")), StringComparison.Ordinal);
+        Assert.Contains("thresholds: {", File.ReadAllText(Path.Combine(Repo.Root(), "vite.config.ts")), StringComparison.Ordinal);
+
+        // Vitest's own words for a missed floor (vitest/dist, reportThresholdViolations), kept in coverage.txt.
+        Assert.Contains("grep -E 'ERROR: (Coverage for|Uncovered) ' \"$RAW/vitest.txt\" > \"$RAW/coverage.txt\"", node, StringComparison.Ordinal);
+        Assert.Contains("echo \"coverage=", node, StringComparison.Ordinal);
+        Assert.Contains("gate_job.sh \"$RAW\" prettier lint tsc vitest coverage ", node, StringComparison.Ordinal);
+        Assert.Contains("for k in prettier lint tsc vitest coverage browser;", GateJob(), StringComparison.Ordinal);
+    }
+    // #endregion the-coverage-floor
 
     // #region every-report
     /// <summary>

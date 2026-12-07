@@ -361,7 +361,10 @@ jobs:
       # #endregion code-numbers
 
       # #region node-side
-      # The node side: Prettier, oxlint, the type check and Vitest. The browser suite is the browser job's.
+      # The node side: Prettier, oxlint, the type check and Vitest. The browser suite is the browser job's. Vitest runs
+      # with --coverage, as npm test does on CI on main, so vite.config.ts' floor is read here and not first on main;
+      # Vitest's own lines for a missed floor go to coverage.txt and to their own result, coverage, so a version with
+      # every test passing and the floor missed is red as "vitest coverage".
       - name: The node side
         if: always()
         run: |
@@ -373,8 +376,10 @@ jobs:
           echo "lint=$code" >> "$r"; echo "lint_s=$s" >> "$r"
           read code s < <(t bash -c 'npx tsc -b > "$RAW/tsc.txt" 2>&1')
           echo "tsc=$code" >> "$r"; echo "tsc_s=$s" >> "$r"
-          read code s < <(t bash -c 'npx vitest run --reporter=default --reporter=json --outputFile.json="$RAW/vitest.json" > "$RAW/vitest.txt" 2>&1')
+          read code s < <(t bash -c 'npx vitest run --coverage --reporter=default --reporter=json --outputFile.json="$RAW/vitest.json" > "$RAW/vitest.txt" 2>&1')
           echo "vitest=$code" >> "$r"; echo "vitest_s=$s" >> "$r"
+          grep -E 'ERROR: (Coverage for|Uncovered) ' "$RAW/vitest.txt" > "$RAW/coverage.txt" || true
+          echo "coverage=$([ -s "$RAW/coverage.txt" ] && echo 1 || echo 0)" >> "$r"
           cat "$r"
       # #endregion node-side
 
@@ -450,7 +455,7 @@ jobs:
           path: ${{ runner.temp }}/raw/
       - name: This job's verdict
         if: always()
-        run: bash scripts/gate_job.sh "$RAW" prettier lint tsc vitest emdash quality healoutside image
+        run: bash scripts/gate_job.sh "$RAW" prettier lint tsc vitest coverage emdash quality healoutside image
   # #endregion node-job
 
   # #region browser-job
@@ -584,7 +589,7 @@ jobs:
         run: |
           red=""
           val() { { grep -E "^$2=" "$RAW/$1" 2>/dev/null || true; } | head -n 1 | cut -d= -f2; }
-          for k in prettier lint tsc vitest browser; do [ "$(val node.result $k)" = 0 ] || red="$red $k"; done
+          for k in prettier lint tsc vitest coverage browser; do [ "$(val node.result $k)" = 0 ] || red="$red $k"; done
           v=$(val node.result browser_cosmos); [ "$v" = 0 ] || [ "$v" = skipped ] || red="$red browser_cosmos"
           for k in sqlproj functions server xunit live; do [ "$(val dotnet.result $k)" = 0 ] || red="$red $k"; done
           for k in format oncosmos; do v=$(val dotnet.result $k); [ "$v" = 0 ] || [ "$v" = skipped ] || red="$red $k"; done
@@ -613,7 +618,7 @@ jobs:
           trap said EXIT
           if [ -n "$red" ]; then
             echo "::error::red:$red"
-            for pair in prettier:prettier.txt lint:lint.txt tsc:tsc.txt format:format.txt sqlproj:sqlproj.txt emdash:emdash.txt quality:quality.txt healoutside:heal-outside.txt image:image.txt fold:fold.txt; do
+            for pair in prettier:prettier.txt lint:lint.txt tsc:tsc.txt coverage:coverage.txt format:format.txt sqlproj:sqlproj.txt emdash:emdash.txt quality:quality.txt healoutside:heal-outside.txt image:image.txt fold:fold.txt; do
               f=${pair#*:}; is_red "${pair%%:*}" || continue
               if [ -s "$RAW/$f" ]; then tail -n 12 "$RAW/$f" | lines "$f"; fi
             done

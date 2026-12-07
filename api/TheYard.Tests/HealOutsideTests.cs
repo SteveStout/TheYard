@@ -68,7 +68,7 @@ public sealed class HealOutsideTests : IDisposable
 
         string workflow = File.ReadAllText(Path.Combine(Repo.Root(), ".github", "workflows", "gate.yml")).ReplaceLineEndings("\n");
         Assert.Contains("python3 scripts/heal_outside.py --branch \"$GITHUB_REF_NAME\" --base \"${BASE:-origin/main}\" --head \"${READY:-HEAD}\" > \"$RAW/heal-outside.txt\" 2>&1 || code=$?\n          echo \"healoutside=$code\" >> \"$r\"", workflow, StringComparison.Ordinal);
-        Assert.Contains("gate_job.sh \"$RAW\" prettier lint tsc vitest emdash quality healoutside", workflow, StringComparison.Ordinal);
+        Assert.Contains("gate_job.sh \"$RAW\" prettier lint tsc vitest coverage emdash quality healoutside", workflow, StringComparison.Ordinal);
         Assert.Contains("catch heal-outside python3 scripts/heal_outside.py --base \"$base\"", File.ReadAllText(Path.Combine(Repo.Root(), "scripts", "catch_list.sh")), StringComparison.Ordinal);
     }
 
