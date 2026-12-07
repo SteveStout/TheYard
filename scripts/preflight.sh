@@ -6,7 +6,8 @@
 #            which the cop fills at landing; no number is claimed and no lock is taken. A filled top line is the old
 #            path, the version claim check (scripts/versions.sh), taken only while main's gate.yml has no ready/**
 #            trigger and red after. Then the checks the gate runs that a shipping machine can also
-#            run, in under three minutes and inside 8 GB: dotnet format, Prettier, oxlint and the type check, each
+#            run, in under three minutes and inside 8 GB: the placeholder scan (scripts/check_placeholders.sh), dotnet
+#            format, Prettier, oxlint and the type check, each
 #            named with the first lines of its output when it is red, and then one line saying whether this version
 #            changes .github/workflows and whether the secret PROMOTE_TOKEN will carry it. Exits non-zero on any red.
 # Does not:  Run the browser suite or the two passes on Cosmos DB. Those need the 16 GB runner, which is why
@@ -73,6 +74,9 @@ check() {
   fi
 }
 
+# No placeholder in code (ADR-137): the cop fills every whole one in the tree, so one in a comment under api/, server/,
+# functions/, src/ or scripts/ is green here and red at the landing. docs/ and the changelog carry them whole.
+check placeholders bash scripts/check_placeholders.sh
 check format dotnet format api/TheYard.slnx --verify-no-changes
 check format-server dotnet format server/JobHunt.Server.slnx --verify-no-changes
 check prettier npm run format:check
