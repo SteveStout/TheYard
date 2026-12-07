@@ -18,12 +18,4 @@ public sealed class ShedHostsTests
         Assert.True(mounting.Count >= 2, "the scan found fewer classes that mount The Shed than are known to");
         Assert.All(mounting, file => Assert.Contains("[Collection(ShedHosts.Name)]", File.ReadAllText(file), StringComparison.Ordinal));
     }
-
-    /// <summary>The collection runs alone, after the classes that run side by side, so no other host is being built while The Shed's is.</summary>
-    [Fact]
-    public void The_shed_hosts_run_alone()
-    {
-        var definition = typeof(ShedHosts).GetCustomAttributes(typeof(CollectionDefinitionAttribute), false).Cast<CollectionDefinitionAttribute>().Single();
-        Assert.True(definition.DisableParallelization);
-    }
 }

@@ -29,9 +29,24 @@ public sealed class ShedApplication : IAsyncDisposable
     /// <summary>
     /// Builds and starts The Shed from its published folder: the same registrations (files,
     /// documents and version, the API, the write limits), the same pipeline and the same
-    /// controllers as its Program.cs, in that order, with what the owning host adds.
+    /// controllers as its Program.cs, in that order, with what the owning host adds. It is built
+    /// with none of the caller's execution context: the owning host calls this from its own entry
+    /// point, and anything listening for the host that entry point builds, scoped to it by an
+    /// async local (the test host's factory does exactly that), would otherwise take The Shed's
+    /// builder for the owning host's and put its own server in place of The Shed's.
     /// </summary>
-    public static async Task<ShedApplication> StartAsync(string contentRoot, string environmentName, Action<WebApplicationBuilder> hosted, CancellationToken stopping)
+    public static Task<ShedApplication> StartAsync(string contentRoot, string environmentName, Action<WebApplicationBuilder> hosted, CancellationToken stopping)
+    {
+        using var unscoped = ExecutionContext.SuppressFlow();
+        return Task.Run(() => BuildAndStartAsync(contentRoot, environmentName, hosted, stopping), stopping);
+    }
+
+    /// <summary>
+    /// The build and the start, and the check that The Shed runs on the server it was built with:
+    /// a Shed whose builder was handed another server would start, answer nothing, and fail every
+    /// request with a reason far from this one, so it fails here, as a start that did not happen.
+    /// </summary>
+    private static async Task<ShedApplication> BuildAndStartAsync(string contentRoot, string environmentName, Action<WebApplicationBuilder> hosted, CancellationToken stopping)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -53,6 +68,12 @@ public sealed class ShedApplication : IAsyncDisposable
         app.UseTheShedRequestPipeline();              // samples/theshed/Composition/RequestPipeline.cs
         app.MapControllers();                         // samples/theshed/Controllers
         await app.StartAsync(stopping);
+        var running = app.Services.GetRequiredService<IServer>();
+        if (!ReferenceEquals(running, server) || !server.Started)
+        {
+            await new ShedApplication(app, server, null).DisposeAsync();
+            throw new InvalidOperationException($"The Shed started on {running.GetType().FullName}, not on the in-process server it was built with, so no request would reach it");
+        }
 
         // The Shed sizes its form reader from its upload limit (FilesRegistration.cs) and asks its
         // Kestrel for the same number; that Kestrel never listens here, so the form reader's
@@ -107,6 +128,9 @@ public sealed class ShedApplication : IAsyncDisposable
 public sealed class InProcessServer : IServer
 {
     private Func<IFeatureCollection, Task<IAsyncDisposable>>? _handle;
+
+    /// <summary>True once the hosting layer has started this server and handed it its handler.</summary>
+    public bool Started => Volatile.Read(ref _handle) is not null;
 
     /// <summary>The server's own features: none, as nothing listens.</summary>
     public IFeatureCollection Features { get; } = new FeatureCollection();

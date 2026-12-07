@@ -9,13 +9,13 @@ namespace TheYard.Tests;
 /// ShedMountTests started that host. Neither failed alone or in the gate. In one collection no two of them start a
 /// host together. ShedHostsTests holds every class that mounts The Shed to it.
 ///
-/// <para>The collection also runs alone, after every other class (DisableParallelization). The Shed's own
-/// WebApplication is built inside the process while other test classes build theirs through
-/// WebApplicationFactory, whose hook on host building listens process-wide; on .NET 11 runs the upload-limit
-/// case of ShedMountTests met "The Shed's application has not started" in two gates of three, its server never
-/// started, and it never failed alone (ADR: Moving to .NET 11 in four ships, ship 4).</para>
+/// <para>The collection ran alone, after every other class, from the .NET 11 move until The Shed's own fix: on .NET 11
+/// the upload-limit case of ShedMountTests met "The Shed's application has not started" in two gates of three. The
+/// cause was measured later and was not another class: the factory's own hook on host building, scoped to its entry
+/// point, sometimes heard The Shed's builder too and gave it the test server. The Shed is now built out of its caller's
+/// scope and refuses any server but its own (ShedApplicationTests), so the collection runs beside the others again.</para>
 /// </summary>
-[CollectionDefinition(Name, DisableParallelization = true)]
+[CollectionDefinition(Name)]
 public sealed class ShedHosts
 {
     /// <summary>The collection's name.</summary>
