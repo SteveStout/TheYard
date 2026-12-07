@@ -53,7 +53,7 @@ public sealed class GateVerdictTests : IDisposable
     private void Green()
     {
         Directory.CreateDirectory(_root);
-        Plant("node.result", "prettier=0\nprettier_s=4\nlint=0\nlint_s=9\ntsc=0\ntsc_s=7\nvitest=0\nvitest_s=60\nbrowser=0\nbrowser_s=570\nbrowser_cosmos=skipped\nbrowser_cosmos_s=0\n");
+        Plant("node.result", "prettier=0\nprettier_s=4\nlint=0\nlint_s=9\ntsc=0\ntsc_s=7\nvitest=0\nvitest_s=60\ncoverage=0\nbrowser=0\nbrowser_s=570\nbrowser_cosmos=skipped\nbrowser_cosmos_s=0\n");
         Plant("dotnet.result", "format=0\nformat_s=20\nsqlproj=0\nsqlproj_s=30\nfunctions=0\nfunctions_s=60\nserver=0\nserver_s=10\nxunit=0\nxunit_s=300\nlive=0\nlive_s=40\noncosmos=skipped\noncosmos_s=0\n");
         Plant("rest.result", "emdash=0\nquality=0\nhealoutside=0\nimage=0\nfold=0\n");
         Plant("build.result", "warnings=0\n");
@@ -61,6 +61,7 @@ public sealed class GateVerdictTests : IDisposable
         Plant("prettier.txt", "\n> theyard@0.1.0 format:check\n\nChecking formatting...\nAll matched files use Prettier code style!\n");
         Plant("lint.txt", "\n> theyard@0.1.0 lint\n\nFound 0 warnings and 0 errors.\n");
         Plant("tsc.txt", "");
+        Plant("coverage.txt", "");
         Plant("format.txt", "");
         Plant("sqlproj.txt", "Build succeeded.\n");
         Plant("emdash.txt", "");
@@ -189,6 +190,34 @@ public sealed class GateVerdictTests : IDisposable
         {
             Assert.DoesNotContain($"::error::{green}", output, StringComparison.Ordinal);
         }
+    }
+
+    /// <summary>
+    /// A version under vite.config.ts' coverage floor with every test passing: Vitest exits 1 and says nothing a test
+    /// failed, so the run is red as "vitest coverage" and the line a lane reads is Vitest's own floor line. On 20
+    /// November that version passed the gate and CI on main was the first to read the floor.
+    /// </summary>
+    [Fact]
+    public void A_version_under_the_coverage_floor_is_red_as_vitest_coverage_with_the_floor_s_line()
+    {
+        if (NoBash())
+        {
+            return;
+        }
+        Green();
+        Plant("node.result", File.ReadAllText(Path.Combine(_root, "node.result")).Replace("vitest=0", "vitest=1", StringComparison.Ordinal).Replace("coverage=0", "coverage=1", StringComparison.Ordinal));
+        Plant("coverage.txt", "ERROR: Coverage for functions (97.14%) does not meet global threshold (98%)\nERROR: Coverage for branches (90.57%) does not meet global threshold (91%)\n");
+        string outputs = Path.Combine(_root, "outputs.txt");
+        File.WriteAllText(outputs, "");
+
+        var (code, output) = Run(outputs);
+
+        Assert.True(code != 0, output);
+        Assert.Contains("::error::red: vitest coverage", output, StringComparison.Ordinal);
+        Assert.Contains("::error::coverage.txt: ERROR: Coverage for branches (90.57%) does not meet global threshold (91%)", output, StringComparison.Ordinal);
+        string said = File.ReadAllText(outputs);
+        Assert.True(said.Contains("red=vitest coverage\n", StringComparison.Ordinal), said + output);
+        Assert.Contains("first=coverage.txt: ERROR: Coverage for functions (97.14%) does not meet global threshold", said, StringComparison.Ordinal);
     }
 
     /// <summary>Each log belongs to one check, and only that check's red prints it.</summary>
