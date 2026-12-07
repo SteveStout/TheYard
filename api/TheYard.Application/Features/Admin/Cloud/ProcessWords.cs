@@ -38,10 +38,15 @@ public static class ProcessWords
         _ => "7 days",
     };
 
-    /// <summary>The run's tone: good for success, warning for late, alarm for blocked or failed, info for planned, quiet for unchanged.</summary>
+    /// <summary>
+    /// The run's tone: good for success, warning for late, alarm for blocked or failed, info for planned and for a
+    /// run fired off its slots (by hand, through the host's admin route), quiet for unchanged.
+    /// </summary>
     /// <param name="outcome">The outcome word.</param>
-    public static string Tone(string outcome) => outcome switch
+    /// <param name="detail">The run line's one word beside it; null for none.</param>
+    public static string Tone(string outcome, string? detail = null) => outcome switch
     {
+        "success" when detail == "off_slot" => "info",
         "success" => "good",
         "late" => "warning",
         "blocked" or "failed" => "alarm",
@@ -49,10 +54,11 @@ public static class ProcessWords
         _ => "quiet",
     };
 
-    /// <summary>What a run came to, in words: "success", "late, 1 min 2 s after its slot", "blocked, the Google token was refused".</summary>
+    /// <summary>What a run came to, in words: "success", "success, off its slots", "late, 1 min 2 s after its slot", "blocked, the Google token was refused".</summary>
     /// <param name="run">The run.</param>
     public static string Came(ProcessRun run) => run.Outcome switch
     {
+        "success" when run.Detail == "off_slot" => "success, off its slots",
         "late" when long.TryParse(run.Detail, NumberStyles.Integer, CultureInfo.InvariantCulture, out long seconds) => $"late, {Took(seconds * 1000)} after its slot",
         "blocked" => $"blocked, {Reason(run.Detail, "no reason given")}",
         "failed" => run.Detail is null ? "failed" : $"failed, {Reason(run.Detail, run.Detail)}",
@@ -249,8 +255,8 @@ public static class ProcessWords
 
     private static string Slot(string? detail) => detail switch
     {
-        // A late dispatch's detail is its seconds late, not its slot's name.
-        null => "slot",
+        // A late dispatch's detail is its seconds late, and a dispatch off its slots says so, not its slot's name.
+        null or "off_slot" => "slot",
         _ when detail.All(char.IsAsciiDigit) => "slot",
         "nightly" => "4 AM reply run",
         "bookkeeping" => "records run",

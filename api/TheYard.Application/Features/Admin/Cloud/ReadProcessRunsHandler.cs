@@ -197,7 +197,7 @@ public sealed class ReadProcessRunsHandler(IProcessRunsReader runs) : IQueryHand
             ProcessWords.Took(run.TookMs),
             run.Outcome,
             ProcessWords.Came(run),
-            ProcessWords.Tone(run.Outcome),
+            ProcessWords.Tone(run.Outcome, run.Detail),
             ProcessWords.Sentence(process.Key, run),
             run.OperationId is { } id ? runs.TraceHref(id) : null)).ToList();
         return new ProcessRunsPage(
