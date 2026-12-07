@@ -365,6 +365,28 @@ public sealed class AdapterTests : IDisposable
         Assert.Equal(1, probe.Calls);
     }
 
+    [Theory]
+    [InlineData("captcha", "https://job-boards.greenhouse.io/embed/job_app?for=klaviyo&token=8215589003", null)]
+    [InlineData("sign_in", "https://job-boards.greenhouse.io/embed/job_app?for=klaviyo&token=8215589003", null)]
+    [InlineData("captcha", "https://www.linkedin.com/jobs/view/4100000001/", "apply lane did not finish clean, read its DONE note")]
+    [InlineData("checkpoint", "https://job-boards.greenhouse.io/embed/job_app?for=klaviyo&token=8215589003", "apply lane did not finish clean, read its DONE note")]
+    public async Task An_apply_CAPTCHA_closes_LinkedIn_only_when_the_worklist_held_a_LinkedIn_posting(string stop, string second, string? closed)
+    {
+        WorkRow[] rows =
+        [
+            new(1, string.Empty, "Perr&Knight", WorkAction.Apply, string.Empty, string.Empty, "https://jobs.lever.co/perrknight/a06d2d57-7b1b-4756-8c36-0a4567549544", "JOBS-2026-12-06.md:10"),
+            new(2, string.Empty, "Klaviyo", WorkAction.Apply, string.Empty, string.Empty, second, "nightly/jobs-candidates-2026-12-07.tsv:27"),
+        ];
+        var answer = new LaneResult(
+            [
+                new RowResult(1, "blocked", "captcha: hCaptcha tile-drag challenge appeared on Submit click", null, null, null, null),
+                new RowResult(2, "skipped", "out of target", null, null, null, null),
+            ],
+            null, stop, "Row 1 (Perr&Knight, Lever) hit an hCaptcha on Submit and was parked blocked.", null);
+        LaneReport report = new(Lane.Apply, "m", false, default, default, null, rows, [], answer, [], [], null);
+        Assert.Equal(closed, (await new LaneStops(null).AfterAsync(Lane.Apply, report, false, default)).Stop);
+    }
+
     [Fact]
     public async Task The_probe_reports_a_dead_browser_and_a_dead_cli()
     {
