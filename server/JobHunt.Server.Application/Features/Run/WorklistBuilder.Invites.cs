@@ -65,6 +65,26 @@ public sealed partial class WorklistBuilder
     /// <summary>The campaign's people: the leaders lane's feed blocks, its Track A rows and the posted contacts of the last week.</summary>
     private async Task<IReadOnlySet<string>> CampaignAsync(DateOnly day, CancellationToken ct)
     {
+        (List<string> feeds, List<string> trackA, List<string> posted) = await CampaignFilesAsync(day, ct);
+        return CampaignContacts.People(feeds, trackA, posted);
+    }
+
+    /// <summary>The posting each campaign person was found for (CampaignContacts.Roles), which the job link step names in a campaign invite.</summary>
+    /// <param name="day">The Central day.</param>
+    /// <param name="ct">Stops the reads.</param>
+    public async Task<IReadOnlyDictionary<string, CampaignRole>> CampaignRolesAsync(DateOnly day, CancellationToken ct)
+    {
+        (List<string> feeds, List<string> trackA, List<string> posted) = await CampaignFilesAsync(day, ct);
+        return CampaignContacts.Roles(feeds, trackA, posted);
+    }
+
+    /// <summary>The three kinds of campaign file of the last week, newest day first, read once a day per builder.</summary>
+    private async Task<(List<string> Feeds, List<string> TrackA, List<string> Posted)> CampaignFilesAsync(DateOnly day, CancellationToken ct)
+    {
+        if (campaignFiles is { } held && held.Day == day)
+        {
+            return held.Files;
+        }
         var feeds = new List<string>();
         var trackA = new List<string>();
         var posted = new List<string>();
@@ -79,8 +99,11 @@ public sealed partial class WorklistBuilder
                 }
             }
         }
-        return CampaignContacts.People(feeds, trackA, posted);
+        campaignFiles = (day, (feeds, trackA, posted));
+        return (feeds, trackA, posted);
     }
+
+    private (DateOnly Day, (List<string> Feeds, List<string> TrackA, List<string> Posted) Files)? campaignFiles;
 
     private static string? HeadingGate(DayReads reads, Candidate candidate, IReadOnlyDictionary<string, string> heading) =>
         candidate.Person.Length == 0 && heading.TryGetValue(candidate.Source, out string? named) && named.Length > 0 && reads.Gate.Invite(named, candidate.Company) is { } why

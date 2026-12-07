@@ -112,12 +112,37 @@ public static partial class FeedQueue
         queue.AppendLine(role is null ? string.Create(CultureInfo.InvariantCulture, $"# QUEUE-hotmgr-{day:yyyy-MM-dd}: the hot-manager feed, {day:ddd M/d}") : $"# {role}");
         queue.AppendLine();
         queue.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Written {written:HH:mm} Central by JobHunt.Server's feed lane from {runFolder}/candidates.json. Every block passed the person gate, the short checks, the closed-req gate and check_aiisms.py before it was written; the program mints each code at send. Hottest first."));
+        Blocks(queue, kept, 1, budget);
+        return queue.ToString();
+    }
+
+    /// <summary>
+    /// The blocks a later feed run adds to a day's queue that is already on the share: a line saying when and from where,
+    /// then the new people's blocks numbered on from the file's last, so no block already there moves or changes its line.
+    /// </summary>
+    /// <param name="written">The local time of the run.</param>
+    /// <param name="runFolder">The run folder, relative to the share.</param>
+    /// <param name="kept">The new people's candidates that passed every gate.</param>
+    /// <param name="first">The number the first new block takes.</param>
+    /// <param name="budget">True when the caught role's band was flagged.</param>
+    public static string More(DateTime written, string runFolder, IReadOnlyList<FeedCandidate> kept, int first, bool budget = false)
+    {
+        var queue = new StringBuilder();
+        queue.AppendLine();
+        queue.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Added {written:HH:mm} Central by JobHunt.Server's feed lane from {runFolder}/candidates.json: the people this file did not hold yet, through the same gates. Hottest first."));
+        Blocks(queue, kept, first, budget);
+        return queue.ToString();
+    }
+
+    private static void Blocks(StringBuilder queue, IReadOnlyList<FeedCandidate> kept, int first, bool budget)
+    {
         for (int i = 0; i < kept.Count; i++)
         {
             FeedCandidate block = kept[i];
+            int number = first + i;
             string who = block.Person!.Length > 0 ? $"{block.Person}, {block.Company}" : block.Company!;
             queue.AppendLine();
-            queue.AppendLine(block.Action == "message" ? $"### {i + 1}. {who} ({block.Seat}): MESSAGE" : $"### {i + 1}. {who} ({block.Seat}). Code [code].");
+            queue.AppendLine(block.Action == "message" ? $"### {number}. {who} ({block.Seat}): MESSAGE" : $"### {number}. {who} ({block.Seat}). Code [code].");
             queue.AppendLine($"- Seat: {block.Seat}");
             if (block.ProfileUrl!.Length > 0)
             {
@@ -141,7 +166,6 @@ public static partial class FeedQueue
             queue.AppendLine(block.Text);
             queue.AppendLine("```");
         }
-        return queue.ToString();
     }
 
     private static void AppendWhen(StringBuilder queue, string name, string? value)

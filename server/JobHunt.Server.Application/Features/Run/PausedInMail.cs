@@ -35,7 +35,7 @@ public static class PausedInMail
         Worklist built = await builder.InvitesAsync(reads, paused ? before.MessageRoom(ceilings, 0) : invitesRoom, dry, ct);
         if (links is not null)
         {
-            built = await links.ApplyAsync(reads, Task.FromResult(built), ct);
+            built = await links.ApplyAsync(reads, Task.FromResult(built), await builder.CampaignRolesAsync(reads.Day, ct), ct);
         }
         return paused ? Restrict(built, before.InvitesWeek, ceilings.InvitePause) : built;
     }

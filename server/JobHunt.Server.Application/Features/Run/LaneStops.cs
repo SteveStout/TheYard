@@ -31,7 +31,7 @@ public sealed class LaneStops(IBrowserCheck? browser)
             (bool ok, string line) = await browser.CheckAsync(ct);
             if (!ok)
             {
-                return (report, $"{word} lane froze and the browser probe after it failed: {line}");
+                return (report, $"{word} lane {BrowserStop.ProbeFailed}: {line}");
             }
             recovered = true;
             return (report with { Recovery = $"{word} froze; {line}, the next LinkedIn lanes run" }, null);

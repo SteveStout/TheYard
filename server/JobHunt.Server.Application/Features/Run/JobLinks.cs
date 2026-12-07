@@ -21,7 +21,19 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
     /// <param name="reads">The morning's reads, for the tracker rows and the queue blocks.</param>
     /// <param name="building">The worklist as the builder made it.</param>
     /// <param name="ct">Stops the reads.</param>
-    public async Task<Worklist> ApplyAsync(DayReads reads, Task<Worklist> building, CancellationToken ct)
+    public Task<Worklist> ApplyAsync(DayReads reads, Task<Worklist> building, CancellationToken ct) =>
+        ApplyAsync(reads, building, new Dictionary<string, CampaignRole>(), ct);
+
+    /// <summary>
+    /// The same, where a row no application pairs and whose person is one of the campaign's names the posting that person
+    /// was found for: the approved DAY 0 card, "I saw your &lt;title&gt; posting." with the one tagged link, the title the
+    /// posting's own. Its role cell stays empty, so the row is no paired touch and never turns into an InMail.
+    /// </summary>
+    /// <param name="reads">The morning's reads, for the tracker rows and the queue blocks.</param>
+    /// <param name="building">The worklist as the builder made it.</param>
+    /// <param name="roles">The campaign's people and the posting each was found for (CampaignContacts.Roles).</param>
+    /// <param name="ct">Stops the reads.</param>
+    public async Task<Worklist> ApplyAsync(DayReads reads, Task<Worklist> building, IReadOnlyDictionary<string, CampaignRole> roles, CancellationToken ct)
     {
         Worklist list = await building;
         var texts = list.Texts.ToDictionary();
@@ -53,6 +65,11 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
                 texts.Remove(row.Row);
                 dropped.Add(new Dropped($"{row.Person}, {row.Company}".Trim(' ', ','), $"{JobLinkNote.NoFit}; the paired touch goes to the next channel"));
             }
+            else if (paired is null && await CampaignAsync(text, row, roles, ct) is { } day0)
+            {
+                texts[row.Row] = day0;
+                rows.Add(row with { Expected = JobLinkNote.Expected(day0) });
+            }
             else if (await ColdAsync(text, ct) is { } cold)
             {
                 texts[row.Row] = cold;
@@ -65,6 +82,11 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
         }
         return list with { Rows = rows, Texts = texts, Dropped = dropped };
     }
+
+    private async Task<string?> CampaignAsync(string text, WorkRow row, IReadOnlyDictionary<string, CampaignRole> roles, CancellationToken ct) =>
+        roles.TryGetValue(CampaignContacts.Key(row.Person), out CampaignRole? found) && ApplicationCap.Same(found.Company, row.Company)
+        && JobLinkNote.DayZero(text, found.Role) is { } note
+        && !JobLinkNote.SaysApplied(note, found.Role) && TextCheck.Problems(note, invite: true).Count == 0 && await prose.CleanAsync(note, ct) ? note : null;
 
     private async Task<string?> ColdAsync(string text, CancellationToken ct) =>
         JobLinkNote.Cold(text) is { } note && !JobLinkNote.SaysApplied(note) && TextCheck.Problems(note, invite: true).Count == 0 && await prose.CleanAsync(note, ct) ? note : null;

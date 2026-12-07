@@ -63,6 +63,11 @@ public static partial class QueueBlocks
             .Where(block => !closed.Contains(block.Number))];
     }
 
+    /// <summary>Every block of one queue, finished or not, in file order.</summary>
+    /// <param name="name">The queue's file name.</param>
+    /// <param name="text">The queue's text.</param>
+    public static IReadOnlyList<QueueBlock> All(string name, string text) => Parse(name, text.Split('\n'));
+
     /// <summary>The queue a status file reports on, or null when it names none.</summary>
     /// <param name="status">The status file's text.</param>
     public static string? StatusOf(string status) => Status().Match(status) is { Success: true } match ? match.Groups[1].Value : null;

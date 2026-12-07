@@ -102,7 +102,7 @@ public sealed class RunTests
 
         string row = Assert.Single(morning.TrackerRows());
         Assert.Contains("-server6am-sam-roe.csv", row, StringComparison.Ordinal);
-        Assert.Contains("Verified.", morning.Share.Files[row], StringComparison.Ordinal);
+        Assert.Contains("Verified on the sent page (the lane's card read and Pending).", morning.Share.Files[row], StringComparison.Ordinal);
         Assert.Contains("nightly/2026-11-03/0600-invites-sonnet-5-5/shots/row-01.jpg", morning.Share.Files.Keys);
         Assert.Equal(["Leader at ServiceTitan, name found at send|ServiceTitan"], morning.Minter.Asked);
         Assert.Equal([RegistryRows.Lane], morning.Minter.Lanes);
@@ -131,7 +131,7 @@ public sealed class RunTests
         var morning = new Morning(request => IsLane(request, Lane.Invites) ? Answer(Result(Row(1, "sent", "Sam Roe", made))) : Quiet(request));
         (_, string output) = await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Invites), default);
         string row = morning.Share.Files[Assert.Single(morning.TrackerRows())];
-        Assert.Contains("Verified.", row, StringComparison.Ordinal);
+        Assert.Contains("Verified on the sent page (the lane's card read and Pending).", row, StringComparison.Ordinal);
         Assert.DoesNotContain("UNVERIFIED", row, StringComparison.Ordinal);
         Assert.DoesNotContain("UNVERIFIED", output, StringComparison.Ordinal);
         Assert.Contains("verified by Pending and the note read back, no screenshot", morning.Share.Files["nightly/2026-11-03/0600-invites-sonnet-5-5/DONE.md"], StringComparison.Ordinal);
@@ -269,6 +269,21 @@ public sealed class RunTests
         await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Invites), default);
         Assert.Contains("this block already went out", morning.Share.Files["nightly/2026-11-03/0600-invites-sonnet-5-5/DONE.md"], StringComparison.Ordinal);
         Assert.DoesNotContain("ServiceTitan", morning.Share.Files["nightly/2026-11-03/0600-invites-sonnet-5-5/worklist.tsv"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_sent_block_s_line_reused_by_a_rewritten_queue_closes_only_the_same_person()
+    {
+        // The day's queue was written again later in the day and a new person's block took the line a sent block had.
+        const string Sent = "3400,{0},Northwind,LinkedIn,8/1/2026,,CONNECTION REQUEST SENT by Claude. Source QUEUE-linuxreach-2026-10-27-0858.md:95.\n";
+        const string List = "nightly/2026-11-03/0600-invites-sonnet-5-5/worklist.tsv";
+        var morning = new Morning(Quiet, Fixture.Read("tracker.csv") + string.Format(System.Globalization.CultureInfo.InvariantCulture, Sent, "Gabriel Jackson"));
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Invites), default);
+        Assert.Contains("Sam Roe\tAHEAD", morning.Share.Files[List], StringComparison.Ordinal);
+
+        var same = new Morning(Quiet, Fixture.Read("tracker.csv") + string.Format(System.Globalization.CultureInfo.InvariantCulture, Sent, "Sam Roe"));
+        await same.Lanes().ExecuteAsync(new RunOptions(false, Lane.Invites), default);
+        Assert.DoesNotContain("AHEAD", same.Share.Files[List], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1125,14 +1140,45 @@ public sealed class RunTests
     }
 
     [Fact]
-    public async Task A_freeze_behind_a_failing_probe_closes_LinkedIn_with_the_probe_s_line()
+    public async Task A_freeze_behind_a_failing_probe_holds_the_run_with_the_probe_s_line_and_leaves_no_mark_for_the_day()
     {
         Morning morning = FrozenInvites((m, request) => Froze(m, request));
         var probe = new FakeBrowserCheck(false, "probe: no result, claude exit 1, timed out");
-        await morning.Lanes(browser: probe).ExecuteAsync(new RunOptions(false, null), default);
+        (_, string output) = await morning.Lanes(browser: probe).ExecuteAsync(new RunOptions(false, null), default);
 
-        Assert.Equal("invites lane froze and the browser probe after it failed: probe: no result, claude exit 1, timed out\n", morning.Share.Files[Closed]);
+        Assert.DoesNotContain(Closed, morning.Share.Files.Keys);
         Assert.True(MessagesHeld(morning));
+        Assert.Contains("messages: held, invites lane froze and the browser probe after it failed: probe: no result, claude exit 1, timed out", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_recount_that_met_browser_down_holds_the_run_and_a_later_run_does_the_day_s_LinkedIn_work()
+    {
+        // 12/6: the box rebooted 08:05 and the timer's run met browser_down on the recount before the extension connected;
+        // the day's mark it wrote closed LinkedIn until a lane set it aside by hand.
+        bool down = true;
+        var morning = new Morning(request => down && IsLane(request, Lane.Invites) ? Answer(Result(string.Empty, "browser_down")) : Quiet(request));
+        (_, string output) = await morning.Lanes().ExecuteAsync(new RunOptions(false, null), default);
+
+        Assert.Contains("messages: held, stop condition browser_down on the recount", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(morning.Claude.Requests, request => IsLane(request, Lane.Messages));
+        Assert.DoesNotContain(morning.Claude.Requests, InvitesRan);
+        Assert.DoesNotContain(Closed, morning.Share.Files.Keys);
+
+        down = false;
+        morning.Time.Now += TimeSpan.FromMinutes(40);
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, null), default);
+        Assert.Contains(morning.Claude.Requests, InvitesRan);
+    }
+
+    private static bool InvitesRan(ClaudeRequest request) => request.StreamFile.EndsWith("0600-invites-sonnet-5-5/stream.jsonl", StringComparison.Ordinal);
+
+    [Fact]
+    public async Task A_recount_that_met_a_checkpoint_still_closes_LinkedIn_for_the_day()
+    {
+        var morning = new Morning(request => IsLane(request, Lane.Invites) ? Answer(Result(string.Empty, "checkpoint")) : Quiet(request));
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, null), default);
+        Assert.Equal("stop condition checkpoint on the recount\n", morning.Share.Files[Closed]);
     }
 
     [Theory]

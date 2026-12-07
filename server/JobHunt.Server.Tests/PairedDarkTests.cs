@@ -86,6 +86,22 @@ public sealed class PairedDarkTests
         Assert.False(row.OnSentPage);
     }
 
+    [Fact]
+    public async Task An_invite_the_lane_verified_by_Pending_and_its_card_reads_verified_on_the_sent_page()
+    {
+        // The lane reads every card of its run on the sent page before it reports (LINKEDIN-INVITES-LANE.md step 7), so whole
+        // evidence with Pending is the sent page's proof; a row that said only "Verified." was never counted.
+        var (row, _) = await RunAsync(paired: false, page: []);
+        string line = TrackerRowFile.Line(row, new DateTimeOffset(2026, 12, 3, 12, 40, 0, TimeSpan.Zero));
+        Assert.Contains("06:40 Central. Verified on the sent page (the lane's card read and Pending).", line, StringComparison.Ordinal);
+
+        var (paired, _) = await RunAsync(paired: true, page: ["Andy Conley"]);
+        Assert.Contains("Verified on the sent page (name and Pending).", TrackerRowFile.Line(paired, DateTimeOffset.UnixEpoch), StringComparison.Ordinal);
+
+        SendRecord inMail = row with { Reported = row.Reported with { Evidence = new RowEvidence(null, null, Note, "INMAIL: Staff Engineer", null) } };
+        Assert.Contains(". Verified. ", TrackerRowFile.Line(inMail, DateTimeOffset.UnixEpoch), StringComparison.Ordinal);
+    }
+
     private const string Note = "Andy,\n\nWe both build on C# and .NET for modern API work.\n\nThanks,\nSteve";
 
     private static async Task<(SendRecord Row, FakeSentInvites Sent)> RunAsync(bool paired, IReadOnlyList<string> page)

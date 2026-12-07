@@ -41,6 +41,14 @@ public static partial class TrackerRowFile
         return line + "\r\n";
     }
 
+    /// <summary>
+    /// True for an invite (never an InMail) whose whole evidence the lane read with the profile Pending: the invites lane
+    /// reads every card of its run on the sent page before it reports and turns a card that differs into a missing
+    /// read-back, so whole evidence with Pending is the sent page's proof.
+    /// </summary>
+    private static bool CardRead(SendRecord record) =>
+        record.Row.Action == WorkAction.Invite && !InMail.Sent(record.Reported) && record.Reported.Evidence?.Pending == true;
+
     private static string Notes(SendRecord record, DateTime local)
     {
         string head = record.Row.Action switch
@@ -50,7 +58,9 @@ public static partial class TrackerRowFile
             WorkAction.Message => "FOLLOW-UP MESSAGE SENT by Claude",
             _ => "APPLICATION SUBMITTED by Claude",
         };
-        string state = record.Missing.Count == 0 ? record.OnSentPage ? "Verified on the sent page (name and Pending)" : "Verified" : $"UNVERIFIED, read the page before any further touch ({string.Join("; ", record.Missing)})";
+        string state = record.Missing.Count == 0
+            ? record.OnSentPage ? "Verified on the sent page (name and Pending)" : CardRead(record) ? "Verified on the sent page (the lane's card read and Pending)" : "Verified"
+            : $"UNVERIFIED, read the page before any further touch ({string.Join("; ", record.Missing)})";
         RowEvidence? evidence = record.Reported.Evidence;
         var parts = new List<string>
         {

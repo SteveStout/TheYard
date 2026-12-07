@@ -12,7 +12,7 @@ public sealed record FeedTools(IClaudeCli Claude, IProseCheck Prose, UsageReport
 /// Runs the hot-manager feed, the first lane of the morning. The model reads the share and LinkedIn and writes only
 /// candidates.json in its run folder; the program holds every candidate to the gates (FeedQueue), proofreads each text
 /// with check_aiisms.py, and writes the day's queue, which the invites and messages lanes read next. A live run writes
-/// linkedin-proof/QUEUE-hotmgr-&lt;day&gt;.md and never over one already there; a dry run writes the same file into its run
+/// linkedin-proof/QUEUE-hotmgr-&lt;day&gt;.md, and to one already there adds only the people it does not hold; a dry run writes the same file into its run
 /// folder only. The feed mints nothing, sends nothing and writes no tracker row. A person or company named in
 /// linkedin-proof/FEED-HOLD.md waits on Steve and is never queued by the feed. Before the model starts it writes
 /// apply-list.tsv in its run folder, the roles the apply lane will work, built by the apply worklist's own gates, so
@@ -120,12 +120,39 @@ public sealed class FeedLane(IShare share, FeedTools tools, ServerConfig config,
         string path = start.Dry ? $"{folder}/{name}" : $"linkedin-proof/{name}";
         if (!start.Dry && await share.ExistsAsync(path, ct))
         {
-            lines.Add($"{path} is already on the share; left as it was, nothing queued by this run.");
+            await AddToQueueAsync(start, folder, path, kept, lines, ct);
             return;
         }
         string? heading = start.Role is { } role ? $"{name[..^3]}: one caught role, {role.Company}, {role.Title}" : null;
         await share.WriteNewAsync(path, FeedQueue.Render(start.Day, RunSlot.Local(time.GetUtcNow()), folder, kept, heading, start.Role?.Budget == true), ct);
         lines.Add($"Queue written and read back: {path}, {kept.Count} blocks.");
-        lines.AddRange(kept.Select((block, index) => $"Block {index + 1}: {(block.Person!.Length > 0 ? block.Person + ", " : string.Empty)}{block.Company} ({block.Seat}), hot {block.Hot}, {block.Action}."));
+        lines.AddRange(kept.Select((block, index) => BlockLine(block, index + 1)));
     }
+
+    /// <summary>
+    /// A day's queue already on the share, from an earlier run that day (one that met browser_down, or one run again by
+    /// hand), keeps every block and line it has; the people it does not hold yet are added after its last block, so a
+    /// block's file and line never name two people.
+    /// </summary>
+    private async Task AddToQueueAsync(LaneStart start, string folder, string path, IReadOnlyList<FeedCandidate> kept, List<string> lines, CancellationToken ct)
+    {
+        IReadOnlyList<QueueBlock> held = QueueBlocks.All(Path.GetFileName(path), await share.ReadAsync(path, ct));
+        var there = held.Select(block => Who(block.Person, block.Company)).ToHashSet(StringComparer.Ordinal);
+        var fresh = kept.Where(candidate => !there.Contains(Who(candidate.Person!, candidate.Company!))).ToList();
+        if (fresh.Count == 0)
+        {
+            lines.Add($"{path} is already on the share and holds every person this run kept; nothing added.");
+            return;
+        }
+        int first = held.Count == 0 ? 1 : held.Max(block => block.Number) + 1;
+        await share.AppendAsync(path, FeedQueue.More(RunSlot.Local(time.GetUtcNow()), folder, fresh, first, start.Role?.Budget == true), ct);
+        lines.Add($"Queue added to and read back: {path}, {fresh.Count} new blocks after the {held.Count} it held.");
+        lines.AddRange(fresh.Select((block, index) => BlockLine(block, first + index)));
+    }
+
+    private static string Who(string person, string company) =>
+        person.Trim().Length > 0 ? CampaignContacts.Key(person) : "company " + CampaignContacts.Key(company);
+
+    private static string BlockLine(FeedCandidate block, int number) =>
+        $"Block {number}: {(block.Person!.Length > 0 ? block.Person + ", " : string.Empty)}{block.Company} ({block.Seat}), hot {block.Hot}, {block.Action}.";
 }
