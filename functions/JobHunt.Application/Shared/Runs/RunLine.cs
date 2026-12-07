@@ -16,6 +16,12 @@ public sealed partial class RunLine(string process, DateTimeOffset started, IRea
     /// <summary>The words a run can come to.</summary>
     public static readonly IReadOnlyList<string> Outcomes = ["success", "late", "blocked", "failed", "planned", "unchanged"];
 
+    /// <summary>How far before its minute a timer's start still belongs to that minute.</summary>
+    private const int EarlySeconds = 5;
+
+    /// <summary>How far after its slot a run is still that slot's, late; past it the run was fired off its slots.</summary>
+    private const int OffSlotSeconds = 300;
+
     private readonly SortedDictionary<string, long> _counts = new(StringComparer.Ordinal);
 
     /// <summary>The process's name: AtsSweep, DailyCard, Merger, MergerHealth, Nightly or SheetMirror.</summary>
@@ -56,16 +62,16 @@ public sealed partial class RunLine(string process, DateTimeOffset started, IRea
 
     /// <summary>
     /// The line, read at the run's end: "process:Merger outcome=success took_ms=812 started=2026-10-24T15:00:00Z
-    /// merged=3". A run that came to success more than a minute after its last scheduled minute came to late,
-    /// with the seconds after the slot as its word.
+    /// merged=3". A run that came to success more than a minute after its slot came to late, with the seconds
+    /// after the slot as its word; more than five minutes after it, no timer fired it (the host's admin route
+    /// did, by hand), so it stays success with off_slot as its word and is never counted late.
     /// </summary>
     public string Text(DateTimeOffset ended)
     {
         string outcome = Outcome, detail = Detail ?? "";
         if (outcome == "success" && SecondsLate() is > 60 and var late)
         {
-            outcome = "late";
-            detail = late.ToString(CultureInfo.InvariantCulture);
+            (outcome, detail) = late > OffSlotSeconds ? (outcome, "off_slot") : ("late", late.ToString(CultureInfo.InvariantCulture));
         }
         var parts = new List<string>
         {
@@ -82,16 +88,22 @@ public sealed partial class RunLine(string process, DateTimeOffset started, IRea
         return string.Join(' ', parts);
     }
 
-    /// <summary>Seconds after the last scheduled minute at or before the start; null for a process with no slots.</summary>
+    /// <summary>
+    /// Seconds after the run's own slot, never below nothing; null for a process with no slots. The slot is the last
+    /// scheduled minute at or before five seconds past the start, the next hour's first among them, because the host
+    /// can start a timer a moment before its minute: a run due at 07:40 that starts at 07:39:59.99 is 07:40's, on
+    /// time, and not 07:25's, 899 seconds late.
+    /// </summary>
     public long? SecondsLate()
     {
         if (slotMinutes is not { Count: > 0 } minutes)
         {
             return null;
         }
-        var hour = new DateTimeOffset(Started.Year, Started.Month, Started.Day, Started.Hour, 0, 0, TimeSpan.Zero);
-        var slot = minutes.Select(m => hour.AddMinutes(m)).Where(at => at <= Started).DefaultIfEmpty(hour.AddHours(-1).AddMinutes(minutes.Max())).Max();
-        return (long)(Started - slot).TotalSeconds;
+        var reach = Started.ToUniversalTime().AddSeconds(EarlySeconds);
+        var hour = new DateTimeOffset(reach.Year, reach.Month, reach.Day, reach.Hour, 0, 0, TimeSpan.Zero);
+        var slot = minutes.Select(m => hour.AddMinutes(m)).Where(at => at <= reach).DefaultIfEmpty(hour.AddHours(-1).AddMinutes(minutes.Max())).Max();
+        return Math.Max(0, (long)(Started - slot).TotalSeconds);
     }
 
     /// <summary>A detail kept only when it is one word of letters, digits and underscores, up to sixty, or one day written yyyy-MM-dd.</summary>

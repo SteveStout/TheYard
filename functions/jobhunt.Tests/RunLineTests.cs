@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -31,6 +32,47 @@ public sealed class RunLineTests
 
         Assert.Contains("outcome=success", onTime, StringComparison.Ordinal);
         Assert.Contains("outcome=late took_ms=60000 started=2026-10-24T15:23:00Z detail=180", late, StringComparison.Ordinal);
+    }
+
+    // Five on-time runs in a week started a moment before their minute and were written 899 seconds late.
+    [Theory]
+    [InlineData("2026-11-21T07:39:59.990Z", 0)]
+    [InlineData("2026-11-21T07:41:30Z", 90)]
+    [InlineData("2026-11-21T07:25:00Z", 0)]
+    [InlineData("2026-11-21T07:39:54Z", 894)]
+    [InlineData("2026-11-21T07:09:59.500Z", 0)]
+    public void A_run_is_measured_from_its_own_slot_even_when_the_host_starts_it_a_moment_early(string started, long late) =>
+        Assert.Equal(late, new RunLine("PounceFollowUp", DateTimeOffset.Parse(started, CultureInfo.InvariantCulture), [10, 25, 40, 55]).SecondsLate());
+
+    [Fact]
+    public void A_run_a_moment_before_the_hour_belongs_to_the_next_hour_s_first_slot()
+    {
+        var early = new DateTimeOffset(2026, 11, 25, 0, 29, 59, 990, TimeSpan.Zero);
+
+        Assert.Equal(0, new RunLine("FreshScan", early, [0, 15, 30, 45]).SecondsLate());
+        Assert.Equal(0, new RunLine("Watch", new DateTimeOffset(2026, 11, 25, 23, 57, 59, 990, TimeSpan.Zero), [13, 28, 43, 58]).SecondsLate());
+        Assert.Equal(0, new RunLine("FreshScan", new DateTimeOffset(2026, 11, 25, 23, 59, 59, 990, TimeSpan.Zero), [0, 15, 30, 45]).SecondsLate());
+        Assert.Contains("outcome=success took_ms=10 started=2026-11-25T00:29:59Z", new RunLine("FreshScan", early, [0, 15, 30, 45]).Text(early.AddMilliseconds(10)), StringComparison.Ordinal);
+        Assert.Null(new RunLine("Merger", early).SecondsLate());
+    }
+
+    // Hand fires through the host's admin route read "late, 56 min 3 s" and "late, 11 min 18 s".
+    [Fact]
+    public void A_run_more_than_five_minutes_past_its_slot_was_fired_off_its_slots_and_is_never_late()
+    {
+        var fired = new DateTimeOffset(2026, 11, 28, 16, 1, 3, TimeSpan.Zero);
+
+        string card = new RunLine("DailyCard", fired, [5]).Text(fired.AddSeconds(2));
+        string sweep = new RunLine("AtsSweep", fired.AddMinutes(30).AddSeconds(15), [20, 50]).Text(fired.AddMinutes(31));
+        string atFive = new RunLine("AtsSweep", Slot.AddMinutes(5), [20, 50]).Text(Slot.AddMinutes(6));
+        string blocked = new RunLine("DailyCard", fired, [5]).Came("blocked", "google_token").Text(fired);
+
+        Assert.Contains("outcome=success took_ms=2000 started=2026-11-28T16:01:03Z detail=off_slot", card, StringComparison.Ordinal);
+        Assert.Contains("outcome=success", sweep, StringComparison.Ordinal);
+        Assert.Contains("detail=off_slot", sweep, StringComparison.Ordinal);
+        Assert.Contains("outcome=late took_ms=60000 started=2026-10-24T15:25:00Z detail=300", atFive, StringComparison.Ordinal);
+        Assert.Contains("outcome=blocked", blocked, StringComparison.Ordinal);
+        Assert.Contains("detail=google_token", blocked, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -79,6 +79,7 @@ public sealed class ProcessRunsTests
         Assert.Null(Run("process:AtsSweep outcome=blocked took_ms=1 started=x detail=someone@example.com").Detail);
         Assert.Equal("blocked, no reason given", ProcessWords.Came(Run("process:AtsSweep outcome=blocked took_ms=1 started=x detail=a.b")));
         Assert.Equal("dispatched the slot", ProcessWords.Sentence("Nightly", Run("process:Nightly outcome=late took_ms=1 started=x detail=75 dispatched=1")));
+        Assert.Equal("dispatched the slot", ProcessWords.Sentence("Nightly", Run("process:Nightly outcome=success took_ms=1 started=x detail=off_slot dispatched=1")));
         // The one shape besides a word the Function writes: the funnel's day, yyyy-MM-dd, a real day and nothing more.
         Assert.Equal("2026-11-09", Run("process:Funnel outcome=success took_ms=1 started=x detail=2026-11-09 scanned=1").Detail);
         Assert.Null(Run("process:Funnel outcome=success took_ms=1 started=x detail=2026-11-9").Detail);
@@ -105,6 +106,7 @@ public sealed class ProcessRunsTests
     [Theory]
     [InlineData("process:X outcome=success took_ms=1 started=x", "success", "good")]
     [InlineData("process:X outcome=late took_ms=1 started=x detail=62", "late, 1 min 2 s after its slot", "warning")]
+    [InlineData("process:X outcome=success took_ms=1 started=x detail=off_slot", "success, off its slots", "info")]
     [InlineData("process:X outcome=blocked took_ms=1 started=x detail=google_token", "blocked, the Google token was refused", "alarm")]
     [InlineData("process:X outcome=failed took_ms=1 started=x detail=IOException", "failed, IOException", "alarm")]
     [InlineData("process:X outcome=planned took_ms=1 started=x", "planned, acted on nothing", "info")]
@@ -116,7 +118,7 @@ public sealed class ProcessRunsTests
         var run = Run(line);
 
         Assert.Equal(came, ProcessWords.Came(run));
-        Assert.Equal(tone, ProcessWords.Tone(run.Outcome));
+        Assert.Equal(tone, ProcessWords.Tone(run.Outcome, run.Detail));
         Assert.Contains(run.Outcome, ProcessWords.Outcomes);
     }
 
