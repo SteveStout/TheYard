@@ -223,6 +223,31 @@ public sealed partial class JobsTests
         Assert.Equal(0, result.Passed);
     }
 
+    // The 11/30 apply lane read four LinkedIn postings closed (J:\nightly\2026-11-30\0600-apply-sonnet-5-5\
+    // DONE.md rows 4 to 7), three of them for the second time. Two of those addresses and reasons, as the table holds them,
+    // and one posting read closed on a later day than tonight, which is not yet the picker's to drop.
+    [Fact]
+    public async Task A_posting_the_apply_lane_read_closed_fails_the_picker_however_long_ago_it_was_read()
+    {
+        using var scratch = new Scratch();
+        scratch.Master("");
+        scratch.Write("nightly/leads-2026-11-06.md", "\n## 1a1a | LinkedIn digest, x | 2026-11-06 01:10 Central | s | 3 requisitions\n\n| Company | Title | Location / remote line as written | Link | Source Gmail id | Filter |\n|---|---|---|---|---|---|\n"
+            + "| Evolent | Staff .NET Engineer | United States | https://www.linkedin.com/jobs/view/4489353196/?trk=alert | 1a1a | pass |\n"
+            + "| DTI | Principal Software Engineer | United States | https://www.linkedin.com/jobs/view/4491937253/ | 1a1a | pass |\n"
+            + "| Globex | Staff .NET Engineer | United States | https://www.linkedin.com/jobs/view/2/ | 1a1a | pass |\n");
+        scratch.Write(JobsFiles.Skips, "https://www.linkedin.com/jobs/view/4489353196/\t2026-09-19\tclosed: LinkedIn shows no longer accepting applications\n"
+            + "https://www.linkedin.com/jobs/view/4491937253/\t2026-10-30\tclosed: LinkedIn says \"No longer accepting applications\"\n"
+            + "https://www.linkedin.com/jobs/view/2/\t2026-11-09\tclosed: LinkedIn says \"Not currently accepting applications\"\n"
+            + "https://www.linkedin.com/jobs/view/9/\t2026-10-30\tsignature page: an arbitration agreement\n");
+
+        var result = await new JobsPick(scratch.Store, new Feed(false), new Tracker([]), new NoForms(), new Fixed(Night)).RunAsync(CancellationToken.None);
+
+        string[] failed = [.. scratch.Text("nightly/jobs-candidates-2026-11-06.tsv").TrimEnd('\n').Split('\n').SkipWhile(line => line != "# FAILED").Skip(2)];
+        Assert.Equal(1, result.Passed);
+        Assert.Equal(["Evolent", "DTI"], failed.Select(line => line.Split('\t')[1]));
+        Assert.All(failed, line => Assert.EndsWith("\t" + JobsFiles.ClosedFailure, line, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void The_picker_s_hour_is_two_o_clock_Central_and_its_event_rides_the_nightly_switch()
     {

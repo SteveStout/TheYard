@@ -242,6 +242,86 @@ public sealed class ApplySkipsTests
         Assert.Contains("Esri", morning.Share.Files[$"{Folder}/worklist.tsv"], StringComparison.Ordinal);
     }
 
+    // On 11/30 four of the apply worklist's nine rows were LinkedIn postings that read "No longer accepting
+    // applications" or "Not currently accepting applications", and three of them had been read closed on 11/19, eleven days
+    // before, so the week had let them back onto the list. The fixture is the 11/30 DONE note's rows 4 to 7
+    // (J:\nightly\2026-11-30\0600-apply-sonnet-5-5\DONE.md), their addresses and reasons as written, with their
+    // leads/scored.tsv lines moved to this morning's dates; no person is named on them.
+    private static readonly (string Company, string Role, string Link, string Reason)[] TheClosedOf1130 =
+    [
+        ("OEC", "Principal .NET Engineer, AWS, Remote within the US", "https://www.linkedin.com/jobs/view/4490047848/", "closed: LinkedIn says \"Not currently accepting applications\""),
+        ("Evolent", "Core Senior .NET Software Engineer", "https://www.linkedin.com/jobs/view/4489353196/", "closed: LinkedIn says \"No longer accepting applications\""),
+        ("Torentify", "Full Stack Engineer (Angular, .NET)", "https://www.linkedin.com/jobs/view/4491233145/", "closed: LinkedIn says \"No longer accepting applications\""),
+        ("DTI (Diversified Technology Inc.)", "React/.NET Full-stack Lead Developer, public utility, 100% remote", "https://www.linkedin.com/jobs/view/4491937253/", "closed: LinkedIn says \"No longer accepting applications\""),
+    ];
+
+    private static string ClosedSkips(string written) => string.Concat(TheClosedOf1130.Select(row => $"{row.Link}\t{written}\t{row.Reason}\n"));
+
+    private static void SeedTheClosedOf1130(Morning m, string written)
+    {
+        m.Share.Files["leads/scored.tsv"] += string.Concat(TheClosedOf1130.Select(row => $"{row.Link}\t9\t{row.Company} {row.Role}, remote.\t2026-10-20 23:51\n"));
+        m.Share.Files["nightly/LEADS.md"] += string.Concat(TheClosedOf1130.Select((row, i) => $"{i + 20}. {row.Company} | {row.Role} | remote | no band | received 2026-10-20 | Remote .NET role. | {row.Link}\n"));
+        m.Share.Files[WritePolicy.SkipsTable] = ClosedSkips(written);
+    }
+
+    [Theory]
+    [InlineData("closed: LinkedIn says \"No longer accepting applications\"", true)]
+    [InlineData("Closed: LinkedIn shows not currently accepting applications", true)]
+    [InlineData("skipped: closed, the posting page says so", true)]
+    [InlineData("gone or closed: the URL redirects to the Conga board index", true)]
+    [InlineData("LinkedIn page reads 'No longer accepting applications'", true)]
+    [InlineData("gone", false)]
+    [InlineData("no banked answer: closed-captioning experience", false)]
+    [InlineData("signature page: required acknowledgement checkboxes", false)]
+    [InlineData("doubt: Apply on company website button exposes no address", false)]
+    public void A_closed_reason_is_its_own_kind(string reason, bool closed) => Assert.Equal(closed, ApplySkips.IsClosed(reason));
+
+    [Fact]
+    public void A_posting_read_closed_is_held_for_good_and_never_from_the_future()
+    {
+        string table = ClosedSkips("2026-10-23") + $"{DentalLink}\t2026-10-23\tno banked answer\nhttps://x.example/ahead\t2026-11-09\tclosed: gone from the board\n";
+        var day = new DateOnly(2026, 11, 3);
+        Assert.Equal(TheClosedOf1130.Select(row => ApplySkips.Key(row.Link)).Order(StringComparer.Ordinal), ApplySkips.Closed(table, day).Order(StringComparer.Ordinal));
+        Assert.Equal(5, ApplySkips.Closed(table, day.AddYears(1)).Count);
+        Assert.Empty(ApplySkips.Remembered(table, day));
+    }
+
+    [Fact]
+    public async Task The_fixture_a_posting_the_lane_read_closed_never_takes_a_row_on_a_later_morning()
+    {
+        Morning open = await RunAsync(Quiet, seed: m => SeedTheClosedOf1130(m, "2026-11-09"));
+        string before = open.Share.Files[$"{Folder}/worklist.tsv"];
+        Assert.All(TheClosedOf1130, row => Assert.Contains(row.Link, before, StringComparison.Ordinal));
+
+        Morning morning = await RunAsync(Quiet, seed: m => SeedTheClosedOf1130(m, "2026-10-23"));
+        string list = morning.Share.Files[$"{Folder}/worklist.tsv"];
+        Assert.All(TheClosedOf1130, row => Assert.DoesNotContain(row.Link, list, StringComparison.Ordinal));
+        Assert.Contains("4 postings: off the list before the gates: the lane read them closed, and a closed posting does not come back", morning.Share.Files[$"{Folder}/DONE.md"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_closed_posting_on_the_reopen_list_is_tried_again()
+    {
+        Morning morning = await RunAsync(Quiet, seed: m =>
+        {
+            SeedTheClosedOf1130(m, "2026-10-23");
+            m.Share.Files["nightly/apply-reopen.tsv"] = $"url\twhy\tadded_by\tadded_on\n{TheClosedOf1130[1].Link}\tSteve read it open again\tsteve\t2026-11-03\n";
+        });
+        string list = morning.Share.Files[$"{Folder}/worklist.tsv"];
+        Assert.Contains(TheClosedOf1130[1].Link, list, StringComparison.Ordinal);
+        Assert.DoesNotContain(TheClosedOf1130[0].Link, list, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_posting_the_lane_reads_closed_is_written_to_the_table_and_named_kept_for_good()
+    {
+        Morning morning = await RunAsync(_ => Skipped("closed: LinkedIn says No longer accepting applications"));
+        Assert.EndsWith("\tclosed: LinkedIn says No longer accepting applications\n", morning.Share.Files[WritePolicy.SkipsTable], StringComparison.Ordinal);
+        string done = morning.Share.Files[$"{Folder}/DONE.md"];
+        Assert.Contains("1 closed postings kept off the list for good: nightly/apply-skipped.tsv", done, StringComparison.Ordinal);
+        Assert.DoesNotContain("skipped forms kept off the list", done, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_table_is_a_file_the_program_may_write_and_no_other_one_beside_it_is()
     {

@@ -11,7 +11,8 @@ namespace JobHunt.Application.Features.Jobs;
 /// supply line first and every failure at its foot. With the postings tables not yet published it writes from the
 /// alert leads alone and its line says so; a tracker copy that cannot be read falls back to the share's CSV, named on
 /// the line. Each passed posting the scan read has its application form read from its board, four at a time, and
-/// what the form requires that no bank answers goes in its Form cell. Every row, passed or failed, carries where it was
+/// what the form requires that no bank answers goes in its Form cell. A posting the 6 AM apply lane already read closed
+/// (nightly/apply-skipped.tsv) fails as closed, whatever day the lane read it. Every row, passed or failed, carries where it was
 /// first discovered (DiscoverySources), a seeded board read from the imported boards-inbox files. It writes nothing else.
 /// </summary>
 public sealed class JobsPick(IMergeStore store, IJobsPostings postings, ITrackerRows tracker, IPostingForms forms, TimeProvider time)
@@ -47,7 +48,9 @@ public sealed class JobsPick(IMergeStore store, IJobsPostings postings, ITracker
         var seen = feed.Select(f => JobsGates.Same(f.Candidate)).ToHashSet(StringComparer.Ordinal);
         var alertVerdicts = alerts.DistinctBy(a => a.Url).Where(a => !seen.Contains(JobsGates.Same(a))).Select(a => JobsGates.Judge(a, master, list, today, blacklist)).ToList();
 
-        var all = feedVerdicts.Concat(alertVerdicts).ToList();
+        var closed = await store.ExistsAsync(JobsFiles.Skips, ct) ? JobsFiles.ClosedKeys(TrackerCsvText.Decode(await store.ReadAsync(JobsFiles.Skips, ct)), today) : [];
+        var all = feedVerdicts.Concat(alertVerdicts)
+            .Select(v => v.Failed is null && closed.Contains(JobsFiles.Key(v.Candidate.Url)) ? v with { Failed = JobsFiles.ClosedFailure } : v).ToList();
         var passed = all.Where(v => v.Failed is null).DistinctBy(v => JobsGates.Same(v.Candidate))
             .OrderBy(v => JobsGates.Arrangement(v.Remote)).ThenBy(v => v.Candidate.Confirmed == "feed" ? 0 : 1).ThenBy(v => v.DaysOld).ToList();
         passed = await FormsAsync(passed, ct);
