@@ -7,11 +7,12 @@
 #            rebases the rest onto origin/main, puts the line back on top of main's and fills the version, the date
 #            and the record number with scripts/fill_version.sh, so the number is main's top line plus one at the
 #            moment this run holds the gate. A branch that cannot be filled (two commits, a top line that is not the
-#            placeholder, a gate.yml older than main's, a rebase conflict outside the changelog) is skipped GREEN with
-#            the reason: nothing was tested, so nothing is red (ADR-098). On gate/<version>-<lane>-<sha8> it takes the
-#            old path, versions.sh's gate check, until origin/main's gate.yml carries the ready/** trigger, and
-#            refuses it red after. Either way the commit every later job tests leaves as <out-dir>/filled.bundle and
-#            <out-dir>/filled.sha, and landed, reason, version, sha, ready, base and workflow go to $GITHUB_OUTPUT.
+#            placeholder, a gate.yml older than main's in more than its comments, a rebase conflict outside the
+#            changelog) is skipped GREEN with the reason: nothing was tested, so nothing is red (ADR-098). On
+#            gate/<version>-<lane>-<sha8> it takes the old path, versions.sh's gate check, until origin/main's
+#            gate.yml carries the ready/** trigger, and refuses it red after. Either way the commit every later job
+#            tests leaves as <out-dir>/filled.bundle and <out-dir>/filled.sha, and landed, reason, version, sha, ready,
+#            base and workflow go to $GITHUB_OUTPUT.
 # Does not:  Push anything, post a commit status (the workflow does, from these outputs), run a check, take the gate
 #            lock, or retry: a skipped lane rebases and pushes a new ready branch itself. Read, print or pass a token
 #            value: HAS_PROMOTE_TOKEN says only whether the secret exists.
@@ -62,7 +63,9 @@ case "$branch" in
     count=$(git rev-list --count "$from..HEAD")
     [ "$count" = 1 ] || skip "the branch is $count commits off main and a ready branch is one: squash it, rebase onto main and push a new ready branch"
     # A branch whose gate.yml is not main's ran an old gate: rebase it, unless changing gate.yml is the commit's own work.
-    if ! git diff --quiet origin/main HEAD -- .github/workflows/gate.yml && git diff --quiet "$from" HEAD -- .github/workflows/gate.yml; then
+    # Full-line comments and blank lines run nothing, so a gate.yml that differs only in those ran main's gate.
+    gate_jobs() { git show "$1:.github/workflows/gate.yml" 2> /dev/null | grep -vE '^[[:space:]]*(#|$)' || true; }
+    if [ "$(gate_jobs origin/main)" != "$(gate_jobs HEAD)" ] && git diff --quiet "$from" HEAD -- .github/workflows/gate.yml; then
       skip "the branch carries an older gate.yml than main's: rebase onto main ${main:0:8} and push a new ready branch"
     fi
     entry=$(grep -m1 -E '^- \*\*' docs/CHANGELOG.md || true)
@@ -85,9 +88,10 @@ case "$branch" in
       git rebase --abort
       skip "the rebase onto main ${main:0:8} conflicts in ${files% }: that change is the lane's to rebase"
     fi
-    # The line goes back on top of main's newest.
+    # The line goes back on top of main's newest, byte for byte: awk reads escapes in a -v value (a Windows path's \a
+    # became a bell), and none in ENVIRON.
     log=$(mktemp)
-    awk -v line="$entry" '!done && /^- \*\*/ { print line; done = 1 } { print }' docs/CHANGELOG.md > "$log"
+    entry="$entry" awk '!done && /^- \*\*/ { print ENVIRON["entry"]; done = 1 } { print }' docs/CHANGELOG.md > "$log"
     cat "$log" > docs/CHANGELOG.md
     rm -f "$log"
     git add docs/CHANGELOG.md
