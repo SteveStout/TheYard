@@ -16,6 +16,8 @@ export type MadePost = {
   reads: number;
   reads7d: number;
   slides: number;
+  /** How many h3 sections its body holds, each with a line under it; a References heading follows any. */
+  sections: number;
 };
 
 const DAY = 86_400_000;
@@ -67,6 +69,7 @@ export function made(
     reads: 1,
     reads7d: 1,
     slides: 3,
+    sections: 0,
     ...extra,
   };
 }
@@ -179,6 +182,17 @@ export function listAnswer(posts: MadePost[], url: URL) {
   };
 }
 
+/** A body's sections: an h3 and a line under each, then References when there are any. */
+function sectionsOf(post: MadePost) {
+  if (post.sections === 0) return '';
+  const each = Array.from(
+    { length: post.sections },
+    (_, n) =>
+      `<h3>Section ${n + 1} &amp; its words</h3>\n<p>${'Words of the section. '.repeat(12)}</p>\n`
+  );
+  return `${each.join('')}<h3>References</h3>\n<p>A source.</p>\n`;
+}
+
 /** One post's answer as the API gives it, with its older, newer and related posts. */
 export function postAnswer(posts: MadePost[], slug: string) {
   const newest = [...posts].sort((a, b) => b.published_at.localeCompare(a.published_at));
@@ -188,7 +202,7 @@ export function postAnswer(posts: MadePost[], slug: string) {
   return {
     ...card(post),
     body: 'The text.',
-    body_html: `<p>${post.title}.</p>\n<p>${'A line of the post, long enough to wrap on a phone and fill the card. '.repeat(14)}</p>\n<p>The code is on <a href="https://github.com/SteveStout/TheYard" target="_blank" rel="noreferrer">GitHub</a>.</p>\n`,
+    body_html: `<p>${post.title}.</p>\n<p>${'A line of the post, long enough to wrap on a phone and fill the card. '.repeat(14)}</p>\n${sectionsOf(post)}<p>The code is on <a href="https://github.com/SteveStout/TheYard" target="_blank" rel="noreferrer">GitHub</a>.</p>\n`,
     linkedin_url: `https://www.linkedin.com/posts/${post.slug}`,
     code_url: 'https://github.com/SteveStout/TheYard',
     images: images(post),

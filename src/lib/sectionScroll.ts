@@ -4,8 +4,9 @@
  *            motion, with the room the sections' scroll-margin-top leaves clear, and the address does not change, so the
  *            page keeps its view and any r= code. A modified click keeps the browser's own meaning.
  * Does not:  Know which sections a page has (the door names one) or draw anything; no React in here.
+ *            A heading of a post's body is reached the same way from its panel, and takes the focus.
  * Used by:   ReviewVerdict.tsx, ReviewWork.tsx, LandingHead.tsx, AiTeams.tsx, Verified.tsx, PostTitleLink.tsx,
- *            Strengths.tsx, sectionScroll.test.ts.
+ *            Strengths.tsx, PostPanel.tsx, sectionScroll.test.ts.
  */
 
 /** The parts of a click this file reads, so a test can hand it a plain object. */
@@ -35,4 +36,15 @@ export function scrollToSection(event: ClickLike, id: string, doc: Document = do
   const still = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
   target.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
   return true;
+}
+
+/**
+ * Scrolls to a heading the way a section is reached, and moves the focus to it without a second scroll, so a keyboard
+ * reader carries on reading from there. The heading takes the focus from script only (tabindex -1).
+ */
+export function focusHeading(heading: HTMLElement, doc: Document = document): void {
+  const still = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+  heading.setAttribute('tabindex', '-1');
+  heading.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  heading.focus({ preventScroll: true });
 }
