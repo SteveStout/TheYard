@@ -2,7 +2,8 @@
  * Does:      Lays out the About page as the about design draws it (look_mock_1127.py, rule by rule on the site's tokens):
  *            the landing views' one box, its parts 48 px apart (32 on a phone) and personal rows that follow each other
  *            24 px apart; in the head the role line in the accent, his two paragraphs at the review lede's size and
- *            measure, the three moves, the roles row, and the photo in a glass frame at its own shape; the three proof
+ *            measure, the three moves, the roles row, and the photo in a glass frame at its own shape, which from 1280
+ *            grows to the left column's end and is cropped, never stretched (ADR: Square on a desk); the three proof
  *            tiles across (one under the other on a phone).
  * Does not:  Lay out the head's grid (PageHead does), a lead card, a row or Why I write (their own sheets do), or draw a
  *            panel's glass (panels.css does) or a tile, voice or close (their own sheets do).
@@ -120,6 +121,28 @@
 
 .proof > li {
   margin: 0;
+}
+
+/* From 1280 the photo's card ends on the left column's line: the side stretches to the row and the photo fills its
+   card, cropped a little at the sides and never stretched; a photo taller than the column keeps its own shape
+   (ADR: Square on a desk). */
+@media (min-width: 1280px) {
+  .photoSide {
+    align-self: stretch;
+  }
+
+  .photo,
+  .photo :global(figure),
+  .photo :global(picture) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .photo img {
+    flex: 1 0 auto;
+    object-fit: cover;
+  }
 }
 
 /* Once the columns stack, the photo keeps a portrait's width. */

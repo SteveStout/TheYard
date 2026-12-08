@@ -89,21 +89,32 @@ test.describe('at 390 by 844 each hook sits on the first screen', () => {
     await onTheFirstScreen(hook, 'the About hook');
   });
 
-  test('a blog post: its title, its summary and its first image', async ({ page }) => {
+  test('a blog post: its title, its summary and All posts, and no cover on a phone', async ({
+    page,
+  }) => {
     await atPhoneSize(page);
     await answerBlog(page, [POST]);
     await openTheYard(page, `/?view=blog&post=${POST.slug}`);
-    // The post's hook is its page head now (ADR-142, the addendum on the landing views): the title as the page's h1,
-    // the summary as its line, the first slide as the cover under it, which starts on the first screen.
+    // The post's hook is its page head (ADR-142, the addendum on the landing views): the title as the page's h1 and
+    // the summary as its line. On a phone All posts follows them on the first screen and the cover is not drawn
+    // (ADR-132, the addendum on a post's phone screen): the slides stay in the strip further down the post.
     const head = page.locator('[data-mock="page-head"]');
     await expect(head.locator('h1')).toHaveText(POST.title);
     await expect(head.locator('[data-mock="lede"]')).toHaveText(POST.summary);
-    const cover = head.locator('[data-mock="cover"] img');
-    await expect(cover).toHaveAttribute('alt', 'Slide 1');
     await onTheFirstScreen(head.locator('h1'), 'the post title');
     await onTheFirstScreen(head.locator('[data-mock="lede"]'), 'the post summary');
+    await onTheFirstScreen(head.locator('[data-mock="all-posts-phone"] button'), 'All posts');
+    await expect(head.locator('[data-mock="cover"]')).toBeHidden();
+  });
+
+  test('a blog post at a desk: its cover in the panel under its line', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await answerBlog(page, [POST]);
+    await openTheYard(page, `/?view=blog&post=${POST.slug}`);
+    const cover = page.locator('[data-mock="page-head"] [data-mock="cover"] img');
+    await expect(cover).toHaveAttribute('alt', 'Slide 1');
     expect((await cover.boundingBox())!.y, 'the cover starts on the first screen').toBeLessThan(
-      PHONE.height
+      900
     );
   });
 

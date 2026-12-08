@@ -3,7 +3,9 @@
  *            on the landing views): a main column and the 344 px side, written with three areas (head, body, side) so a
  *            page says where its side goes on a phone, right after the title ("early", About's photo) or after the body
  *            ("late", the blog's side cards). The head is the eyebrow, the one h1 with the gold rule, and the lede, or a
- *            row a page draws in the lede's place around the same lede (the home page's hello, PageLede).
+ *            row a page draws in the lede's place around the same lede (the home page's hello, PageLede). From 1280 the
+ *            two columns end on one line, and a page may hand in a part that runs the full width under both (ADR: Square
+ *            on a desk).
  * Does not:  Hold a word of its own (each page hands in its eyebrow, title, lede, body and side), draw a card's glass
  *            (panels.css does) or the title's and eyebrow's look (sales.css, op-title and op-eyebrow, does).
  * Used by:   ReviewVerdict.tsx, AboutPage.tsx, BlogPage.tsx, LandingHead.tsx, HelloLine.tsx.
@@ -36,6 +38,8 @@ export function PageHead({
   sideClass = '',
   sideOnPhone = 'late',
   bodyClass = '',
+  full,
+  fullClass = '',
   holder,
   testId,
   children,
@@ -67,6 +71,10 @@ export function PageHead({
   sideOnPhone?: 'early' | 'late';
   /** A page's own layout for its body (the review route moves its buttons up on a phone). */
   bodyClass?: string;
+  /** What runs the full width once the side's cards end: after the body in the document, before the side on a phone. */
+  full?: ReactNode;
+  /** A page's own layout for its full part (a post keeps its reading width). */
+  fullClass?: string;
   /** The ref a page's motions watch the head through. */
   holder?: Ref<HTMLDivElement>;
   testId?: string;
@@ -81,6 +89,7 @@ export function PageHead({
       className={styles.grid}
       data-side={sideOnPhone}
       data-mock="page-head"
+      data-full={full === undefined ? undefined : ''}
       data-testid={testId}
     >
       <div className={styles.head}>
@@ -91,7 +100,14 @@ export function PageHead({
         {lede !== undefined && <PageLede>{lede}</PageLede>}
         {greeting}
       </div>
-      <div className={`${styles.body} ${bodyClass}`}>{children}</div>
+      <div className={`${styles.body} ${bodyClass}`} data-mock="page-body">
+        {children}
+      </div>
+      {full !== undefined && (
+        <div className={`${styles.full} ${fullClass}`} data-mock="page-full">
+          {full}
+        </div>
+      )}
       <Side className={`${styles.side} ${sideClass}`} aria-label={sideLabel} data-mock={sideMock}>
         {side}
       </Side>
