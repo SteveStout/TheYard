@@ -5,25 +5,30 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <summary>
 /// Every invite note the program sends leads with "Check my work" (CONVENTIONS, FIRST TOUCHES LEAD WITH "CHECK MY WORK";
 /// ADR-119) and, when he has applied to a role at the person's company, names the role by its posting title without ever
-/// saying he applied (RULE 87 item 2, "I saw your &lt;Role Title&gt; posting"). Since the messages mock's
+/// saying he applied (RULE 87 item 2, "I saw your &lt;Role Title&gt; posting"), and gives a human reason for writing:
+/// "and wanted to put a person behind the resume." (CONVENTIONS, A HUMAN REASON FOR WRITING, and its amendment: the
+/// title is the posting's own, character for character). It says resume, never application. Since the messages mock's
 /// DAY 0 card was approved the note carries one link, the tagged review link, and no posting link:
 /// <code>
 /// Charley,
 ///
-/// I saw your Technical Lead Manager posting.
+/// I saw your Technical Lead Manager posting and wanted to put a person behind the resume.
 ///
 /// Built with AI, gated so quality never slides. Check my work in two minutes: theyard.stevenstout.biz/?view=review&amp;r=gupojr
 ///
 /// Is it a bad idea to connect?
 ///
+/// Thanks,
 /// Steve
 /// </code>
 /// A note with no posting (<see cref="Cold"/>) is the hook, the same line, the proof and the ask. The hook is the queued
 /// note's first sentence and the proof is the rest of its paragraph; the tagged link is the queued one's code on the review
 /// route (make_ref.py's Site link). The title is the board's, never shortened. To stay within LinkedIn's 300 (under it, as
-/// TextCheck holds every note) and sixty words, the ladder drops "Thanks,", then the proof, then the hook. The title
-/// sentence and the Check my work line never go: a note that still does not fit is null, and the row waits for the next
-/// channel ("title does not fit in 300"). The count is LinkedIn's: the text with trailing whitespace stripped
+/// TextCheck holds every note) and sixty words, <see cref="Build"/> takes the first rung that fits: the reason with the hook,
+/// the proof and "Thanks,"; then without "Thanks,"; then without the proof; then the plain sentence with the hook (a personal
+/// hook beats the reason); then the reason with "Thanks,"; the reason alone; the plain sentence alone (the reason beats
+/// "Thanks,"). The title sentence and the Check my work line never go: a note that still does not fit is null, and the row
+/// waits for the next channel ("title does not fit in 300"). The count is LinkedIn's: the text with trailing whitespace stripped
 /// (failure-log 7336, the 11/12 invites).
 /// </summary>
 public static partial class JobLinkNote
@@ -50,6 +55,9 @@ public static partial class JobLinkNote
     /// <summary>The reason a paired row waits when its note cannot fit.</summary>
     public const string NoFit = "title does not fit in 300";
 
+    /// <summary>The human reason for writing the title sentence carries when it fits.</summary>
+    public const string Reason = "and wanted to put a person behind the resume.";
+
     /// <summary>The bare review link (make_ref.py's Site link) for a code.</summary>
     /// <param name="code">The send's code.</param>
     public static string Review(string code) => $"theyard.stevenstout.biz/?view=review&r={code}";
@@ -67,31 +75,27 @@ public static partial class JobLinkNote
         {
             return null;
         }
-        string lead = $"I saw your {role.Trim()} posting.\n\n{CheckLine} {Review(code)}";
         string both = $"{hook} {proof}".Trim();
-        (string Body, bool Thanks)[] rungs = [(both, true), (both, false), (hook, false), (string.Empty, false)];
-        foreach (var (body, thanks) in rungs)
-        {
-            string text = Join(greeting, lead, body, thanks);
-            if (Fits(text))
-            {
-                return text;
-            }
-        }
-        return null;
+        return First(greeting, role, code, [(true, both, true), (true, both, false), (true, hook, false), (false, hook, false), .. Bare]);
     }
 
+    /// <summary>The rungs with no hook, the last three of <see cref="Build"/>'s and the whole of <see cref="DayZero"/>'s.</summary>
+    private static readonly (bool Reason, string Body, bool Thanks)[] Bare = [(true, string.Empty, true), (true, string.Empty, false), (false, string.Empty, false)];
+
+    private static string? First(string greeting, string role, string code, (bool Reason, string Body, bool Thanks)[] rungs) => rungs
+        .Select(rung => Join(greeting, $"I saw your {role.Trim()} posting{(rung.Reason ? $" {Reason}" : ".")}\n\n{CheckLine} {Review(code)}", rung.Body, rung.Thanks))
+        .FirstOrDefault(Fits);
+
     /// <summary>
-    /// The messages mock's DAY 0 card word for word, for a campaign person no application pairs: the greeting, "I saw your
-    /// &lt;title&gt; posting.", the Check my work line with the tagged link, the ask and the name, and nothing of the queued
-    /// note but its greeting and code; null when the queued note is not in the shape this reads or the card does not fit.
+    /// The messages mock's DAY 0 card, for a campaign person no application pairs: the greeting, "I saw your &lt;title&gt;
+    /// posting and wanted to put a person behind the resume.", the Check my work line with the tagged link, the ask,
+    /// "Thanks," and the name, and nothing of the queued note but its greeting and code. "Thanks," goes first, then the
+    /// reason; null when the queued note is not in the shape this reads or the plain card does not fit.
     /// </summary>
     /// <param name="note">The queued note with its code filled in.</param>
     /// <param name="role">The posting's own title.</param>
     public static string? DayZero(string note, string role) =>
-        Parts(note) is var (greeting, _, _, code) && Join(greeting, $"I saw your {role.Trim()} posting.\n\n{CheckLine} {Review(code)}", string.Empty, false) is var card && Fits(card)
-            ? card
-            : null;
+        Parts(note) is var (greeting, _, _, code) ? First(greeting, role, code, Bare) : null;
 
     /// <summary>
     /// The note for a row with no posting to name: the hook, the Check my work line with the review link, the proof and the
