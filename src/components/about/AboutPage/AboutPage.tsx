@@ -78,6 +78,7 @@ export function AboutPage() {
       titleId="about-title"
       sideOnPhone="early"
       sideLabel="Steve and Katie"
+      sideClass={styles.photoSide}
       side={
         hero?.photo && (
           <div

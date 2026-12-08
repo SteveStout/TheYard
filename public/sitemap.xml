@@ -959,6 +959,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-square-on-a-desk</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://theyard.stevenstout.biz/?doc=incidents</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

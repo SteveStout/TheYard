@@ -1,8 +1,9 @@
 /**
- * Does:      Lays out the blog page in the landing views' one box: the head's body (the filters or a post's cover and All
- *            posts, then the numbered sections), the list dimmed while a newer one is read, the empty result, the "More
- *            posts" button, and the posts around a post, its close and its Where next 48 px apart under the head.
- * Does not:  Lay out the head and its side (PageHead does) or style the full post, the short cards, the filter bar or the
+ * Does:      Lays out the blog page in the landing views' one box: the head's body (the filters or a post's panel, which
+ *            from 1280 takes the height the side sets: ADR: Square on a desk), the numbered sections in the head's full
+ *            part, the list dimmed while a newer one is read, the empty result, the "More posts" button, and the posts
+ *            around a post, its close and its Where next 48 px apart under the head.
+ * Does not:  Lay out the head, its side and its full part (PageHead does), the panel (PostPanel does) or style the full post, the short cards, the filter bar or the
  *            side's cards (their own sheets do).
  * Used by:   BlogPage.tsx.
  */
@@ -16,31 +17,9 @@
   container-type: inline-size;
 }
 
-/* The head's body: the filters or the cover, then the numbered sections, 24 px apart, a section 32 px under what is above. */
-.body > * + * {
+/* The head's body: the filters or a post's panel, 24 px under the line. */
+.body > :first-child {
   margin-top: var(--space-6);
-}
-
-.body > * + .list {
-  margin-top: var(--space-7);
-}
-
-/* A post's cover slide, framed on the ground under its line, at most 360 px wide. */
-.cover {
-  max-width: 360px;
-  margin: var(--space-6) 0 0;
-  padding: var(--space-2);
-}
-
-.cover img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--radius-sm);
-}
-
-.ctas {
-  margin: 0;
 }
 
 .back {
@@ -116,14 +95,16 @@
   cursor: pointer;
 }
 
-.body > :first-child {
-  margin-top: var(--space-6);
+/* A post's full part keeps its reading width, the main column's, by the rule's exemption for a long article. */
+@media (min-width: 1280px) {
+  .readingWidth {
+    max-width: calc(100% - 344px - var(--space-7));
+  }
 }
 
-/* On a phone All posts is the row's width, as every first move is. */
-@media (max-width: 639.98px) {
-  .ctas .back {
-    width: 100%;
-    justify-content: center;
+/* From 1280 the body's one card takes the spare height, so it ends on the side's line (ADR: Square on a desk). */
+@media (min-width: 1280px) {
+  .body > :first-child {
+    flex: 1 0 auto;
   }
 }

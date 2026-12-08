@@ -41,10 +41,15 @@ const slugs = (page: Page) =>
     .locator('[data-testid="blog-post"] h2, [data-testid="blog-mini"] h3')
     .allInnerTexts();
 
-/** The keywords fold behind one pill (ADR-142): a reader opens it before pressing a keyword chip. */
+/**
+ * The keywords fold behind one pill (ADR-142), and until it is pressed the width decides (ADR: Square on a desk): open
+ * from 1280, folded under it, drawn by the stylesheet from the first paint. A reader opens them when they are folded.
+ */
 async function showKeywords(page: Page) {
   const toggle = page.getByTestId('blog-keywords-toggle');
-  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+  const row = page.locator('#blog-keywords');
+  if (!(await row.isVisible())) await toggle.click();
+  await expect(row).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 

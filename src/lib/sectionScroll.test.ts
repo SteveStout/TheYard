@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { plainClick, scrollToSection, type ClickLike } from './sectionScroll';
+import { focusHeading, plainClick, scrollToSection, type ClickLike } from './sectionScroll';
 
 const click = (overrides: Partial<ClickLike> = {}): ClickLike & { prevented: boolean } => {
   const event = {
@@ -49,5 +49,26 @@ describe('a door to a section of the same page (sales1120)', () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(plainClick(click({ button: 1 }))).toBe(false);
     expect(plainClick(click())).toBe(true);
+  });
+});
+
+describe("a heading of a post's body, reached from its panel (ADR: Square on a desk)", () => {
+  const heading = () => ({
+    setAttribute: vi.fn(),
+    scrollIntoView: vi.fn(),
+    focus: vi.fn(),
+  });
+
+  it('is scrolled to, smoothly unless the reader asked for less motion, and takes the focus without a second scroll', () => {
+    for (const reduced of [false, true]) {
+      const target = heading();
+      focusHeading(target as unknown as HTMLElement, page(reduced).doc);
+      expect(target.setAttribute).toHaveBeenCalledWith('tabindex', '-1');
+      expect(target.scrollIntoView).toHaveBeenCalledWith({
+        behavior: reduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      expect(target.focus).toHaveBeenCalledWith({ preventScroll: true });
+    }
   });
 });

@@ -1,9 +1,10 @@
 /**
  * Does:      Draws the blog at ?view=blog in the review route's look (ADR: Every LinkedIn post is also a blog post, and
  *            its addendum on the read model; ADR-142, the addendum on the landing views): the shared page head, its side
- *            the author card over the most read this week and where readers came from; on the list the filter bar, "01
- *            Latest post" in full and "02 Every post" as short cards, a page more at a time, then the close as 03; on a
- *            post its own title as the h1, its summary and cover, All posts, "01 The full post", the posts around it,
+ *            the author card over the most read this week and where readers came from; on the list the filter bar beside
+ *            it, then "01 Latest post" in full and "02 Every post" as short cards, a page more at a time, in the head's
+ *            full part (ADR: Square on a desk), then the close as 03; on a post its own title as the h1, its summary, its
+ *            panel (the cover, what is in it, All posts), "01 The full post" at its reading width, the posts around it,
  *            the close as 02 (its Book 20 minutes opening the booking sheet) and its Where next. Every filter change
  *            goes through the address, so a view can be linked.
  * Does not:  Read the list or the post itself (useBlogList.ts and useBlogPost.ts do), write the address (useBlogNavigation
@@ -37,6 +38,7 @@ import { BlogFilters, type FilterChange } from '../BlogFilters';
 import { BlogMini } from '../BlogMini';
 import { BlogPostCard } from '../BlogPostCard';
 import { BlogPostNav } from '../BlogPostNav';
+import { PostPanel } from '../PostPanel';
 import { BlogSide } from '../BlogSide';
 import styles from './BlogPage.module.css';
 
@@ -142,6 +144,101 @@ export function BlogPage({
         titleId="blog-title"
         lede={head.lede ?? undefined}
         bodyClass={styles.body}
+        fullClass={slug === null ? '' : styles.readingWidth}
+        full={
+          bare ? (
+            <p className={`${styles.note} ${styles.reading}`}>{note}</p>
+          ) : (
+            <div
+              className={`${styles.list} ${reading ? styles.reading : ''} ${slug === null && listed.reading && list ? styles.dim : ''}`}
+              aria-busy={slug === null && listed.reading}
+              data-testid="blog-list"
+            >
+              {note && <p className={styles.note}>{note}</p>}
+              {list !== null && list.cards.length === 0 && (
+                <div className={styles.empty} data-testid="blog-empty">
+                  <p>{labels ? emptyLine(filter, labels) : 'No post matches.'}</p>
+                  <button
+                    type="button"
+                    className={styles.back}
+                    onClick={() => change(NO_FILTER, 'choose')}
+                  >
+                    Clear the filters
+                  </button>
+                </div>
+              )}
+              {slug === null && leadCard && (
+                <section aria-labelledby="blog-latest-title" data-mock="section">
+                  <SectionHead id="blog-latest-title" number="01" title="Latest post" />
+                  <div className={styles.cards}>
+                    {full.post?.slug === leadCard.slug ? (
+                      <BlogPostCard
+                        key={leadCard.slug}
+                        post={full.post}
+                        matched={leadCard.matched}
+                        slide={slide}
+                        onSlide={turnSlide}
+                        {...cardProps}
+                      />
+                    ) : (
+                      <BlogMini
+                        key={leadCard.slug}
+                        post={leadCard}
+                        onOpen={(posted) => onOpen(posted)}
+                        onOpenSlides={openSlides}
+                        {...cardProps}
+                      />
+                    )}
+                  </div>
+                </section>
+              )}
+              {(slug === null ? rest.length > 0 : full.post !== null) && (
+                <section
+                  aria-labelledby={slug === null ? 'blog-every-title' : 'blog-full-title'}
+                  data-mock="section"
+                >
+                  {slug === null ? (
+                    <SectionHead id="blog-every-title" number="02" title="Every post" />
+                  ) : (
+                    <SectionHead id="blog-full-title" number="01" title="The full post" />
+                  )}
+                  <div className={styles.cards}>
+                    {rest.map((card) => (
+                      <BlogMini
+                        key={card.slug}
+                        post={card}
+                        onOpen={(posted) => onOpen(posted)}
+                        onOpenSlides={openSlides}
+                        {...cardProps}
+                      />
+                    ))}
+                    {slug !== null && full.post && (
+                      <BlogPostCard
+                        key={full.post.slug}
+                        post={full.post}
+                        open
+                        slide={slide}
+                        onSlide={turnSlide}
+                        {...cardProps}
+                      />
+                    )}
+                  </div>
+                </section>
+              )}
+              {slug === null && list?.next && (
+                <button
+                  type="button"
+                  className={styles.more}
+                  onClick={listed.more}
+                  disabled={listed.moreReading}
+                  data-testid="blog-more"
+                >
+                  {listed.moreReading ? 'Reading more posts...' : 'More posts'}
+                </button>
+              )}
+            </div>
+          )
+        }
         side={
           <>
             <AuthorCard />
@@ -160,120 +257,13 @@ export function BlogPage({
             onChange={change}
           />
         )}
-        {slug !== null && head.cover && (
-          <figure className={`${styles.cover} op-glass`} data-mock="cover">
-            <img
-              src={head.cover.thumb_url ?? head.cover.url}
-              alt={head.cover.alt_text}
-              width={head.cover.width}
-              height={head.cover.height}
-              fetchPriority="high"
-            />
-          </figure>
-        )}
         {slug !== null && !bare && (
-          <p className={styles.ctas}>
-            <button
-              type="button"
-              className={`op-pill-secondary ${styles.back}`}
-              onClick={onAllPosts}
-              data-mock="all-posts"
-            >
-              All posts
-            </button>
-          </p>
-        )}
-        {bare ? (
-          <p className={`${styles.note} ${styles.reading}`}>{note}</p>
-        ) : (
-          <div
-            className={`${styles.list} ${reading ? styles.reading : ''} ${slug === null && listed.reading && list ? styles.dim : ''}`}
-            aria-busy={slug === null && listed.reading}
-            data-testid="blog-list"
-          >
-            {note && <p className={styles.note}>{note}</p>}
-            {list !== null && list.cards.length === 0 && (
-              <div className={styles.empty} data-testid="blog-empty">
-                <p>{labels ? emptyLine(filter, labels) : 'No post matches.'}</p>
-                <button
-                  type="button"
-                  className={styles.back}
-                  onClick={() => change(NO_FILTER, 'choose')}
-                >
-                  Clear the filters
-                </button>
-              </div>
-            )}
-            {slug === null && leadCard && (
-              <section aria-labelledby="blog-latest-title" data-mock="section">
-                <SectionHead id="blog-latest-title" number="01" title="Latest post" />
-                <div className={styles.cards}>
-                  {full.post?.slug === leadCard.slug ? (
-                    <BlogPostCard
-                      key={leadCard.slug}
-                      post={full.post}
-                      matched={leadCard.matched}
-                      slide={slide}
-                      onSlide={turnSlide}
-                      {...cardProps}
-                    />
-                  ) : (
-                    <BlogMini
-                      key={leadCard.slug}
-                      post={leadCard}
-                      onOpen={(posted) => onOpen(posted)}
-                      onOpenSlides={openSlides}
-                      {...cardProps}
-                    />
-                  )}
-                </div>
-              </section>
-            )}
-            {(slug === null ? rest.length > 0 : full.post !== null) && (
-              <section
-                aria-labelledby={slug === null ? 'blog-every-title' : 'blog-full-title'}
-                data-mock="section"
-              >
-                {slug === null ? (
-                  <SectionHead id="blog-every-title" number="02" title="Every post" />
-                ) : (
-                  <SectionHead id="blog-full-title" number="01" title="The full post" />
-                )}
-                <div className={styles.cards}>
-                  {rest.map((card) => (
-                    <BlogMini
-                      key={card.slug}
-                      post={card}
-                      onOpen={(posted) => onOpen(posted)}
-                      onOpenSlides={openSlides}
-                      {...cardProps}
-                    />
-                  ))}
-                  {slug !== null && full.post && (
-                    <BlogPostCard
-                      key={full.post.slug}
-                      post={full.post}
-                      open
-                      slide={slide}
-                      onSlide={turnSlide}
-                      {...cardProps}
-                    />
-                  )}
-                </div>
-              </section>
-            )}
-            {slug === null && list?.next && (
-              <button
-                type="button"
-                className={styles.more}
-                onClick={listed.more}
-                disabled={listed.moreReading}
-                data-testid="blog-more"
-              >
-                {listed.moreReading ? 'Reading more posts...' : 'More posts'}
-              </button>
-            )}
-          </div>
+          <PostPanel
+            cover={head.cover}
+            post={full.post}
+            onAllPosts={onAllPosts}
+            onSlide={turnSlide}
+          />
         )}
       </PageHead>
       {slug !== null && full.post && (

@@ -161,3 +161,12 @@ What stopped being true: that a thumbnail is 320 px only. A slide in a post's st
 ## Addendum, 2026-11-28 (1.0.5.185): tags and synonyms are data
 
 What stopped being true: that the topics, keywords and search synonyms are `KeywordRules`' lists, and that a saved tag the list does not know is dropped. `blog.Tag` and `blog.SearchSynonym` are the authority now, the code's lists only add a missing row on start, a save with a new tag adds it as a topic, and the operator changes both through routes with no release. The 1.0.5.90 addendum's "written from `KeywordRules` by the site, never typed" is no longer so. The decision, its starter rule and its diagram are [ADR: Tags and synonyms are data](https://theyard.stevenstout.biz/?doc=adr-tags-and-synonyms-are-data).
+
+## Addendum, 2026-12-08 (1.0.5.303): a post opens on one panel
+
+What stopped being true: that a post's cover stands alone under its line at most 360 px wide, with All posts under it. A post now opens on one glass panel the main column's width (ADR: Square on a desk): the cover at 320 px, drawn from its 320, 480 and 640 px cuts with `sizes="320px"` and never wider, is a button that opens the slides at `?slide=1`; beside it "In this post" lists the post's sections, read from the h3 headings of its body with References left out, eight and "and n more in the post" when there are more than nine, or "In the slides" and the slides after the first when it has fewer than three; View the n slides and All posts sit on its bottom line. A section's row scrolls to its heading and moves the focus there, instantly when reduced motion is asked for, and the address does not change; the body's HTML is untouched. The full post keeps its reading width, the main column's. Held by `postSections.test.ts` and `square.spec.ts`.
+
+### Files
+
+- [`src/components/blog/PostPanel/PostPanel.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/PostPanel/PostPanel.tsx) - the panel
+- [`src/lib/postSections.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/postSections.ts) - what it lists

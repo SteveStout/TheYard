@@ -95,3 +95,7 @@ What stopped being true: that the home page's hook is the page's heading. From t
 
 - [`src/components/shared/Hook/Hook.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/Hook/Hook.tsx) - the heading level and the split parts a page may leave out
 - [`src/components/shared/Hook/Hook.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/Hook/Hook.module.css) - the gate card's h2
+
+## Addendum, 2026-12-08 (1.0.5.303): a post's phone screen has no cover
+
+What stopped being true: that a post's first screen on a phone shows its first image. Steve, 8 December 2026, 08:02 CST, of the cover on a phone: "you dn't need that on mobile". Under 640 px a post's hook is its title, its summary and All posts the row's width, 24 px under the line, then the post; the cover is not drawn and not fetched, because its picture's phone source is an empty pixel. The slides stay in the strip further down the post. At a desk the cover opens the post's panel (ADR: Square on a desk). `hooks.spec.ts` holds both: on a phone the title, the summary and All posts on the first screen with no cover, and at 1440 the cover on the first screen.
