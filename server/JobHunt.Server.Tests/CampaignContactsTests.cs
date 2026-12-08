@@ -38,7 +38,47 @@ public sealed class CampaignContactsTests
         var roles = CampaignContacts.Roles([Feed], [], [posted]);
 
         Assert.Equal(new CampaignRole("1Password", "Staff Developer, Authentication Enablement"), roles["nancy wang"]);
-        Assert.Equal(new CampaignRole("VidMob", "Staff Engineer"), roles["joseph galarneau"]);
+        Assert.Equal(new CampaignRole("VidMob", "Staff Engineer", "https://jobs.lever.co/vidmob/1"), roles["joseph galarneau"]);
+        // The feed block's "- Role:" line carries the posting link too, read without the "; applications" after it.
+        Assert.Equal(new CampaignRole("VidMob", "Senior Director, Engineering", "https://jobs.ashbyhq.com/Vidmob/6fb3"), CampaignContacts.Roles([Feed], [], [])["joseph galarneau"]);
+    }
+
+    // A campaign card names the posting by the title its board gives today when the row's link
+    // is Greenhouse, Ashby or Lever; when the board gives none, or the link is another site's, the row's cell. Never a guess.
+    [Theory]
+    [InlineData("https://jobs.lever.co/ripple/1", "Staff Software Engineer II, Platform (Payments) - US", "Staff Software Engineer II, Platform (Payments) - US", true)]
+    [InlineData("https://jobs.lever.co/ripple/1", null, "Staff Software Engineer, Platform", true)]
+    [InlineData("https://careers.ripple.com/jobs/1", "Board Title Never Read", "Staff Software Engineer, Platform", false)]
+    public async Task A_campaign_card_names_the_board_s_live_title_and_the_row_s_cell_when_the_board_gives_none(string link, string? live, string named, bool asked)
+    {
+        (Morning morning, DayReads reads) = await PairTouchTests.DayAsync();
+        morning.Share.Files[CampaignContacts.PostedFile(Day)] = CampaignContacts.Header + "\n" + Posted("Dana Cold", "Ripple", string.Empty, "linkedin")
+            .Replace("\tStaff Engineer\t", "\tStaff Software Engineer, Platform\t", StringComparison.Ordinal)
+            .Replace("https://jobs.lever.co/ripple/1", link, StringComparison.Ordinal);
+        var builder = new WorklistBuilder(morning.Share, morning.Minter, new FakeProse(), morning.Resumes, morning.Config);
+        morning.Config.DryRows = 20;
+        var board = new Board(url => url.Contains("ripple", StringComparison.Ordinal) ? live : null);
+
+        Worklist list = await new JobLinks(board, new FakeProse()).ApplyAsync(reads, builder.InvitesAsync(reads, 14, dry: true, default), await builder.CampaignRolesAsync(Day, default), default);
+
+        WorkRow dana = Assert.Single(list.Rows, row => row.Person == "Dana Cold");
+        string note = list.Texts[dana.Row];
+        Assert.StartsWith($"Dana,\n\nI saw your {named} posting", note, StringComparison.Ordinal);
+        Assert.Equal(asked, board.Asked.Contains("jobs.lever.co/ripple/1"));
+        Assert.DoesNotContain(board.Asked, url => url.Contains("careers.ripple.com", StringComparison.Ordinal));
+        Assert.Equal((string.Empty, string.Empty, JobLinkNote.Expected(note)), (dana.Role, dana.Pair, dana.Expected));
+        Assert.False(JobLinkNote.SaysApplied(note, named));
+    }
+
+    private sealed class Board(Func<string, string?> title) : IPostingCheck
+    {
+        public List<string> Asked { get; } = [];
+
+        public Task<string?> LiveTitleAsync(string url, CancellationToken ct)
+        {
+            Asked.Add(url);
+            return Task.FromResult(title(url));
+        }
     }
 
     [Fact]
@@ -54,7 +94,7 @@ public sealed class CampaignContactsTests
 
         WorkRow dana = Assert.Single(list.Rows, row => row.Person == "Dana Cold");
         string note = list.Texts[dana.Row];
-        Assert.Equal($"Dana,\n\nI saw your Staff Software Engineer, Platform posting.\n\n{JobLinkNote.CheckLine} theyard.stevenstout.biz/?view=review&r=dryrun\n\nIs it a bad idea to connect?\n\nSteve\n", note);
+        Assert.Equal($"Dana,\n\nI saw your Staff Software Engineer, Platform posting and wanted to put a person behind the resume.\n\n{JobLinkNote.CheckLine} theyard.stevenstout.biz/?view=review&r=dryrun\n\nIs it a bad idea to connect?\n\nThanks,\nSteve\n", note);
         Assert.Equal((string.Empty, string.Empty, JobLinkNote.Expected(note)), (dana.Role, dana.Pair, dana.Expected));
         Assert.Contains("I saw your Staff Engineering Manager, Security posting.", list.Texts[Assert.Single(list.Rows, row => row.Person == "Kevin Hobson").Row], StringComparison.Ordinal);
 

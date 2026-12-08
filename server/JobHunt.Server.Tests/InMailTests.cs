@@ -8,7 +8,7 @@ namespace JobHunt.Server.Tests;
 /// </summary>
 public sealed class InMailTests
 {
-    private const string Note = "Kevin,\n\nI saw your Staff Engineering Manager, Security posting.\n\nBuilt with AI, gated so quality never slides. Check my work in two minutes: theyard.stevenstout.biz/?view=review&r=abc123\n\njobs.ashbyhq.com/pomelo-care/29\n\nIs it a bad idea to connect?\n\nSteve";
+    private const string Note = "Kevin,\n\nI saw your Staff Engineering Manager, Security posting and wanted to put a person behind the resume.\n\nBuilt with AI, gated so quality never slides. Check my work in two minutes: theyard.stevenstout.biz/?view=review&r=abc123\n\njobs.ashbyhq.com/pomelo-care/29\n\nIs it a bad idea to connect?\n\nSteve";
 
     private static readonly WorkRow Row = new(1, "Kevin Hobson", "Pomelo Care", WorkAction.Invite, "texts/01.txt", "abc123", "https://www.linkedin.com/in/kh/", "QUEUE-hotmgr-2026-12-03.md:7", Role: "Staff Engineering Manager, Security", Pair: Pairing.PairMark("jobs.ashbyhq.com/pomelo-care/29", 7));
 

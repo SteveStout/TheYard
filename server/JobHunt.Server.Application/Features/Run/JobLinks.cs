@@ -26,8 +26,10 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
 
     /// <summary>
     /// The same, where a row no application pairs and whose person is one of the campaign's names the posting that person
-    /// was found for: the approved DAY 0 card, "I saw your &lt;title&gt; posting." with the one tagged link, the title the
-    /// posting's own. Its role cell stays empty, so the row is no paired touch and never turns into an InMail.
+    /// was found for: the approved DAY 0 card, "I saw your &lt;title&gt; posting and wanted to put a person behind the
+    /// resume." with the one tagged link (JobLinkNote.DayZero). The title is the posting's own: the one its board gives
+    /// today when the row's link is Greenhouse, Ashby or Lever, else the row's cell, never a guess. Its role cell stays
+    /// empty, so the row is no paired touch and never turns into an InMail.
     /// </summary>
     /// <param name="reads">The morning's reads, for the tracker rows and the queue blocks.</param>
     /// <param name="building">The worklist as the builder made it.</param>
@@ -83,10 +85,16 @@ public sealed class JobLinks(IPostingCheck postings, IProseCheck prose)
         return list with { Rows = rows, Texts = texts, Dropped = dropped };
     }
 
-    private async Task<string?> CampaignAsync(string text, WorkRow row, IReadOnlyDictionary<string, CampaignRole> roles, CancellationToken ct) =>
-        roles.TryGetValue(CampaignContacts.Key(row.Person), out CampaignRole? found) && ApplicationCap.Same(found.Company, row.Company)
-        && JobLinkNote.DayZero(text, found.Role) is { } note
-        && !JobLinkNote.SaysApplied(note, found.Role) && TextCheck.Problems(note, invite: true).Count == 0 && await prose.CleanAsync(note, ct) ? note : null;
+    private async Task<string?> CampaignAsync(string text, WorkRow row, IReadOnlyDictionary<string, CampaignRole> roles, CancellationToken ct)
+    {
+        if (!roles.TryGetValue(CampaignContacts.Key(row.Person), out CampaignRole? found) || !ApplicationCap.Same(found.Company, row.Company))
+        {
+            return null;
+        }
+        string title = JobLinkNote.PostingUrl(found.Posting) is { } url && await postings.LiveTitleAsync(url, ct) is { Length: > 0 } live ? live : found.Role;
+        return JobLinkNote.DayZero(text, title) is { } note
+            && !JobLinkNote.SaysApplied(note, title) && TextCheck.Problems(note, invite: true).Count == 0 && await prose.CleanAsync(note, ct) ? note : null;
+    }
 
     private async Task<string?> ColdAsync(string text, CancellationToken ct) =>
         JobLinkNote.Cold(text) is { } note && !JobLinkNote.SaysApplied(note) && TextCheck.Problems(note, invite: true).Count == 0 && await prose.CleanAsync(note, ct) ? note : null;

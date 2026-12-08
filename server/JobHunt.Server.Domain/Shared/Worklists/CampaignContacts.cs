@@ -41,6 +41,7 @@ public static partial class CampaignContacts
     public const string Email = "email";
 
     private const int RoleCell = 2;
+    private const int PostingCell = 3;
     private const int Name = 5;
     private const int Address = 8;
     private const int LaneCell = 17;
@@ -87,8 +88,9 @@ public static partial class CampaignContacts
 
     /// <summary>
     /// The posting each campaign person was found for, by <see cref="Key"/>: the RoleTitle cell of a posted-contacts row or a
-    /// leaders-lane Track A row, else the "- Role:" line under the person's feed block heading. The first a person is
-    /// named in wins, so the texts go newest day first, and the posted and Track A rows before the feed blocks.
+    /// leaders-lane Track A row, else the "- Role:" line under the person's feed block heading, each with the posting link
+    /// beside it (the PostingUrl cell, or the link on the "- Role:" line; empty when the line says "posting not read"). The
+    /// first a person is named in wins, so the texts go newest day first, and the posted and Track A rows before the feed blocks.
     /// </summary>
     /// <param name="feeds">The leaders lane's OUTREACH-DRAFTS.md texts.</param>
     /// <param name="trackA">The week's Track A texts.</param>
@@ -100,12 +102,12 @@ public static partial class CampaignContacts
         {
             if (row[RoleCell].Length > 0 && Key(row[Name]).Length > 0)
             {
-                roles.TryAdd(Key(row[Name]), new CampaignRole(row[0], row[RoleCell]));
+                roles.TryAdd(Key(row[Name]), new CampaignRole(row[0], row[RoleCell], row[PostingCell]));
             }
         }
         foreach (Match block in feeds.SelectMany(text => FeedRole().Matches(text.Replace("\r", string.Empty, StringComparison.Ordinal))))
         {
-            roles.TryAdd(Key(block.Groups["name"].Value), new CampaignRole(block.Groups["company"].Value.Trim(), block.Groups["role"].Value.Trim()));
+            roles.TryAdd(Key(block.Groups["name"].Value), new CampaignRole(block.Groups["company"].Value.Trim(), block.Groups["role"].Value.Trim(), block.Groups["url"].Value));
         }
         roles.Remove(string.Empty);
         return roles;
@@ -160,11 +162,12 @@ public static partial class CampaignContacts
     [GeneratedRegex(@"^## .+? - (?<name>[^,\n]+),", RegexOptions.Multiline)]
     private static partial Regex Heading();
 
-    [GeneratedRegex(@"^## (?<company>.+?) - (?<name>[^,\n]+),[^\n]*\n(?:- (?!Role:)[^\n]*\n)*?- Role: (?<role>[^\n]+?), (?:https?://\S+|posting not read); applications", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^## (?<company>.+?) - (?<name>[^,\n]+),[^\n]*\n(?:- (?!Role:)[^\n]*\n)*?- Role: (?<role>[^\n]+?), (?:(?<url>https?://\S+)|posting not read); applications", RegexOptions.Multiline)]
     private static partial Regex FeedRole();
 }
 
 /// <summary>The posting a campaign person was found for.</summary>
 /// <param name="Company">The company the row or block named.</param>
-/// <param name="Role">The posting's own title.</param>
-public sealed record CampaignRole(string Company, string Role);
+/// <param name="Role">The posting's own title as the row or block wrote it.</param>
+/// <param name="Posting">The posting's link as the row or block wrote it, or empty.</param>
+public sealed record CampaignRole(string Company, string Role, string Posting = "");

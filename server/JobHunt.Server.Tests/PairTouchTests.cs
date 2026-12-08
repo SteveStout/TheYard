@@ -89,6 +89,7 @@ public sealed class PairTouchTests(ITestOutputHelper output)
 
         WorkRow kevin = Assert.Single(list.Rows, r => r.Person == "Kevin Hobson");
         Assert.Equal(1, kevin.Row);
+        // Kevin's hook and the reason do not both fit: the hook stays (rung 4).
         Assert.Contains($"I saw your Staff Engineering Manager, Security posting.\n\n{JobLinkNote.CheckLine} ", list.Texts[1], StringComparison.Ordinal);
         // The invite note carries one link: the review link, never the posting.
         Assert.DoesNotContain("jobs.ashbyhq.com/pomelo-care", list.Texts[1], StringComparison.Ordinal);
