@@ -47,7 +47,8 @@ public sealed class WatchHeal(IMergeStore store, IMailSender? mail = null, Funct
             }
         }
         bool live = await LiveAsync(ct);
-        var plan = HealLadder.Plan(results, changeLog, await TextAsync(Healed, ct), await TextAsync("dispatch/PLAYBOOK.md", ct), open, live, now);
+        var plan = HealLadder.Plan(results, changeLog, await TextAsync(Healed, ct), await TextAsync("dispatch/PLAYBOOK.md", ct), open, live, now,
+            KeptUntil(await TextAsync("dispatch/policy.json", ct)));
         if (code is not null)
         {
             var (deployed, told) = await code.HealAsync(results, live, now, ct);
@@ -145,6 +146,25 @@ public sealed class WatchHeal(IMergeStore store, IMailSender? mail = null, Funct
         catch (JsonException)
         {
             return false;
+        }
+    }
+
+    /// <summary>
+    /// policy.json's sending_heal_until ("12:00"): until that Central hour the day's last code repair is kept for a lane
+    /// that sends (HealCount.Kept). Absent, unreadable or not an hour is off.
+    /// </summary>
+    /// <param name="policy">policy.json's text.</param>
+    public static TimeOnly? KeptUntil(string policy)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(policy is { Length: > 0 } ? policy : "{}");
+            return doc.RootElement.TryGetProperty("sending_heal_until", out var hour) && hour.ValueKind == JsonValueKind.String
+                && TimeOnly.TryParseExact(hour.GetString(), "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var at) ? at : null;
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 

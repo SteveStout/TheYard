@@ -22,6 +22,7 @@ public sealed class WatchDark(IMergeStore store)
 
     private const string RulesLine = "> RULES FIRST: read systemRules.md before acting on this file (MASTER RULE: if stuck or a tech glitch happens, retry, then reread the .md rules).";
     private const string Title = "# NOT WORKING: one line a failure the heal ladder could not fix (the source of the card's first lines)";
+    private const string ReadBy = "Read by code ";
 
     /// <summary>Writes today's DARK lines; answers them.</summary>
     /// <param name="now">The tick's time.</param>
@@ -46,14 +47,21 @@ public sealed class WatchDark(IMergeStore store)
     /// <param name="dark">Today's DARK lines.</param>
     public static string Render(string before, IReadOnlyList<string> dark)
     {
-        var kept = (before ?? string.Empty).Split('\n').Select(l => l.TrimEnd('\r'))
-            .Where(l => !l.StartsWith(DarkLanes.Prefix, StringComparison.Ordinal) && l != RulesLine && !l.StartsWith("# NOT WORKING", StringComparison.Ordinal))
+        var all = (before ?? string.Empty).Split('\n').Select(l => l.TrimEnd('\r')).ToList();
+        string? readBy = all.FirstOrDefault(l => l.StartsWith(ReadBy, StringComparison.Ordinal));
+        var kept = all
+            .Where(l => !l.StartsWith(DarkLanes.Prefix, StringComparison.Ordinal) && l != RulesLine && !l.StartsWith("# NOT WORKING", StringComparison.Ordinal) && !l.StartsWith(ReadBy, StringComparison.Ordinal))
             .SkipWhile(l => l.Length == 0).Select(l => Fixed(l, dark)).ToList();
         while (kept.Count > 0 && kept[^1].Length == 0)
         {
             kept.RemoveAt(kept.Count - 1);
         }
         var lines = new List<string> { RulesLine, string.Empty, Title, string.Empty };
+        if (readBy is not null)
+        {
+            lines.Add(readBy);  // board_clear.py's count line stays the board's third line, directly under the title
+            lines.Add(string.Empty);
+        }
         lines.AddRange(dark);
         if (dark.Count > 0 && kept.Count > 0)
         {

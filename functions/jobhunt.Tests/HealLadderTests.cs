@@ -69,7 +69,7 @@ public sealed class HealLadderTests
         var spent = HealLadder.Plan([Merger], FailedAt("08:43", Merger), Two, Playbook, None, true, NineThirteen);
         Assert.Empty(spent.Items);
         Assert.Contains("| 4 refused | past the budget of 2 code heals today; sig=watch:w12-merger", spent.Healed[^1], StringComparison.Ordinal);
-        Assert.Equal("NOT WORKING: W12 Merger since 11/20 08:43. Tried: past the budget of 2 code heals today. Needs you: nothing.", Assert.Single(spent.NotWorking));
+        Assert.Equal("NOT WORKING: W12 Merger since 11/20 08:43. Tried: nothing yet, today's 2 repairs were already used; it is tried again at the next check. Needs you: nothing.", Assert.Single(spent.NotWorking));
         Assert.Empty(HealLadder.Plan([Merger], FailedAt("08:43", Merger), Two + string.Join('\n', spent.Healed), Playbook, None, true, NineThirteen).Healed);
 
         var supply = new WatchResult("W15", "supply", false, "candidates not written", "J:\\nightly");
@@ -78,7 +78,7 @@ public sealed class HealLadderTests
         const string Tried = "- 2026-11-18 09:00 CST | W12 Merger | x | 4 heal item (code) | ready\\c; sig=watch:w12-merger\n- 2026-11-19 09:00 CST | W12 Merger | x | 4 heal item (code) | ready\\d; sig=watch:w12-merger\n";
         var twice = HealLadder.Plan([Merger], FailedAt("08:43", Merger), Tried, Playbook, None, true, NineThirteen);
         Assert.Empty(twice.Items);
-        Assert.Equal("NOT WORKING: W12 Merger since 11/20 08:43. Tried: 2 heals (watch:w12-merger). Needs you: nothing.", Assert.Single(twice.NotWorking));
+        Assert.Equal("NOT WORKING: W12 Merger since 11/20 08:43. Tried: 2 repairs ran (watch:w12-merger) and it still fails. Needs you: nothing.", Assert.Single(twice.NotWorking));
     }
 
     [Fact]

@@ -95,6 +95,7 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             CallChanges = TodayCallChanges.Recent(await TextAsync(TodayCallChanges.Path, ct), now),
             NotWorking = [.. TodayParts.Lines(await TextAsync(TodayCard.NotWorkingPath, ct)).Where(l => l.StartsWith("NOT WORKING: ", StringComparison.Ordinal)),
                 .. TodayCard.ReconnectNotWorking(await TextAsync(TodayCard.ReconnectNotWorkingPath, ct), DateOnly.FromDateTime(local))],
+            Waiting = TodayCard.WaitingLine(await TextAsync(TodayCard.WaitingPath, ct)),
             LinkedIn = await LinkedInAsync(ct),
             Screened = await TextAsync(TodayScreened.Path(yesterday), ct) + await TextAsync(TodayScreened.Path(DateOnly.FromDateTime(local)), ct),
         };
