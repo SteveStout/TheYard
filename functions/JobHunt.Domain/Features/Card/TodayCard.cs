@@ -27,6 +27,29 @@ public static class TodayCard
     /// <summary>Where the dark-lane alarm writes its lines, which the card reads first (the watch's WatchDark.Path).</summary>
     public const string NotWorkingPath = "dispatch/NOT-WORKING.md";
 
+    /// <summary>A landed fix's line while it waits on its proof run (check_empty_runs.py writes and settles it).</summary>
+    public const string WaitingPath = "dispatch/NOT-WORKING-waiting.md";
+
+    /// <summary>
+    /// "Fixed, waiting on a run: server6am invites (Wed 12/09 06:00 CST), campaign (Wed 12/09 08:00 CST)" from
+    /// NOT-WORKING-waiting.md's "WAITING: &lt;what&gt;. Fix: ... Proof: &lt;run&gt;." lines, or null when none waits.
+    /// </summary>
+    /// <param name="waiting">NOT-WORKING-waiting.md, or empty.</param>
+    public static string? WaitingLine(string waiting)
+    {
+        var named = new List<string>();
+        foreach (string line in (waiting ?? string.Empty).Split('\n').Select(l => l.TrimEnd('\r')))
+        {
+            int fix = line.IndexOf(". Fix: ", StringComparison.Ordinal), proof = line.IndexOf(" Proof: ", StringComparison.Ordinal);
+            int cst = proof < 0 ? -1 : line.IndexOf(" CST", proof, StringComparison.Ordinal);
+            if (line.StartsWith("WAITING: ", StringComparison.Ordinal) && fix > 9 && cst > proof)
+            {
+                named.Add($"{line[9..fix]} ({line[(proof + 8)..(cst + 4)]})");
+            }
+        }
+        return named.Count == 0 ? null : "Fixed, waiting on a run: " + string.Join(", ", named);
+    }
+
     /// <summary>The reconnects that did not send twice, the network log's NetworkFiles.NotWorking, held equal by ReconnectSendTests.</summary>
     public const string ReconnectNotWorkingPath = "networklog/not-working.tsv";
 
@@ -196,9 +219,11 @@ public static class TodayCard
         // RULE 77 check 4: what the heal ladder could not fix is the first thing he reads, as information; then RULE 76
         // check 8's roles only he can unblock.
         var notWorking = TodayLinkedIn.NotWorking(inputs.NotWorking, inputs.LinkedIn);
-        if (notWorking.Count > 0)
+        if (notWorking.Count > 0 || inputs.Waiting is not null)
         {
-            head.Append("## NOT WORKING (dispatch/NOT-WORKING.md)\n\n").Append(string.Concat(notWorking.Select(l => $"- {l}\n"))).Append('\n');
+            // Broken first, then one line for the fixes that landed and wait on the run that proves them.
+            head.Append("## NOT WORKING (dispatch/NOT-WORKING.md)\n\n").Append(string.Concat(notWorking.Select(l => $"- {l}\n")));
+            head.Append(inputs.Waiting is null ? string.Empty : $"{(notWorking.Count > 0 ? "\n" : string.Empty)}{inputs.Waiting}\n").Append('\n');
         }
         head.Append(TodayLinkedIn.Section(inputs.LinkedIn));
         head.Append(TodayUnblock.Section(inputs.Unblock));

@@ -36,7 +36,9 @@ public static partial class DarkLanes
                 string[] parts = SubLane().Split(rest);
                 for (int i = 1; i + 1 < parts.Length; i += 2)
                 {
-                    found.Add(new Run(day, $"server6am {parts[i]}", Verdict(parts[i + 1], outbound: true), Cut(parts[i + 1])));
+                    // A run whose sends landed and were not read back is a send; any line that quotes it says so.
+                    string words = (NotReadBack(parts[i + 1]) ? NotReadBackLabel : string.Empty) + Cut(parts[i + 1]);
+                    found.Add(new Run(day, $"server6am {parts[i]}", Verdict(parts[i + 1], outbound: true), words.Length > 200 ? words[..200] : words));
                 }
             }
             else if (Leaders().IsMatch(lane))
@@ -56,7 +58,19 @@ public static partial class DarkLanes
         return found;
     }
 
-    /// <summary>check_empty_runs.verdict, word for word: a send, a dry run or an expired sign-in (not run), work due and none done, nothing due, a hold.</summary>
+    /// <summary>The words a run sent and not read back opens with wherever a line quotes it.</summary>
+    public const string NotReadBackLabel = "sent, not read back: ";
+
+    /// <summary>
+    /// Whether a run's sends landed and none was read back: "0 sent verified of 4, 4 UNVERIFIED", a row the words call failed
+    /// taken off. check_empty_runs.verdict calls it "unverified": never an empty run; here it is a send for the dark count.
+    /// </summary>
+    /// <param name="text">A run's words.</param>
+    public static bool NotReadBack(string text) =>
+        Unverified().Match(text) is { Success: true } m
+        && int.Parse(m.Groups[1].Value, Inv) - Failed().Matches(text).Sum(f => int.Parse(f.Groups[1].Value, Inv)) > 0;
+
+    /// <summary>check_empty_runs.verdict, word for word: a send (one read back, or one that landed unread), a dry run or an expired sign-in (not run), work due and none done, nothing due, a hold.</summary>
     /// <param name="text">A run's words.</param>
     /// <param name="outbound">Whether the lane sends, so its own hold is work that was due.</param>
     public static string? Verdict(string text, bool outbound)
@@ -68,6 +82,10 @@ public static partial class DarkLanes
         if (Dry().IsMatch(text) || SignInExpired().IsMatch(text))
         {
             return null;
+        }
+        if (NotReadBack(text))
+        {
+            return "done";
         }
         if (EmptySent().IsMatch(text) || EmptyLeaders().IsMatch(text) || LeftOut().IsMatch(text))
         {
@@ -136,6 +154,12 @@ public static partial class DarkLanes
 
     [GeneratedRegex(@"\b([1-9]\d*) (?:sent verified|leaders written|of \d+ (?:invites )?sent)|\b([1-9]\d*) queued\b")]
     private static partial Regex Did();
+
+    [GeneratedRegex(@"\b0 sent verified of [1-9]\d*, ([1-9]\d*) UNVERIFIED\b")]
+    private static partial Regex Unverified();
+
+    [GeneratedRegex(@"\b(\d+) failed\b")]
+    private static partial Regex Failed();
 
     [GeneratedRegex(@"\bdry\b")]
     private static partial Regex Dry();

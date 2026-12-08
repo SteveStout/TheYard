@@ -50,8 +50,7 @@ public sealed class HealCountTests
         Assert.Equal(2, HealCount.CodeHealsToday([Bare, Bare], "2026-11-20"));
         Assert.Equal(0, HealCount.CodeHealsToday([Withdrawn], "2026-11-28"));
 
-        static int Tries(IEnumerable<string> lines) => HealCount.Standing(lines).Count(l => l.EndsWith("sig=canary:server6am-invites", StringComparison.Ordinal)
-            && (l.Contains("| 4 heal item", StringComparison.Ordinal) || l.Contains("| 4 refused", StringComparison.Ordinal)));
+        static int Tries(IEnumerable<string> lines) => HealCount.Tries(lines, "canary:server6am-invites");
         Assert.Equal(1, Tries([Open]));
         Assert.Equal(0, Tries([Open, Withdrawn]));
     }

@@ -65,6 +65,9 @@ public sealed record TodayInputs(
     /// <summary>The open lines of dispatch/NOT-WORKING.md, the first lines of the card (RULE 77 check 4).</summary>
     public IReadOnlyList<string> NotWorking { get; init; } = [];
 
+    /// <summary>"Fixed, waiting on a run: ..." from dispatch/NOT-WORKING-waiting.md (TodayCard.WaitingLine), printed under the NOT WORKING lines, or null.</summary>
+    public string? Waiting { get; init; }
+
     /// <summary>LinkedIn posting's status as the site answered it (TodayLinkedIn), or null when it was not read.</summary>
     public LinkedInPosting? LinkedIn { get; init; }
 

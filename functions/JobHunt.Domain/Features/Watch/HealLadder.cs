@@ -54,7 +54,8 @@ public static partial class HealLadder
     /// <param name="open">The heal item names already in ready/, heal-shadow/ or running/.</param>
     /// <param name="live">Whether policy.json's heal_mode is on.</param>
     /// <param name="now">The tick's time.</param>
-    public static HealPlan Plan(IReadOnlyList<WatchResult> results, string changeLog, string healed, string playbook, IReadOnlySet<string> open, bool live, DateTimeOffset now)
+    /// <param name="keptUntil">policy.json's sending_heal_until: before it the day's last code repair is kept for a sending lane (HealCount.Kept).</param>
+    public static HealPlan Plan(IReadOnlyList<WatchResult> results, string changeLog, string healed, string playbook, IReadOnlySet<string> open, bool live, DateTimeOffset now, TimeOnly? keptUntil = null)
     {
         DateTime local = CentralClock.Local(now);
         string day = $"- {local.ToString("yyyy-MM-dd", Inv)} ";
@@ -105,13 +106,14 @@ public static partial class HealLadder
             {
                 continue;
             }
-            int tries = HealCount.Standing(before.Skip(HealWaits.LandedAt(before, sig) + 1).Concat(lines)).Count(l => l.EndsWith($"sig={sig}", StringComparison.Ordinal) && (l.Contains("| 4 heal item", StringComparison.Ordinal) || l.Contains("| 4 refused", StringComparison.Ordinal)));
+            int tries = HealCount.Tries(before.Skip(HealWaits.LandedAt(before, sig) + 1).Concat(lines), sig);
             string kind = r.Test is "W5" or "W6" or "W11" or "W15" ? "data" : "code";
             string? refused = Key(r.Name).StartsWith("heal-", StringComparison.Ordinal) ? "a heal lane's own failure is never healed" : HealWaits.Product(r) ? HealWaits.ProductReading
-                : kind == "code" && code >= CodeHealsADay && !HealWaits.RedMain(r) ? $"past the budget of {code} code heals today" : null;
+                : kind == "code" && code >= CodeHealsADay && !HealWaits.RedMain(r) ? $"past the budget of {code} code heals today"
+                : kind == "code" && !HealWaits.RedMain(r) && HealCount.Kept(keptUntil, local, code, CodeHealsADay, sig, before.Concat(lines)) is { } hour ? $"{HealCount.KeptWords}{hour} CST" : null;
             if (tries >= Attempts && refused is null)
             {
-                notWorking.Add(NotWorking(task, since, $"{tries} heals ({sig})", "nothing"));
+                notWorking.Add(NotWorking(task, since, $"{tries} repairs ran ({sig}) and it still fails", "nothing"));
                 continue;
             }
             if (refused is not null)
@@ -121,7 +123,7 @@ public static partial class HealLadder
                     lines.Add(Line(local, task, reason, "4 refused", $"{refused}; sig={sig}"));
                     if (refused != HealWaits.ProductReading)
                     {
-                        notWorking.Add(NotWorking(task, since, refused, "nothing"));  // a product reading is not a failure, so nothing is broken to list: HEALED.md only
+                        notWorking.Add(NotWorking(task, since, HealCount.TriedWords(refused, CodeHealsADay), "nothing"));  // a product reading is not a failure, so nothing is broken to list: HEALED.md only
                     }
                 }
                 continue;

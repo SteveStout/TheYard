@@ -79,7 +79,7 @@ public sealed class HealWaitsTests
             + "- 2026-11-27 08:59 CST | w12-merger | watch:w12-merger | 4 heal lane | landed, waiting on the next run, none named; sig=watch:w12-merger\n";
         var tick = HealLadder.Plan([merger], FailedAt("09:13", merger), Spent, string.Empty, None, true, Central(27, 9, 43));
         Assert.Empty(tick.Items);
-        Assert.Contains("Tried: 2 heals (watch:w12-merger)", Assert.Single(tick.NotWorking), StringComparison.Ordinal);
+        Assert.Contains("Tried: 2 repairs ran (watch:w12-merger)", Assert.Single(tick.NotWorking), StringComparison.Ordinal);
         Assert.False(HealWaits.Waiting(Spent.Split('\n'), "watch:w12-merger", new DateTime(2026, 11, 27, 9, 43, 0)));
         Assert.Equal(-1, HealWaits.LandedAt(Spent.Split('\n'), "watch:w12-merger"));
     }
