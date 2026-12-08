@@ -233,7 +233,7 @@ public static class ClaudeArguments
         })
         + $" DRY_RUN={dry.ToString().ToLowerInvariant()}."
         + (DialogCanary(lane, dry, canary) ? DialogCheck
-            : dry ? " Dry run: read pages only, no click, no fill, no send; your tool list holds no click." : string.Empty);
+            : dry ? " Dry run: read pages only, no click, no fill, no send; your tool list holds no click." : lane == Lane.Invites ? InviteCounter.Line : string.Empty);
 
     /// <summary>True for the one run that opens the note dialog: the invites lane's canary, which is always dry.</summary>
     /// <param name="lane">The lane.</param>
