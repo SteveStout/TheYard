@@ -1,6 +1,7 @@
 /**
- * Does:      Lays out the blog's side column: its two boxes, the most-read list and the sources bars, the sources box
- *            with room for four rows before its read answers.
+ * Does:      Lays out the blog's side column: its two boxes, the most-read list and the sources bars, the most-read box
+ *            with room for three two-line rows and the sources box with room for four before their reads answer; from
+ *            1280 the sources box takes the height the column has spare (ADR: Square on a desk).
  * Does not:  Lay out the posts beside it (BlogPage.module.css does).
  * Used by:   BlogSide.tsx.
  */
@@ -48,6 +49,18 @@
   display: block;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+}
+
+/* Three two-line rows and their dates, kept before the list is read, so the side's height never moves (ADR-113). */
+.rankedBody {
+  min-height: calc(3 * (3 * var(--text-sm) + 1.5 * var(--text-xs) + var(--space-2)));
+}
+
+/* From 1280 the side ends on the main column's line and its last box takes what is spare (ADR: Square on a desk). */
+@media (min-width: 1280px) {
+  .side > :last-child {
+    flex: 1 0 auto;
+  }
 }
 
 /* Read from an Admin route, so its size is set before the read answers: room for four rows, whatever it holds (ADR-113). */

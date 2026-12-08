@@ -1023,4 +1023,24 @@ public class StyleRulesTests
         Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
     }
     // #endregion rule thirteen, the operator's look
+
+    // #region the square top
+    /// <summary>
+    /// Square on a desk (ADR: Square on a desk): from 1280 the shared page head stretches its main column and its side
+    /// to one line, gives the side's last card the spare height and runs a page's full part under both. The browser
+    /// measures the result in square.spec.ts; this holds the sheet that makes it, so the rule cannot leave the sheet
+    /// while every page still happens to measure square.
+    /// </summary>
+    [Fact]
+    public void The_page_head_runs_its_full_part_under_both_columns_and_stretches_them_from_1280()
+    {
+        string sheet = File.ReadAllText(Path.Combine(Root, "src", "components", "shared", "PageHead", "PageHead.module.css"));
+        Match wide = Regex.Match(sheet, @"@media \(min-width: 1280px\) \{(?<rules>.*?)\n\}", RegexOptions.Singleline);
+        Assert.True(wide.Success, "PageHead.module.css has no rules from 1280");
+        string rules = wide.Groups["rules"].Value;
+        Assert.Contains("'full full'", rules, StringComparison.Ordinal);
+        Assert.Contains("align-self: stretch", rules, StringComparison.Ordinal);
+        Assert.Matches(@"\.side > :last-child \{\s*flex: 1 0 auto", rules);
+    }
+    // #endregion the square top
 }

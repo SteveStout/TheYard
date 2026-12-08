@@ -1,6 +1,7 @@
 /**
  * Does:      Lays out the filter bar: the search box, the two selects and Clear on one row that wraps, then the topic
- *            and keyword chips each under its label, then the count; every control at least a finger's height.
+ *            and keyword chips each under its label, the keywords open from 1280 until the reader chooses, then the count;
+ *            every control at least a finger's height.
  * Does not:  Style the list it filters (BlogPage.module.css does).
  * Used by:   BlogFilters.tsx.
  */
@@ -214,5 +215,13 @@
 @media (max-width: 639.98px) {
   .fold {
     margin-left: 0;
+  }
+}
+
+/* Until the reader presses the pill the width decides: the keywords stand open from 1280 and fold under it
+   (ADR: Square on a desk). */
+@media (max-width: 1279.98px) {
+  .byWidth {
+    display: none;
   }
 }

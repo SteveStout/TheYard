@@ -1,7 +1,9 @@
 /**
  * Does:      Draws the blog's side column: the posts read most this week, from the list's first page, and where readers
  *            came from over the last 30 days, read from the Admin route into a box whose size is set before the read
- *            answers (ADR-113, the addendum on the blog holding still on a phone), empty until it does.
+ *            answers (ADR-113, the addendum on the blog holding still on a phone), empty until it does; the most read
+ *            keeps room for three rows before its read answers, and from 1280 the last box takes the spare height (ADR:
+ *            Square on a desk).
  * Does not:  Read the list (BlogPage hands its cards over) or keep any count.
  * Used by:   BlogPage.tsx.
  */
@@ -37,22 +39,25 @@ export function BlogSide({
     <aside className={styles.side} aria-label="Most read and where readers came from">
       <section className={`${styles.box} op-glass`} data-testid="blog-most-read">
         <h2 className={styles.boxTitle}>Most read this week</h2>
-        {cards === null || cards.length === 0 ? (
-          <p className={styles.note}>Nothing read yet.</p>
-        ) : (
-          <ol className={styles.ranked}>
-            {mostRead(cards).map((post) => (
-              <li key={post.slug}>
-                <button type="button" onClick={() => onOpen(post.slug)}>
-                  {post.title}
-                </button>
-                <small>
-                  {post.reads7d} reads · {postDate(post.published_at)}
-                </small>
-              </li>
-            ))}
-          </ol>
-        )}
+        {/* Room for three two-line rows before the list is read, so the full width under the side never moves. */}
+        <div className={styles.rankedBody}>
+          {cards === null || cards.length === 0 ? (
+            <p className={styles.note}>Nothing read yet.</p>
+          ) : (
+            <ol className={styles.ranked}>
+              {mostRead(cards).map((post) => (
+                <li key={post.slug}>
+                  <button type="button" onClick={() => onOpen(post.slug)}>
+                    {post.title}
+                  </button>
+                  <small>
+                    {post.reads7d} reads · {postDate(post.published_at)}
+                  </small>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       </section>
       <section className={`${styles.box} op-glass`} data-testid="blog-sources">
         <h2 className={styles.boxTitle}>Where readers came from</h2>

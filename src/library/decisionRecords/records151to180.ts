@@ -38,4 +38,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '154',
   },
+  adrSquareOnADesk: {
+    title: 'ADR: Square on a desk',
+    menuLabel: 'ADR: Square on a desk',
+    url: '/api/docs/adr-square-on-a-desk',
+    kind: 'adr',
+    number: '@ADR@',
+  },
 } as const satisfies Record<string, RecordEntry>;

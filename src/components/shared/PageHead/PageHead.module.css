@@ -1,7 +1,9 @@
 /**
  * Does:      Lays out a landing view's head as the review route's hero grid (ADR-142, the addendum on the landing views):
  *            the main column and the 344 px side 32 px apart, the head and the body in the main column, the side beside
- *            both; under 1280 one column, the side after the body or, when the page asks, straight after the title.
+ *            both; under 1280 one column, the side after the body or, when the page asks, straight after the title. A
+ *            page's full part (ADR: Square on a desk): from 1280 the body and the side stretch to end on one line and the
+ *            part runs under both, 48 px down; under 1280 it comes after the body and before the side, 32 px down.
  * Does not:  Draw the eyebrow or the title (sales.css, op-eyebrow and op-title, does), a card's glass (panels.css does)
  *            or the body's own parts (each page's sheet does).
  * Used by:   PageHead.tsx.
@@ -39,6 +41,38 @@
   min-width: 0;
 }
 
+/* What runs the full width once the side's cards end. */
+.full {
+  grid-area: full;
+  min-width: 0;
+  margin-top: var(--space-7);
+}
+
+/* From 1280 a page with a full part is square at its top: the body and the side stretch to one line, and the side's
+   last card takes the spare height (ADR: Square on a desk). */
+@media (min-width: 1280px) {
+  .grid[data-full] {
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      'head side'
+      'body side'
+      'full full';
+  }
+
+  .grid[data-full] > .body,
+  .grid[data-full] > .side {
+    align-self: stretch;
+  }
+
+  .grid[data-full] > .side > :last-child {
+    flex: 1 0 auto;
+  }
+
+  .full {
+    margin-top: var(--space-8);
+  }
+}
+
 /* The review route's lede: the 17 px line at a 700 px measure. */
 .lede {
   max-width: 700px;
@@ -68,6 +102,14 @@
       'head'
       'side'
       'body';
+  }
+
+  .grid[data-full] {
+    grid-template-areas:
+      'head'
+      'body'
+      'full'
+      'side';
   }
 
   .grid[data-side='early'] .side {
