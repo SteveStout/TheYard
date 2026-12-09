@@ -94,6 +94,12 @@ describe('a link preview says what the page is (ADR-053, the addendum of 1.0.5.4
     );
   });
 
+  it("names his level first in the review route's description, under 160 characters", () => {
+    const description = headFor('?view=review', POSTS, 13)!.description;
+    expect(description.startsWith('Staff .NET engineer and technical lead.')).toBe(true);
+    expect(description.length).toBeLessThanOrEqual(160);
+  });
+
   it('writes a post title that holds a quote or an angle bracket as text', () => {
     const html = withHead(
       indexHtml,

@@ -219,3 +219,12 @@ What stopped being true: that the first screen quotes Drew Dell, holds three til
 - [`src/components/review/ReviewVerdict/ReviewVerdict.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewVerdict/ReviewVerdict.module.css) - the four columns and the side
 - [`api/TheYard.Api/appsettings.json`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Api/appsettings.json) - the booking email
 - [`tests/e2e/hero-edges.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/hero-edges.spec.ts) - the edges, held
+
+## Addendum, @DATE@ (@VER@): the link preview names his level first
+
+What stopped being true: that the review route's description, the words a link preview shows under the picture, opens with the releases. From this version it opens with his level: "Staff .NET engineer and technical lead. 200+ production releases, none took the platform down. See the proof on the running system in two minutes." (146 characters, under the 160 a search result shows). The title stays as it was, because docs/images/og.mjs draws it into the preview picture; the mirror at for=ai, home and the About page keep their heads. `render/heads.test.ts` holds the opening words and the length.
+
+### Files
+
+- [`render/heads.ts`](https://github.com/SteveStout/TheYard/blob/main/render/heads.ts) - the review route's head
+- [`render/heads.test.ts`](https://github.com/SteveStout/TheYard/blob/main/render/heads.test.ts) - the opening words, held
