@@ -390,8 +390,9 @@ test('at 1568 by 772 the first screen gives the reason before the ask, with no s
   await openTheYard(page, '/?view=review');
   await expect(page.getByRole('heading', { level: 1, name: CLAIM })).toBeVisible();
   await expect(page.getByTestId('review-proof-tests-figure')).toHaveText(landing);
-  await expect(page.getByTestId('review-lead-quote')).toContainText('Drew Dell');
+  await expect(page.getByTestId('review-lead-quote')).toContainText('Henry Crans');
   for (const shown of [
+    'review-proof-team',
     'review-proof-releases',
     'review-proof-cycle',
     'review-proof-tests',
@@ -712,12 +713,13 @@ for (const [width, height] of [
       /See how/,
       /See how/,
       /See how/,
+      /See how/,
     ]);
     expect(
       await page
         .locator('[data-mock="tile-door"]')
         .evaluateAll((all) => all.map((each) => each.getAttribute('href')))
-    ).toEqual(['#case-conway', '#case-storee', '#case-theyard']);
+    ).toEqual(['#case-storee', '#case-conway', '#case-storee', '#case-theyard']);
     // Three cards, each with its dark panel beside it at a desk and under it on a phone, and its doors.
     const cards = page.locator('[data-mock="work"] [data-mock="case"]');
     await expect(cards).toHaveCount(3);
@@ -1200,7 +1202,8 @@ test('every voice is the answer’s own words and opens its card, and the blog r
   await freshRoute(page);
   await answerBlog(page, POSTS);
   await openTheYard(page, '/?view=review');
-  const names = [...VOICES.band];
+  // The first screen's voice under the quote, then the band's six: nobody twice.
+  const names = [VOICES.hero[1], ...VOICES.band];
   const voices = page.getByTestId('review-page').getByTestId('voice');
   await expect(voices).toHaveCount(names.length);
   for (const [index, name] of names.entries()) {

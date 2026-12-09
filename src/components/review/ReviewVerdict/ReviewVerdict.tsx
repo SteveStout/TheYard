@@ -1,11 +1,12 @@
 /**
  * Does:      Draws the review route's first screen (ADR: The review route gives a reason before it asks, and ADR: The
- *            sales pages set the site's look) as the sales1120 picture draws it: the eyebrow, the claim, the lede, three
- *            proof tiles (two from the record, one live from this build), each a door to its case card, the first moves
- *            in order (See the work, the gold Resume (PDF), Book 20 minutes), the roles card under them with its five
- *            doors (Recommendations, About Steven, GitHub, LinkedIn, Blog), and at the side
- *            the dark live panel, "TheYard, right now", over the one named quote. Every button reports its action; See
- *            the work and the tiles' doors scroll down to the work and report work.
+ *            sales pages set the site's look) as the sales1120 picture draws it: the eyebrow, the claim, the lede, four
+ *            proof tiles (the team first, two from the record, one live from this build), each a door to its case card,
+ *            the first moves in order (See the work, the gold Resume (PDF), Book 20 minutes), the roles card under them
+ *            with its five doors (Recommendations, About Steven, GitHub, LinkedIn, Blog), and at the side the dark live
+ *            panel, "TheYard, right now", over the one named quote and the home page head's second voice under it
+ *            (levelanchor1208). Every button reports its action; See the work and the tiles' doors scroll down to the
+ *            work and report work.
  *            The grid, the eyebrow, the title and the lede are the shared page head every landing view opens with.
  * Does not:  Read the API (useReviewReadings.ts and usePulse.ts do), hold the words (reviewVerdict.ts does) or lay out
  *            the head's grid (PageHead does).
@@ -23,15 +24,18 @@ import {
   RECORD_TILES,
   RESUME_ADDRESS,
   ROLE_LINKS,
+  TEAM_TILE,
   testsTile,
   VERDICT,
   type HeldQuality,
 } from '../../../lib/reviewVerdict';
 import { scrollToSection } from '../../../lib/sectionScroll';
+import { VOICES } from '../../../lib/voices';
 import { NowPanel } from '../../shared/NowPanel';
 import { PageHead } from '../../shared/PageHead';
 import { PdfMark } from '../../shared/PdfMark';
 import { ProofTile } from '../../shared/ProofTile';
+import { Voice } from '../../shared/Voice';
 import { ReviewLeadQuote } from '../ReviewLeadQuote';
 import { DoorIcon } from './DoorIcon';
 import styles from './ReviewVerdict.module.css';
@@ -57,7 +61,7 @@ export function ReviewVerdict({
   /** Opens the booking sheet beside the email app. */
   onBook: () => void;
 }) {
-  const tiles = [...RECORD_TILES, testsTile(summary, quality)];
+  const tiles = [TEAM_TILE, ...RECORD_TILES, testsTile(summary, quality)];
   const quote = leadQuote(recommendations);
   // The holder of the first move's arrow and the live panel's dot.
   const [holder] = useFirstSeen<HTMLDivElement>();
@@ -94,10 +98,20 @@ export function ReviewVerdict({
             count={recommendations?.length ?? 0}
             onFollow={() => onAction('recommendations')}
           />
+          <Voice
+            name={VOICES.hero[1]}
+            recommendations={recommendations}
+            onFollow={() => onAction('recommendations')}
+            hook="hero-voice"
+          />
         </>
       }
     >
-      <ul className={styles.tiles} aria-label="The proof">
+      <ul
+        className={`${styles.tiles} ${styles.tilesFour}`}
+        aria-label="The proof"
+        data-mock="hero-tiles"
+      >
         {tiles.map((tile) => (
           <ProofTile key={tile.key} tile={tile} onDoor={() => onAction('work')} />
         ))}

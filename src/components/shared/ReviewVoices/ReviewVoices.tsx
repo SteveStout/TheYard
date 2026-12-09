@@ -4,7 +4,8 @@
  *            recommendations" on the right, then six named voices, each its own card with its own "Read it in full",
  *            three across and two rows at a desk, one column on a phone. No voice belongs to a question above it. The
  *            About page draws the same band in two runs of three, the first under its own number and head, the second
- *            bare further down (ADR-142, the addendum on the landing views), its presses reported under its own name.
+ *            bare further down (ADR-142, the addendum on the landing views), from a list of its own (voices.ts, about),
+ *            its presses reported under its own name.
  * Does not:  Pick the names (voices.ts does) or read the API (the page hands the answer over). A name the answer does
  *            not hold draws nothing; before the answer arrives the band is not drawn.
  * Used by:   ReviewPage.tsx, AboutPage.tsx.
@@ -12,7 +13,7 @@
 import { useFirstSeen } from '../../../hooks/useFirstSeen';
 import { recommendationsLink, RECOMMENDATIONS_ADDRESS, VERDICT } from '../../../lib/reviewVerdict';
 import type { Recommendation } from '../../../lib/recommendations';
-import { VOICES, voiceOf } from '../../../lib/voices';
+import { VOICES, voiceOf, type VoicePlace } from '../../../lib/voices';
 import { Voice } from '../Voice';
 import { SectionHead } from '../SectionHead';
 import styles from './ReviewVoices.module.css';
@@ -25,6 +26,7 @@ export function ReviewVoices({
   from = 0,
   to,
   bare = false,
+  place = 'band',
 }: {
   /** The /api/recommendations answer the page holds, or null before it arrives. */
   recommendations: Recommendation[] | null;
@@ -40,10 +42,12 @@ export function ReviewVoices({
   to?: number;
   /** A later run of the band: the voices alone, under no head of their own. */
   bare?: boolean;
+  /** Whose voices: the review route's band, or About's own six. */
+  place?: Extract<VoicePlace, 'band' | 'about'>;
 }) {
   // The holder of its number badge's one pass of light.
   const [holder] = useFirstSeen<HTMLElement>();
-  const names = VOICES.band
+  const names = VOICES[place]
     .filter((name) => voiceOf(recommendations, name) !== null)
     .slice(from, to);
   if (recommendations === null || names.length === 0) return null;

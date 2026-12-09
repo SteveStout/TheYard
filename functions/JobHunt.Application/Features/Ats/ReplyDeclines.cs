@@ -39,7 +39,7 @@ public sealed record DeclineResult(DeclineOutcome Outcome, string Reason, string
 public sealed record DeclineTarget(string Id, ThreadReply To, string Name, string Text, DeclineRequest Request);
 
 /// <summary>
-/// A polite no the rules already decide, sent in DECLINE-v1 (DeclineTemplate). Each one passes DeclineGates with its
+/// A polite no the rules already decide, sent in DECLINE-v2 (DeclineTemplate). Each one passes DeclineGates with its
 /// thread read now and the class check run by code, gets one code, and is rendered and checked. In shadow it is written
 /// as the HTML that would send, and a would line; in `on` it is marked pending in the day's ledger, sent into its thread
 /// through the campaign's mail port, and counts only once Gmail shows it under Sent: then the sent line, the code's

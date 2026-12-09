@@ -48,16 +48,16 @@ const PAGES = [
 ] as const;
 
 const NAMES = [
-  'Keeps production alive',
   'Simplifies messy systems',
+  'Builds people up',
+  'Owns decisions',
+  'Keeps AI-written code honest',
+  'Keeps production alive',
   'Marries dev and infrastructure',
   'Designs data that holds up',
-  'Keeps AI-written code honest',
   'Resourceful',
-  'Builds people up',
   'Takes ideas to production',
   'Writes clearly',
-  'Owns decisions',
 ];
 
 /** How many distinct left edges the grid's items sit at: its columns. */
@@ -94,11 +94,8 @@ for (const width of [390, 1440]) {
         section.locator('[data-strength="production"] [data-mock="strength-proof"]')
       ).toContainText('first three years');
       // The page's numbers run 01 on with no gap, Strengths' among them.
-      await expect(page.locator('main [data-mock="section-num"]').first()).toBeAttached();
-      const numbers = await page
-        .locator('[data-mock="section-num"]')
-        .evaluateAll((all) => all.map((badge) => badge.textContent?.trim() ?? ''));
-      expect(numbers).toEqual(
+      // About's later sections arrive after its document does, so the badges are waited for, never read once.
+      await expect(page.locator('[data-mock="section-num"]')).toHaveText(
         Array.from({ length: each.numbers }, (_, index) => String(index + 1).padStart(2, '0'))
       );
       // In its place: after the block before it, before the block after it.

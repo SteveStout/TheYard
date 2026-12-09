@@ -58,16 +58,11 @@ export type StrengthCounts = {
   posts: number | null;
 };
 
-/** The ten, in the picture's order; a {name} in a proof is filled from StrengthCounts. */
+/**
+ * The ten, in the picture's order: the first a manager reads say what level he works at (levelanchor1208), and the
+ * words are unchanged. A {name} in a proof is filled from StrengthCounts.
+ */
 const ITEMS: readonly Strength[] = [
-  {
-    key: 'production',
-    name: 'Keeps production alive',
-    proof:
-      '200+ releases on a live financial platform, and none took it down. Sole engineer for the first three years.',
-    door: 'See the Conway work',
-    href: '/?view=review#case-conway',
-  },
   {
     key: 'simplify',
     name: 'Simplifies messy systems',
@@ -75,6 +70,37 @@ const ITEMS: readonly Strength[] = [
       'Four ASP.NET applications onto one .NET 10 platform on Azure, and a release cycle 50% shorter.',
     door: 'See the Storee work',
     href: '/?view=review#case-storee',
+  },
+  {
+    key: 'people',
+    name: 'Builds people up',
+    proof:
+      'Hired and mentored a four-person team. {recommendations} colleagues recommend me by name.',
+    door: 'Read the recommendations',
+    href: '/?view=recommendations',
+  },
+  {
+    key: 'decisions',
+    name: 'Owns decisions',
+    proof: '{records} decision records, each with its tradeoff and the call I made.',
+    door: 'See the decision records',
+    href: '/?doc=adr-records',
+  },
+  {
+    key: 'aicode',
+    name: 'Keeps AI-written code honest',
+    proof:
+      '{measures} quality numbers that may only improve: {releases} releases in a row with none worse.',
+    door: 'See the quality numbers',
+    href: '/?doc=quality',
+  },
+  {
+    key: 'production',
+    name: 'Keeps production alive',
+    proof:
+      '200+ releases on a live financial platform, and none took it down. Sole engineer for the first three years.',
+    door: 'See the Conway work',
+    href: '/?view=review#case-conway',
   },
   {
     key: 'devinfra',
@@ -93,28 +119,12 @@ const ITEMS: readonly Strength[] = [
     href: '/?view=review#case-conway',
   },
   {
-    key: 'aicode',
-    name: 'Keeps AI-written code honest',
-    proof:
-      '{measures} quality numbers that may only improve: {releases} releases in a row with none worse.',
-    door: 'See the quality numbers',
-    href: '/?doc=quality',
-  },
-  {
     key: 'resourceful',
     name: 'Resourceful',
     proof:
       "$30,000+ cut from Azure and vendor spend at Conway. This site's Azure bill is public, resource by resource.",
     door: 'See the bill',
     href: '/?view=admin&card=spend',
-  },
-  {
-    key: 'people',
-    name: 'Builds people up',
-    proof:
-      'Hired and mentored a four-person team. {recommendations} colleagues recommend me by name.',
-    door: 'Read the recommendations',
-    href: '/?view=recommendations',
   },
   {
     key: 'fromnothing',
@@ -130,13 +140,6 @@ const ITEMS: readonly Strength[] = [
     proof: '{posts} posts on real engineering problems, in plain words.',
     door: 'Read the blog',
     href: '/?view=blog',
-  },
-  {
-    key: 'decisions',
-    name: 'Owns decisions',
-    proof: '{records} decision records, each with its tradeoff and the call I made.',
-    door: 'See the decision records',
-    href: '/?doc=adr-records',
   },
 ];
 

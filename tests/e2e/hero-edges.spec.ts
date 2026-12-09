@@ -4,9 +4,11 @@ import { openTheYard } from './app';
 // #region hero-edges
 /**
  * The review route's first screen reads as one unit (herogap1130, one width and one set of edges). From 1280 the side
- * column's quote card ends level with the main column's roles row, so no band of empty ground sits under either
- * column. From 640 the three first moves stand exactly under the three proof tiles: each button as wide as its tile,
- * all three one height, and each button's words (icon and arrow included) centred in it.
+ * column's last card, the voice under the quote, ends level with the main column's roles row, so no band of empty
+ * ground sits under either column, and the quote and the voice share the spare height, so neither stands alone with
+ * all of it (levelanchor1208). From 640 the three first moves stand on the four proof tiles' edges: See the work across
+ * the first two, Resume (PDF) and Book 20 minutes one each, all three one height, and each button's words (icon and
+ * arrow included) centred in it.
  */
 async function openReview(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
@@ -16,18 +18,34 @@ async function openReview(page: Page, width: number) {
 }
 
 for (const width of [1280, 1440, 1568, 1920]) {
-  test(`at ${width} the quote card ends level with the roles row`, async ({ page }) => {
+  test(`at ${width} the voice under the quote ends level with the roles row, and the two share the spare height`, async ({
+    page,
+  }) => {
     await openReview(page, width);
-    const bottom = async (selector: string) => {
-      const box = (await page.locator(selector).boundingBox())!;
-      return box.y + box.height;
-    };
-    const roles = await bottom('[data-mock="roles"]');
-    const quote = await bottom('[data-testid="review-lead-quote"]');
+    const voice = page.locator('[data-mock="hero-side"] [data-mock="hero-voice"]');
+    await expect(voice).toHaveAttribute('data-name', /\S/);
+    const roles = (await page.locator('[data-mock="roles"]').boundingBox())!;
+    const voiceBox = (await voice.boundingBox())!;
+    const bottom = voiceBox.y + voiceBox.height;
     expect(
-      Math.abs(roles - quote),
-      `at ${width}: roles row bottom ${roles}, quote card bottom ${quote}`
+      Math.abs(roles.y + roles.height - bottom),
+      `at ${width}: roles row bottom ${roles.y + roles.height}, voice bottom ${bottom}`
     ).toBeLessThanOrEqual(2);
+    // Each grows past its own words: the voice under the quote is never left at its least height while the quote
+    // takes everything, nor the other way round.
+    const grown = await page.locator('[data-mock="hero-side"]').evaluate((side) => {
+      const own = (card: Element | null) => {
+        const box = card!.getBoundingClientRect();
+        const kids = [...card!.children].map((kid) => kid.getBoundingClientRect());
+        return box.height - (Math.max(...kids.map((kid) => kid.bottom)) - box.top);
+      };
+      return {
+        quote: own(side.querySelector('[data-testid="review-lead-quote"]')),
+        voice: own(side.querySelector('[data-mock="hero-voice"]')),
+      };
+    });
+    if (grown.quote > 8)
+      expect(grown.voice, `at ${width}: the voice takes its share`).toBeGreaterThan(8);
   });
 }
 
@@ -60,19 +78,25 @@ for (const width of [640, 1280, 1440, 1920]) {
       );
       return { tiles, buttons };
     });
-    expect(measured.tiles).toHaveLength(3);
+    expect(measured.tiles).toHaveLength(4);
     expect(measured.buttons).toHaveLength(3);
+    // See the work spans the first two tiles; Resume (PDF) and Book 20 minutes stand under one each.
+    const under = [
+      [0, 1],
+      [2, 2],
+      [3, 3],
+    ];
     const height = measured.buttons[0].box.height;
     for (const [index, { box, words }] of measured.buttons.entries()) {
-      const tile = measured.tiles[index];
+      const [first, last] = under[index];
       const name = `at ${width}, button ${index + 1}`;
       expect(
-        Math.abs(box.left - tile.left),
-        `${name}: left ${box.left}, tile left ${tile.left}`
+        Math.abs(box.left - measured.tiles[first].left),
+        `${name}: left ${box.left}, tile left ${measured.tiles[first].left}`
       ).toBeLessThanOrEqual(1);
       expect(
-        Math.abs(box.right - tile.right),
-        `${name}: right ${box.right}, tile right ${tile.right}`
+        Math.abs(box.right - measured.tiles[last].right),
+        `${name}: right ${box.right}, tile right ${measured.tiles[last].right}`
       ).toBeLessThanOrEqual(1);
       expect(
         Math.abs(box.height - height),

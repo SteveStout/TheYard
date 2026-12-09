@@ -1,11 +1,12 @@
 /**
  * Does:      Draws the home page's head (profileaudit1127, H1 to H4; ADR-082 and ADR-142, the addenda on the head with
  *            his face) through the shared page head the review route, About and the blog open with: the name line, the
- *            review route's claim as the page's one h1, his photo beside "Hi, I'm Steve.", the two proof tiles from the
- *            record (each a door to its case on the review route), the four moves (Check my work, the resume, Book 20
- *            minutes and the live auction, the fourth pill; before the tiles on a phone), and at the side the two
- *            colleagues the head names, Khushbu Shah's line as the lead quote and Micah Johnson's as a voice, over the
- *            newest post. The primary move's arrow nudges right when the moves are first seen.
+ *            review route's claim as the page's one h1, his photo beside "Hi, I'm Steve.", three proof tiles, the team
+ *            first and the two from the record (each a door to its case on the review route), the four moves (Check my
+ *            work, the resume, Book 20 minutes and the live auction, the fourth pill; before the tiles on a phone), and
+ *            at the side the two colleagues the head names (voices.ts, hero), the first as the lead quote and the
+ *            second as a voice, over the newest post. The primary move's arrow nudges right when the moves are first
+ *            seen.
  * Does not:  Read the API (the page hands in the one recommendations answer), hold a word (reviewVerdict.ts,
  *            landingMoves.ts, hello.ts and voices.ts do) or lay out the grid (PageHead does); its title, tiles and side
  *            take the review route's own rules (ReviewVerdict.module.css), as the picture draws them.
@@ -16,7 +17,7 @@ import { useFirstSeen } from '../../../hooks/useFirstSeen';
 import { MOVES } from '../../../lib/landingMoves';
 import type { Recommendation } from '../../../lib/recommendations';
 import { REVIEW_ADDRESS } from '../../../lib/reviewStops';
-import { BOOK_ADDRESS, RECORD_TILES, VERDICT } from '../../../lib/reviewVerdict';
+import { BOOK_ADDRESS, RECORD_TILES, TEAM_TILE, VERDICT } from '../../../lib/reviewVerdict';
 import { plainClick } from '../../../lib/sectionScroll';
 import { VOICES, voiceOf } from '../../../lib/voices';
 import { LINKS } from '../../../library/sections';
@@ -102,7 +103,7 @@ export function LandingHead({
         aria-label="The proof"
         data-mock="home-proof"
       >
-        {RECORD_TILES.map((tile) => (
+        {[TEAM_TILE, ...RECORD_TILES].map((tile) => (
           <ProofTile key={tile.key} tile={tile} onDoor={counted} leaves action="landing.work" />
         ))}
       </ul>
