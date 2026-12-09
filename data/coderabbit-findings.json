@@ -7733,6 +7733,31 @@
       "critical_at": [],
       "fixed": null,
       "answered_as_wrong": null
+    },
+    {
+      "version": "1.0.5.309",
+      "pr": 443,
+      "sha": "374015f9",
+      "level": 0,
+      "at": "2026-12-09T04:40:54Z",
+      "waited_seconds": 368,
+      "review_seconds": 291,
+      "conclusion": "success",
+      "reviewed": "full",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 0,
+        "minor": 0,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        443
+      ]
     }
   ]
 }

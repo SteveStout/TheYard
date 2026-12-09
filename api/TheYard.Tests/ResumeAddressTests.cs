@@ -25,7 +25,7 @@ public class ResumeAddressTests(WebApplicationFactory<Program> factory)
         var disposition = response.Content.Headers.ContentDisposition;
         Assert.NotNull(disposition);
         Assert.Equal("inline", disposition.DispositionType);
-        Assert.Equal("StevenStoutResume_2026-12-01.pdf", disposition.FileName?.Trim('"'));
+        Assert.Equal("StevenStoutResume_2026-12-09.pdf", disposition.FileName?.Trim('"'));
     }
 
     [Fact]

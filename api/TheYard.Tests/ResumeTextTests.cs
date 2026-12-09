@@ -31,6 +31,9 @@ public class ResumeTextTests
         int ligatures = text.Count(ch => ch is >= 'ﬀ' and <= 'ﬆ');
         Assert.True(ligatures == 0, $"the resume's text holds {ligatures} ligature characters");
         Assert.Contains("Staff", joined, StringComparison.Ordinal);
+        // The resume of 9 December: the three earliest roles are one entry, and no project section stands apart from Experience.
+        Assert.Contains("EARLIEREXPERIENCE", joined, StringComparison.Ordinal);
+        Assert.DoesNotContain("PROJECTSHOWCASE", joined, StringComparison.Ordinal);
     }
 
     [Fact]
