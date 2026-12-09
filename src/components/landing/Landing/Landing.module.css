@@ -1,6 +1,6 @@
 /**
  * Does:      Styles the landing page as its picture draws it (ADR-082, the addendum on the home page's order): one
- *            column of sections with one gap, the head's two proof tiles, its side and the four moves (each the row's
+ *            column of sections with one gap, the head's three proof tiles, its side and the four moves (each the row's
  *            width on a phone), Start here's four doors with their chips, the posts beside the voices, the build row,
  *            the small tiles under their numbered heads and each tile's badge, and the stack page's one heading.
  * Does not:  Decide which sections exist (siteMap.ts does), or draw a tile's glass (panels.css does).
@@ -25,10 +25,11 @@
 }
 
 /* ---- the head's own parts (profileaudit1127): the review route's tiles and side, as the picture draws them ---- */
-/* H3 the two proof tiles from the record side by side from 640 up; under that the review route's own phone layout. */
+/* H3 the three proof tiles, the team's and the two from the record, side by side from 640 up (levelanchor1208); under
+   that the review route's own phone layout. */
 @media (min-width: 640px) {
   ul.homeProof {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

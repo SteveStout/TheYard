@@ -15,6 +15,16 @@ describe('the named voices (ADR: The review route gives a reason before it asks,
   it('names who speaks where, and each name is one the answer holds', () => {
     expect(VOICES).toEqual({
       band: [
+        'Drew Dell',
+        'Sarah Sebestyen',
+        'Meagan Colley',
+        'Sean Whitesell',
+        'Micah Johnson',
+        'Anthony Fortner',
+      ],
+      hero: ['Henry Crans', 'Khushbu Shah'],
+      home: ['Cliff True', 'Sanders Crosby', 'Drew Dell', 'Anthony Fortner'],
+      about: [
         'Henry Crans',
         'Sarah Sebestyen',
         'Meagan Colley',
@@ -22,8 +32,6 @@ describe('the named voices (ADR: The review route gives a reason before it asks,
         'Khushbu Shah',
         'Anthony Fortner',
       ],
-      hero: ['Khushbu Shah', 'Micah Johnson'],
-      home: ['Cliff True', 'Sanders Crosby', 'Drew Dell', 'Anthony Fortner'],
     });
     for (const name of Object.values(VOICES).flat())
       expect(voiceOf(entries, name)?.name, name).toBe(name);
@@ -33,6 +41,20 @@ describe('the named voices (ADR: The review route gives a reason before it asks,
   it('says no voice twice on the home page: nobody in the head is in What colleagues say', () => {
     const head: readonly string[] = VOICES.hero;
     expect(VOICES.home.filter((name) => head.includes(name))).toEqual([]);
+  });
+
+  it('says no voice twice on the review route: the head is home’s two, and neither is in the band', () => {
+    const head: readonly string[] = VOICES.hero;
+    expect(VOICES.band.filter((name) => head.includes(name))).toEqual([]);
+    expect(new Set(VOICES.band).size).toBe(VOICES.band.length);
+    expect(new Set(VOICES.about).size).toBe(VOICES.about.length);
+  });
+
+  it('gives Henry Crans the first sentence of his own words, character for character, as his line (levelanchor1208)', () => {
+    const henry = entries.find((entry) => entry.name === VOICES.hero[0])!;
+    const first = henry.paragraphs[0].slice(0, henry.paragraphs[0].indexOf('. ') + 1);
+    expect(henry.pull).toBe(first);
+    expect(henry.pull).toMatch(/the Lead Engineer/);
   });
 
   it('finds nothing before the answer or for a name the answer does not hold, so the place closes up', () => {

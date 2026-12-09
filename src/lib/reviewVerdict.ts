@@ -1,7 +1,7 @@
 /**
  * Does:      Holds the review route's first screen (ADR: The review route gives a reason before it asks): its words,
- *            word for word from the design, the two tiles from the record, and the pickers that turn the live
- *            answers into the third tile, the one quote and the counts. Every number is read, never typed.
+ *            word for word from the design, the team tile and the two tiles from the record, and the pickers that turn
+ *            the live answers into the tests tile, the one quote and the counts. Every number is read, never typed.
  * Does not:  Read anything or draw anything; no React in here.
  * Used by:   ReviewVerdict.tsx, ReviewLeadQuote.tsx, ReviewMirror.tsx, GatePanel.tsx, NameStrip.tsx, ReviewPage.tsx,
  *            verified.ts, StoreBar.tsx, LandingHead.tsx, LandingVoices.tsx, QualityFoot.tsx, landingMoves.ts, AskClose.tsx, sections.ts,
@@ -16,7 +16,7 @@ export const VERDICT = {
   eyebrow: ['Steven Stout', 'Staff .NET engineer', 'Remote'],
   /** The H1 in its two sentences; at a desk each sentence is a line of its own. */
   title: ['Production .NET that stays up.', 'Built with AI, measured on every version.'],
-  lede: 'I set the architecture, hired the team and own what ships. 12+ years in C#, .NET, SQL Server, React and Azure. This site is the running system, so you can check that claim in two minutes.',
+  lede: 'I set the architecture and hired the team, and I own what ships. 12+ years in C#, .NET, SQL Server, React and Azure. This site is the running system, so you can check my work in two minutes.',
   /** The first move: down the page to the work (sales1120); the proof is TheYard card's first door. */
   primary: 'See the work',
   book: 'Book 20 minutes',
@@ -141,6 +141,20 @@ export type VerdictTile = {
 /** The words of a tile's door. */
 export const TILE_DOOR = 'See how';
 
+/**
+ * The team tile, first on home and the review route (levelanchor1208): the four engineers he hired and led at Storee,
+ * from the resume, so the first number a reader meets says what level he works at. About keeps its three tiles.
+ */
+export const TEAM_TILE: VerdictTile = {
+  key: 'team',
+  figure: '4',
+  label: 'engineers hired and led',
+  source:
+    'Storee Construction, 2024 to 2026. As lead engineer I ran the technical interviews and onboarded each engineer.',
+  live: false,
+  door: 'case-storee',
+};
+
 /** The two tiles from the record: facts from the resume, in the words the design gives them. */
 export const RECORD_TILES: readonly VerdictTile[] = [
   {
@@ -186,10 +200,10 @@ export function testsTile(summary: TestSummary | null, quality: HeldQuality): Ve
   };
 }
 
-/** Whose words the first screen quotes. */
-export const LEAD_NAME = 'Drew Dell';
+/** Whose words the first screen quotes: the colleague who names him the lead, the home page head's first voice too. */
+export const LEAD_NAME = 'Henry Crans';
 
-/** The quote the first screen shows: Drew Dell's when the answer has him, else the answer's first; null for none. */
+/** The quote the first screen shows: Henry Crans's when the answer has him, else the answer's first; null for none. */
 export function leadQuote(entries: readonly Recommendation[] | null): Recommendation | null {
   if (entries === null || entries.length === 0) return null;
   return entries.find((entry) => entry.name === LEAD_NAME) ?? entries[0];

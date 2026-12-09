@@ -279,17 +279,18 @@ public sealed class LinkHandlerTests
     }
 
     [Fact]
-    public void The_booking_email_asks_the_closing_question_s_three_parts_each_on_its_own_line_after_role_and_company()
+    public void The_booking_email_asks_the_closing_question_s_three_parts_each_on_its_own_line_after_the_role_s_level_and_its_approved_range()
     {
         // The review route's close asks "What has to work, where is it today, and what does success look like?" and
-        // says the email carries the three (sales1120); the address and the subject are as they were.
+        // says the email carries the three (sales1120); the address and the subject are as they were. The role's level
+        // and its approved range are two lines to fill in before them (levelanchor1208), never a fourth question.
         var settings = new ConfigurationBuilder().AddJsonFile(Path.Combine(Repo.Root(), "api", "TheYard.Api", "appsettings.json")).Build();
         var message = BookMessageHandler.Parts(settings["Links:Book"]!);
 
         Assert.Equal("stevenstout11@gmail.com", message.To);
         Assert.Equal("20 minutes with Steven Stout", message.Subject);
         Assert.EndsWith(
-            "Role and company:\r\nWhat has to work:\r\nWhere is it today:\r\nWhat does success look like:\r\n",
+            "\r\n\r\nRole, level and company:\r\nSalary range approved for the role:\r\nWhat has to work:\r\nWhere is it today:\r\nWhat does success look like:\r\n",
             message.Body,
             StringComparison.Ordinal);
     }
