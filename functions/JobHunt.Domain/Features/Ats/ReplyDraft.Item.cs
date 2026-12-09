@@ -14,7 +14,8 @@ public static partial class ReplyDraft
     /// keeps every question for Steve out of the draft, and runs check_draft.py before the card names it. Before any
     /// reading for voice it runs fit_line.py and scores the red flag line (CONVENTIONS.md, THE FIT LINE AND THE RED FLAG
     /// LINE), the two lines first in its DONE note: exit 2 or RED writes no draft and closes screened, in a file the
-    /// placing pass reads (ScreenedPath). An identity ask before a named role gets his standing answer. An item
+    /// placing pass reads (ScreenedPath). An identity ask before a named role gets his standing answer, and a role or range
+    /// below the one he applied for gets that role named back, no number of his and a LEVEL DROP line for him. An item
     /// written again for a refused draft carries the reason as its first line, in a header field the dispatcher keeps.
     /// </summary>
     /// <param name="reply">The message.</param>
@@ -90,6 +91,7 @@ public static partial class ReplyDraft
                 : $"{CallStep} This message moved a booked call: no \"looking forward\", and no thank-you for a call that did not happen. Confirm the new day and time in bold (`**Thursday 12/3 at 2:00 PM Central**`) and nothing else, and write the `NO-LINKS:` header line (the 10/29 logistics carve-out). When the message names no new time, the draft is one line asking which day and time suit them, still with no links.");
         }
         steps.Add($"{IdentityStep} When the message asks for a Social Security number or its last four, a date of birth, a driver's license, a passport, ID.me or another identity check, or references, before a specific role is named: his standing answer, in his words of 11/30, is that identity details and references wait until a specific role is on the table (\"I don't feel comfortable at this stage\"). The draft says so, asks which role and what salary range, and waits for his send like any reply. It never states or confirms any identity detail.");
+        steps.Add($"{LevelStep} Compare the role and range in the message with the role and range Steve applied for or named, in the thread and his tracker rows. When theirs is a lower title, or its top is under the top of the one he went for, the draft names the role he applied for, says that is the level he is targeting, and accepts neither the lower role nor a call about it (no \"I look forward to the call\"). It gives no number of his own, not his ask and not his floor, and its one question moves it back to the role he applied for. When they ask his target while a range is on the table, the draft points to the posted range of the role he applied for, by its top, and still gives no number of his own. When the role is right, location sets the pay and no range for Missouri is given, the one question is `What is the salary range for someone in Missouri?`. His rulings stand for every reply, \"Don't list my salary expectations\" and pay under his range called below his range with no number, so the `$180,000 or higher` line in standard-answers.md is never used in a reply. When this step fires, `## LEFT FOR STEVE` in your DONE note opens with the one line `LEVEL DROP: applied for <role, range>; they came back with <role, range>`, and the default is never \"no role correction\". The same title or a higher one, with a top at or above his: this step changes nothing.");
         steps.Add("When the other person offered an intro, a referral or a named person, draft \"Could you put me in touch with ...\" now, and never hold the reply behind an application.");
         steps.Add("Never a note to Steve in the draft: no `[Note to Steve: ...]`, no `[Steve: ...]`, no internal line below the greeting. A question the banks do not answer is left OUT of the reply: write the best reply the banks support, and put the question as one line under `## LEFT FOR STEVE` in your DONE note with the default you took (`default: sent without a rate line`). The Function refuses a draft that holds a note.");
         steps.Add("The reply's shape: a bare first-name line (`Name,`); the line after it is the greeting his models use, `Good morning!` or `Good afternoon!` by the Central hour, and on a Monday `I hope you had a wonderful weekend.` after it; the role is named once, led by Remote (`the Remote Staff Software Engineer role`); a reply that is not a plain decline holds exactly one question, on its own line, that asks for the next door (fragments 20261124-134700Z and 20261124-142100Z); no sentence that only says he understands.");
@@ -117,4 +119,7 @@ public static partial class ReplyDraft
 
     /// <summary>The words the identity-ask step opens with.</summary>
     public const string IdentityStep = "An identity ask before a named role.";
+
+    /// <summary>The words the step on a lower level than the one he applied for opens with.</summary>
+    public const string LevelStep = "A lower level than the one he applied for.";
 }
