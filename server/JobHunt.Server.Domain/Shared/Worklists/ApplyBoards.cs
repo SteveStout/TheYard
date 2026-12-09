@@ -66,13 +66,13 @@ public static partial class ApplyBoards
         return postings;
     }
 
-    /// <summary>The scored leads at <see cref="Score"/> or above and under <see cref="NewestDays"/> days, named from LEADS.md.</summary>
+    /// <summary>The scored leads at <see cref="Score"/> or above and under <see cref="NewestDays"/> days, named from LEADS.md; a link LEADS.md names twice takes its first, best-ranked line.</summary>
     /// <param name="scored">leads/scored.tsv.</param>
     /// <param name="leads">nightly/LEADS.md.</param>
     /// <param name="today">The Central day.</param>
     public static IReadOnlyList<Posting> Scored(string scored, string leads, DateOnly today)
     {
-        var named = LeadLine().Matches(leads).ToDictionary(m => m.Groups["link"].Value.Trim(), m => m, StringComparer.Ordinal);
+        var named = LeadLine().Matches(leads).DistinctBy(m => m.Groups["link"].Value.Trim(), StringComparer.Ordinal).ToDictionary(m => m.Groups["link"].Value.Trim(), m => m, StringComparer.Ordinal);
         var postings = new List<Posting>();
         string[] lines = scored.Replace("\r", string.Empty).Split('\n');
         for (int i = 0; i < lines.Length; i++)

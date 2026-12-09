@@ -228,6 +228,16 @@ public sealed class WorklistTests
     }
 
     [Fact]
+    public void A_lead_listed_twice_is_read_once_by_its_first_line()
+    {
+        // LEADS.md once named one LinkedIn posting on two lines; the reader threw and the whole 6 AM run stopped before invites.
+        const string Link = "https://www.linkedin.com/jobs/view/4491892638/";
+        string leads = $"27. CampusGuard | Principal Software Architect | remote | no band | received 2026-11-20 | 8: fits. | {Link}\n28. CampusGuard copy | Principal Software Architect | remote | no band | received 2026-11-20 | 8: fits. | {Link}\n";
+        var postings = ApplyBoards.Scored($"{Link}\t8\tfits.\t2026-11-19\n", leads, new DateOnly(2026, 12, 9));
+        Assert.Equal("CampusGuard", Assert.Single(postings).Company);
+    }
+
+    [Fact]
     public void A_worklist_file_is_one_line_a_row_with_no_stray_tabs()
     {
         string text = WorklistTsv.Render([new WorkRow(1, "Pat\tLee", "Acme", WorkAction.Invite, "texts/01.txt", "abc123", string.Empty, "q.md:3", "Sam Roe")]);
