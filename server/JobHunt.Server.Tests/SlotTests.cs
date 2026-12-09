@@ -151,6 +151,19 @@ public sealed class SlotTests
     }
 
     [Fact]
+    public async Task A_second_dry_slot_run_the_same_day_replaces_its_run_folder_s_queue()
+    {
+        Morning morning = RoleMorning(Timeline, budget: true, dry: true);
+        string path = $"nightly/2026-11-03/{Slot}-feed-opus-5-5-dry/QUEUE-pounce-2026-11-03-12786.md";
+        morning.Share.Files[path] = "# QUEUE-pounce-2026-11-03-12786: an earlier dry run\n";
+        (_, string output) = await morning.Lanes().ExecuteAsync(new RunOptions(true, null, Slot, Handoff), default);
+
+        Assert.DoesNotContain("DEFECT", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("an earlier dry run", morning.Share.Files[path], StringComparison.Ordinal);
+        Assert.Contains("- Budget: yes", morning.Share.Files[path], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_timeline_question_on_a_role_with_no_budget_flag_is_dropped()
     {
         Morning morning = RoleMorning(Timeline);
