@@ -45,4 +45,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '155',
   },
+  adrADecidedNoSendsItself: {
+    title: 'ADR: A decided no sends itself',
+    menuLabel: 'ADR: A decided no sends itself',
+    url: '/api/docs/adr-a-decided-no-sends-itself',
+    kind: 'adr',
+    number: '@ADR@',
+  },
 } as const satisfies Record<string, RecordEntry>;

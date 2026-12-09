@@ -160,3 +160,7 @@ The stop is one setting: `NETWORK_SEND=shadow` puts every reconnect back to a dr
 ## Addendum, 2026-12-07 (1.0.5.299): RECONNECT-v2 carries one link
 
 What stopped being true: that an email reconnect carries the seven portfolio links (the addenda of 1.0.5.196 and 1.0.5.200). RECONNECT-v2 is v1 word for word with the block replaced by the one link, the review page with the send's code, on its own line before "Thanks,"; its first screen holds the resume, the recommendations, About, GitHub, LinkedIn and the blog (ADR-118, the addendum "one link in every message, and no attachment"). The golden files changed with it, and `ReconnectTemplateTests` and `ReconnectGateTests` hold it.
+
+## Addendum, @DATE@ (@VER@): one more fixed text sends itself, the decided no
+
+What stopped being true: that on the reply pass nothing sends. The pass still drafts every reply for Steve's send with a port that has one write, a draft; beside it, a decided no (an off-target role, a stated rate under the floor, or a sender the screen holds red) goes out in DECLINE-v1 through the campaign's sender, the way the reconnect does: guards in code, a pending line before the send, Sent read back, then the record (ADR: A decided no sends itself). REPLY_DECLINE shadow, the default, sends nothing.

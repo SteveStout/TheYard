@@ -73,4 +73,7 @@ public sealed record TodayInputs(
 
     /// <summary>The reply screen's lines of yesterday and today (TodayScreened.Path), for the card's closing tally, or empty.</summary>
     public string Screened { get; init; } = "";
+
+    /// <summary>The decided nos' sent lines of yesterday and today (TodayDeclines.Path), for the tally under the last block, or empty.</summary>
+    public string Declines { get; init; } = "";
 }

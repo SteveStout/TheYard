@@ -32,8 +32,8 @@ public sealed record WaitingReply(string Id, string ThreadId, string To, string 
 /// A reply reaches Steve with a draft: a message a person wrote on a job thread (one whose writer's address, or work
 /// domain, a tracker row already holds) gets one dispatcher item, on Sonnet, that writes the reply
 /// in his voice to a file on the share and one line on TODAY.md. The Function puts that text into the thread's Gmail
-/// drafts with a writer that has no send, and only when POUNCE_RUN says live. Nothing on this path sends: the draft
-/// waits for Steve's own "send".
+/// drafts with a writer that has no send, and only when POUNCE_RUN says live. The draft waits for Steve's own "send";
+/// only a decided no, in its fixed text and behind its gates, sends itself (ReplyDeclines, REPLY_DECLINE).
 /// </summary>
 public static partial class ReplyDraft
 {
