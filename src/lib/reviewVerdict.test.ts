@@ -11,6 +11,7 @@ import {
   SLIP_ADDRESS,
   RECORD_TILES,
   recommendationsLink,
+  TEAM_TILE,
   restLine,
   tourSeen,
   TOUR,
@@ -55,7 +56,7 @@ describe('the review route first screen (ADR: The review route gives a reason be
     expect(VERDICT.book).toBe('Book 20 minutes');
     expect(VERDICT.roles).toBe('Open to remote Staff, Lead and Principal roles.');
     expect(VERDICT.lede).toBe(
-      'I set the architecture, hired the team and own what ships. 12+ years in C#, .NET, SQL Server, React and Azure. This site is the running system, so you can check that claim in two minutes.'
+      'I set the architecture and hired the team, and I own what ships. 12+ years in C#, .NET, SQL Server, React and Azure. This site is the running system, so you can check my work in two minutes.'
     );
     // The ten-minute ask is only below the fold: the words above it never name it.
     const above = [
@@ -66,7 +67,7 @@ describe('the review route first screen (ADR: The review route gives a reason be
       VERDICT.book,
       VERDICT.quoteLabel,
       VERDICT.roles,
-      ...RECORD_TILES.flatMap((tile) => [tile.figure, tile.label, tile.source]),
+      ...[TEAM_TILE, ...RECORD_TILES].flatMap((tile) => [tile.figure, tile.label, tile.source]),
     ].join(' ');
     expect(above).not.toMatch(/ten minutes|seven stops/i);
   });
@@ -74,6 +75,40 @@ describe('the review route first screen (ADR: The review route gives a reason be
   it('invites no Senior role anywhere on the first screen (levelwords1208)', () => {
     const words = Object.values(VERDICT).flat().join(' ');
     expect(words).not.toMatch(/senior/i);
+  });
+
+  it('says his words for the team: hired, led and lead, never managed or reports (levelanchor1208)', () => {
+    const words = [
+      ...Object.values(VERDICT).flat(),
+      ...[TEAM_TILE, ...RECORD_TILES].flatMap((tile) => [tile.label, tile.source]),
+    ].join(' ');
+    expect(words).not.toMatch(/managed|my reports|direct reports/i);
+  });
+
+  it('puts the team first: four engineers hired and led at Storee, a door to its case, read from the record (levelanchor1208)', () => {
+    expect(TEAM_TILE).toEqual({
+      key: 'team',
+      figure: '4',
+      label: 'engineers hired and led',
+      source:
+        'Storee Construction, 2024 to 2026. As lead engineer I ran the technical interviews and onboarded each engineer.',
+      live: false,
+      door: 'case-storee',
+    });
+    // About keeps its three tiles: the record's two are still the two, every word as it was.
+    expect(RECORD_TILES.map((tile) => tile.key)).toEqual(['releases', 'cycle']);
+    expect(RECORD_TILES.map((tile) => [tile.figure, tile.label, tile.source])).toEqual([
+      [
+        '200+',
+        'production releases, none took the platform down',
+        'Conway Investment Research, 2019 to 2024. Sole engineer for the first three years on a live financial advisory platform.',
+      ],
+      [
+        '50%',
+        'shorter release cycle',
+        'Storee Construction, 2024 to 2026. Four ASP.NET applications onto one .NET 10 platform on Azure, with a four-person team I hired and mentored.',
+      ],
+    ]);
   });
 
   it('opens the top of Quality for the proof, and the mirror’s slip line at the slip and the turn', () => {
@@ -105,9 +140,9 @@ describe('the review route first screen (ADR: The review route gives a reason be
     expect(Object.keys(VERDICT)).not.toContain('under');
   });
 
-  it('quotes Drew Dell when the answer has him, the first entry when not, and nobody for an empty answer', () => {
+  it('quotes Henry Crans when the answer has him, the first entry when not, and nobody for an empty answer', () => {
     const list = [entry('Cliff True'), entry('Drew Dell'), entry('Henry Crans')];
-    expect(leadQuote(list)?.name).toBe('Drew Dell');
+    expect(leadQuote(list)?.name).toBe('Henry Crans');
     expect(leadQuote([entry('Cliff True')])?.name).toBe('Cliff True');
     expect(leadQuote([])).toBeNull();
     expect(leadQuote(null)).toBeNull();

@@ -197,6 +197,7 @@ export function AboutPage() {
               onFollow={counted}
               number="04"
               action="about.recommendations"
+              place="about"
               {...(name === 'voices' ? { to: VOICES_FIRST } : { from: VOICES_FIRST, bare: true })}
             />
           )

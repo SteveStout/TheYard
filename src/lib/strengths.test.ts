@@ -10,6 +10,7 @@ import {
   doorAnchor,
   strengths,
   STRENGTHS_LEDE,
+  type Strength,
   type StrengthCounts,
 } from './strengths';
 
@@ -44,34 +45,47 @@ const COUNTS: StrengthCounts = {
 describe('the Strengths section (ADR-142, the addendum on Strengths)', () => {
   it('has ten strengths, each with a key of its own, in the picture’s order', () => {
     const ten = strengths(COUNTS);
+    // levelanchor1208: the first a manager reads are the ones that say what level he works at.
+    expect(ten.map((one) => one.key)).toEqual([
+      'simplify',
+      'people',
+      'decisions',
+      'aicode',
+      'production',
+      'devinfra',
+      'data',
+      'resourceful',
+      'fromnothing',
+      'writing',
+    ]);
     expect(ten).toHaveLength(10);
     expect(new Set(ten.map((one) => one.key)).size).toBe(10);
     expect(ten.map((one) => one.name)).toEqual([
-      'Keeps production alive',
       'Simplifies messy systems',
+      'Builds people up',
+      'Owns decisions',
+      'Keeps AI-written code honest',
+      'Keeps production alive',
       'Marries dev and infrastructure',
       'Designs data that holds up',
-      'Keeps AI-written code honest',
       'Resourceful',
-      'Builds people up',
       'Takes ideas to production',
       'Writes clearly',
-      'Owns decisions',
     ]);
   });
 
   it('fills every live number from its count, word for word as the picture has it', () => {
     expect(strengths(COUNTS).map((one) => one.proof)).toEqual([
-      '200+ releases on a live financial platform, and none took it down. Sole engineer for the first three years.',
       'Four ASP.NET applications onto one .NET 10 platform on Azure, and a release cycle 50% shorter.',
+      'Hired and mentored a four-person team. 13 colleagues recommend me by name.',
+      '151 decision records, each with its tradeoff and the call I made.',
+      '15 quality numbers that may only improve: 234 releases in a row with none worse.',
+      '200+ releases on a live financial platform, and none took it down. Sole engineer for the first three years.',
       'Blue-green releases at Storee that flipped in about 5 seconds with nobody signed out, and Azure Front Door at two employers.',
       'White-label clients on one shared database, the isolation built into the data, and no cross-client issues.',
-      '15 quality numbers that may only improve: 234 releases in a row with none worse.',
       "$30,000+ cut from Azure and vendor spend at Conway. This site's Azure bill is public, resource by resource.",
-      'Hired and mentored a four-person team. 13 colleagues recommend me by name.',
       'This site: designed, built and run solo, with 313 versions measured through one gate.',
       '25 posts on real engineering problems, in plain words.',
-      '151 decision records, each with its tradeoff and the call I made.',
     ]);
   });
 
@@ -84,9 +98,10 @@ describe('the Strengths section (ADR-142, the addendum on Strengths)', () => {
 
   it('says a proof without its number while the source has none, never a zero or a gap', () => {
     const before = strengths({ ...COUNTS, posts: null, releases: null });
-    expect(before[8]!.proof).toBe('Posts on real engineering problems, in plain words.');
-    expect(before[4]!.proof).toBe('15 quality numbers that may only improve.');
-    expect(strengths({ ...COUNTS, posts: 0 })[8]!.proof).toBe(
+    const of = (list: Strength[], key: Strength['key']) => list.find((one) => one.key === key)!;
+    expect(of(before, 'writing').proof).toBe('Posts on real engineering problems, in plain words.');
+    expect(of(before, 'aicode').proof).toBe('15 quality numbers that may only improve.');
+    expect(of(strengths({ ...COUNTS, posts: 0 }), 'writing').proof).toBe(
       'Posts on real engineering problems, in plain words.'
     );
     for (const one of before) expect(one.proof).not.toMatch(/\{|\b0 |null|undefined/);
@@ -96,16 +111,16 @@ describe('the Strengths section (ADR-142, the addendum on Strengths)', () => {
     const doors = strengths(COUNTS).map((one) => one.href);
     for (const href of doors) expect(opens(href), href).toBe(true);
     expect(doors).toEqual([
-      '/?view=review#case-conway',
       '/?view=review#case-storee',
+      '/?view=recommendations',
+      '/?doc=adr-records',
+      '/?doc=quality',
+      '/?view=review#case-conway',
       '/api/docs/diagrams/cloud-infrastructure',
       '/?view=review#case-conway',
-      '/?doc=quality',
       '/?view=admin&card=spend',
-      '/?view=recommendations',
       '/?doc=built-with-ai',
       '/?view=blog',
-      '/?doc=adr-records',
     ]);
     // The check itself refuses what is not served.
     expect(opens('/?view=review#case-nowhere')).toBe(false);
@@ -134,6 +149,8 @@ describe('the Strengths section (ADR-142, the addendum on Strengths)', () => {
       'i'
     );
     expect(words).not.toMatch(old);
-    expect(strengths(COUNTS)[0]!.proof).toContain('first three years');
+    expect(strengths(COUNTS).find((one) => one.key === 'production')!.proof).toContain(
+      'first three years'
+    );
   });
 });

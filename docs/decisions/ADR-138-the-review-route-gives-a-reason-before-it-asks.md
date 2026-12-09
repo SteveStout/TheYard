@@ -208,3 +208,14 @@ From this version the review route puts 01 Verified right after its first screen
 
 - [`src/components/review/ReviewPage/ReviewPage.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewPage/ReviewPage.tsx) - the review route
 - [`src/lib/pathSteps.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/pathSteps.ts) - the eight steps
+
+## Addendum, 2026-12-09 (1.0.5.310): the first screen says what level he works at
+
+What stopped being true: that the first screen quotes Drew Dell, holds three tiles and lets the quote alone take the side's spare height. From this version the first screen says what level he works at. Its lede reads "I set the architecture and hired the team, and I own what ships." before the years and the stack, and ends "so you can check my work in two minutes". Its four tiles open with the team tile, "4 engineers hired and led" (ADR-142's addendum of this version), in four columns from 640 (`data-mock="hero-tiles"`), and the three moves stand in the same four columns, See the work across the first two and Resume (PDF) and Book 20 minutes one each, so every button still meets a tile's edges; a phone keeps one column of tiles and its moves where they were. The side quotes Henry Crans, who names him the Lead Engineer, with Khushbu Shah's voice under the quote (`data-mock="hero-voice"`, the part home uses); from 1280 the side still ends level with the roles card, and the quote and the voice share its spare height. Drew Dell and Micah Johnson take the two places in the voices band that Henry Crans and Khushbu Shah left, so every voice shown before is still shown and none twice. The booking email asks for the role's level beside the role and company, with a line under it for the range approved for the role, before the closing question's three parts; the page's "those three questions" is still true. `hero-edges.spec.ts` holds the side and the button edges, `review.spec.ts` the first screen at 1568 by 772, and `LinkHandlerTests` the email.
+
+### Files
+
+- [`src/components/review/ReviewVerdict/ReviewVerdict.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewVerdict/ReviewVerdict.tsx) - the first screen
+- [`src/components/review/ReviewVerdict/ReviewVerdict.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewVerdict/ReviewVerdict.module.css) - the four columns and the side
+- [`api/TheYard.Api/appsettings.json`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Api/appsettings.json) - the booking email
+- [`tests/e2e/hero-edges.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/hero-edges.spec.ts) - the edges, held

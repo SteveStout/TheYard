@@ -132,12 +132,12 @@ public sealed class ReplyDeclineTests
         Assert.StartsWith("Pat,\n\nThank you for thinking of me for the Senior Rust Engineer role.\n\n" + DeclineTemplate.OffTargetLine, sent.Text, StringComparison.Ordinal);
         Assert.Empty(drafts.Made);
         Assert.Equal(1, second.Declined);
-        Assert.StartsWith("declined DECLINE-v1 (A)", scratch.Text(ReplyDraft.PlacedPath("m1")), StringComparison.Ordinal);
+        Assert.StartsWith("declined DECLINE-v2 (A)", scratch.Text(ReplyDraft.PlacedPath("m1")), StringComparison.Ordinal);
         var lines = DeclineLedger.Read(scratch.Text(DeclineLedger.SentPath(new DateOnly(2026, 12, 8))));
         Assert.Equal([DeclineLedger.Pending, DeclineLedger.Pending, DeclineLedger.Sent], lines.Select(l => l.Status));
         string row = File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(scratch.Root, "inbox", "tracker-inbox"))));
         Assert.Contains("SENT by ReplyDecline", row, StringComparison.Ordinal);
-        Assert.Contains("DECLINE-v1 (A, OFF-TARGET)", row, StringComparison.Ordinal);
+        Assert.Contains("DECLINE-v2 (A, OFF-TARGET)", row, StringComparison.Ordinal);
         Assert.Contains("read back in Sent", row, StringComparison.Ordinal);
         Assert.Contains($"\r\n{lines[^1].Code},Pat Lane,Gridwise,Email,", File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(scratch.Root, "inbox", "link-tokens")))), StringComparison.Ordinal);
         Assert.Equal("Polite nos sent (1): Pat Lane, Gridwise", TodayDeclines.Line(scratch.Text(DeclineLedger.SentPath(new DateOnly(2026, 12, 8)))));
