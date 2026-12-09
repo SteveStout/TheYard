@@ -16,13 +16,13 @@ export const VERDICT = {
   eyebrow: ['Steven Stout', 'Staff .NET engineer', 'Remote'],
   /** The H1 in its two sentences; at a desk each sentence is a line of its own. */
   title: ['Production .NET that stays up.', 'Built with AI, measured on every version.'],
-  lede: '12+ years shipping C#, .NET, SQL Server, React and Azure. This site is the running system, so you can check that claim in two minutes.',
+  lede: 'I set the architecture, hired the team and own what ships. 12+ years in C#, .NET, SQL Server, React and Azure. This site is the running system, so you can check that claim in two minutes.',
   /** The first move: down the page to the work (sales1120); the proof is TheYard card's first door. */
   primary: 'See the work',
   book: 'Book 20 minutes',
   resume: 'Resume (PDF)',
   quoteLabel: 'Who worked with him says',
-  roles: 'Open to remote Senior, Lead, Staff and Principal roles.',
+  roles: 'Open to remote Staff, Lead and Principal roles.',
 } as const;
 
 /** The full tour's words, word for word from the whole-page picture: its heading, its line, its place and cell 8. */
@@ -99,9 +99,9 @@ export const RECOMMENDATIONS_ADDRESS = '/?view=recommendations';
 export const TOUR_ID = 'review-tour';
 
 /**
- * The five doors under "Open to remote Senior, Lead, Staff and Principal roles." (easyyes1205): with the gold Resume
- * (PDF) above them, every page a reader might want is on the first screen. Each has its key (the icon it draws), its
- * address and the action its press reports.
+ * The five doors under "Open to remote Staff, Lead and Principal roles." (easyyes1205): with the gold Resume (PDF)
+ * above them, every page a reader might want is on the first screen. Each has its key (the icon it draws), its address
+ * and the action its press reports.
  */
 export const ROLE_LINKS = [
   {
