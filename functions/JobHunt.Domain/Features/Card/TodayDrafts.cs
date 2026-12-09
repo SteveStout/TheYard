@@ -18,7 +18,8 @@ public sealed record TodayDraft(string Text, DateTime At, string Address, string
 /// Steve's to the same address after it, never to a job board, an ATS, a marketing host or a system (ReplySender), and
 /// never once he has answered it. Over the card's cap the list folds to its count and the newest five. The whole list is
 /// also kept at <see cref="Path"/>, so a draft folded off one card is still carried by the next. The card only stops
-/// listing a draft: the draft in Gmail is never touched.
+/// listing a draft; the draft sweep (DraftSweepPass) deletes a dead one in Gmail when the Function placed it and nobody
+/// edited it.
 /// </summary>
 public static partial class TodayDrafts
 {

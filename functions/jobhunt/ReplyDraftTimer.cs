@@ -14,7 +14,8 @@ namespace JobHunt.Functions;
 /// says live it puts each written draft into its thread's Gmail drafts with the network log's draft writer, which has no
 /// send. Then, live only, it places the requests sessions wrote to the drop folder outbox/drafts (DraftDropPass), each
 /// once, with the same writer. The draft waits for Steve's own "send"; only a decided no in DECLINE-v1 sends itself, and
-/// only with REPLY_DECLINE on (ReplyDeclines).
+/// only with REPLY_DECLINE on (ReplyDeclines). Last, live only and at the first firing of each hour, the draft sweep
+/// (DraftSweepPass) retires the Gmail drafts the Function placed itself that are dead and nobody edited.
 /// </summary>
 // #endregion summary
 /// <remarks>
@@ -32,7 +33,9 @@ namespace JobHunt.Functions;
 /// line counts call_changes or would_call_changes. REPLY_DECLINE picks the decided nos' mode (ReplyDeclines): "on", with
 /// POUNCE_RUN live, sends a polite no the rules decide in DECLINE-v1 through the gated sender and reads it back in Sent;
 /// anything else is shadow, which writes the would-send and drafts as before; the run line counts declined or
-/// would_decline. With CALL_WATCH on, OUTCOMES on and CAMPAIGN_SQL set, a cancel whose
+/// would_decline. DRAFT_SWEEP picks the sweep's mode (DraftSweep): "on" deletes a dead draft; anything else, unset
+/// included, is shadow, which writes inbox-pass/would-retire/&lt;day&gt;.tsv and deletes nothing; the run line counts retired
+/// or would_retire, kept, gone and sweep_failed on the hour's firing. With CALL_WATCH on, OUTCOMES on and CAMPAIGN_SQL set, a cancel whose
 /// words say the role ended also drops one line in outcomes/inbox/ for the outcomes pass's next hourly ingest (OutcomeHandoff).
 /// </remarks>
 public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, TimeProvider time, ILogger<ReplyDraftTimer> log)
@@ -88,6 +91,10 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             backfilled |= rows is { Broken: false };
             // After the reply drafts are placed, the drop folder's requests, live only: one listing a pass.
             var drop = await new DraftDropPass(share, gmail, gmailDrafts is null ? null : new DropDrafts(gmailDrafts)).RunAsync(time.GetUtcNow(), ct);
+            // Then the Function's own dead drafts, live only and once an hour: deleted with DRAFT_SWEEP on, else written as would-retire.
+            bool sweepOn = DraftSweep.Mode(Environment.GetEnvironmentVariable(DraftSweep.Setting)) == DraftSweep.On;
+            var sweep = gmailDrafts is not null && DraftSweep.Due(time.GetUtcNow())
+                ? await new DraftSweepPass(share, gmail, new WatchDrafts(gmailDrafts), sweepOn) { Rows = rows }.RunAsync(time.GetUtcNow(), ct) : null;
             if (rows?.FirstError is { } failed)
             {
                 log.LogWarning(failed, "reply drafts: a SQL call failed, so this firing decided from its files");
@@ -96,6 +103,10 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             if (gmailDrafts is not null)
             {
                 run.Count("drop_placed", drop.Placed).Count("drop_refused", drop.Refused).Count("drop_deleted", drop.Deleted).Count("drop_wrapped", drop.Wrapped);
+            }
+            if (sweep is not null)
+            {
+                run.Count(sweepOn ? "retired" : "would_retire", sweep.Retired).Count("kept", sweep.Kept).Count("gone", sweep.Gone).Count("sweep_failed", sweep.Failed);
             }
             if (rows is not null || probeError > 0)
             {
