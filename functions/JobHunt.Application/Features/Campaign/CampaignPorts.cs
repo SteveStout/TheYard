@@ -112,6 +112,12 @@ public interface IPostingBook
 
     /// <summary>A description, on first sight or a new hash.</summary>
     Task DescribeAsync(long key, string hash, string text, DateTimeOffset at, CancellationToken ct);
+
+    /// <summary>
+    /// The error's name when a write that threw may pass on a later try (a statement past its timeout, a deadlock, the
+    /// database busy or moving), or null when trying again would fail the same way.
+    /// </summary>
+    string? Transient(Exception ex) => ex is TimeoutException ? nameof(TimeoutException) : null;
 }
 
 /// <summary>The watchlist: the companies with a board the daily scan reads, grown from the boards inbox.</summary>

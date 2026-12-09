@@ -164,6 +164,100 @@ public sealed class PostingsTests
     }
 
     [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    [InlineData(1, 2)]
+    [InlineData(2, 2)]
+    public async Task A_write_that_times_out_once_or_twice_keeps_its_board_on_a_later_try_and_the_scan_goes_on(int stalled, int times)
+    {
+        // A 1 AM scan once lost the night to one description write that timed out after 30 seconds without reaching
+        // the server: "FAILED: SqlException", every board after it unread. The stall lands on a moved posting's
+        // description (1) or on a new posting's, after its row is written (2), and lasts one try or two.
+        var book = new Postings();
+        var companies = new Companies(new BoardCompany(1, "greenhouse", "acme"), new BoardCompany(2, "lever", "beta"));
+        var boards = new Boards { ["acme"] = [Job("1", "Staff .NET Engineer", 200000)], ["beta"] = [Job("x", "Lead Engineer", 180000)] };
+        await new BoardScan(companies, boards, new Fixed(Night), book).RunAsync(CancellationToken.None);
+        boards["acme"] = [Job("1", "Staff .NET Engineer", 200000) with { Text = "moved text" }, Job("2", "Principal Engineer", 230000)];
+        // Row 1 is the moved posting, row 3 the new one; its description stalls on the first try or the first two.
+        int left = times;
+        book.StallsOn = key => key == (stalled == 1 ? 1L : 3L) && left-- > 0;
+        var waited = new List<TimeSpan>();
+
+        string night = await new BoardScan(companies, boards, new Fixed(Night.AddDays(1)), book) { Wait = Waited(waited) }.RunAsync(CancellationToken.None);
+
+        Assert.EndsWith("postings_seen 3, postings_new 1, postings_changed 0, postings_closed 0, postings_failed 0", night, StringComparison.Ordinal);
+        Assert.DoesNotContain("skipped", night, StringComparison.Ordinal);
+        Assert.Equal(BoardScan.Waits.Take(times), waited);
+        Assert.Equal([1, 2, 1, 2], companies.Scanned);
+        Assert.Equal(3, book.Rows.Count);
+        Assert.Equal(0, book.Duplicates);
+        Assert.Contains((1L, book.Rows[0].Posting.ContentHash), book.Described);
+        Assert.Contains((3L, book.Rows[2].Posting.ContentHash), book.Described);
+    }
+
+    [Fact]
+    public async Task A_board_whose_writes_time_out_three_times_is_skipped_and_named_and_the_boards_after_it_are_kept()
+    {
+        var book = new Postings();
+        var companies = new Companies(new BoardCompany(1, "greenhouse", "acme"), new BoardCompany(2, "lever", "beta"), new BoardCompany(3, "ashby", "gamma"));
+        var boards = new Boards { ["acme"] = [Job("1", "Staff .NET Engineer", 200000)], ["beta"] = [Job("x", "Lead Engineer", 180000)], ["gamma"] = [Job("g", "Principal Engineer", 230000)] };
+        book.Stalls = call => call <= 3;
+        var waited = new List<TimeSpan>();
+
+        string night = await new BoardScan(companies, boards, new Fixed(Night), book) { Wait = Waited(waited) }.RunAsync(CancellationToken.None);
+
+        Assert.DoesNotContain("FAILED", night, StringComparison.Ordinal);
+        Assert.Contains("postings_seen 2, postings_new 2, postings_changed 0, postings_closed 0, postings_failed 0, skipped 1: greenhouse acme (TimeoutException, 3 tries)", night, StringComparison.Ordinal);
+        Assert.Equal(BoardScan.Waits, waited);
+        Assert.Equal([1, 2, 3], companies.Scanned);
+        Assert.Equal(["acme", "beta", "gamma"], book.Rows.Select(r => r.Posting.BoardToken));
+        Assert.Equal([2L, 3L], book.Described.Select(d => d.Key));
+    }
+
+    [Fact]
+    public async Task A_write_error_that_would_fail_the_same_way_again_skips_its_board_at_once()
+    {
+        var book = new Postings { Stalls = call => call == 1, Stall = () => new InvalidOperationException("String or binary data would be truncated.") };
+        var companies = new Companies(new BoardCompany(1, "greenhouse", "acme"), new BoardCompany(2, "lever", "beta"));
+        var waited = new List<TimeSpan>();
+
+        string night = await new BoardScan(companies, new Boards { ["acme"] = [Job("1", "Staff Engineer", 200000)], ["beta"] = [Job("x", "Lead Engineer", 180000)] }, new Fixed(Night), book) { Wait = Waited(waited) }
+            .RunAsync(CancellationToken.None);
+
+        Assert.EndsWith("postings_new 1, postings_changed 0, postings_closed 0, postings_failed 0, skipped 1: greenhouse acme (InvalidOperationException, 1 try)", night, StringComparison.Ordinal);
+        Assert.Empty(waited);
+    }
+
+    [Fact]
+    public async Task A_scan_whose_every_board_is_skipped_fails_and_names_them()
+    {
+        var book = new Postings { Stalls = _ => true };
+        var companies = new Companies(new BoardCompany(1, "greenhouse", "acme"), new BoardCompany(2, "lever", "beta"));
+        var boards = new Boards { ["acme"] = [Job("1", "Staff Engineer", 200000)], ["beta"] = [Job("x", "Lead Engineer", 180000)] };
+
+        string night = await new BoardScan(companies, boards, new Fixed(Night), book) { Wait = Waited([]) }.RunAsync(CancellationToken.None);
+
+        Assert.StartsWith("FAILED: every board skipped, 2 boards, 2 answered", night, StringComparison.Ordinal);
+        Assert.EndsWith("skipped 2: greenhouse acme (TimeoutException, 3 tries); lever beta (TimeoutException, 3 tries)", night, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_sql_book_tries_again_on_a_timeout_and_not_on_an_error_that_would_repeat()
+    {
+        var sql = (IPostingBook)new SqlPostingBook("Server=nowhere");
+
+        Assert.Equal("TimeoutException", sql.Transient(new TimeoutException()));
+        Assert.Null(sql.Transient(new InvalidOperationException()));
+    }
+
+    /// <summary>A wait that answers at once and keeps what it was asked to wait.</summary>
+    internal static Func<TimeSpan, CancellationToken, Task> Waited(List<TimeSpan> waited) => (span, _) =>
+    {
+        waited.Add(span);
+        return Task.CompletedTask;
+    };
+
+    [Theory]
     [InlineData("remote", "Austin, TX", null, "Remote")]
     [InlineData(null, "Remote, United States", null, "Remote")]
     [InlineData("Hybrid", "New York, NY (HQ)", true, "Hybrid")]
@@ -333,8 +427,23 @@ public sealed class PostingsTests
             return Task.CompletedTask;
         }
 
+        /// <summary>The description writes, counted from one, that throw as a statement past its timeout does.</summary>
+        public Func<int, bool> Stalls { get; set; } = _ => false;
+
+        /// <summary>What a stalled write throws: a statement past its timeout unless a test says otherwise.</summary>
+        public Func<Exception> Stall { get; init; } = () => new TimeoutException("Execution Timeout Expired.");
+
+        private int describes;
+
+        /// <summary>The posting keys whose description write throws, asked on every write.</summary>
+        public Func<long, bool> StallsOn { get; set; } = _ => false;
+
         public Task DescribeAsync(long key, string hash, string text, DateTimeOffset at, CancellationToken ct)
         {
+            if (Stalls(++describes) || StallsOn(key))
+            {
+                throw Stall();
+            }
             Described.Add((key, hash));
             return Task.CompletedTask;
         }
