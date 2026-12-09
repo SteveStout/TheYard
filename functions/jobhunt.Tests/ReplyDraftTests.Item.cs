@@ -6,7 +6,7 @@ namespace JobHunt.Functions.Tests;
 /// The reply-draft item's steps, which keep a draft in Steve's voice and off questions already answered: the four CONVENTIONS fragments, no contractions, the tracker rows and
 /// the thread before a draft (none when Steve's own send is newer), no draft at all when the honest reply is none, no question
 /// the thread answered, the intro asked for now, no note to Steve (the question goes to the DONE note with its default), the
-/// greeting, Remote role and one-question shape, prose with no link, the Thanks and Steve sign-off, and check_draft.py before
+/// greeting, Remote role and one-question shape, a lower level than the one he applied for answered with that role and no number of his, prose with no link, the Thanks and Steve sign-off, and check_draft.py before
 /// the card names it, in that order; a LinkedIn item holds chrome and linkedin and reads
 /// the live thread first, an email item opens no browser. Made-up people; the item is text, nothing is read or written.
 /// </summary>
@@ -28,6 +28,7 @@ public sealed partial class ReplyDraftTests
             "Read the person's newest tracker rows and the thread (the marker's text) before drafting. When Steve's own send in the thread is newer than this message, write no draft and no TODAY.md line, and close the item as answered",
             "When the honest reply is no reply (a machine sender, nothing to answer), write NO draft file and no TODAY.md line, and close with the DONE note saying `no reply: <reason>` and holding `- none` as the only line under `## LEFT FOR STEVE`: a blast or an alert is nothing for Steve to send, and never \"read the draft and say send\".",
             "Never ask a question the thread already answered.",
+            ReplyDraft.LevelStep + " Compare the role and range in the message with the role and range Steve applied for",
             "When the other person offered an intro, a referral or a named person, draft \"Could you put me in touch with ...\" now, and never hold the reply behind an application.",
             "Never a note to Steve in the draft: no `[Note to Steve: ...]`, no `[Steve: ...]`, no internal line below the greeting. A question the banks do not answer is left OUT of the reply",
             "put the question as one line under `## LEFT FOR STEVE` in your DONE note with the default you took (`default: sent without a rate line`)",
@@ -51,7 +52,7 @@ public sealed partial class ReplyDraftTests
             at = found;
         }
         Assert.Contains("\n3. Read the CONVENTIONS.md fragments", item, StringComparison.Ordinal);
-        Assert.Contains("\n16. Append one line to /mnt/j/TODAY.md", item, StringComparison.Ordinal);
+        Assert.Contains("\n17. Append one line to /mnt/j/TODAY.md", item, StringComparison.Ordinal);
         Assert.Contains("a draft waits in that Gmail thread for your send", item, StringComparison.Ordinal);
         Assert.Contains("check_draft.py's last result", item, StringComparison.Ordinal);
         Assert.Contains("send nothing", item, StringComparison.Ordinal);
@@ -88,5 +89,28 @@ public sealed partial class ReplyDraftTests
         Assert.DoesNotContain("NOT-RUN", email, StringComparison.Ordinal);
         Assert.True(ReplyDraft.IsLinkedIn(" Notes@LinkedIn.com "));
         Assert.False(ReplyDraft.IsLinkedIn("sam@notlinkedin.com.test"));
+    }
+
+    [Fact]
+    public void Every_item_answers_a_lower_level_with_the_role_he_applied_for_and_no_number_of_his_after_the_thread_and_before_an_intro()
+    {
+        foreach (string to in new[] { "sam@acme.test", "inmail-hit-reply@linkedin.com" })
+        {
+            string item = ReplyDraft.Item(Waiting(to), live: true, Found);
+            int thread = item.IndexOf("Read the person's newest tracker rows and the thread", StringComparison.Ordinal);
+            int level = item.IndexOf(". " + ReplyDraft.LevelStep + " ", StringComparison.Ordinal);
+            int intro = item.IndexOf("When the other person offered an intro", StringComparison.Ordinal);
+            Assert.True(thread > 0 && thread < level && level < intro, $"the level step is not between the thread and the intro: {to}");
+            string step = item[level..intro];
+            Assert.Contains("names the role he applied for, says that is the level he is targeting, and accepts neither the lower role nor a call about it", step, StringComparison.Ordinal);
+            Assert.Contains("It gives no number of his own, not his ask and not his floor", step, StringComparison.Ordinal);
+            Assert.Contains("its one question moves it back to the role he applied for", step, StringComparison.Ordinal);
+            Assert.Contains("points to the posted range of the role he applied for, by its top", step, StringComparison.Ordinal);
+            Assert.Contains("`What is the salary range for someone in Missouri?`", step, StringComparison.Ordinal);
+            Assert.Contains("`LEVEL DROP: applied for <role, range>; they came back with <role, range>`", step, StringComparison.Ordinal);
+            Assert.Contains("never \"no role correction\"", step, StringComparison.Ordinal);
+            Assert.Contains("the `$180,000 or higher` line in standard-answers.md is never used in a reply", step, StringComparison.Ordinal);
+            Assert.Contains("The same title or a higher one, with a top at or above his: this step changes nothing.", step, StringComparison.Ordinal);
+        }
     }
 }
