@@ -61,11 +61,11 @@ public sealed class PostedLeadTests
     }
 
     [Theory]
-    [InlineData("posted/leaders-20261024", false, "P", "v2")]
-    [InlineData("posted/server6am", false, "P", "v1")]
-    [InlineData("posted/leaders-20261024/email", false, "P", "v2")]
-    [InlineData("posted/leaders-20261024", true, "A", "v3")]
-    [InlineData("posted/server6am", true, "A", "v2")]
+    [InlineData("posted/leaders-20261024", false, "P", "v4")]
+    [InlineData("posted/server6am", false, "P", "v3")]
+    [InlineData("posted/leaders-20261024/email", false, "P", "v4")]
+    [InlineData("posted/leaders-20261024", true, "A", "v5")]
+    [InlineData("posted/server6am", true, "A", "v4")]
     public void A_posted_lead_gets_P_until_its_application_is_in_and_then_A(string createdBy, bool applied, string id, string version)
     {
         var lead = Posted(createdBy, edit: b => b.AppliedAt = applied ? Eight.AddHours(-1) : null);
@@ -121,6 +121,44 @@ public sealed class PostedLeadTests
         Assert.Equal(("Dana Ruiz", "posted/leaders-20261024", "A"), (northwind.Lead.ContactName, northwind.Run, northwind.Lead.Track));
         Assert.Null(northwind.Lead.AppliedAt);
         Assert.Equal("posted/server6am/email", book.Leads.Single(l => l.Lead.CompanyKey == "contoso.com").Run);
+    }
+
+    // ADR-118, the addendum on the fit line: the HR or talent leader is the backup, written only when no engineering leader
+    // was named for the company and role (Steve 12/9 11:23). RULE 73's leader one level above the seat stays the first target.
+    [Fact]
+    public async Task An_HR_or_talent_leader_gets_the_row_only_when_no_engineering_leader_is_named()
+    {
+        using var scratch = new Scratch();
+        scratch.Write(PostedContacts.File(Today), Header
+            + Row("Northwind", "northwind.com", "Hana Talent", "leaders-20261024", "2026-10-23", "linkedin", "Head of Talent") + "\n"
+            + Row("Northwind", "northwind.com", "Dana Ruiz", "leaders-20261024", "2026-10-23", "linkedin") + "\n"
+            + Row("Contoso", "contoso.com", "Hal People", "leaders-20261024", "2026-10-22", "linkedin", "VP of People") + "\n");
+        var book = new Book();
+
+        await new PostedFeed(scratch.Store, book, new Mx(), new Fixed(Eight)).RunAsync(CancellationToken.None);
+
+        Assert.Equal("Dana Ruiz", book.Leads.Single(l => l.Lead.CompanyKey == "northwind.com").Lead.ContactName);
+        Assert.Equal("Hal People", book.Leads.Single(l => l.Lead.CompanyKey == "contoso.com").Lead.ContactName);
+        Assert.True(PostedFeed.IsTalent("Head of Talent"));
+        Assert.True(PostedFeed.IsTalent("HR Director"));
+        Assert.False(PostedFeed.IsTalent("VP of Engineering"));
+    }
+
+    // The two phrases the lead run read in the posting sit after the seat read cells (places 23 and 24), because a posted row
+    // already carries FirstSeen and FirstTouch after Lane and leaders.py confirm writes the seat read after those.
+    [Fact]
+    public void The_ask_for_cells_are_read_after_the_seat_read_on_both_files()
+    {
+        string posted = Row("Northwind", "northwind.com", "Dana Ruiz", "leaders-20261024", "2026-10-23", "linkedin") + "\thttps://www.linkedin.com/in/dana\t2026-10-24\t.NET\tAzure\n";
+        string trackA = string.Join('\t', Row("Contoso", "contoso.com", "Lee Park", "leaders-20261024", "", "").Split('\t')) + "\t\t\tReact\tTypeScript\n";
+
+        var row = Assert.Single(PostedContacts.Parse(Header + posted).Rows).Contact;
+        var contact = Assert.Single(TrackAContacts.Parse(trackA).Rows);
+
+        Assert.Equal((".NET", "Azure"), (row.AskFor1, row.AskFor2));
+        Assert.Equal(("React", "TypeScript"), (contact.AskFor1, contact.AskFor2));
+        Assert.Equal(22, TrackAContacts.AskForCell);
+        Assert.Null(Assert.Single(PostedContacts.Parse(Header + Row("Contoso", "contoso.com", "Lee Park", "server6am", "", "linkedin") + "\n").Rows).Contact.AskFor1);
     }
 
     [Fact]
@@ -191,7 +229,7 @@ public sealed class PostedLeadTests
         if (posted == CampaignMode.On)
         {
             var sent = Assert.Single(db.Emails);
-            Assert.Equal(("P", "v2", 1), (sent.TemplateId, sent.TemplateVersion, mail.Calls));
+            Assert.Equal(("P", "v4", 1), (sent.TemplateId, sent.TemplateVersion, mail.Calls));
             Assert.StartsWith("Pat,\n\nI saw the Remote Staff Software Engineer opening on your team.", sent.BodyText, StringComparison.Ordinal);
             return;
         }
@@ -227,8 +265,8 @@ public sealed class PostedLeadTests
         edit?.Invoke(b);
     });
 
-    private static string Row(string company, string key, string full, string lane, string firstSeen, string firstTouch) => string.Join('\t',
-        company, key, "Principal Engineer", $"https://jobs.lever.co/{key}/1", full.Split(' ')[0], full, "VP of Engineering", $"https://{key}/team", $"{full.Split(' ')[0].ToLowerInvariant()}@{key}", $"https://{key}/team",
+    private static string Row(string company, string key, string full, string lane, string firstSeen, string firstTouch, string title = "VP of Engineering") => string.Join('\t',
+        company, key, "Principal Engineer", $"https://jobs.lever.co/{key}/1", full.Split(' ')[0], full, title, $"https://{key}/team", $"{full.Split(' ')[0].ToLowerInvariant()}@{key}", $"https://{key}/team",
         "abc123", "https://theyard.stevenstout.biz/resume?src=email&r=abc123", "https://theyard.stevenstout.biz/?view=review&r=abc123", "https://theyard.stevenstout.biz/api/go/github?r=abc123",
         "https://theyard.stevenstout.biz/api/go/linkedin?r=abc123", "https://theyard.stevenstout.biz/?doc=author&r=abc123", "platform", lane, firstSeen, firstTouch);
 

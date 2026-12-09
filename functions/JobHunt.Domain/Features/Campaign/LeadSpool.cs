@@ -54,6 +54,12 @@ public sealed record SpoolLead
     public DateTimeOffset? LinkedInInviteSentAt { get; init; }
     public DateTimeOffset? LinkedInAcceptedAt { get; init; }
     public string? ProofKey { get; init; }
+
+    /// <summary>The first phrase the posting asks for, in its own words (FitLine guards it at the send), or null.</summary>
+    public string? AskFor1 { get; init; }
+
+    /// <summary>The second phrase, or null.</summary>
+    public string? AskFor2 { get; init; }
     public string? FollowUpPostSlug { get; init; }
     public int? GhostScore { get; init; }
     public int? BandTop { get; init; }

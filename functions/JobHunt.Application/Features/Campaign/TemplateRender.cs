@@ -11,14 +11,20 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
     public static IReadOnlyList<CampaignTemplate> All { get; } = Load();
 
     /// <summary>
-    /// The version the send renders for a track: A v2 (approved 10/28, the short post-application email with its one
-    /// link) and B v2 (approved with one link in every message, B v1's words with its links list keeping the Site line only: one link in every
-    /// message). Templates are code, not configuration, and change only on an approval, which is why a new one
-    /// arrives as its own files beside the old ones and this one line moves to it: the text that went out can still be
-    /// read back at the version that sent it, A v1 among them, and nothing already sent is rewritten by the change.
-    /// Nothing selects a version that is not current, except A v3 for a lead the leaders lane wrote (LeaderVersion).
+    /// The version the send renders for a track: A v4 (A v2's first line and ask with the fit line after the first
+    /// line and the short check line, ADR-118's addendum on the fit line) and B v2 (approved with one link in every message,
+    /// B v1's words with its links list keeping the Site line only). Templates are code, not configuration, and change only on
+    /// an approval, which is why a new one arrives as its own files beside the old ones and this one line moves to it: the
+    /// text that went out can still be read back at the version that sent it, A v1 to v3 among them, and nothing already sent
+    /// is rewritten by the change. Nothing selects a version that is not current, except the leader's (LeaderVersion) and the
+    /// posted ones (PostedVersion).
     /// </summary>
-    public static string CurrentFor(char track) => track is 'A' or 'B' ? "v2" : "v1";
+    public static string CurrentFor(char track) => track switch
+    {
+        'A' => "v4",
+        'B' => "v2",
+        _ => "v1",
+    };
 
     /// <summary>
     /// The Day 7 follow-up (RULE 25 as amended 12/5, Steve's wording 17:30): F v1, a reply in the first email's thread with
@@ -28,9 +34,12 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
 
     /// <summary>
     /// The version a Track A lead gets when the leaders lane named its person, the leader one level above the seat:
-    /// A v3, whose close asks to be sent down to the team (RULE 73 check 2).
+    /// A v5 (A v3's first line and close, which asks to be sent down to the team, RULE 73 check 2, with the fit line).
     /// </summary>
-    public const string LeaderVersion = "v3";
+    public const string LeaderVersion = "v5";
+
+    /// <summary>The posted versions from 12/9: P v3 to the poster, P v4 to the leader (P v1 and P v2 with the fit line).</summary>
+    public static string PostedVersion(bool leader) => leader ? "v4" : "v3";
 
     /// <summary>The current template for a track.</summary>
     public static CampaignTemplate For(char track) =>
@@ -38,14 +47,14 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
 
     /// <summary>
     /// The template for a posted lead before its application is in: P, A's text with the "I saw" first line
-    /// in place of "I just applied", so nothing says applied before the tracker does. v1 is A v2's (the poster), v2 is A v3's
-    /// (the leader the leaders lane named, and the HR or talent leader).
+    /// in place of "I just applied", so nothing says applied before the tracker does. v3 is A v4's (the poster), v4 is A v5's
+    /// (the leader the leaders lane named, or the HR or talent leader when it named no engineering leader).
     /// </summary>
     public const string PostedId = "P";
 
     /// <summary>
-    /// The template for one lead: for a posted lead with no AppliedAt, P v2 when the leaders lane named its person and P v1
-    /// otherwise; once TrackAFeed has given it its AppliedAt, A v3 or A v2 as for any Track A lead. A v3 for a Track A lead
+    /// The template for one lead: for a posted lead with no AppliedAt, P v4 when the leaders lane named its person and P v3
+    /// otherwise; once TrackAFeed has given it its AppliedAt, A v5 or A v4 as for any Track A lead. A v5 for a Track A lead
     /// the leaders lane wrote, else the current one for its track.
     /// </summary>
     public static CampaignTemplate For(LeadRecord lead)
@@ -54,7 +63,7 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
         {
             bool leader = PostedFeed.IsLeader(lead.CreatedBy);
             return lead.AppliedAt is null
-                ? All.Single(t => t.Id == PostedId && t.Version == (leader ? "v2" : "v1"))
+                ? All.Single(t => t.Id == PostedId && t.Version == PostedVersion(leader))
                 : All.Single(t => t.Id == "A" && t.Version == (leader ? LeaderVersion : CurrentFor('A')));
         }
         return lead.Track == 'A' && TrackAFeed.IsLeadersRun(lead.CreatedBy) ? All.Single(t => t.Id == "A" && t.Version == LeaderVersion) : For(lead.Track);
@@ -81,6 +90,9 @@ public sealed record RenderedEmail(string? Subject, string? Text, string? Html, 
 {
     /// <summary>Whether it rendered.</summary>
     public bool Complete => Subject is not null;
+
+    /// <summary>For a template with a fit line: true when the full line went, false for the fallback; null for any other.</summary>
+    public bool? FullFit { get; init; }
 }
 
 /// <summary>
@@ -148,9 +160,10 @@ public static class TemplateRender
         return new RenderedEmail(subject, Plain(lines), Html(lines), []);
     }
 
-    /// <summary>The variables a lead's row gives the templates.</summary>
-    public static IReadOnlyDictionary<string, string?> Values(LeadRecord lead, DateTimeOffset sendAtUtc) => new Dictionary<string, string?>(StringComparer.Ordinal)
+    /// <summary>The variables a lead's row gives the templates, and the fit line code built for it (FitLine) when one is given.</summary>
+    public static IReadOnlyDictionary<string, string?> Values(LeadRecord lead, DateTimeOffset sendAtUtc, string? fitLine = null) => new Dictionary<string, string?>(StringComparer.Ordinal)
     {
+        ["FitLine"] = fitLine,
         ["FirstName"] = lead.FirstName,
         ["Company"] = lead.CompanyName,
         ["WhatTheyDo"] = lead.WhatTheyDo,

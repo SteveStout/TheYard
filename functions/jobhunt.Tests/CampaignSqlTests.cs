@@ -125,6 +125,8 @@ public sealed partial class CampaignSqlTests
     [InlineData("BlogLink", "Leads", "RefCode")]
     [InlineData("RecommendationsLink", "Leads", "RefCode")]
     [InlineData("Proof", "Leads", "ProofKey")]
+    [InlineData("FitLine", "Leads", "AskFor1")]
+    [InlineData("FitLine", "Leads", "AskFor2")]
     [InlineData("LastDotNetPostingTitle", "Companies", "LastDotNetPostingTitle")]
     [InlineData("LastDotNetPostingMonth", "Companies", "LastDotNetPostingAt")]
     public void Every_template_variable_has_its_column(string variable, string table, string column)

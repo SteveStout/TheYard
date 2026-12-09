@@ -24,4 +24,7 @@ public sealed record CampaignPassResult(string Came, int Open, int Eligible, int
 
     /// <summary>The Gmail thread of each real send, by lead id, for the send-time link-token row (the review, F17).</summary>
     public IReadOnlyDictionary<long, string> Threads { get; init; } = new Dictionary<long, string>();
+
+    /// <summary>The room left under the day's cap after this pass: what the domain search fills (LeaderSearch).</summary>
+    public int Room { get; init; }
 }

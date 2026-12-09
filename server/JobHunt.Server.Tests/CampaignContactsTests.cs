@@ -151,6 +151,19 @@ public sealed class CampaignContactsTests
         Assert.Empty(CampaignContacts.EmailFirst(today + line + "\n"));
     }
 
+    // The fit line's two phrases sit after the seat read (the Function's TrackAContacts.AskForCell): an email-first copy keeps them.
+    [Fact]
+    public void An_email_first_copy_keeps_the_seat_read_and_the_two_phrases()
+    {
+        string row = Posted("Nancy Wang", "1Password", "nancy@1password.com", "linkedin").TrimEnd('\n') + "\thttps://www.linkedin.com/in/nancy-wang/\t2026-12-02\t.NET\tAzure\n";
+
+        string line = Assert.Single(CampaignContacts.EmailFirst(CampaignContacts.Header + "\n" + row));
+
+        string[] cells = line.Split('\t');
+        Assert.Equal("email", cells[19]);
+        Assert.Equal((".NET", "Azure"), (cells[22], cells[23]));
+    }
+
     [Fact]
     public async Task A_verified_send_s_profile_is_written_back_as_the_seat_proof_and_a_moved_person_is_dropped()
     {

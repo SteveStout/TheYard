@@ -221,6 +221,15 @@ public sealed record LeadRecord
     public DateTimeOffset? LinkedInInviteSentAt { get; init; }
     public DateTimeOffset? LinkedInAcceptedAt { get; init; }
     public string? ProofKey { get; init; }
+
+    /// <summary>The posting the lead was named for, whose stored text the fit line's phrases are read against.</summary>
+    public string? PostingUrl { get; init; }
+
+    /// <summary>The first phrase the posting asks for, as the lead run read it.</summary>
+    public string? AskFor1 { get; init; }
+
+    /// <summary>The second phrase.</summary>
+    public string? AskFor2 { get; init; }
     public string? FollowUpPostSlug { get; init; }
     public int? GhostScore { get; init; }
     public int? BandTop { get; init; }

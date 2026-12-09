@@ -164,7 +164,7 @@ public sealed class CampaignSendTests
     {
         var pat = Lead(track, edit: b => b.FirstName = "");
 
-        var email = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(pat, Eight), TemplateRender.OptionalFor(pat));
+        var email = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(pat, Eight, FitLine.Fallback(null)), TemplateRender.OptionalFor(pat));
 
         Assert.False(email.Complete);
         Assert.Equal(["FirstName"], email.Blanks);
@@ -204,10 +204,10 @@ public sealed class CampaignSendTests
     [InlineData('B')]
     public void A_company_mailbox_with_no_first_name_opens_on_the_greeting_alone(char track)
     {
-        var named = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(Lead(track), Eight), TemplateRender.Optional);
+        var named = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(Lead(track), Eight, FitLine.Fallback(null)), TemplateRender.Optional);
         var mailbox = Lead(track, edit: b => { b.FirstName = ""; b.ContactName = "Acme Dental"; b.ContactTitle = LeadSpool.CompanyMailbox; b.ContactEmail = "careers@acmedental.com"; });
-        var email = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(mailbox, Eight), TemplateRender.OptionalFor(mailbox));
-        // A v2 opens on the role since 12/3 (the Check my work line leads, Steve 09:22 CST); B on the greeting.
+        var email = TemplateRender.Render(CampaignTemplate.For(track), TemplateRender.Values(mailbox, Eight, FitLine.Fallback(null)), TemplateRender.OptionalFor(mailbox));
+        // A opens on the role since 12/3 (A v2, the Check my work line leads, Steve 09:22 CST; A v4 keeps that line); B on the greeting.
         string opener = track == 'A' ? "I just applied " : "Good morning! ";
         Assert.True(email.Complete, string.Join(", ", email.Blanks));
         Assert.StartsWith(opener, email.Text, StringComparison.Ordinal);
@@ -831,6 +831,10 @@ internal sealed class LeadRecordBuilder
     public DateTimeOffset CreatedAt { get; set; }
     public string? CreatedBy { get; set; }
     public int Touches { get; set; }
+    public string? PostingUrl { get; set; }
+    public string? AskFor1 { get; set; }
+    public string? AskFor2 { get; set; }
+    public string? ProofKey { get; set; }
 
     public LeadRecord Build() => new()
     {
@@ -857,5 +861,9 @@ internal sealed class LeadRecordBuilder
         CreatedAt = CreatedAt,
         CreatedBy = CreatedBy,
         Touches = Touches,
+        PostingUrl = PostingUrl,
+        AskFor1 = AskFor1,
+        AskFor2 = AskFor2,
+        ProofKey = ProofKey,
     };
 }

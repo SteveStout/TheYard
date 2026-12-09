@@ -15,18 +15,20 @@ public sealed partial class TrackATests
     private static readonly DateTimeOffset Eight = new(2026, 11, 6, 14, 0, 5, TimeSpan.Zero);
 
     [Fact]
-    public void A_v2_is_the_only_A_the_send_selects_and_v1_stays_in_the_code_for_history()
+    public void A_v4_is_the_only_A_the_send_selects_and_v1_to_v3_stay_in_the_code_for_history()
     {
-        Assert.Equal(("A", "v2"), (CampaignTemplate.For('A').Id, CampaignTemplate.For('A').Version));
+        // A v4 from 12/9 (ADR-118, the addendum on the fit line); before it A v2 was current.
+        Assert.Equal(("A", "v4"), (CampaignTemplate.For('A').Id, CampaignTemplate.For('A').Version));
         Assert.Equal("v2", CampaignTemplate.For('B').Version);
         Assert.Contains(CampaignTemplate.All, t => t.Id == "A" && t.Version == "v1");
-        Assert.Equal(["v2"], CampaignTemplate.All.Where(t => t.Id == "A" && t.Version == CampaignTemplate.CurrentFor('A')).Select(t => t.Version));
+        Assert.Contains(CampaignTemplate.All, t => t.Id == "A" && t.Version == "v2");
+        Assert.Equal(["v4"], CampaignTemplate.All.Where(t => t.Id == "A" && t.Version == CampaignTemplate.CurrentFor('A')).Select(t => t.Version));
     }
 
     [Fact]
     public void A_v2_is_sixty_words_or_fewer_with_one_link_and_no_dash_or_tell()
     {
-        var email = TemplateRender.Render(CampaignTemplate.For('A'), TemplateRender.Values(CampaignSendTests.Lead('A'), Eight), TemplateRender.Optional);
+        var email = TemplateRender.Render(CampaignTemplate.All.Single(t => t.Id == "A" && t.Version == "v2"), TemplateRender.Values(CampaignSendTests.Lead('A'), Eight), TemplateRender.Optional);
         Assert.True(email.Complete, string.Join(", ", email.Blanks));
         var words = email.Text!.Split('\n').Where(line => !line.StartsWith("https://", StringComparison.Ordinal)).SelectMany(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
         Assert.InRange(words.Count, 1, 60);
@@ -114,7 +116,7 @@ public sealed partial class TrackATests
         Assert.Equal(12, result.Eligible);
         Assert.Equal(10, result.Written);
         Assert.Equal(["aco1.com", "aco2.com", "aco3.com", "aco4.com"], db.Emails.Take(4).Select(e => e.Key).Order());
-        Assert.All(db.Emails.Take(4), e => Assert.Equal("v2", e.TemplateVersion));
+        Assert.All(db.Emails.Take(4), e => Assert.Equal("v4", e.TemplateVersion));
         Assert.All(db.Emails, e => Assert.True(e.Shadow));
         Assert.Equal(0, mail.Calls);
     }
