@@ -8,7 +8,8 @@ namespace JobHunt.Application.Features.Campaign;
 /// behind it yet is emailed on Day 2 of the campaign, with the "I saw" first line (Templates P-v1 and P-v2). Each pass reads
 /// nightly/posted-contacts-&lt;date&gt;.tsv for the last seven Central days and writes one Track A lead a person with no
 /// AppliedAt, CreatedBy "posted/" and the lane ("posted/&lt;lane&gt;/email" when the browser was down and the email goes
-/// with no Day 0). One person a company by email in thirty days: the leader the leaders lane named first, else the poster;
+/// with no Day 0). One person a company by email in thirty days: the engineering leader the leaders lane named first, else the
+/// poster, and an HR or talent leader only when nobody else was named (ADR-118, the addendum on the fit line);
 /// any other person there is skipped as "one person a company by email", and a company that already has a Track A or
 /// posted lead in the thirty days is left alone, so a lead TrackAFeed has since given its AppliedAt is never written back
 /// to none. It never sends.
@@ -40,7 +41,13 @@ public sealed partial class PostedFeed(IMergeStore store, ITrackABook book, IMxC
     /// <summary>Whether a posted lead's email goes with no Day 0 on LinkedIn.</summary>
     public static bool EmailFirst(string? createdBy) => IsPosted(createdBy) && createdBy!.EndsWith("/" + PostedContacts.Email, StringComparison.Ordinal);
 
-    /// <summary>Whether a posted lead's person was named by the leaders lane (the leader, and the HR or talent leader).</summary>
+    /// <summary>
+    /// Whether a title is an HR or talent leader's (Head of Talent, VP of People, an HR Director): the backup, given a row only
+    /// when nobody else was named for the company and role (ADR-118, the addendum on the fit line; RULE 73's leader one level above stays first).
+    /// </summary>
+    public static bool IsTalent(string? title) => title is not null && Talent().IsMatch(title);
+
+    /// <summary>Whether a posted lead's person was named by the leaders lane (the leader, or the HR or talent leader as its backup).</summary>
     public static bool IsLeader(string? createdBy) => Lane(createdBy) is { } lane && TrackAFeed.RunFor(lane) != TrackAFeed.Run;
 
     /// <summary>The hold for a posted lead whose Day 2 is not due yet.</summary>
@@ -118,7 +125,7 @@ public sealed partial class PostedFeed(IMergeStore store, ITrackABook book, IMxC
         foreach (var company in rows.GroupBy(r => r.Contact.CompanyKey, StringComparer.Ordinal))
         {
             var people = company.GroupBy(r => r.Contact.ContactName, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
-            var chosen = people.FirstOrDefault(p => IsLeader(RunFor(p.Contact.Lane, false))) ?? people[0];
+            var chosen = people.OrderBy(p => IsTalent(p.Contact.ContactTitle) ? 2 : IsLeader(RunFor(p.Contact.Lane, false)) ? 0 : 1).First();
             second += people.Count - 1;
             if (!known.Add(company.Key))
             {
@@ -136,6 +143,7 @@ public sealed partial class PostedFeed(IMergeStore store, ITrackABook book, IMxC
                 WhatTheyDo = "", FirstName = contact.FirstName, ContactName = contact.ContactName, ContactTitle = contact.ContactTitle,
                 ContactEmail = named ? contact.ContactEmail : null, EmailSource = named ? contact.EmailSource : null,
                 AppliedAt = null, AppliedCount = null, ProofKey = contact.ProofKey, RefCode = contact.RefCode, Links = contact.Links,
+                AskFor1 = contact.AskFor1, AskFor2 = contact.AskFor2,
             };
             var inputs = new StrengthInputs(RemoteStance.Unknown, 0, true, null, null, chosen.FirstSeen ?? today, null);
             await book.SaveLeadAsync(companyId, lead, hasMx, Strength.Score(inputs, today), Strength.Hash(inputs), RunFor(contact.Lane, chosen.EmailFirst), now, ct);
@@ -168,6 +176,9 @@ public sealed partial class PostedFeed(IMergeStore store, ITrackABook book, IMxC
         await store.WriteAsync(path, TrackerCsvText.Encode(text.ToString()), ct);
         return string.Create(CultureInfo.InvariantCulture, $" | posted shadow: {emails.Count} would-send in {path}");
     }
+
+    [GeneratedRegex(@"\b(talent|people|human resources|HR|recruit(ing|er|ment)?)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Talent();
 
     [GeneratedRegex(@"\b(DRAFT(ED)?|NOT SENT|SHADOW|DRY)\b", RegexOptions.IgnoreCase)]
     private static partial Regex NotASend();

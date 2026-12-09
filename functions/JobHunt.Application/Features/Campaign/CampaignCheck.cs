@@ -3,14 +3,15 @@ namespace JobHunt.Application.Features.Campaign;
 /// <summary>
 /// The send's rules for one lead, in the review's order (CampaignSend): the former employer, do-not-email, an address with
 /// its public source, not bounced, the follow-up's own rules for a lead already emailed (DaySeven), MX, the company's 30 days
-/// and the do-not-apply list, a live thread, a named person's address, the Track A wait, no blank, WhatTheyDo, no tell, sixty
-/// words, and "applied today" only when true.
+/// and the do-not-apply list, a live thread, a named person's address and never a shared box, the Track A wait, no blank,
+/// WhatTheyDo, no tell, sixty words (the fit line's fallback first, FitLine), and "applied today" only when true.
 /// </summary>
 public static class CampaignCheck
 {
     /// <summary>The rules for one lead in order (ADR-118): the verdict, the rendered email when it passes, and whether a hold marks the row.</summary>
     public static (CampaignVerdict Verdict, RenderedEmail? Email, bool Block) Run(
-        LeadRecord lead, IReadOnlyList<PastSend> sends, IReadOnlyList<DoNotApply> doNotApply, IReadOnlyList<string[]> master, DateOnly today, DateTimeOffset now, FollowUps followUps)
+        LeadRecord lead, IReadOnlyList<PastSend> sends, IReadOnlyList<DoNotApply> doNotApply, IReadOnlyList<string[]> master, DateOnly today, DateTimeOffset now, FollowUps followUps,
+        string? postingText = null)
     {
         var company = CampaignSend.Company(lead);
         var former = company.Names.Select(n => FormerEmployers.Of(n, null)).FirstOrDefault(e => e is not null)
@@ -65,6 +66,12 @@ public static class CampaignCheck
         {
             return (CampaignVerdict.Hold(CampaignSend.SharedBoxNamed), null, false);
         }
+        // No first touch goes to a shared box, not even one greeted as the company's mailbox (the record: the generic HR inboxes
+        // are the ones that fail). The lead waits on a person the domain search names (LeaderSearch).
+        if (LeadSpool.IsCompanyMailbox(lead.ContactTitle))
+        {
+            return (CampaignVerdict.Hold(CampaignSend.SharedBoxWaits), null, false);
+        }
         // A posted lead before its application waits on its Day 2 (PostedFeed.DayTwo); every other Track A lead on its seven days.
         string? wait = lead.Track != 'A' ? null : PostedFeed.IsPosted(lead.CreatedBy) && lead.AppliedAt is null ? PostedFeed.DayTwo(lead, master, today).Hold
             : AppliedWhen.Check(lead.AppliedAt, now) is { Allowed: false } applied ? applied.Reason : null;
@@ -73,12 +80,26 @@ public static class CampaignCheck
             return (CampaignVerdict.Hold(wait), null, false);
         }
         var template = CampaignTemplate.For(lead);
-        var values = TemplateRender.Values(lead, now);
+        if (template.Text.Contains("{WhatTheyDo}", StringComparison.Ordinal) && string.IsNullOrWhiteSpace(lead.WhatTheyDo))
+        {
+            // A row the domain search wrote has no clause yet: it waits, counted, for the lead run to write one.
+            return (CampaignVerdict.Hold(LeaderSearch.NoWhatTheyDo), null, false);
+        }
+        var fit = template.Text.Contains(FitLine.Slot, StringComparison.Ordinal) ? FitLine.Build(lead.AskFor1, lead.AskFor2, lead.ProofKey, postingText) : null;
+        var values = TemplateRender.Values(lead, now, fit?.Line);
         var email = TemplateRender.Render(template, values, TemplateRender.OptionalFor(lead));
         if (!email.Complete)
         {
             return (CampaignVerdict.Hold("blank: " + string.Join(", ", email.Blanks)), null, true);
         }
+        if (fit is { Full: true } && EmailWords.Count(email.Text!) > EmailWords.Max)
+        {
+            // The full line runs the email past sixty words (a long title, named twice by A v5 and P v4): the clause alone goes.
+            fit = fit with { Line = FitLine.Fallback(lead.ProofKey), Full = false, Why = "over sixty words" };
+            values = TemplateRender.Values(lead, now, fit.Line);
+            email = TemplateRender.Render(template, values, TemplateRender.OptionalFor(lead));
+        }
+        email = email with { FullFit = fit?.Full };
         if (template.Text.Contains("{WhatTheyDo}", StringComparison.Ordinal) && WhatTheyDoRule.Check(lead.WhatTheyDo, company.Names) is { } what)
         {
             return (CampaignVerdict.Hold(what), null, true);

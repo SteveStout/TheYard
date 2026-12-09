@@ -10,11 +10,12 @@ namespace JobHunt.Application.Features.Campaign;
 /// A finder behind its wall, so a refusal is never read as "no address found" (21 calls met one on 11/12). When the finder refuses (a restricted account, a key it does not
 /// accept), one bullet goes on dispatch/WALLS.md saying what, the one control, and since when, and every lookup
 /// through this wrapper stops for 24 hours after the last refusal without a call, so nothing more is spent on a
-/// wall only Steve can clear. After 24 hours one call tries again; an address found takes the bullet away. Both the
-/// campaign's address search and the pounce's email leg ask Hunter through this, so they stop together.
+/// wall only Steve can clear. After 24 hours one call tries again; an address found takes the bullet away. The
+/// campaign's address search, its domain search (LeaderSearch) and the pounce's email leg ask Hunter through this, so they
+/// stop together.
 /// </summary>
 /// <param name="control">The one thing Steve does to clear it, as the bullet says it.</param>
-public sealed class WalledFinder(IAddressFinder inner, IMergeStore store, TimeProvider time, string control) : IAddressFinder
+public sealed class WalledFinder(IAddressFinder inner, IMergeStore store, TimeProvider time, string control) : IAddressFinder, ILeaderSearch
 {
     /// <summary>How long lookups stop after a refusal.</summary>
     public static readonly TimeSpan Stop = TimeSpan.FromHours(24);
@@ -30,16 +31,34 @@ public sealed class WalledFinder(IAddressFinder inner, IMergeStore store, TimePr
     /// <inheritdoc />
     public async Task<FoundAddress?> FindAsync(string fullName, string domain, CancellationToken ct)
     {
+        var answer = await GuardAsync(token => inner.FindAsync(fullName, domain, token), ct);
+        await FoundAsync(answer is not null, ct);
+        return answer;
+    }
+
+    /// <summary>The inner finder's domain search behind the same wall; a finder with none names nobody.</summary>
+    public async Task<LeaderAnswer> LeadersAsync(LeaderQuery query, CancellationToken ct)
+    {
+        if (inner is not ILeaderSearch leaders)
+        {
+            return new LeaderAnswer(null, 0);
+        }
+        var answer = await GuardAsync(token => leaders.LeadersAsync(query, token), ct);
+        await FoundAsync(answer.Leader is not null, ct);
+        return answer;
+    }
+
+    private async Task<T> GuardAsync<T>(Func<CancellationToken, Task<T>> call, CancellationToken ct)
+    {
         _walls ??= await ReadAsync(ct);
         var now = time.GetUtcNow();
         if (WallList.Last(_walls, Key) is { } last && now - last < Stop)
         {
             throw new FinderRefusedException(inner.Name, $"walled until {Central(last + Stop)}", called: false);
         }
-        FoundAddress? answer;
         try
         {
-            answer = await inner.FindAsync(fullName, domain, ct);
+            return await call(ct);
         }
         catch (FinderRefusedException refused) when (refused.Called)
         {
@@ -48,12 +67,15 @@ public sealed class WalledFinder(IAddressFinder inner, IMergeStore store, TimePr
             await store.WriteAsync(WallList.Path, TrackerCsvText.Encode(_walls), ct);
             throw;
         }
-        if (answer is not null && WallList.Last(_walls, Key) is not null)
+    }
+
+    private async Task FoundAsync(bool found, CancellationToken ct)
+    {
+        if (found && WallList.Last(_walls!, Key) is not null)
         {
             _walls = WallList.Without(await ReadAsync(ct), Key);
             await store.WriteAsync(WallList.Path, TrackerCsvText.Encode(_walls), ct);
         }
-        return answer;
     }
 
     private string Bullet(string reason, DateTimeOffset now) =>

@@ -75,7 +75,8 @@ public sealed class SqlCampaignStore(string connectionString) : ICompanyBook, IL
             ("@ghost", lead.GhostScore is { } g ? (byte)g : null), ("@band", lead.BandTop), ("@day", DateOnly.FromDateTime(CentralClock.Local(at))),
             ("@strength", strength), ("@step", (short)lead.StrengthStep), ("@why", lead.StrengthWhy is { } w ? Clip(w, 400) : null), ("@hash", inputsHash), ("@at", at),
             ("@blocked", blocked is { } b ? Clip(b, 200) : null), ("@ref", lead.RefCode), ("@resume", lead.Links?.Resume), ("@site", lead.Links?.Site),
-            ("@github", lead.Links?.GitHub), ("@linkedin", lead.Links?.LinkedIn), ("@about", lead.Links?.About), ("@run", Clip(run, 64)));
+            ("@github", lead.Links?.GitHub), ("@linkedin", lead.Links?.LinkedIn), ("@about", lead.Links?.About), ("@run", Clip(run, 64)),
+            ("@ask1", lead.AskFor1 is { } a1 ? Clip(a1, 60) : null), ("@ask2", lead.AskFor2 is { } a2 ? Clip(a2, 60) : null));
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<LeadRecord>> OpenAsync(CancellationToken ct)
@@ -273,6 +274,9 @@ public sealed class SqlCampaignStore(string connectionString) : ICompanyBook, IL
         CreatedAt = r.GetDateTimeOffset(r.GetOrdinal("CreatedAt")),
         CreatedBy = Text(r, "CreatedBy"),
         Touches = r.GetInt32(r.GetOrdinal("Touches")),
+        PostingUrl = Text(r, "PostingUrl"),
+        AskFor1 = Text(r, "AskFor1"),
+        AskFor2 = Text(r, "AskFor2"),
     };
 
     private static string? Text(SqlDataReader r, string column) => r.IsDBNull(r.GetOrdinal(column)) ? null : r.GetString(r.GetOrdinal(column));

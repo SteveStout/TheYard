@@ -91,7 +91,9 @@ public sealed partial class TrackAFeed(IMergeStore store, ITrackABook book, IMxC
         int written = 0, noPerson = 0, noAddress = 0, already = 0;
         foreach (var application in applications)
         {
-            var contact = contacts.LastOrDefault(c => ApplicationCap.Same(c.Company, application.Company));
+            // An HR or talent leader only when nobody else is named for the company (ADR-118, the addendum on the fit line).
+            var contact = contacts.LastOrDefault(c => ApplicationCap.Same(c.Company, application.Company) && !PostedFeed.IsTalent(c.ContactTitle))
+                ?? contacts.LastOrDefault(c => ApplicationCap.Same(c.Company, application.Company));
             if (contact is null)
             {
                 noPerson++;
@@ -114,7 +116,7 @@ public sealed partial class TrackAFeed(IMergeStore store, ITrackABook book, IMxC
                 WhatTheyDo = "", FirstName = contact.FirstName, ContactName = contact.ContactName, ContactTitle = contact.ContactTitle,
                 ContactEmail = named ? contact.ContactEmail : null, EmailSource = named ? contact.EmailSource : null,
                 AppliedAt = applied, AppliedCount = int.TryParse(application.Count, NumberStyles.None, CultureInfo.InvariantCulture, out int count) ? count : null,
-                ProofKey = contact.ProofKey, RefCode = contact.RefCode, Links = contact.Links,
+                ProofKey = contact.ProofKey, RefCode = contact.RefCode, Links = contact.Links, AskFor1 = contact.AskFor1, AskFor2 = contact.AskFor2,
             };
             var inputs = new StrengthInputs(RemoteStance.Unknown, 0, true, null, null, today, null);
             await book.SaveLeadAsync(companyId, lead, hasMx, Strength.Score(inputs, today), Strength.Hash(inputs), RunFor(contact.Lane), now, ct);

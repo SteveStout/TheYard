@@ -21,6 +21,7 @@ internal static class CampaignSql
                l.[ContactEmail], l.[EmailSource], l.[MxChecked], l.[Verified], l.[AppliedAt], l.[LinkedInInviteSentAt], l.[LinkedInAcceptedAt],
                l.[ProofKey], l.[FollowUpPostSlug], l.[GhostScore], l.[BandTop], l.[FirstSeen], l.[StrengthStep], l.[RefCode],
                l.[ResumeLink], l.[SiteLink], l.[GitHubLink], l.[LinkedInLink], l.[AboutLink], l.[CreatedAt], l.[CreatedBy],
+               l.[PostingUrl], l.[AskFor1], l.[AskFor2],
                c.[Id] AS [CompanyId], c.[Key], c.[ParentKey], c.[Names], c.[RemoteStance], c.[LastDotNetPostingAt], c.[LastDotNetPostingTitle], c.[DoNotEmail],
                (SELECT COUNT(*) FROM [campaign].[CompanyEvidence] v WHERE v.[CompanyId] = c.[Id]) AS [Evidence],
                (SELECT COUNT(*) FROM [campaign].[EmailsSent] e WHERE e.[LeadId] = l.[Id] AND e.[Shadow] = 0
@@ -131,15 +132,16 @@ internal static class CampaignSql
             [AppliedAt] = @applied, [AppliedCount] = @count, [LinkedInInviteSentAt] = @invited, [LinkedInAcceptedAt] = @accepted,
             [ProofKey] = @proof, [FollowUpPostSlug] = @slug, [GhostScore] = @ghost, [BandTop] = @band, [Strength] = @strength, [StrengthStep] = @step,
             [StrengthWhy] = COALESCE(@why, l.[StrengthWhy]), [RankInputsHash] = @hash, [RankedAt] = @at, [Blocked] = @blocked,
-            [RefCode] = @ref, [ResumeLink] = @resume, [SiteLink] = @site, [GitHubLink] = @github, [LinkedInLink] = @linkedin, [AboutLink] = @about, [UpdatedAt] = @at
+            [RefCode] = @ref, [ResumeLink] = @resume, [SiteLink] = @site, [GitHubLink] = @github, [LinkedInLink] = @linkedin, [AboutLink] = @about, [UpdatedAt] = @at,
+            [AskFor1] = @ask1, [AskFor2] = @ask2
         WHEN NOT MATCHED THEN INSERT ([CompanyId], [Track], [Company], [RoleTitle], [PostingUrl], [WhatTheyDo], [FirstName], [ContactName], [ContactTitle],
             [ContactEmail], [EmailSource], [MxChecked], [MxCheckedAt], [AppliedAt], [AppliedCount], [LinkedInInviteSentAt], [LinkedInAcceptedAt], [ProofKey],
             [FollowUpPostSlug], [GhostScore], [BandTop], [FirstSeen], [Strength], [StrengthStep], [StrengthWhy], [RankInputsHash], [RankedAt], [Blocked],
-            [RefCode], [ResumeLink], [SiteLink], [GitHubLink], [LinkedInLink], [AboutLink], [CreatedAt], [CreatedBy], [UpdatedAt])
+            [RefCode], [ResumeLink], [SiteLink], [GitHubLink], [LinkedInLink], [AboutLink], [CreatedAt], [CreatedBy], [UpdatedAt], [AskFor1], [AskFor2])
             VALUES (@company, @track, @name, @role, @posting, @what, @first, @contact, @title,
             @email, @source, @mx, CASE WHEN @mx IS NULL THEN NULL ELSE @at END, @applied, @count, @invited, @accepted, @proof,
             @slug, @ghost, @band, @day, @strength, @step, @why, @hash, @at, @blocked,
-            @ref, @resume, @site, @github, @linkedin, @about, @at, @run, @at);
+            @ref, @resume, @site, @github, @linkedin, @about, @at, @run, @at, @ask1, @ask2);
         """;
 
     // A lead waits on the finder when it has no address, or only a shared box (@boxes, TrackAContacts.GeneralBoxes with
@@ -170,6 +172,42 @@ internal static class CampaignSql
         WHERE [ContactEmail] IS NOT NULL AND [Id] IN (SELECT CAST([value] AS bigint) FROM STRING_SPLIT(@ids, ','))
           AND NOT (CHARINDEX('@', [ContactEmail]) > 1
                    AND LEFT([ContactEmail], CHARINDEX('@', [ContactEmail]) - 1) IN (SELECT [value] FROM STRING_SPLIT(@boxes, ',')))
+        """;
+
+    // The domain search's targets (LeaderSearch), in its order. Kind 0: the week's applications the outcomes pass read with no
+    // manager touch (OutreachArm applied_only) and no Track A lead at the company; kind 1: a .NET posting in the board scan's last
+    // 14 days and no lead in 30, with the posting's link; kind 2: a company with leads, none with a person's address, no send in 30.
+    internal const string LeaderTargets = """
+        SELECT 0 AS [Kind], o.[Company], CAST(NULL AS nvarchar(253)) AS [Key], o.[RoleTitle], CAST(NULL AS nvarchar(500)) AS [Url], o.[FirstContact] AS [Day], o.[OpportunityId] AS [Id]
+        FROM [jobhunt].[Opportunity] o
+        WHERE o.[OutreachArm] = 'applied_only' AND o.[FirstContact] >= @week
+          AND NOT EXISTS (SELECT 1 FROM [campaign].[Leads] l WHERE l.[Track] = 'A' AND l.[AppliedAt] >= @weekAt AND l.[Company] = o.[Company])
+        UNION ALL
+        SELECT 1, c.[Names], c.[Key], c.[LastDotNetPostingTitle],
+               (SELECT TOP 1 p.[Url] FROM [jobhunt].[Postings] p WHERE p.[CompanyKey] = c.[Key] AND p.[ClosedAt] IS NULL
+                ORDER BY CASE WHEN p.[Title] = c.[LastDotNetPostingTitle] THEN 0 ELSE 1 END, p.[FirstSeenAt] DESC), c.[LastDotNetPostingAt], c.[Id]
+        FROM [campaign].[Companies] c
+        WHERE c.[LastDotNetPostingAt] >= @fortnight AND c.[DoNotEmail] = 0
+          AND NOT EXISTS (SELECT 1 FROM [campaign].[Leads] l WHERE l.[CompanyId] = c.[Id] AND l.[CreatedAt] >= @monthAt)
+        UNION ALL
+        SELECT 2, c.[Names], c.[Key], NULL, NULL, NULL, c.[Id]
+        FROM [campaign].[Companies] c
+        WHERE c.[DoNotEmail] = 0 AND EXISTS (SELECT 1 FROM [campaign].[Leads] l WHERE l.[CompanyId] = c.[Id] AND l.[Blocked] IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM [campaign].[Leads] l WHERE l.[CompanyId] = c.[Id] AND l.[ContactEmail] IS NOT NULL
+                          AND NOT (CHARINDEX('@', l.[ContactEmail]) > 1 AND LEFT(l.[ContactEmail], CHARINDEX('@', l.[ContactEmail]) - 1) IN (SELECT [value] FROM STRING_SPLIT(@boxes, ','))))
+          AND NOT EXISTS (SELECT 1 FROM [campaign].[EmailsSent] e WHERE e.[Key] = c.[Key] AND e.[Shadow] = 0 AND e.[CentralDay] >= @monthDay)
+        ORDER BY [Kind], [Day], [Id]
+        """;
+
+    internal const string LeaderPosting = """
+        SELECT TOP 1 p.[Url] FROM [jobhunt].[Postings] p WHERE p.[CompanyKey] = @key AND p.[Title] = @title ORDER BY p.[FirstSeenAt] DESC
+        """;
+
+    // The newest stored description of each posting named by link (@urls, one a line), for the fit line's phrases.
+    internal const string PostingTexts = """
+        SELECT p.[Url], d.[Text] FROM [jobhunt].[Postings] p
+        CROSS APPLY (SELECT TOP 1 x.[Text] FROM [jobhunt].[PostingDescriptions] x WHERE x.[PostingKey] = p.[Id] ORDER BY x.[SeenAt] DESC) d
+        WHERE p.[Url] IN (SELECT [value] FROM STRING_SPLIT(@urls, NCHAR(10)))
         """;
 
     // The sequence pass replaces every row (SequenceTouch is rebuilt from the tracker and EmailsSent each time).

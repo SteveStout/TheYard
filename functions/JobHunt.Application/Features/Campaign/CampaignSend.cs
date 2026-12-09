@@ -23,6 +23,9 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
     /// </summary>
     public const string SharedBoxNamed = "shared mailbox under a person's name: waits on the person's own address";
 
+    /// <summary>The hold for a lead whose only address is a shared box greeted as the company's mailbox: no first touch goes to one.</summary>
+    public const string SharedBoxWaits = "shared mailbox: waits on a person";
+
     /// <summary>The wait between two real sends; the tests set it to nothing.</summary>
     public TimeSpan Spacing { get; init; } = CampaignRules.Spacing;
 
@@ -34,6 +37,9 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
 
     /// <summary>Gmail's Sent, which settles a recorded send whose outcome is not known; with none, such a row is left as sent.</summary>
     public ISentSearch? SentBox { get; init; }
+
+    /// <summary>The stored posting texts the fit line's phrases are read against; with none, every fit line is the fallback.</summary>
+    public IPostingTexts? Postings { get; init; }
 
     /// <summary>Runs one pass in a mode.</summary>
     public async Task<CampaignPassResult> RunAsync(CampaignMode mode, CancellationToken ct)
@@ -58,6 +64,8 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         {
             return new CampaignPassResult("unchanged", open.Count, 0, 0, empty, $"{Word(mode)}: {already} already today, cap {CampaignRules.CapFor(dayOfOn)}{settled}");
         }
+        var urls = open.Where(l => l.PostingUrl is { Length: > 0 } && l.Touches == 0).Select(l => l.PostingUrl!).Distinct(StringComparer.Ordinal).ToList();
+        var texts = Postings is { } postings && urls.Count > 0 ? await postings.TextsAsync(urls, ct) : new Dictionary<string, string>();
 
         var master = TrackerCsvText.Parse(TrackerCsvText.Decode(await store.ReadAsync(MergePaths.Master, ct)))
             .Where(row => row.Length >= 7 && int.TryParse(row[0].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out _)).ToList();
@@ -75,7 +83,8 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         {
             bool posted = PostedFeed.IsPosted(lead.CreatedBy) && lead.AppliedAt is null;
             var (verdict, email, block) = posted && Posted == CampaignMode.Off ? (CampaignVerdict.Hold(PostedFeed.SwitchOff), null, false)
-                : Check(lead, TrackAFeed.IsGeneralMailbox(lead.ContactEmail) ? sends : personSends, doNotApply, master, today, now, followUps);
+                : CampaignCheck.Run(lead, TrackAFeed.IsGeneralMailbox(lead.ContactEmail) ? sends : personSends, doNotApply, master, today, now, followUps,
+                    lead.PostingUrl is { } url ? texts.GetValueOrDefault(url) : null);
             if (!verdict.Allowed)
             {
                 string reason = SecondTouch.Key(verdict.Reason);
@@ -171,11 +180,19 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         string postedWords = wouldSend.Count > 0 ? await PostedFeed.ShadowAsync(store, today, wouldSend, ct) : string.Empty;
         postedWords += wouldFollow.Count > 0 ? await DaySeven.ShadowAsync(store, today, wouldFollow, ct) : string.Empty;
         string heldWords = held.Count == 0 ? "none" : string.Join(", ", held.OrderByDescending(h => h.Value).ThenBy(h => h.Key, StringComparer.Ordinal).Select(h => $"{h.Value} {h.Key}"));
-        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}{settled}{postedWords}";
+        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}{settled}{postedWords}{Fits(emails)}";
         string came = written > 0 ? (shadow ? "planned" : "success") : "unchanged";
         var sources = open.Where(l => l.ContactEmail is not null && l.EmailSource is not null)
             .GroupBy(l => CampaignReport.SourceKind(l.EmailSource!, l.Company.Key)).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
-        return new CampaignPassResult(came, open.Count, ready.Count, written, held, line) { Emails = emails, AddressesBySource = sources, Threads = threads };
+        return new CampaignPassResult(came, open.Count, ready.Count, written, held, line) { Emails = emails, AddressesBySource = sources, Threads = threads, Room = Math.Max(0, left - written) };
+    }
+
+    /// <summary>The pass line's fit part: for each template with a fit line, how many full lines and fallbacks went.</summary>
+    public static string Fits(IEnumerable<(LeadRecord Lead, RenderedEmail Email)> emails)
+    {
+        var counts = emails.Where(e => e.Email.FullFit is not null).GroupBy(e => CampaignTemplate.For(e.Lead) is var t ? t.Id + "-" + t.Version : "")
+            .OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count(e => e.Email.FullFit == true)} full {g.Count(e => e.Email.FullFit == false)} fallback").ToList();
+        return counts.Count == 0 ? string.Empty : " | fit: " + string.Join(", ", counts);
     }
 
     /// <summary>

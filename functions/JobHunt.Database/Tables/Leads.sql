@@ -42,6 +42,8 @@ CREATE TABLE [campaign].[Leads] (
     [CreatedAt]              datetimeoffset NOT NULL,
     [CreatedBy]              nvarchar(64)   NOT NULL,  -- the lead run that wrote it
     [UpdatedAt]              datetimeoffset NOT NULL,
+    [AskFor1]                nvarchar(60)   NULL,      -- the first phrase the posting asks for, in its words (FitLine guards it)
+    [AskFor2]                nvarchar(60)   NULL,      -- the second
     CONSTRAINT [PK_Leads] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_Leads_Companies] FOREIGN KEY ([CompanyId]) REFERENCES [campaign].[Companies] ([Id]),
     CONSTRAINT [CK_Leads_Track] CHECK ([Track] IN ('A', 'B')),

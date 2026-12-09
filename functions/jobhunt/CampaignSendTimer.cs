@@ -85,10 +85,26 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
             ISentSearch? sentBox = GoogleCredentials.FromEnvironment() is { } reader ? new GmailSender(http, reader, time) : null;
             // FOLLOWUP_SEND picks what happens to a Day 7 follow-up that is due (DaySeven): shadow writes it to campaign/shadow/, on sends it.
             var followUps = Mode(Environment.GetEnvironmentVariable("FOLLOWUP_SEND"));
-            var result = await new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted, FollowUpMode = followUps }.RunAsync(mode, ct);
+            var leaders = new SqlLeaderBook(sql);
+            var send = new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted, FollowUpMode = followUps, Postings = leaders };
+            var result = await send.RunAsync(mode, ct);
+            // Fill to cap (ADR-118, the addendum on the fit line): the room left asks Hunter's domain search to name leaders behind
+            // the finder's wall and month cap, and a row the send can take today goes in a second pass in the same hour.
+            string fill = string.Empty;
+            if (result.Room > 0 && HunterFinder.FromSetting(Environment.GetEnvironmentVariable(HunterFinder.Setting), http) is { } hunter)
+            {
+                fill = await LeaderSearchAsync(leaders, hunter, result.Room, ct);
+                if (LeaderSearch.WroteSendable(fill))
+                {
+                    var second = await send.RunAsync(mode, ct);
+                    fill += " | second pass: " + second.Line;
+                    result = result with { Written = result.Written + second.Written, Emails = [.. result.Emails, .. second.Emails], Threads = result.Threads.Concat(second.Threads).ToDictionary() };
+                }
+                fill = " | " + fill;
+            }
             var local = CentralClock.Local(time.GetUtcNow());
             await store.EnsureFolderAsync("campaign", ct);
-            await store.AppendAsync(CampaignSend.PassLog, TrackerCsvText.Encode($"{local:yyyy-MM-dd HH:mm:ss} scan: {scan} | {trackA} | {result.Line}\r\n"), ct);
+            await store.AppendAsync(CampaignSend.PassLog, TrackerCsvText.Encode($"{local:yyyy-MM-dd HH:mm:ss} scan: {scan} | {trackA} | {result.Line}{fill}\r\n"), ct);
             log.LogInformation("campaign pass: {Line}", result.Line);
             var day = DateOnly.FromDateTime(local);
             string report = $"{CampaignReport.Folder}/{day:yyyy-MM-dd}.md";
@@ -125,6 +141,23 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
         finally
         {
             RunLines.Write(log, run, time.GetUtcNow());
+        }
+    }
+
+    /// <summary>The domain search's part: a failure is logged and named on the line, and the send's own line still goes.</summary>
+    private async Task<string> LeaderSearchAsync(SqlLeaderBook leaders, HunterFinder hunter, int room, CancellationToken ct)
+    {
+        try
+        {
+            return await new LeaderSearch(leaders, new WalledFinder(hunter, store, time, HunterFinder.Control), new DohMxCheck(http), store, time)
+            {
+                MonthCap = HunterFinder.MonthCapFrom(Environment.GetEnvironmentVariable(HunterFinder.CapSetting)),
+            }.RunAsync(room, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            log.LogError(ex, "domain search failed; the send's line still goes");
+            return $"domain search: FAILED: {ex.GetType().Name}";
         }
     }
 

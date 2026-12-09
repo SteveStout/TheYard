@@ -14,7 +14,7 @@ namespace JobHunt.Infrastructure.Features.Campaign;
 /// cap is the setting HUNTER_MONTHLY_CAP (1,500 on the Starter plan), the free plan's 50 without it; and the pass reads
 /// the searches the plan has left before it asks (IFinderPlan; ADR-118, the addendum on the paid finder).
 /// </summary>
-public sealed class HunterFinder(IHttpClientFactory http, string key) : IAddressFinder, IFinderPlan
+public sealed class HunterFinder(IHttpClientFactory http, string key) : IAddressFinder, IFinderPlan, ILeaderSearch
 {
     /// <summary>The app setting that turns the finder on.</summary>
     public const string Setting = "HUNTER_KEY";
@@ -78,6 +78,84 @@ public sealed class HunterFinder(IHttpClientFactory http, string key) : IAddress
         catch (Exception ex) when (PublicBoardReader.DidNotAnswer(ex, ct))
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Hunter's domain search (https://hunter.io/api-documentation/v2, Domain Search, read 12/9): personal addresses only,
+    /// seniority senior and executive, departments it and executive (Hunter has no "engineering" department; engineering is
+    /// "it"), ten at most. The query names the domain, else the company. Hunter counts a search only when it returns an
+    /// address, and its X-Credits-Used header says what was charged (0 for a repeat in the billing period); with addresses
+    /// and no header it is counted as one. A refusal is thrown as the email finder's is.
+    /// </summary>
+    public async Task<LeaderAnswer> LeadersAsync(LeaderQuery query, CancellationToken ct)
+    {
+        string target = query.Domain is { Length: > 0 } domain ? "domain=" + Uri.EscapeDataString(domain)
+            : query.Company is { Length: > 0 } company ? "company=" + Uri.EscapeDataString(company) : "";
+        if (target.Length == 0)
+        {
+            return new LeaderAnswer(null, 0);
+        }
+        string url = "https://api.hunter.io/v2/domain-search?" + target + "&type=personal&seniority=" + Uri.EscapeDataString("senior,executive")
+            + "&department=" + Uri.EscapeDataString("it,executive") + "&limit=10&api_key=" + Uri.EscapeDataString(key);
+        using var cap = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cap.CancelAfter(Timeout);
+        try
+        {
+            using var answer = await http.CreateClient().GetAsync(url, cap.Token);
+            string body = await answer.Content.ReadAsStringAsync(cap.Token);
+            if (!answer.IsSuccessStatusCode)
+            {
+                return Refused((int)answer.StatusCode, body) is { } reason ? throw new FinderRefusedException(Name, reason, called: true) : new LeaderAnswer(null, 0);
+            }
+            int addresses = Addresses(body);
+            int charged = addresses == 0 ? 0
+                : answer.Headers.TryGetValues("X-Credits-Used", out var used) && double.TryParse(used.FirstOrDefault(), NumberStyles.Float, CultureInfo.InvariantCulture, out double credits) ? (int)Math.Ceiling(credits)
+                : 1;
+            return new LeaderAnswer(ReadLeaders(body), charged);
+        }
+        catch (Exception ex) when (PublicBoardReader.DidNotAnswer(ex, ct))
+        {
+            return new LeaderAnswer(null, 0);
+        }
+    }
+
+    /// <summary>
+    /// The leader a domain search answer names: of the people scored <see cref="MinScore"/> or more, marked valid, the first by
+    /// the leaders lane's order (LeaderSearch.Rank), with the first https page Hunter cites, else its verifier; or null.
+    /// </summary>
+    public static FoundLeader? ReadLeaders(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object
+            || !data.TryGetProperty("emails", out var emails) || emails.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+        static string Str(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+        return emails.EnumerateArray()
+            .Select(e => (Email: Str(e, "value"), First: Str(e, "first_name"), Last: Str(e, "last_name"), Position: Str(e, "position"),
+                Score: e.TryGetProperty("confidence", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetInt32() : 0,
+                Status: e.TryGetProperty("verification", out var v) && v.ValueKind == JsonValueKind.Object ? Str(v, "status") : "",
+                Page: e.TryGetProperty("sources", out var s) && s.ValueKind == JsonValueKind.Array
+                    ? s.EnumerateArray().Select(x => Str(x, "uri")).FirstOrDefault(u => u.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) ?? "" : ""))
+            .Where(p => p.Email.Contains('@', StringComparison.Ordinal) && p.First.Length > 0 && p.Score >= MinScore && p.Status == "valid" && LeaderSearch.Rank(p.Position) >= 0)
+            .OrderBy(p => LeaderSearch.Rank(p.Position))
+            .Select(p => new FoundLeader(p.First, p.Last, p.Position, p.Email, p.Page.Length > 0 ? p.Page : VerifierPage, CompanyKey.Of(p.Email)))
+            .FirstOrDefault();
+    }
+
+    private static int Addresses(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object
+                && data.TryGetProperty("emails", out var emails) && emails.ValueKind == JsonValueKind.Array ? emails.GetArrayLength() : 0;
+        }
+        catch (JsonException)
+        {
+            return 0;
         }
     }
 

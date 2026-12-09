@@ -7902,6 +7902,31 @@
       "prs": [
         451
       ]
+    },
+    {
+      "version": "1.0.5.316",
+      "pr": 452,
+      "sha": "a6fed789",
+      "level": 0,
+      "at": "2026-12-09T19:08:49Z",
+      "waited_seconds": 838,
+      "review_seconds": 876,
+      "conclusion": "success",
+      "reviewed": "full",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 3,
+        "minor": 6,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        452
+      ]
     }
   ]
 }

@@ -23,6 +23,14 @@ public static partial class TrackAContacts
     /// </summary>
     public const string LaneColumn = "Lane";
 
+    /// <summary>
+    /// The place of AskFor1, AskFor2 after it: the two phrases the lead run read in the posting, for the fit line (FitLine).
+    /// They follow every cell a row may already carry, by place, as every reader takes them: Lane, a posted row's FirstSeen and
+    /// FirstTouch (PostedContacts.More) and the seat read leaders.py confirm writes (SeatSource, SeatDate). A row without
+    /// them reads blank, and blank renders the fallback line.
+    /// </summary>
+    public const int AskForCell = 22;
+
     /// <summary>The file for a Central day.</summary>
     public static string File(DateOnly day) => $"nightly/track-a-contacts-{day:yyyy-MM-dd}.tsv";
 
@@ -48,6 +56,8 @@ public static partial class TrackAContacts
                 Cell(12) is null || Cell(10) is null ? null : new SpoolLinks(c[11], c[12], c[13], c[14], c[15], SpoolLinks.BlogFor(c[10]), SpoolLinks.RecommendationsFor(c[10])), Cell(16))
             {
                 Lane = c.Length > Columns.Count ? Cell(Columns.Count) : null,
+                AskFor1 = c.Length > AskForCell ? Cell(AskForCell) : null,
+                AskFor2 = c.Length > AskForCell + 1 ? Cell(AskForCell + 1) : null,
             });
         }
         return (rows, unread);
@@ -95,4 +105,10 @@ public sealed record TrackAContact(string Company, string CompanyKey, string? Ro
 {
     /// <summary>The lane that wrote the row, from its Lane cell, or null when the row has none.</summary>
     public string? Lane { get; init; }
+
+    /// <summary>The first phrase the posting asks for, as the lead run read it, or null.</summary>
+    public string? AskFor1 { get; init; }
+
+    /// <summary>The second phrase, or null.</summary>
+    public string? AskFor2 { get; init; }
 }

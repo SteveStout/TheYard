@@ -30,7 +30,11 @@ public static partial class CampaignContacts
     /// <summary>How many days of the three files are read.</summary>
     public const int Days = 7;
 
-    /// <summary>The posted-contacts file's columns.</summary>
+    /// <summary>
+    /// The posted-contacts file's columns. A row may carry four more after them, read by place: the seat read leaders.py confirm
+    /// writes (SeatSource, SeatDate), then the two phrases the posting asks for (AskFor1, AskFor2, the Function's TrackAContacts.AskForCell)
+    /// that its fit line is built from.
+    /// </summary>
     public static readonly IReadOnlyList<string> Columns =
     [
         "Company", "CompanyKey", "RoleTitle", "PostingUrl", "FirstName", "ContactName", "ContactTitle", "NamePage", "ContactEmail",
@@ -130,7 +134,7 @@ public static partial class CampaignContacts
 
     /// <summary>
     /// The lines to append to today's posted-contacts file when the browser is down: each of today's rows whose first touch
-    /// is LinkedIn and that has an address, written again with FirstTouch "email", once a person.
+    /// is LinkedIn and that has an address, written again with FirstTouch "email" and every cell after it kept, once a person.
     /// </summary>
     /// <param name="today">Today's posted-contacts text, or empty.</param>
     public static IReadOnlyList<string> EmailFirst(string today)
@@ -142,7 +146,8 @@ public static partial class CampaignContacts
         {
             if (already.Add(Key(row[Name])))
             {
-                lines.Add(string.Join('\t', row[..Touch].Append(Email)));
+                // The cells after FirstTouch (the seat read, the fit line's two phrases) go with the row.
+                lines.Add(string.Join('\t', row[..Touch].Append(Email).Concat(row[(Touch + 1)..])));
             }
         }
         return lines;

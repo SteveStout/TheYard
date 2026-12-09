@@ -61,18 +61,40 @@ public sealed class CampaignSharedBoxTests
         Assert.True(Check(CampaignSendTests.Lead(edit: b => b.ContactEmail = "pat.lee@acmedental.com")).Verdict.Allowed);
     }
 
-    [Fact]
-    public void A_box_greeted_as_the_company_mailbox_is_not_under_a_name()
+    // ADR-118, the addendum on the fit line: no first touch goes to a shared box, not even one greeted as the company's
+    // mailbox. Steve 12/9 11:23: the generic HR inboxes are the ones that fail. The lead waits on a person the finder names.
+    [Theory]
+    [InlineData('B', "careers")]
+    [InlineData('B', "hr")]
+    [InlineData('B', "jobs")]
+    [InlineData('B', "info")]
+    public void A_box_greeted_as_the_company_mailbox_waits_on_a_person(char track, string box)
     {
-        var lead = CampaignSendTests.Lead(edit: b =>
+        var lead = CampaignSendTests.Lead(track, edit: b =>
         {
             b.FirstName = "";
             b.ContactName = "";
             b.ContactTitle = LeadSpool.CompanyMailbox;
-            b.ContactEmail = "info@acmedental.com";
+            b.ContactEmail = $"{box}@acmedental.com";
         });
 
-        Assert.NotEqual(CampaignSend.SharedBoxNamed, Check(lead).Verdict.Reason);
+        var (verdict, email, block) = Check(lead);
+
+        Assert.Equal(CampaignSend.SharedBoxWaits, verdict.Reason);
+        Assert.Null(email);
+        Assert.False(block);
+    }
+
+    [Theory]
+    [InlineData("careers")]
+    [InlineData("hr")]
+    [InlineData("jobs")]
+    public void A_Track_A_first_touch_never_goes_to_a_shared_box(string box)
+    {
+        var lead = CampaignSendTests.Lead('A', edit: b => b.ContactEmail = $"{box}@acmedental.com");
+
+        Assert.False(Check(lead).Verdict.Allowed);
+        Assert.Null(Check(lead).Email);
     }
 
     [Fact]

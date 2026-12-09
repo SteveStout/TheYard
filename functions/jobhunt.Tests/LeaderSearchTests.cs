@@ -1,0 +1,276 @@
+using System.Net;
+using System.Text;
+using JobHunt.Application.Features.Campaign;
+using JobHunt.Application.Shared.Walls;
+using JobHunt.Domain.Features.Campaign;
+using JobHunt.Infrastructure.Features.Campaign;
+using Xunit;
+
+namespace JobHunt.Functions.Tests;
+
+/// <summary>
+/// Filling the day's cap (ADR-118, the addendum on the fit line; Steve 12/9 11:23, "it should always be sending to cold
+/// contacts as well if it doesn't have enough and utilizing Hunter.io"): after the send, the room left under the cap asks
+/// Hunter's domain search to name a leader, half again as many searches as the room, the week's applications with no named
+/// person first, then the companies with a fresh .NET posting, then the book's companies with no person's address. A search
+/// counts against the same month's cap as the email finder and stops at the same wall. Every person, company and address
+/// here is made up.
+/// </summary>
+public sealed class LeaderSearchTests
+{
+    // 8:00 CST on Wednesday 9 December 2026.
+    private static readonly DateTimeOffset Eight = new(2026, 12, 9, 14, 0, 5, TimeSpan.Zero);
+
+    private const string Domain = """
+        {"data":{"domain":"northwind.com","emails":[
+          {"value":"hr.lead@northwind.com","type":"personal","confidence":97,"first_name":"Hana","last_name":"Talent","position":"Head of Talent","department":"hr","verification":{"status":"valid"},"sources":[{"uri":"https://northwind.com/about"}]},
+          {"value":"eng.manager@northwind.com","type":"personal","confidence":95,"first_name":"Eli","last_name":"Manager","position":"Engineering Manager","department":"it","verification":{"status":"valid"},"sources":[{"uri":"https://northwind.com/team"}]},
+          {"value":"cto@northwind.com","type":"personal","confidence":60,"first_name":"Cy","last_name":"Low","position":"CTO","department":"executive","verification":{"status":"valid"},"sources":[]},
+          {"value":"dana@northwind.com","type":"personal","confidence":91,"first_name":"Dana","last_name":"Ruiz","position":"Director of Engineering","department":"it","verification":{"status":"valid"},"sources":[{"uri":"https://northwind.com/blog/dana"}]},
+          {"value":"vp@northwind.com","type":"personal","confidence":99,"first_name":"Vic","last_name":"Pending","position":"VP of Engineering","department":"it","verification":{"status":"accept_all"},"sources":[]}
+        ]},"meta":{"results":5}}
+        """;
+
+    [Fact]
+    public void Hunter_s_answer_keeps_the_first_leader_by_the_pattern_s_order_scored_and_valid()
+    {
+        var leader = HunterFinder.ReadLeaders(Domain);
+
+        // The VP is unverified and the CTO under 70, so the Director of Engineering ranks first; the HR leader never.
+        Assert.Equal(new FoundLeader("Dana", "Ruiz", "Director of Engineering", "dana@northwind.com", "https://northwind.com/blog/dana", "northwind.com"), leader);
+        Assert.Null(HunterFinder.ReadLeaders("""{"data":{"domain":null,"emails":[]},"meta":{"results":0}}"""));
+    }
+
+    [Theory]
+    [InlineData("VP of Engineering", 0)]
+    [InlineData("Head of Engineering", 0)]
+    [InlineData("CTO", 1)]
+    [InlineData("Chief Technology Officer", 1)]
+    [InlineData("Director of Engineering", 2)]
+    [InlineData("Senior Engineering Manager", 3)]
+    [InlineData("Engineering Manager", 4)]
+    [InlineData("Head of Talent", -1)]
+    [InlineData("Software Engineer", -1)]
+    public void The_leader_pattern_ranks_titles_in_the_lanes_order(string position, int rank) => Assert.Equal(rank, LeaderSearch.Rank(position));
+
+    [Fact]
+    public async Task The_domain_search_asks_hunter_for_personal_senior_leaders_in_it_and_executive()
+    {
+        var http = new Calls(HttpStatusCode.OK, Domain);
+        var hunter = new HunterFinder(http, "key");
+
+        var answer = await hunter.LeadersAsync(new LeaderQuery("northwind.com", null), CancellationToken.None);
+
+        string url = Assert.Single(http.Urls);
+        Assert.StartsWith("https://api.hunter.io/v2/domain-search?domain=northwind.com&type=personal&seniority=senior%2Cexecutive&department=it%2Cexecutive&limit=10&api_key=", url, StringComparison.Ordinal);
+        Assert.Equal(("Dana Ruiz", 1), (answer.Leader!.FirstName + " " + answer.Leader.LastName, answer.Charged));
+    }
+
+    [Fact]
+    public async Task An_answer_with_no_address_is_not_charged()
+    {
+        var hunter = new HunterFinder(new Calls(HttpStatusCode.OK, """{"data":{"domain":null,"emails":[]},"meta":{"results":0}}"""), "key");
+
+        Assert.Equal(0, (await hunter.LeadersAsync(new LeaderQuery(null, "Northwind"), CancellationToken.None)).Charged);
+    }
+
+    [Fact]
+    public async Task Searches_go_in_order_half_again_the_room_and_each_found_leader_becomes_its_kind_of_row()
+    {
+        var targets = new Targets(
+            new LeaderTarget(LeaderKind.Applied, "Northwind", null, "Staff Software Engineer", null, Eight.AddDays(-2)),
+            new LeaderTarget(LeaderKind.Posted, "Contoso", "contoso.com", "Senior .NET Engineer", "https://boards.example.com/contoso/7", null),
+            new LeaderTarget(LeaderKind.Cold, "Fabrikam", "fabrikam.com", null, null, null),
+            new LeaderTarget(LeaderKind.Cold, "Tailspin", "tailspin.com", null, null, null));
+        var finder = new Leaders();
+        var (search, book, root) = Search(targets, finder, 1500);
+
+        string line = await search.RunAsync(2, CancellationToken.None);
+
+        Assert.Equal(["Northwind", "contoso.com", "fabrikam.com"], finder.Asked);
+        Assert.Equal("domain search: 3 asked for 2 room, 3 found (1 Track A, 1 posted, 1 cold), 0 dropped, 3 of 1500 this month", line);
+        var a = book.Leads.Single(l => l.Lead.Track == "A" && l.Lead.AppliedAt is not null);
+        Assert.Equal(("track-a/leaders-hunter", "Staff Software Engineer", "https://boards.example.com/northwind/staff"), (a.Run, a.Lead.RoleTitle, a.Lead.PostingUrl));
+        var p = book.Leads.Single(l => l.Lead.Track == "A" && l.Lead.AppliedAt is null);
+        Assert.Equal(("posted/leaders-hunter/email", "https://boards.example.com/contoso/7"), (p.Run, p.Lead.PostingUrl));
+        var b = book.Leads.Single(l => l.Lead.Track == "B");
+        Assert.Equal(("hunter", ""), (b.Run, b.Lead.WhatTheyDo));
+        Assert.All(book.Leads, l => Assert.Matches("^[a-z0-9]{6}$", l.Lead.RefCode!));
+        Assert.All(book.Leads, l => Assert.EndsWith("r=" + l.Lead.RefCode, l.Lead.Links!.Site, StringComparison.Ordinal));
+        Assert.Equal("3", File.ReadAllText(Path.Combine(root, "campaign", "finder", "hunter-2026-12.txt")));
+        Assert.Equal(3, Directory.GetFiles(Path.Combine(root, "inbox", "link-tokens")).Length);
+        Assert.Null(LeadSpool.Refuse(a.Lead, new HashSet<string>(["northwind.com"])));
+    }
+
+    [Fact]
+    public async Task No_room_asks_nothing()
+    {
+        var finder = new Leaders();
+        var (search, _, _) = Search(new Targets(new LeaderTarget(LeaderKind.Cold, "Fabrikam", "fabrikam.com", null, null, null)), finder, 1500);
+
+        Assert.Equal("domain search: no room", await search.RunAsync(0, CancellationToken.None));
+        Assert.Empty(finder.Asked);
+    }
+
+    [Fact]
+    public async Task The_month_s_cap_is_the_email_finder_s_and_stops_the_search()
+    {
+        var targets = new Targets(new LeaderTarget(LeaderKind.Cold, "Fabrikam", "fabrikam.com", null, null, null), new LeaderTarget(LeaderKind.Cold, "Tailspin", "tailspin.com", null, null, null));
+        var finder = new Leaders();
+        var (search, _, root) = Search(targets, finder, 50);
+        Directory.CreateDirectory(Path.Combine(root, "campaign", "finder"));
+        File.WriteAllText(Path.Combine(root, "campaign", "finder", "hunter-2026-12.txt"), "49");
+
+        string line = await search.RunAsync(4, CancellationToken.None);
+
+        Assert.Equal(["fabrikam.com"], finder.Asked);
+        Assert.EndsWith("50 of 50 this month", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_domain_searched_this_month_is_not_searched_again()
+    {
+        var targets = new Targets(new LeaderTarget(LeaderKind.Cold, "Fabrikam", "fabrikam.com", null, null, null));
+        var finder = new Leaders { Empty = true };
+        var (search, _, _) = Search(targets, finder, 1500);
+
+        await search.RunAsync(1, CancellationToken.None);
+        await search.RunAsync(1, CancellationToken.None);
+
+        Assert.Single(finder.Asked);
+    }
+
+    [Fact]
+    public async Task A_leader_whose_domain_takes_no_mail_is_dropped()
+    {
+        var finder = new Leaders();
+        var (search, book, _) = Search(new Targets(new LeaderTarget(LeaderKind.Cold, "Fabrikam", "fabrikam.com", null, null, null)), finder, 1500, mx: false);
+
+        Assert.Contains("0 found (0 Track A, 0 posted, 0 cold), 1 dropped", await search.RunAsync(1, CancellationToken.None), StringComparison.Ordinal);
+        Assert.Empty(book.Leads);
+    }
+
+    [Fact]
+    public async Task The_wall_stops_the_domain_search_as_it_stops_the_email_finder()
+    {
+        string root = Root();
+        var refusing = new HunterFinder(new Calls(HttpStatusCode.TooManyRequests, """{"errors":[{"id":"restricted_account"}]}"""), "key");
+        var walled = new WalledFinder(refusing, new FolderMergeStore(root), new Fixed(Eight), HunterFinder.Control);
+
+        await Assert.ThrowsAsync<FinderRefusedException>(() => walled.LeadersAsync(new LeaderQuery("fabrikam.com", null), CancellationToken.None));
+        var again = await Assert.ThrowsAsync<FinderRefusedException>(() => walled.LeadersAsync(new LeaderQuery("tailspin.com", null), CancellationToken.None));
+        Assert.False(again.Called);
+
+        var targets = new Targets(new LeaderTarget(LeaderKind.Cold, "Tailspin", "tailspin.com", null, null, null));
+        var search = new LeaderSearch(targets, walled, new Mx(true), new FolderMergeStore(root), new Fixed(Eight)) { MonthCap = 1500 };
+        Assert.Contains("stopped: walled until", await search.RunAsync(1, CancellationToken.None), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Fill_to_cap_sends_cold_leads_into_the_room_left_and_never_past_the_cap()
+    {
+        var leads = new List<LeadRecord>
+        {
+            CampaignSendTests.Lead('A', "Northwind", "northwind.com"),
+            CampaignSendTests.Lead('A', "Contoso", "contoso.com"),
+        };
+        leads.AddRange(Enumerable.Range(1, 12).Select(i => CampaignSendTests.Lead('B', $"Cold {i}", $"cold{i}.com")));
+        string root = Root();
+        File.WriteAllText(Path.Combine(root, MergePaths.Master), "\"Count\",Person,Company,Communication,Date,Phone/Email,Notes\r\n");
+        var db = new CampaignSendTests.MemoryCampaign(leads);
+        var at = new DateTimeOffset(2026, 10, 24, 13, 0, 5, TimeSpan.Zero);
+        var send = new CampaignSend(db, db, new CampaignSendTests.CountingSender(), new FolderMergeStore(root), new Fixed(at)) { Spacing = TimeSpan.Zero };
+
+        var result = await send.RunAsync(CampaignMode.Shadow, CancellationToken.None);
+
+        Assert.Equal(CampaignRules.DailyCap, result.Written);
+        Assert.Equal(0, result.Room);
+        Assert.Equal(2, db.Emails.Count(e => e.TemplateId == "A"));
+        Assert.Equal(8, db.Emails.Count(e => e.TemplateId + "-" + e.TemplateVersion == "B-v2"));
+        var again = await send.RunAsync(CampaignMode.Shadow, CancellationToken.None);
+        Assert.Equal(0, again.Written);
+    }
+
+    private static string Root()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "leadersearch-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        return root;
+    }
+
+    private static (LeaderSearch Search, Targets Book, string Root) Search(Targets targets, ILeaderSearch finder, int cap, bool mx = true)
+    {
+        string root = Root();
+        return (new LeaderSearch(targets, finder, new Mx(mx), new FolderMergeStore(root), new Fixed(Eight)) { MonthCap = cap }, targets, root);
+    }
+
+    private sealed class Targets(params LeaderTarget[] targets) : ILeaderBook
+    {
+        public List<(SpoolLead Lead, string Run)> Leads { get; } = [];
+
+        public Task<IReadOnlyList<string>> TrackAKeysAsync(DateTimeOffset since, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>([]);
+
+        public Task<IReadOnlyList<string>> PostedKeysAsync(DateTimeOffset since, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>([]);
+
+        public Task<int> CompanyIdAsync(SpoolCompany company, string run, DateTimeOffset at, CancellationToken ct) => Task.FromResult(company.Key.Length);
+
+        public Task SaveLeadAsync(int companyId, SpoolLead lead, bool? mx, int strength, string inputsHash, string run, DateTimeOffset at, CancellationToken ct)
+        {
+            Leads.Add((lead, run));
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<LeaderTarget>> TargetsAsync(DateTimeOffset now, CancellationToken ct) => Task.FromResult<IReadOnlyList<LeaderTarget>>(targets);
+
+        public Task<string?> PostingUrlAsync(string domain, string roleTitle, CancellationToken ct) =>
+            Task.FromResult<string?>(domain == "northwind.com" ? "https://boards.example.com/northwind/staff" : null);
+    }
+
+    private sealed class Leaders : ILeaderSearch
+    {
+        public List<string> Asked { get; } = [];
+
+        public bool Empty { get; init; }
+
+        public string Name => "hunter";
+
+        public Task<LeaderAnswer> LeadersAsync(LeaderQuery query, CancellationToken ct)
+        {
+            string asked = query.Domain ?? query.Company!;
+            Asked.Add(asked);
+            string domain = query.Domain ?? asked.ToLowerInvariant() + ".com";
+            return Task.FromResult(Empty ? new LeaderAnswer(null, 0)
+                : new LeaderAnswer(new FoundLeader("Dana", "Ruiz", "VP of Engineering", $"dana@{domain}", $"https://{domain}/team", domain), 1));
+        }
+    }
+
+    private sealed class Mx(bool has) : IMxCheck
+    {
+        public Task<bool?> HasMxAsync(string domain, CancellationToken ct) => Task.FromResult<bool?>(has);
+    }
+
+    private sealed class Fixed(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class Calls(HttpStatusCode status, string body) : IHttpClientFactory
+    {
+        public List<string> Urls { get; } = [];
+
+        public HttpStatusCode Status { get; } = status;
+
+        public string Body { get; } = body;
+
+        public HttpClient CreateClient(string name) => new(new Handler(this));
+
+        private sealed class Handler(Calls calls) : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                calls.Urls.Add(request.RequestUri!.ToString());
+                return Task.FromResult(new HttpResponseMessage(calls.Status) { Content = new StringContent(calls.Body, Encoding.UTF8, "application/json") });
+            }
+        }
+    }
+}
