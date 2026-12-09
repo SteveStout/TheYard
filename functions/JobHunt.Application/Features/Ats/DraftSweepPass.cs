@@ -18,7 +18,7 @@ public sealed record DraftSweepResult(int Retired, int Kept, int Gone, int Faile
 /// its retired file (a drop request's <c>deleted=</c> line) holds the reason and time, its row keeps the status placed with
 /// the reason <c>retired: why</c>, and reply-drafts.log gains one line; nothing is sent or drafted, and the message it
 /// answered stays in the inbox as it was. In shadow nothing is deleted and nothing is marked: each decision is one line
-/// in the day's would-retire file, and a draft already in it is not read again that day. At most <see cref="DraftSweep.Most"/>
+/// in the day's would-retire file (would-retire, gone or kept), and a draft already in it is not read again that day. At most <see cref="DraftSweep.Most"/>
 /// deletes a run.
 /// </summary>
 /// <param name="store">The job-hunt share.</param>
@@ -131,7 +131,7 @@ public sealed class DraftSweepPass(IMergeStore store, IInboxReader inbox, ICallD
         if (!on)
         {
             await store.EnsureFolderAsync(DraftSweep.WouldFolder, ct);
-            await store.AppendAsync(wouldPath, TrackerCsvText.Encode(DraftSweep.Line(retire ? "would-retire" : "kept", draft, to, why)), ct);
+            await store.AppendAsync(wouldPath, TrackerCsvText.Encode(DraftSweep.Line(!retire ? "kept" : why == DraftSweep.Gone ? "gone" : "would-retire", draft, to, why)), ct);
             return;
         }
         string at = CentralClock.Local(now).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
