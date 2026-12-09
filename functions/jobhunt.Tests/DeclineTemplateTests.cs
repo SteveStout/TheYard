@@ -4,15 +4,15 @@ using Xunit;
 namespace JobHunt.Functions.Tests;
 
 /// <summary>
-/// DECLINE-v1, byte for byte from golden files (each class, the plain part and the HTML part) and from the approved
+/// DECLINE-v2, byte for byte from golden files (each class, the plain part and the HTML part) and from the approved
 /// words themselves; each ReasonLine, no number of his, one question for A and B and none for C; and the Check.
 /// </summary>
 public sealed class DeclineTemplateTests
 {
     /// <summary>The approved text, the link line filled by the shared builder.</summary>
-    private const string Approved = "Pat,\n\nThank you for thinking of me for the Senior Rust Engineer role.\n\n{ReasonLine}\n\nI am targeting fully remote Staff, Principal and Engineering Manager seats on .NET and Azure. Could you put me in touch with the recruiter on your team who handles those roles?\n\nI highly encourage you to check out my portfolio. It shows I can hit the ground running, and it gives you something concrete to put in front of a hiring manager to move me to the top of the pile.\n\nPortfolio\nhttps://theyard.stevenstout.biz/?view=review&r=abc123\n\nHave a wonderful week,\nSteve";
+    private const string Approved = "Pat,\n\nThank you for thinking of me for the Senior Rust Engineer role.\n\n{ReasonLine}\n\nI am targeting fully remote Staff, Lead, Principal and engineering management seats on .NET and Azure. Could you put me in touch with the recruiter on your team who handles those roles?\n\nI highly encourage you to check out my portfolio. It shows I can hit the ground running, and it gives you something concrete to put in front of a hiring manager to move me to the top of the pile.\n\nPortfolio\nhttps://theyard.stevenstout.biz/?view=review&r=abc123\n\nHave a wonderful week,\nSteve";
 
-    private const string Intro = "I am targeting fully remote Staff, Principal and Engineering Manager seats on .NET and Azure. Could you put me in touch with the recruiter on your team who handles those roles?\n\n";
+    private const string Intro = "I am targeting fully remote Staff, Lead, Principal and engineering management seats on .NET and Azure. Could you put me in touch with the recruiter on your team who handles those roles?\n\n";
 
     private static string Golden(string name)
     {
@@ -31,7 +31,7 @@ public sealed class DeclineTemplateTests
     [InlineData(DeclineClass.OffTarget, "a", "My background is .NET and Azure, so this one is not a fit.")]
     [InlineData(DeclineClass.Rate, "b", "The rate is below my range, so I will pass on this one.")]
     [InlineData(DeclineClass.Red, "c", "I will pass on this one.")]
-    public void DECLINE_v1_renders_the_approved_words_byte_for_byte(DeclineClass kind, string file, string reason)
+    public void DECLINE_v2_renders_the_approved_words_byte_for_byte(DeclineClass kind, string file, string reason)
     {
         var mail = DeclineTemplate.Render(kind, "Pat", "Senior Rust Engineer", "Rust contract", "abc123");
         string approved = Approved.Replace("{ReasonLine}", reason, StringComparison.Ordinal);
@@ -40,7 +40,7 @@ public sealed class DeclineTemplateTests
         Assert.Equal(Golden(file + ".html"), mail.Html);
         Assert.Equal("Re: Rust contract", mail.Subject);
         Assert.Empty(DeclineTemplate.Check(mail, kind, "abc123"));
-        Assert.Equal("DECLINE-v1", DeclineTemplate.Version);
+        Assert.Equal("DECLINE-v2", DeclineTemplate.Version);
     }
 
     [Theory]

@@ -378,9 +378,9 @@ describe('the rendering service', () => {
     // The first screen: the claim, the live tile's figure read here so nothing moves, and the one quote.
     expect(html).toContain('Production .NET that stays up.');
     expect(html).toContain('3,010');
-    const drew = recommendations.recommendations.find((entry) => entry.name === 'Drew Dell');
-    expect(drew).toBeDefined();
-    expect(html).toContain(escapeHtml(drew!.pull));
+    const henry = recommendations.recommendations.find((entry) => entry.name === 'Henry Crans');
+    expect(henry).toBeDefined();
+    expect(html).toContain(escapeHtml(henry!.pull));
     expect(html).toContain(
       `Read all ${recommendations.recommendations.length} named recommendations`
     );
@@ -392,14 +392,15 @@ describe('the rendering service', () => {
     expect(html).toContain('0 of 7 seen.');
     expect(html).not.toContain('Do this:');
     expect(html).not.toContain('Mark done');
-    // The named voices under the questions, the pair and the close, drawn from the same read as the first screen's
+    // The voice under the first screen's quote and the six named voices of the band, drawn from the same read as the
     // quote, so nothing moves when the browser takes over.
     for (const name of [
-      'Henry Crans',
+      'Khushbu Shah',
+      'Drew Dell',
       'Sarah Sebestyen',
       'Meagan Colley',
       'Sean Whitesell',
-      'Khushbu Shah',
+      'Micah Johnson',
       'Anthony Fortner',
     ]) {
       const voice = recommendations.recommendations.find((entry) => entry.name === name);

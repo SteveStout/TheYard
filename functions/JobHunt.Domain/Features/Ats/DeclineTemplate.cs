@@ -23,7 +23,7 @@ public enum DeclineClass
 public sealed record DeclineMail(string Subject, string Text, string Html);
 
 /// <summary>
-/// DECLINE-v1, the one text a decided no is sent in: the first name, the thanks naming the role, one plain reason, the
+/// DECLINE-v2, the one text a decided no is sent in: the first name, the thanks naming the role, one plain reason, the
 /// ask for the recruiter who handles his seats (left out of a RED decline, so it asks nothing), the portfolio pitch, the
 /// Portfolio line with the one link the shared builder makes under the send's code, and his sign-off. No number of his
 /// is ever stated. It changes only with Steve's yes, and a new version is a new constant.
@@ -31,7 +31,7 @@ public sealed record DeclineMail(string Subject, string Text, string Html);
 public static partial class DeclineTemplate
 {
     /// <summary>The template's name and version.</summary>
-    public const string Version = "DECLINE-v1";
+    public const string Version = "DECLINE-v2";
 
     /// <summary>The ReasonLine of class A.</summary>
     public const string OffTargetLine = "My background is .NET and Azure, so this one is not a fit.";
@@ -43,7 +43,7 @@ public static partial class DeclineTemplate
     public const string RedLine = "I will pass on this one.";
 
     /// <summary>The paragraph that asks for an introduction, the decline's one question; a RED decline leaves it out.</summary>
-    public const string IntroAsk = "I am targeting fully remote Staff, Principal and Engineering Manager seats on .NET and Azure. Could you put me in touch with the recruiter on your team who handles those roles?";
+    public const string IntroAsk = "I am targeting fully remote Staff, Lead, Principal and engineering management seats on .NET and Azure. Could you put me in touch with the recruiter on your team who handles those roles?";
 
     /// <summary>The portfolio paragraph.</summary>
     public const string Pitch = "I highly encourage you to check out my portfolio. It shows I can hit the ground running, and it gives you something concrete to put in front of a hiring manager to move me to the top of the pile.";

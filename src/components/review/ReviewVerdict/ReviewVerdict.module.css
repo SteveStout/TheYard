@@ -2,10 +2,12 @@
  * Does:      Lays out the review route's first screen as the sales1120 picture: from 1280 the claim, the tiles, the
  *            moves and the roles row in a wide column with the live panel and the quote beside it; under 1280 one column
  *            with those two side by side under it; on a phone the moves come straight after the lede, then the roles
- *            card, then the tiles, so every door is on the first screen. From 640 the three
- *            moves stand in the tiles' own columns, each as wide as the tile above it; from 1280 the two columns end on
- *            one line, the quote's bottom level with the roles row's. The roles card holds its sentence over one row of
- *            five doors, each an icon and its name; on a phone it comes straight after the moves, two doors over three.
+ *            card, then the tiles, so every door is on the first screen. From 640 the four tiles stand in four columns
+ *            and the three moves in the same four, See the work across the first two, so every button meets a tile's
+ *            edges (levelanchor1208); from 1280 the two columns end on one line, the side's last card level with the
+ *            roles row, the quote and the voice under it sharing the spare height. The roles card holds its sentence
+ *            over one row of five doors, each an icon and its name; on a phone it comes straight after the moves, two
+ *            doors over three.
  * Does not:  Lay out the head's grid, its eyebrow, title and lede (PageHead and sales.css do), draw a panel's glass
  *            (panels.css does), a tile (ProofTile.module.css does), the pills' own look
  *            (pills.css does), or the roles row and the live panel (sales.css, op-roles-row and op-live-panel, do).
@@ -121,16 +123,25 @@ section.roles {
   stroke: none;
 }
 
-/* From 640 the first screen's three moves (not the mirror's, which shares .moves) take the tiles' own columns and gap,
-   so each button is exactly as wide as the tile above it, all three the primary's 48 px, with the icon and the words
-   centred as one group. The padding is even on both sides so the group sits in the true middle; the primary's gold ring
-   is a box-shadow and adds no width. */
+/* From 640 the first screen's four tiles (not the mirror's three, which share .tiles) stand in four columns, and its
+   three moves (not the mirror's, which shares .moves) take the same four columns and gap: See the work spans the first
+   two tiles and Resume (PDF) and Book 20 minutes one each, so every button meets a tile's edges, all three the
+   primary's 48 px, with the icon and the words centred as one group. The padding is even on both sides so the group
+   sits in the true middle; the primary's gold ring is a box-shadow and adds no width. */
 @media (min-width: 640px) {
+  ul.tilesFour {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .moveRow {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: stretch;
     gap: var(--space-3);
+  }
+
+  .moveRow > a:first-child {
+    grid-column: span 2;
   }
 
   .moveRow > a {
@@ -143,10 +154,11 @@ section.roles {
   }
 }
 
-/* From 1280 the two columns end on one line (herogap1130): the side stretches to the grid's full height and its last
-   card, the quote, takes what is left; the main column fills its row too, and any room it has over goes between the
-   moves and the roles row, so the roles row's bottom meets the quote's at every desk width. PageHead's grid starts
-   both at the top, which left a band under whichever column was shorter. */
+/* From 1280 the two columns end on one line (herogap1130): the side stretches to the grid's full height and the quote
+   and the voice under it share what is left, so neither stands alone with all of it (levelanchor1208); the main column
+   fills its row too, and any room it has over goes between the moves and the roles row, so the roles row's bottom
+   meets the side's last card's at every desk width. PageHead's grid starts both at the top, which left a band under
+   whichever column was shorter. */
 @media (min-width: 1280px) {
   .main {
     align-self: stretch;
@@ -160,7 +172,8 @@ section.roles {
     align-self: stretch;
   }
 
-  aside.sideFill > :last-child {
+  aside.sideFill > [data-testid='review-lead-quote'],
+  aside.sideFill > [data-mock='hero-voice'] {
     flex: 1 1 auto;
   }
 }

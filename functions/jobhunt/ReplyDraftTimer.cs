@@ -13,7 +13,7 @@ namespace JobHunt.Functions;
 /// each that writes a draft reply in Steve's voice to the share and one line on TODAY.md (ReplyDrafts). When POUNCE_RUN
 /// says live it puts each written draft into its thread's Gmail drafts with the network log's draft writer, which has no
 /// send. Then, live only, it places the requests sessions wrote to the drop folder outbox/drafts (DraftDropPass), each
-/// once, with the same writer. The draft waits for Steve's own "send"; only a decided no in DECLINE-v1 sends itself, and
+/// once, with the same writer. The draft waits for Steve's own "send"; only a decided no in DECLINE-v2 sends itself, and
 /// only with REPLY_DECLINE on (ReplyDeclines). Last, live only and at the first firing of each hour, the draft sweep
 /// (DraftSweepPass) retires the Gmail drafts the Function placed itself that are dead and nobody edited.
 /// </summary>
@@ -31,7 +31,7 @@ namespace JobHunt.Functions;
 /// booked call an email cancelled or moved, deletes the Function's own untouched drafts to that person and rows it;
 /// anything else, unset included, is shadow, which writes dispatch/CALL-CHANGES.md and the would-mail text only; the run
 /// line counts call_changes or would_call_changes. REPLY_DECLINE picks the decided nos' mode (ReplyDeclines): "on", with
-/// POUNCE_RUN live, sends a polite no the rules decide in DECLINE-v1 through the gated sender and reads it back in Sent;
+/// POUNCE_RUN live, sends a polite no the rules decide in DECLINE-v2 through the gated sender and reads it back in Sent;
 /// anything else is shadow, which writes the would-send and drafts as before; the run line counts declined or
 /// would_decline. DRAFT_SWEEP picks the sweep's mode (DraftSweep): "on" deletes a dead draft; anything else, unset
 /// included, is shadow, which writes inbox-pass/would-retire/&lt;day&gt;.tsv and deletes nothing; the run line counts retired
