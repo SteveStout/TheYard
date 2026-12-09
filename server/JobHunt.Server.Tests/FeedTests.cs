@@ -317,6 +317,55 @@ public sealed class FeedTests
     }
 
     [Fact]
+    public async Task A_second_dry_feed_the_same_day_replaces_its_run_folder_s_queue()
+    {
+        // A dry run's folder has one name a Central day, so the second dry run of the day finds the first one's queue there.
+        Morning morning = null!;
+        morning = new Morning(request =>
+        {
+            morning.Share.Files[$"{FeedFolder}-dry/candidates.json"] = """[{"person":"Kim Hot","company":"Delta","seat":"VP Engineering","profile_url":"","hot":"B","why":"Tier 1","common_point":"","common_source":"","band":"","text":"Kim,\n\nYour platform work caught my eye.\n\ntheyard.stevenstout.biz/?r=[code]\n\nWould it be a bad idea to connect?\n\nThanks,\nSteve","action":"invite"}]""";
+            return new ClaudeRun(0, false, ResultLine.Empty);
+        });
+        morning.Config.Lanes["feed"].Enabled = true;
+        const string Path = $"{FeedFolder}-dry/QUEUE-hotmgr-2026-11-03.md";
+        morning.Share.Files[Path] = FeedQueue.Render(Today, new DateTime(2026, 11, 3, 10, 29, 0), $"{FeedFolder}-dry", [Candidate("Ann Old", "Contoso", "B")]);
+        (_, string output) = await morning.Lanes().ExecuteAsync(new RunOptions(true, Lane.Feed), default);
+
+        Assert.DoesNotContain("DEFECT", output, StringComparison.Ordinal);
+        string queue = morning.Share.Files[Path];
+        Assert.Contains("### 1. Kim Hot, Delta (VP Engineering). Code [code].", queue, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ann Old", queue, StringComparison.Ordinal);
+        Assert.Contains($"Queue written and read back: {Path}, 1 blocks.", morning.Share.Files[$"{FeedFolder}-dry/DONE.md"], StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_live_feed_never_replaces_linkedin_proof_s_queue_whole(bool queued)
+    {
+        Morning morning = null!;
+        morning = new Morning(request =>
+        {
+            if (request.Arguments[1].Contains("FEED-LANE.md", StringComparison.Ordinal))
+            {
+                morning.Share.Files[$"{FeedFolder}/candidates.json"] = """{"candidates":[{"person":"Kim Hot","company":"Delta","seat":"VP Engineering","profile_url":"https://www.linkedin.com/in/kimhot","hot":"A","why":"Tier 1","common_point":"Mizzou","common_source":"LinkedIn","band":"$200K","text":"Kim,\n\nYour platform work caught my eye.\n\ntheyard.stevenstout.biz/?r=[code]\n\nWould it be a bad idea to connect?\n\nThanks,\nSteve","action":"invite"}]}""";
+            }
+            return new ClaudeRun(0, false, ResultLine.Empty);
+        });
+        morning.Config.Lanes["feed"].Enabled = true;
+        const string Path = "linkedin-proof/QUEUE-hotmgr-2026-11-03.md";
+        if (queued)
+        {
+            morning.Share.Files[Path] = FeedQueue.Render(Today, new DateTime(2026, 11, 3, 6, 9, 0), FeedFolder, [Candidate("Ann Old", "Contoso", "B")]);
+        }
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Feed), default);
+
+        Assert.Contains("Kim Hot", morning.Share.Files[Path], StringComparison.Ordinal);
+        Assert.Equal(queued, morning.Share.Files[Path].Contains("Ann Old", StringComparison.Ordinal));
+        Assert.DoesNotContain(Path, morning.Share.Written);
+    }
+
+    [Fact]
     public async Task A_message_takes_the_tracker_s_profile_first_and_the_block_s_when_the_tracker_has_none()
     {
         var morning = new Morning(_ => new ClaudeRun(0, false, ResultLine.Empty));

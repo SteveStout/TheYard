@@ -13,7 +13,7 @@ public sealed record FeedTools(IClaudeCli Claude, IProseCheck Prose, UsageReport
 /// candidates.json in its run folder; the program holds every candidate to the gates (FeedQueue), proofreads each text
 /// with check_aiisms.py, and writes the day's queue, which the invites and messages lanes read next. A live run writes
 /// linkedin-proof/QUEUE-hotmgr-&lt;day&gt;.md, and to one already there adds only the people it does not hold; a dry run writes the same file into its run
-/// folder only. The feed mints nothing, sends nothing and writes no tracker row. A person or company named in
+/// folder only, replacing an earlier dry run's of the same day. The feed mints nothing, sends nothing and writes no tracker row. A person or company named in
 /// linkedin-proof/FEED-HOLD.md waits on Steve and is never queued by the feed. Before the model starts it writes
 /// apply-list.tsv in its run folder, the roles the apply lane will work, built by the apply worklist's own gates, so
 /// the model finds RULE 87's poster for each. In a slot run for one caught role the
@@ -124,7 +124,20 @@ public sealed class FeedLane(IShare share, FeedTools tools, ServerConfig config,
             return;
         }
         string? heading = start.Role is { } role ? $"{name[..^3]}: one caught role, {role.Company}, {role.Title}" : null;
-        await share.WriteNewAsync(path, FeedQueue.Render(start.Day, RunSlot.Local(time.GetUtcNow()), folder, kept, heading, start.Role?.Budget == true), ct);
+        string text = FeedQueue.Render(start.Day, RunSlot.Local(time.GetUtcNow()), folder, kept, heading, start.Role?.Budget == true);
+        if (start.Dry)
+        {
+            // A dry run's folder has one name a day, so a second dry run that day replaces the first one's queue.
+            await share.WriteAsync(path, text, ct);
+            if (await share.ReadAsync(path, ct) != text)
+            {
+                throw new IOException($"{path} did not read back as written");
+            }
+        }
+        else
+        {
+            await share.WriteNewAsync(path, text, ct);
+        }
         lines.Add($"Queue written and read back: {path}, {kept.Count} blocks.");
         lines.AddRange(kept.Select((block, index) => BlockLine(block, index + 1)));
     }
