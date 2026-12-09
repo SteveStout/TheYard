@@ -126,6 +126,22 @@ public sealed class CareerPagesTests
     }
 
     [Fact]
+    public async Task A_company_whose_writes_time_out_three_times_is_skipped_and_named_and_the_next_is_kept()
+    {
+        var book = new PostingsTests.Postings { Stalls = call => call <= 3 };
+        var boards = new Boards { ["greenhouse/spacex"] = [Listed("8555708002", "Lead Software Engineer (Full Stack)")] };
+        var pages = new Pages { ["https://beemoautomation.com/principal-engineer.html"] = BeemoPage, ["https://viewnexa.com/careers"] = ListPage };
+        var waited = new List<TimeSpan>();
+
+        string line = await new CareerPageScan(new MemoryShare().Put(CareerPages.File, File), pages, boards, book, new Fixed(Night)) { Wait = PostingsTests.Waited(waited) }.RunAsync(CancellationToken.None);
+
+        Assert.StartsWith("pages: 3 pages, 2 roles, 1 not one role, 1 unread rows, postings_new 1,", line, StringComparison.Ordinal);
+        Assert.EndsWith("skipped 1: Beemo Automation (TimeoutException, 3 tries)", line, StringComparison.Ordinal);
+        Assert.Equal(BoardScan.Waits, waited);
+        Assert.Equal("SpaceX", book.Rows.Single(r => r.Key == book.Described.Single().Key).Posting.BoardToken);
+    }
+
+    [Fact]
     public async Task Nothing_is_read_until_the_table_takes_the_kind_and_no_file_says_so()
     {
         var book = new PostingsTests.Postings { Takes = ["greenhouse", "lever", "ashby"] };

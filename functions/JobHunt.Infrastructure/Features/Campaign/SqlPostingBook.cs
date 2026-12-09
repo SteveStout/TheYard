@@ -16,6 +16,20 @@ public sealed class SqlPostingBook(string connectionString) : IPostingBook, IWat
     /// <summary>SQL Server's error for a row a unique index already holds.</summary>
     private const int DuplicateIndex = 2601;
 
+    /// <summary>
+    /// SQL errors that may pass on a later try: -2 a statement past its timeout, 1205 chosen as a deadlock's victim,
+    /// 40501 the service busy, 40613 the database not available yet, 49918 to 49920 too many requests or operations.
+    /// </summary>
+    private static readonly int[] PassLater = [-2, 1205, 40501, 40613, 49918, 49919, 49920];
+
+    /// <inheritdoc />
+    public string? Transient(Exception ex) => ex switch
+    {
+        SqlException sql when PassLater.Contains(sql.Number) => $"SqlException {sql.Number.ToString(CultureInfo.InvariantCulture)}",
+        TimeoutException => nameof(TimeoutException),
+        _ => null,
+    };
+
     /// <inheritdoc />
     public async Task<bool> ReadyAsync(CancellationToken ct) => Convert.ToInt32(await ScalarAsync(PostingsSql.Ready, ct), CultureInfo.InvariantCulture) == 1;
 

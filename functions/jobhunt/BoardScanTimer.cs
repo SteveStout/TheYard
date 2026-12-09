@@ -14,7 +14,9 @@ namespace JobHunt.Functions;
 /// Every hour on the hour (UTC); acts only in the 1 o'clock hour Central (CentralClock.IsScanHour). It needs
 /// CAMPAIGN_SQL, the database's connection string, managed identity and no secret; without it the pass is blocked
 /// and says so. Its line goes to campaign/pass.log in the shape the send's line had, "scan: " and the scan's counts
-/// with its seconds. A scan that throws is logged and written as FAILED, and the hour ends. No model runs here.
+/// with its seconds. A board whose writes still fail on the third try (a statement past its timeout, tried again 5 s then
+/// 15 s later) is skipped and named on the line, and the scan goes on; the run fails only when every board was skipped
+/// or the scan throws, which is logged and written as FAILED, and the hour ends. No model runs here.
 /// </remarks>
 public sealed class BoardScanTimer(IMergeStore store, IHttpClientFactory http, TimeProvider time, ILogger<BoardScanTimer> log)
 {

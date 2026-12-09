@@ -15,6 +15,9 @@ public sealed class CareerPageScan(IShareReader share, IPageReader pages, IBoard
     /// <summary>How long the scan keeps starting companies, after the board scan's eight minutes.</summary>
     public TimeSpan Budget { get; init; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>How the scan waits between a company's tries (<see cref="BoardScan.Waits"/>); null waits on the clock.</summary>
+    public Func<TimeSpan, CancellationToken, Task>? Wait { get; init; }
+
     /// <summary>Reads every page once and answers the part's line: counts only.</summary>
     public async Task<string> RunAsync(CancellationToken ct)
     {
@@ -29,7 +32,8 @@ public sealed class CareerPageScan(IShareReader share, IPageReader pages, IBoard
         long started = time.GetTimestamp();
         var (rows, unread) = CareerPages.Parse(Encoding.UTF8.GetString(await share.ReadAsync(CareerPages.File, ct)));
         var tally = new BoardScan.Tally();
-        int roles = 0, notOne = 0, left = 0;
+        var skipped = new List<string>();
+        int roles = 0, notOne = 0, left = 0, tried = 0;
         foreach (var company in rows.GroupBy(r => r.Company, StringComparer.OrdinalIgnoreCase))
         {
             if (time.GetElapsedTime(started) >= Budget)
@@ -55,10 +59,16 @@ public sealed class CareerPageScan(IShareReader share, IPageReader pages, IBoard
                 continue;
             }
             roles += found.Count;
-            await BoardScan.KeepAsync(postings, time.GetUtcNow(), new BoardCompany(0, CareerPages.Kind, company.First().Company), found, tally, ct);
+            var now = time.GetUtcNow();
+            var board = new BoardCompany(0, CareerPages.Kind, company.First().Company);
+            tried++;
+            if (await BoardScan.TriedAsync((counts, token) => BoardScan.KeepOnceAsync(postings, now, board, found, counts, token), tally, ex => postings.Transient(ex), Wait ?? BoardScan.Clock(time), ct) is { } error)
+            {
+                skipped.Add($"{board.Token} ({error})");
+            }
         }
-        return $"pages: {rows.Count} pages, {roles} roles, {notOne} not one role, {unread} unread rows, postings_new {tally.New}, postings_changed {tally.Changed}, postings_closed {tally.Closed}, pages_failed {tally.Failed}"
-            + (left > 0 ? $", {left} left at the {Budget.TotalSeconds:0}-second budget" : "");
+        return (skipped.Count > 0 && skipped.Count == tried ? "FAILED: every company skipped, " : "") + $"pages: {rows.Count} pages, {roles} roles, {notOne} not one role, {unread} unread rows, postings_new {tally.New}, postings_changed {tally.Changed}, postings_closed {tally.Closed}, pages_failed {tally.Failed}"
+            + (left > 0 ? $", {left} left at the {Budget.TotalSeconds:0}-second budget" : "") + BoardScan.Skipped(skipped);
     }
 
     /// <summary>A page's roles: a board's engineering titles, the one role a page states, none, or null when it did not answer.</summary>

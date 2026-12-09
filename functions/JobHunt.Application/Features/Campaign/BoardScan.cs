@@ -17,6 +17,12 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
     /// <summary>How long the scan keeps starting boards; under the host's ten-minute limit with room for the rest of the hour's work.</summary>
     public TimeSpan Budget { get; init; } = TimeSpan.FromMinutes(8);
 
+    /// <summary>The waits before a board's second and third tries after a write that may pass on a later try.</summary>
+    public static readonly IReadOnlyList<TimeSpan> Waits = [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15)];
+
+    /// <summary>How the scan waits between a board's tries; null waits on the clock.</summary>
+    public Func<TimeSpan, CancellationToken, Task>? Wait { get; init; }
+
     /// <summary>Scans every board once and answers the part's line: counts only.</summary>
     public async Task<string> RunAsync(CancellationToken ct)
     {
@@ -25,6 +31,7 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
         bool keep = postings is not null && await postings.ReadyAsync(ct);
         int answered = 0, dotNet = 0, read = 0;
         var tally = new Tally();
+        var skipped = new List<string>();
         int left = 0;
         foreach (var company in all)
         {
@@ -43,23 +50,76 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
             read += found.Count;
             var newest = found.Where(p => IsDotNet(p.Title)).OrderByDescending(p => p.Posted ?? DateOnly.MinValue).FirstOrDefault();
             dotNet += found.Count(p => IsDotNet(p.Title));
-            await companies.MarkScannedAsync(company.Id, newest?.Posted ?? (newest is null ? null : DateOnly.FromDateTime(CentralClock.Local(time.GetUtcNow()))), newest?.Title, time.GetUtcNow(), ct);
-            if (keep)
+            var now = time.GetUtcNow();
+            bool marked = false;
+            string? error = await TriedAsync(async (board, token) =>
             {
-                await KeepAsync(postings!, time.GetUtcNow(), company, found, tally, ct);
+                if (!marked)
+                {
+                    await companies.MarkScannedAsync(company.Id, newest?.Posted ?? (newest is null ? null : DateOnly.FromDateTime(CentralClock.Local(now))), newest?.Title, now, token);
+                    marked = true;
+                }
+                if (keep)
+                {
+                    await KeepOnceAsync(postings!, now, company, found, board, token);
+                }
+            }, tally, ex => Transient(postings, ex), Wait ?? Clock(time), ct);
+            if (error is not null)
+            {
+                skipped.Add($"{company.Kind} {company.Token} ({error})");
             }
         }
         string line = $"{all.Count} boards, {answered} answered, {read} postings, {dotNet} .NET" + (left > 0 ? $", {left} left at the {Budget.TotalMinutes:0}-minute budget" : "");
-        return line + (postings is null ? "" : keep
+        return (skipped.Count > 0 && skipped.Count == answered ? "FAILED: every board skipped, " : "") + line + (postings is null ? "" : keep
             ? $", postings_first_seen_24h {tally.FirstSeenDay}, postings_seen {tally.Seen}, postings_new {tally.New}, postings_changed {tally.Changed}, postings_closed {tally.Closed}, postings_failed {tally.Failed}"
-            : ", postings blocked: no_postings");
+            : ", postings blocked: no_postings") + Skipped(skipped);
     }
 
     /// <summary>
-    /// One board's answer kept as rows: seen again, changed, described, new or closed. The employer pages keep theirs
-    /// the same way (CareerPageScan), so a page's role is a posting like any other.
+    /// One board's writes, tried up to three times when a write throws an error that may pass on a later try, 5 s then
+    /// 15 s apart, each try from what the table holds by then. Null when a try finished, its counts added to
+    /// <paramref name="tally"/> (only the try that finishes is counted); else the error's name and the tries spent,
+    /// for the scan to skip that one board and go on to the next. An error that would fail the same way is not tried again.
     /// </summary>
-    internal static async Task KeepAsync(IPostingBook postings, DateTimeOffset now, BoardCompany company, IReadOnlyList<BoardPosting> found, Tally tally, CancellationToken ct)
+    internal static async Task<string?> TriedAsync(Func<Tally, CancellationToken, Task> board, Tally tally, Func<Exception, string?> transient, Func<TimeSpan, CancellationToken, Task> wait, CancellationToken ct)
+    {
+        for (int tries = 1; ; tries++)
+        {
+            var counts = new Tally();
+            try
+            {
+                await board(counts, ct);
+                tally.Add(counts);
+                return null;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                string? name = transient(ex);
+                if (name is null || tries > Waits.Count)
+                {
+                    return $"{name ?? ex.GetType().Name}, {tries} {(tries == 1 ? "try" : "tries")}";
+                }
+                await wait(Waits[tries - 1], ct);
+            }
+        }
+    }
+
+    /// <summary>The book's own answer on whether an error may pass on a later try; with no book, a timeout only.</summary>
+    internal static string? Transient(IPostingBook? postings, Exception ex) =>
+        postings is null ? (ex is TimeoutException ? nameof(TimeoutException) : null) : postings.Transient(ex);
+
+    /// <summary>A wait on the scan's own clock.</summary>
+    internal static Func<TimeSpan, CancellationToken, Task> Clock(TimeProvider time) => (span, ct) => Task.Delay(span, time, ct);
+
+    /// <summary>The line's last part naming every skipped board and its error, or nothing when none was.</summary>
+    internal static string Skipped(IReadOnlyList<string> skipped) => skipped.Count == 0 ? "" : $", skipped {skipped.Count}: {string.Join("; ", skipped)}";
+
+    /// <summary>
+    /// One board's answer kept as rows: seen again, changed, described, new or closed. The employer pages keep theirs
+    /// the same way (CareerPageScan), so a page's role is a posting like any other. A later try (<see cref="TriedAsync"/>)
+    /// reads what the table holds by then: a row its first try wrote is described again and counted as new.
+    /// </summary>
+    internal static async Task KeepOnceAsync(IPostingBook postings, DateTimeOffset now, BoardCompany company, IReadOnlyList<BoardPosting> found, Tally tally, CancellationToken ct)
     {
         var stored = await postings.BoardAsync(company.Kind, company.Token, now - PostingRules.RepostWindow, ct);
         var byId = stored.GroupBy(p => p.PostingId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
@@ -70,7 +130,15 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
             var posting = Of(company.Kind, company.Token, board);
             seenIds.Add(posting.PostingId);
             tally.Seen++;
-            if (byId.TryGetValue(posting.PostingId, out var known))
+            if (byId.TryGetValue(posting.PostingId, out var known) && known.FirstSeenAt == now)
+            {
+                // Written by this scan's first try before a write stalled, perhaps without its description.
+                await postings.DescribeAsync(known.Key, posting.ContentHash, posting.Text, now, ct);
+                tally.New++;
+                tally.FirstSeenDay++;
+                continue;
+            }
+            if (known is not null)
             {
                 tally.FirstSeenDay += known.FirstSeenAt is { } first && now - first <= TimeSpan.FromHours(24) ? 1 : 0;
                 var changes = PostingRules.Changes(known, posting);
@@ -80,14 +148,15 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
                     unchanged.Add(known.Key);
                     continue;
                 }
+                // The description goes before the row's hash moves, so a stall between the two leaves it to the next try.
+                if (described)
+                {
+                    await postings.DescribeAsync(known.Key, posting.ContentHash, posting.Text, now, ct);
+                }
                 await postings.UpdateAsync(known.Key, posting, now, ct);
                 foreach (var (field, old, value) in changes)
                 {
                     await postings.ChangeAsync(known.Key, field, old, value, now, ct);
-                }
-                if (described)
-                {
-                    await postings.DescribeAsync(known.Key, posting.ContentHash, posting.Text, now, ct);
                 }
                 tally.Changed += changes.Count > 0 ? 1 : 0;
                 continue;
@@ -168,5 +237,11 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
 
         /// <summary>Boards that did not answer.</summary>
         public int Failed { get; set; }
+
+        /// <summary>Adds one board's counts to the scan's.</summary>
+        public void Add(Tally board)
+        {
+            (Seen, New, FirstSeenDay, Changed, Closed, Failed) = (Seen + board.Seen, New + board.New, FirstSeenDay + board.FirstSeenDay, Changed + board.Changed, Closed + board.Closed, Failed + board.Failed);
+        }
     }
 }
