@@ -27,6 +27,9 @@ public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Alrea
 {
     /// <summary>Messages the call watch read as a booked call cancelled or moved.</summary>
     public int CallChanges { get; init; }
+
+    /// <summary>Decided nos sent and read back, or in shadow written as would-sends.</summary>
+    public int Declined { get; init; }
 }
 
 /// <summary>
@@ -84,6 +87,9 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
     /// <summary>The call watch, which sees every message read before any other check; null watches nothing.</summary>
     public CallWatchPass? Calls { get; init; }
 
+    /// <summary>The decided nos (ReplyDeclines): the item's decline step, a red message as class C, a decline file before its draft.</summary>
+    public ReplyDeclines? Declines { get; init; }
+
     /// <summary>One pass: queue an item for each waiting message, then place the drafts the items wrote.</summary>
     public async Task<ReplyDraftPass> RunAsync(CancellationToken ct)
     {
@@ -94,7 +100,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
         var threads = new HashSet<string>(StringComparer.Ordinal);
         var window = await inbox.FindInThreadsAsync(SearchAt(now), Most, ct);
         var screen = new ReplyScreenPass(store, inbox, Archive, ScreenOn);
-        var placer = new ReplyDraftPlacer(store, inbox, Rows, EnsureFolderAsync) { Screen = screen };
+        var placer = new ReplyDraftPlacer(store, inbox, Rows, EnsureFolderAsync) { Screen = screen, Declines = Declines };
         var people = new OpenReplies(store);
         IReadOnlySet<string>? names = Rows is not null && Backfill ? await placer.BackfillAsync(now, ct) : null;
         // The rows of the window's ids, one query; null with the rows off or after a SQL error, and then the files decide.
@@ -185,6 +191,10 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
                     await NoteAsync(new ReplyDraftRow(message.Id, message.ThreadId, ReplyDraftRow.Skipped, ReplyDraft.Clip($"screened: {verdict.Reason}")), now, ct);
                     withRow.Add(message.Id);
                     log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} screened {message.Id}: {verdict.Reason}; {done}; no item, no draft\n");
+                    if (Declines is not null && verdict.Check != "blacklist")
+                    {
+                        log.Append(await Declines.RedAsync(message, verdict, now, ct));
+                    }
                     skipped++;
                     continue;
                 }
@@ -220,7 +230,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             // means the item is in the queue.
             await EnsureFolderAsync(ct);
             await store.EnsureFolderAsync(ReplyDraft.Ready, ct);
-            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now, call: change?.Class)), ct);
+            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now, call: change?.Class, decline: Declines is null ? null : new DeclineAsk(Declines.On, await Declines.TargetsAsync(ct)))), ct);
             await store.WriteAsync(ReplyDraft.MarkerTempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.MarkerText(reply, now, verdict.Flags)), ct);
             await store.ReplaceAsync(ReplyDraft.MarkerTempPath(reply.Id), ReplyDraft.Marker(reply.Id), ct);
             await store.ReplaceAsync(ReplyDraft.TempPath(reply.Id), ReplyDraft.ReadyPath(reply.Id), ct);
@@ -229,6 +239,10 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             people.Add(reply);
             queued++;
             log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} queued {ReplyDraft.ReadyPath(reply.Id)} ({(drafts is null ? "dry" : "live")})\n");
+        }
+        if (drafts is not null)
+        {
+            await placer.SettleDeclinesAsync(log, now, ct);
         }
         int placed = drafts is null ? 0
             : Rows is { Broken: false } && settled is not null ? await placer.FromRowsAsync(drafts, log, names, now, ct)
@@ -240,10 +254,10 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
         }
         if (Rows is null)
         {
-            return new ReplyDraftPass(read, waiting, queued, already, placed, skipped) { Screened = screen.Screened, CallChanges = Calls?.Found ?? 0 };
+            return new ReplyDraftPass(read, waiting, queued, already, placed, skipped) { Screened = screen.Screened, CallChanges = Calls?.Found ?? 0, Declined = Declines?.Count ?? 0 };
         }
         Rows.Settle(window.Select(w => w.Id).Distinct(StringComparer.Ordinal).Count(withRow.Contains));
-        return new ReplyDraftPass(read, waiting, queued, already, placed, skipped, Rows.Rows, Rows.Mismatch, Rows.SqlErrors, screen.Screened) { CallChanges = Calls?.Found ?? 0 };
+        return new ReplyDraftPass(read, waiting, queued, already, placed, skipped, Rows.Rows, Rows.Mismatch, Rows.SqlErrors, screen.Screened) { CallChanges = Calls?.Found ?? 0, Declined = Declines?.Count ?? 0 };
     }
 
     private bool folderMade;

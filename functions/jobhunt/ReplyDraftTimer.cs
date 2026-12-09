@@ -13,7 +13,8 @@ namespace JobHunt.Functions;
 /// each that writes a draft reply in Steve's voice to the share and one line on TODAY.md (ReplyDrafts). When POUNCE_RUN
 /// says live it puts each written draft into its thread's Gmail drafts with the network log's draft writer, which has no
 /// send. Then, live only, it places the requests sessions wrote to the drop folder outbox/drafts (DraftDropPass), each
-/// once, with the same writer. Nothing here sends: the draft waits for Steve's own "send".
+/// once, with the same writer. The draft waits for Steve's own "send"; only a decided no in DECLINE-v1 sends itself, and
+/// only with REPLY_DECLINE on (ReplyDeclines).
 /// </summary>
 // #endregion summary
 /// <remarks>
@@ -28,7 +29,10 @@ namespace JobHunt.Functions;
 /// screened or would_screen. CALL_WATCH picks the call watch's mode (CallWatchPass): "on" mails Steve's own address a
 /// booked call an email cancelled or moved, deletes the Function's own untouched drafts to that person and rows it;
 /// anything else, unset included, is shadow, which writes dispatch/CALL-CHANGES.md and the would-mail text only; the run
-/// line counts call_changes or would_call_changes. With CALL_WATCH on, OUTCOMES on and CAMPAIGN_SQL set, a cancel whose
+/// line counts call_changes or would_call_changes. REPLY_DECLINE picks the decided nos' mode (ReplyDeclines): "on", with
+/// POUNCE_RUN live, sends a polite no the rules decide in DECLINE-v1 through the gated sender and reads it back in Sent;
+/// anything else is shadow, which writes the would-send and drafts as before; the run line counts declined or
+/// would_decline. With CALL_WATCH on, OUTCOMES on and CAMPAIGN_SQL set, a cancel whose
 /// words say the role ended also drops one line in outcomes/inbox/ for the outcomes pass's next hourly ingest (OutcomeHandoff).
 /// </remarks>
 public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, TimeProvider time, ILogger<ReplyDraftTimer> log)
@@ -72,7 +76,15 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
                 Drafts = gmailDrafts is null ? null : new WatchDrafts(gmailDrafts),
                 Outcomes = watchOn ? Handoff(share) : null,
             };
-            var pass = await new ReplyDrafts(share, gmail, drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail, Calls = calls }.RunAsync(ct);
+            // A decided no sends only with the live draft writer too, through the same no-email-day gate; shadow is handed no sender.
+            bool declineOn = DeclineLedger.Mode(Environment.GetEnvironmentVariable(DeclineLedger.Setting)) == DeclineLedger.On && gmailDrafts is not null;
+            var sender = declineOn ? new GmailSender(http, google, time) : null;
+            var declines = new ReplyDeclines(share, gmail, declineOn)
+            {
+                Mail = sender is null ? null : new NoEmailDayGate(sender, await NoEmailDayGate.ReadAsync(store, ct), time, HumanMail.Steve),
+                SentBox = sender,
+            };
+            var pass = await new ReplyDrafts(share, gmail, drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail, Calls = calls, Declines = declines }.RunAsync(ct);
             backfilled |= rows is { Broken: false };
             // After the reply drafts are placed, the drop folder's requests, live only: one listing a pass.
             var drop = await new DraftDropPass(share, gmail, gmailDrafts is null ? null : new DropDrafts(gmailDrafts)).RunAsync(time.GetUtcNow(), ct);
@@ -80,7 +92,7 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             {
                 log.LogWarning(failed, "reply drafts: a SQL call failed, so this firing decided from its files");
             }
-            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened).Count(watchOn ? "call_changes" : "would_call_changes", pass.CallChanges);
+            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened).Count(watchOn ? "call_changes" : "would_call_changes", pass.CallChanges).Count(declineOn ? "declined" : "would_decline", pass.Declined);
             if (gmailDrafts is not null)
             {
                 run.Count("drop_placed", drop.Placed).Count("drop_refused", drop.Refused).Count("drop_deleted", drop.Deleted).Count("drop_wrapped", drop.Wrapped);

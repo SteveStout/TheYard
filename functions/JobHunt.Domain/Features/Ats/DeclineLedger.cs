@@ -1,0 +1,135 @@
+using System.Globalization;
+
+namespace JobHunt.Domain.Features.Ats;
+
+/// <summary>One line of the declines ledger: a decided no sent, pending or would-sent.</summary>
+/// <param name="At">When the line was written.</param>
+/// <param name="Id">The Gmail message id it answers.</param>
+/// <param name="Thread">The thread.</param>
+/// <param name="Address">The address it went to, lower case.</param>
+/// <param name="Name">The person's name as the card shows it.</param>
+/// <param name="Company">The company as the screen names it.</param>
+/// <param name="Class">The class's letter.</param>
+/// <param name="Status">pending, retry, sent, missed, held or would.</param>
+/// <param name="MessageId">The sent message's Gmail id, or empty.</param>
+/// <param name="Code">The send's code.</param>
+public sealed record DeclineEntry(DateTimeOffset At, string Id, string Thread, string Address, string Name, string Company, string Class, string Status, string MessageId, string Code);
+
+/// <summary>
+/// REPLY_DECLINE and the files a decided no leaves. On sends; anything else, unset included, is shadow, which writes the
+/// would-send under inbox-pass/would-declines/&lt;day&gt;/ and still drafts as today. Each send writes lines in
+/// inbox-pass/declines-sent/&lt;day&gt;.tsv: pending before it goes, sent once Sent shows it; shadow writes the same
+/// line, status would, in inbox-pass/would-declines/&lt;day&gt;.tsv, so its cap and its company rule read as on's would.
+/// </summary>
+public static class DeclineLedger
+{
+    /// <summary>The switch.</summary>
+    public const string Setting = "REPLY_DECLINE";
+
+    /// <summary>The switch's two modes.</summary>
+    public const string On = "on", Shadow = "shadow";
+
+    /// <summary>The most decided nos a Central day.</summary>
+    public const int Most = 5;
+
+    /// <summary>A company gets one decided no in this many days.</summary>
+    public const int CompanyDays = 30;
+
+    /// <summary>The lane a decline's code is spooled under, and the word its tracker note opens with.</summary>
+    public const string Lane = "ReplyDecline";
+
+    /// <summary>The ledger statuses.</summary>
+    public const string Pending = "pending", Retry = "retry", Sent = "sent", Missed = "missed", Held = "held", Would = "would";
+
+    /// <summary>The sent ledger's folder.</summary>
+    public const string SentFolder = "inbox-pass/declines-sent";
+
+    /// <summary>The would-declines folder.</summary>
+    public const string WouldFolder = "inbox-pass/would-declines";
+
+    /// <summary>The mode a REPLY_DECLINE value names.</summary>
+    /// <param name="value">The setting, or null when unset.</param>
+    public static string Mode(string? value) => string.Equals(value?.Trim(), On, StringComparison.OrdinalIgnoreCase) ? On : Shadow;
+
+    /// <summary>The sent ledger of a Central day; the card reads it (TodayDeclines.Path, held equal by DeclineLedgerTests).</summary>
+    /// <param name="day">The Central day.</param>
+    public static string SentPath(DateOnly day) => $"{SentFolder}/{day:yyyy-MM-dd}.tsv";
+
+    /// <summary>The would-send ledger of a Central day.</summary>
+    /// <param name="day">The Central day.</param>
+    public static string WouldPath(DateOnly day) => $"{WouldFolder}/{day:yyyy-MM-dd}.tsv";
+
+    /// <summary>The would-send's HTML, one file a message.</summary>
+    /// <param name="day">The Central day.</param>
+    /// <param name="id">The Gmail message id.</param>
+    public static string WouldHtml(DateOnly day, string id) => $"{WouldFolder}/{day:yyyy-MM-dd}/{id}.html";
+
+    /// <summary>One ledger line, tab-separated, tabs and line breaks in a cell made spaces.</summary>
+    /// <param name="e">The entry.</param>
+    public static string Line(DeclineEntry e) =>
+        string.Join('\t', new[] { e.At.ToString("O", CultureInfo.InvariantCulture), e.Id, e.Thread, e.Address, e.Name, e.Company, e.Class, e.Status, e.MessageId, e.Code }
+            .Select(c => (c ?? string.Empty).Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '))) + "\n";
+
+    /// <summary>The ledger's lines that read.</summary>
+    /// <param name="text">One or more ledger files' text.</param>
+    public static IReadOnlyList<DeclineEntry> Read(string text) =>
+        [.. (text ?? string.Empty).Split('\n').Select(l => l.TrimEnd('\r').Split('\t')).Where(c => c.Length >= 10)
+            .Select(c => DateTimeOffset.TryParse(c[0], CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? new DeclineEntry(at, c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9]) : null)
+            .OfType<DeclineEntry>()];
+
+    /// <summary>Each id's newest line.</summary>
+    /// <param name="entries">The ledger's lines.</param>
+    public static IReadOnlyDictionary<string, DeclineEntry> Latest(IReadOnlyList<DeclineEntry> entries) =>
+        entries.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.OrderBy(e => e.At).Last(), StringComparer.Ordinal);
+
+    /// <summary>The ids that count as gone (every status but held): no second decline goes to them, their address or their company.</summary>
+    /// <param name="entries">The ledger's lines.</param>
+    public static IReadOnlyList<DeclineEntry> Gone(IReadOnlyList<DeclineEntry> entries) =>
+        [.. Latest(entries).Values.Where(e => e.Status != Held)];
+}
+
+/// <summary>What the gates read for one decided no.</summary>
+/// <param name="Id">The Gmail message id.</param>
+/// <param name="Address">The address it would go to.</param>
+/// <param name="Subject">The message's subject.</param>
+/// <param name="Company">The company as the screen names it.</param>
+/// <param name="Blacklisted">True when BLACKLIST.md names the sender or the company.</param>
+/// <param name="SteveWrote">True when a message of Steve's is in the thread, read now.</param>
+/// <param name="History">True when the tracker shows a call, an interview or a submittal with the sender.</param>
+/// <param name="ClassReason">Why the class check failed, or null.</param>
+/// <param name="Checks">The render's failed checks.</param>
+/// <param name="Ledger">The ledger's lines, every day.</param>
+/// <param name="Day">The Central day.</param>
+/// <param name="NoEmailDay">The no-email-day gate's reason, or null.</param>
+public sealed record DeclineCase(string Id, string Address, string Subject, string Company, bool Blacklisted, bool SteveWrote, bool History, string? ClassReason,
+    IReadOnlyList<string> Checks, IReadOnlyList<DeclineEntry> Ledger, DateOnly Day, string? NoEmailDay);
+
+/// <summary>
+/// The gates before a decided no goes, in order, each with its logged reason; the first that holds is the answer: a person
+/// (ReplySender), not a LinkedIn relay, not on BLACKLIST.md, no message of Steve's in the thread, no call, interview or
+/// submittal on the tracker, no decline to the address ever and none to the company in 30 days, the class check, the
+/// render's Check, at most five a Central day, not a no-email day.
+/// </summary>
+public static class DeclineGates
+{
+    /// <summary>The first gate that holds, or null when the decline may go.</summary>
+    /// <param name="c">What the gates read.</param>
+    public static string? First(DeclineCase c)
+    {
+        string address = c.Address.Trim().ToLowerInvariant();
+        var gone = DeclineLedger.Gone(c.Ledger).Where(e => e.Id != c.Id).ToList();
+        string company = c.Company.Trim().ToLowerInvariant();
+        return (ReplySender.Of(address, c.Subject) ?? (Mail.IsMachine(address) ? "a machine address" : null)) is { } machine ? $"not a person: {machine}"
+            : ReplyDraft.IsLinkedIn(address) ? "a LinkedIn relay"
+            : c.Blacklisted ? "blacklisted"
+            : c.SteveWrote ? "Steve has written in the thread"
+            : c.History ? "a call, interview or submittal on the tracker"
+            : gone.Any(e => e.Address == address) ? "a decline went to this address before"
+            : company.Length > 0 && gone.Any(e => e.Company.Trim().ToLowerInvariant() == company && (c.Day.DayNumber - DateOnly.FromDateTime(CentralClock.Local(e.At)).DayNumber) < DeclineLedger.CompanyDays)
+                ? $"a decline went to this company in {DeclineLedger.CompanyDays} days"
+            : c.ClassReason is { } why ? why
+            : c.Checks.Count > 0 ? $"check: {string.Join(", ", c.Checks)}"
+            : gone.Count(e => DateOnly.FromDateTime(CentralClock.Local(e.At)) == c.Day) >= DeclineLedger.Most ? $"the day's {DeclineLedger.Most} are gone"
+            : c.NoEmailDay;
+    }
+}

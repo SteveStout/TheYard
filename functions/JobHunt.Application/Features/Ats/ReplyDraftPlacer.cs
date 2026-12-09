@@ -11,12 +11,15 @@ namespace JobHunt.Application.Features.Ats;
 /// <param name="inbox">The inbox, read only, to read a thread again right before its draft is placed.</param>
 /// <param name="rows">The rows, or null while they are off.</param>
 /// <param name="ensureFolder">Makes the reply-drafts folder before the first write of the pass.</param>
-public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, ReplyDraftLedger? rows, Func<CancellationToken, Task> ensureFolder)
+public sealed partial class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, ReplyDraftLedger? rows, Func<CancellationToken, Task> ensureFolder)
 {
     private readonly LinkCodes codes = new(store);
 
     /// <summary>The pass's reply screen, which records an item's screened close; null leaves such a close where it is.</summary>
     public ReplyScreenPass? Screen { get; init; }
+
+    /// <summary>The pass's decided nos (ReplyDeclines); null leaves a decline file where it is and places the draft.</summary>
+    public ReplyDeclines? Declines { get; init; }
 
     /// <summary>The codes taken, read once a pass and only when a draft is placed.</summary>
     private HashSet<string>? taken;
@@ -76,6 +79,11 @@ public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, Repl
                 await ScreenedAsync(id, log, now, ct);
                 continue;
             }
+            if (Declines is not null && names.Contains($"{id}.decline.json") && !names.Contains($"{id}.decline.held") && names.Contains($"{id}.md")
+                && await DeclineAsync(id, names.Contains($"{id}.draft.md"), log, now, ct))
+            {
+                continue;
+            }
             if (!names.Contains($"{id}.draft.md") || !names.Contains($"{id}.md"))
             {
                 continue;  // the item has not written its draft yet, or never will; its row stays queued
@@ -102,6 +110,15 @@ public sealed class ReplyDraftPlacer(IMergeStore store, IInboxReader inbox, Repl
             if (!await store.ExistsAsync(ReplyDraft.StalePath(id), ct) && !await store.ExistsAsync(ReplyDraft.PlacedPath(id), ct) && await store.ExistsAsync(ReplyDraft.Marker(id), ct))
             {
                 await ScreenedAsync(id, log, now, ct);
+            }
+        }
+        var names = listed.Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
+        foreach (MergeEntry file in listed.Where(f => Declines is not null && f.Name.EndsWith(".decline.json", StringComparison.Ordinal)).OrderBy(f => f.Name, StringComparer.Ordinal))
+        {
+            string id = file.Name[..^".decline.json".Length];
+            if (!names.Contains($"{id}.decline.held") && !names.Contains($"{id}.placed") && !names.Contains($"{id}.stale") && names.Contains($"{id}.md"))
+            {
+                await DeclineAsync(id, names.Contains($"{id}.draft.md"), log, now, ct);
             }
         }
         foreach (MergeEntry file in listed.Where(f => f.Name.EndsWith(".draft.md", StringComparison.Ordinal)).OrderBy(f => f.Name, StringComparer.Ordinal))

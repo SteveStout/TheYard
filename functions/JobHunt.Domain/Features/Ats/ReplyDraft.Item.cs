@@ -22,11 +22,13 @@ public static partial class ReplyDraft
     /// <param name="at">When the pass found it.</param>
     /// <param name="fix">The reason the placer refused the first draft, for the item written again; null for the first item.</param>
     /// <param name="call">The call watch's class when the message cancelled or moved a booked call (CallChange), else null.</param>
-    public static string Item(WaitingReply reply, bool live, DateTimeOffset at, string? fix = null, string? call = null)
+    /// <param name="decline">The decided-no step's switch and target words, or null for an item that drafts only.</param>
+    /// <param name="held">Why the Function held this message's decided no, for the draft item written in its place; null otherwise.</param>
+    public static string Item(WaitingReply reply, bool live, DateTimeOffset at, string? fix = null, string? call = null, DeclineAsk? decline = null, string? held = null)
     {
-        string lane = fix is null ? Lane(reply.Id) : FixLane(reply.Id);
+        string lane = held is not null ? HeldLane(reply.Id) : fix is null ? Lane(reply.Id) : FixLane(reply.Id);
         string stamp = at.UtcDateTime.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "Z";
-        string done = $@"J:\inbox-pass\reply-drafts\{stamp}-{reply.Id}{(fix is null ? "" : "-fix")}-DONE.md";
+        string done = $@"J:\inbox-pass\reply-drafts\{stamp}-{reply.Id}{(held is not null ? "-draft" : fix is null ? "" : "-fix")}-DONE.md";
         string draft = $"/mnt/j/{DraftPath(reply.Id)}";
         string who = reply.Name.Length > 0 ? $"{reply.Name} <{reply.To}>" : reply.To;
         string received = CentralClock.Local(reply.At).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
@@ -47,6 +49,11 @@ public static partial class ReplyDraft
         item.Append($"Done_note: {done}\n\n");
         item.Append($"# {lane}: a draft for one reply from a person\n\n");
         item.Append("> RULES FIRST: read systemRules.md before acting on this file (MASTER RULE: if stuck or a tech glitch happens, retry, then reread the .md rules).\n\n");
+        if (held is not null)
+        {
+            item.Append("## Decline held\n\n");
+            item.Append($"The Function held this message's decided no: `{held}`. Nothing was sent. Write the reply as a draft for Steve's send by the steps below; write no decline file.\n\n");
+        }
         if (fix is not null)
         {
             item.Append("## Needs fix\n\n");
@@ -66,6 +73,10 @@ public static partial class ReplyDraft
         }
         string screened = $"/mnt/j/{ScreenedPath(reply.Id)}";
         steps.Add($"{FitStep} Run `python3 /mnt/j/tools/fit_line.py --root /mnt/j --company \"<the company the message or the person's tracker rows name>\" --person \"{reply.Name.Replace("\"", "", StringComparison.Ordinal)}\" --address {reply.To}`, adding `--band-low`, `--band-top` and `--band-source` when the message states a band. Then score the red flag line, `RED FLAG: <GREEN|YELLOW|RED>, <n> flags: <top flag with source> | PROBE: \"<one question>\"`, from the eleven flags and F1 to F5 as CONVENTIONS.md check 2 words them (`grep -n \"THE FIT LINE AND THE RED FLAG LINE\" /mnt/j/CONVENTIONS.md`); a `flags=` line in the marker names the first-contact flags the Function's screen already found. The `FIT:` line and the `RED FLAG:` line are the first two lines of your DONE note. When fit_line.py exits 2 (PAY SKIP, a BLACKLIST hit, the firm's history) or the red flag line is RED: write NO draft file and no TODAY.md line, write the one line `screened: <the FIT or RED FLAG verdict>` to {screened}.tmp and rename it to {screened} with one `mv`, close with the DONE note saying `screened: <verdict>`, and stop: the Function logs it and takes the thread out of the inbox. YELLOW or a flag: draft by the steps below.");
+        if (decline is not null && !linkedIn)
+        {
+            steps.Add(DeclineStepText(reply.Id, decline));
+        }
         steps.Add("Read /mnt/j/writing-samples.md and /mnt/j/standard-answers.md for his voice and his settled answers.");
         steps.Add($"Read the CONVENTIONS.md fragments {string.Join(", ", Fragments.Take(Fragments.Count - 1))} and {Fragments[^1]} before drafting (`grep -n` each one in /mnt/j/CONVENTIONS.md and read it whole).");
         steps.Add("No contractions anywhere in the draft.");

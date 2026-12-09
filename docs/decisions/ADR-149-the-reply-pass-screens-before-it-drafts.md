@@ -57,3 +57,7 @@ The checks are pure Domain code in the Ats slice (`ReplyScreen`, `FirstContact`)
 - [`functions/JobHunt.Domain/Shared/Companies/Blacklist.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Shared/Companies/Blacklist.cs) - the addresses and domains a row writes out
 - [`functions/JobHunt.Domain/Features/Card/TodayScreened.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Card/TodayScreened.cs) - the card's closing tally
 - [`functions/jobhunt.Tests/ReplyScreenTests.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/jobhunt.Tests/ReplyScreenTests.cs) - the test
+
+## Addendum, 2026-12-08 (1.0.5.304): a red sender gets the short decline
+
+What stopped being true: that a red message is only logged and archived until a polite-no lane exists (Consequences, the fourth line). With REPLY_SCREEN on, a message held by a carried verdict or two first-contact flags is also handed to the decided nos as class C (ADR: A decided no sends itself): one DECLINE-v1 with the RED reason line and no question, after every gate, once per company in 30 days, so a blast's later copies get nothing. A blacklisted sender still gets no reply at all. In shadow it is written as the would-send only. ReplyDeclineTests holds it.

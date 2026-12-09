@@ -197,6 +197,10 @@ public static class TodayCard
         {
             body.Append('\n').Append(screened).Append('\n');
         }
+        if (TodayDeclines.Line(inputs.Declines) is { } declined)
+        {
+            body.Append('\n').Append(declined).Append('\n');
+        }
 
         string text = body.ToString();
         int minutes = Minutes(text);

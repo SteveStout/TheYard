@@ -98,6 +98,7 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             Waiting = TodayCard.WaitingLine(await TextAsync(TodayCard.WaitingPath, ct)),
             LinkedIn = await LinkedInAsync(ct),
             Screened = await TextAsync(TodayScreened.Path(yesterday), ct) + await TextAsync(TodayScreened.Path(DateOnly.FromDateTime(local)), ct),
+            Declines = await TextAsync(TodayDeclines.Path(yesterday), ct) + await TextAsync(TodayDeclines.Path(DateOnly.FromDateTime(local)), ct),
         };
     }
 

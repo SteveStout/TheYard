@@ -147,21 +147,22 @@ public sealed class MergerWatch(IMergeStore store, TimeProvider time, ILogger<Me
         informational?.IndexOf('+', StringComparison.Ordinal) is int plus and >= 0 && plus < informational.Length - 1 ? informational[(plus + 1)..] : null;
 
     /// <summary>The processes' switches, by name, as the app's settings hold them: names and words only, never another setting.</summary>
-    public static readonly IReadOnlyList<string> SwitchNames = ["ATS_SWEEP", "LEADS", "LEADS_LIST", "TRIAGE", "REPLY_ON_HUMAN", "MERGER", "APPENDS", "TRACKER_SQL", "NIGHTLY_ANY_HOUR", "SHEET_MIRROR", "DAILY_CARD", "TODAY_CARD", "FUNNEL", "EMAIL_CAMPAIGN", "NETWORK_LOG", "NETWORK_LOG_ANY_HOUR", "NETWORK_SEND", "CAMPAIGN_SQL", "FRESH", "POUNCE", "POUNCE_RUN", "WATCH", "OUTCOMES", "OUTCOME_SHEET", "REPLY_SCREEN", "CALL_WATCH"];
+    public static readonly IReadOnlyList<string> SwitchNames = ["ATS_SWEEP", "LEADS", "LEADS_LIST", "TRIAGE", "REPLY_ON_HUMAN", "MERGER", "APPENDS", "TRACKER_SQL", "NIGHTLY_ANY_HOUR", "SHEET_MIRROR", "DAILY_CARD", "TODAY_CARD", "FUNNEL", "EMAIL_CAMPAIGN", "NETWORK_LOG", "NETWORK_LOG_ANY_HOUR", "NETWORK_SEND", "CAMPAIGN_SQL", "FRESH", "POUNCE", "POUNCE_RUN", "WATCH", "OUTCOMES", "OUTCOME_SHEET", "REPLY_SCREEN", "CALL_WATCH", "REPLY_DECLINE"];
 
     /// <summary>The switches whose process runs when the setting is not there at all, so unset reads "on" for them.</summary>
     public static readonly IReadOnlyList<string> OnWhenUnset = ["TODAY_CARD", "FUNNEL", "FRESH", "POUNCE"];
 
     /// <summary>
     /// Each switch's value, "off" when it is not set ("on" for the ones in OnWhenUnset); a value that is not one plain word
-    /// reads "set". NETWORK_SEND reads as the network pass reads it: "on", else "shadow", unset included; REPLY_SCREEN and
-    /// CALL_WATCH read as the reply pass reads them, the same way.
+    /// reads "set". NETWORK_SEND reads as the network pass reads it: "on", else "shadow", unset included; REPLY_SCREEN,
+    /// CALL_WATCH and REPLY_DECLINE read as the reply pass reads them, the same way.
     /// </summary>
     public static IReadOnlyDictionary<string, string> Switches() => SwitchNames.ToDictionary(
         name => name,
         name => name == "NETWORK_SEND" ? (NetworkLogTimer.Send(Environment.GetEnvironmentVariable(name)) == SendMode.On ? "on" : "shadow")
             : name == ReplyScreen.Setting ? ReplyScreen.Mode(Environment.GetEnvironmentVariable(name))
             : name == CallChange.Setting ? CallChange.Mode(Environment.GetEnvironmentVariable(name))
+            : name == DeclineLedger.Setting ? DeclineLedger.Mode(Environment.GetEnvironmentVariable(name))
             : (Environment.GetEnvironmentVariable(name) ?? (OnWhenUnset.Contains(name) ? "on" : "off")).Trim().ToLowerInvariant() is var v && v.Length is > 0 and <= 12 && v.All(char.IsLetter) ? v : "set",
         StringComparer.Ordinal);
 

@@ -290,6 +290,10 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // Function's own untouched drafts to that person and rows it; anything else is shadow, which writes
         // dispatch/CALL-CHANGES.md and inbox-pass/call-changes/*.would-mail.txt and mails, deletes and rows nothing.
         { name: 'CALL_WATCH', value: 'shadow' }
+        // REPLY_DECLINE (ReplyDeclines): 'on' sends a decided no (off target, rate under the floor, or red) in DECLINE-v1
+        // through the gated GmailSender and reads it back in Sent; anything else is shadow, which writes the would-send
+        // to inbox-pass/would-declines and drafts the reply for Steve as before.
+        { name: 'REPLY_DECLINE', value: 'shadow' }
         { name: 'CAMPAIGN_SQL', value: campaignSql }
       ]
     }

@@ -1,0 +1,55 @@
+# ADR: A decided no sends itself
+
+Status: accepted, 2026-12-08, at 1.0.5.304. Ships with REPLY_DECLINE in shadow; a check seven days after the landing reads every would-decline of the week and turns it on when at least five were written, every one passes the gates on a re-read, and none went to a thread Steve later answered with something other than a no.
+
+## Reading list
+
+1. [ADR: The reply pass screens before it drafts](https://theyard.stevenstout.biz/?doc=adr-the-reply-pass-screens-before-it-drafts): the screen whose red verdicts are handed here as class C.
+2. [ADR: The network log drafts, Steve sends](https://theyard.stevenstout.biz/?doc=adr-the-network-log-drafts-steve-sends): the reconnect that sends itself in a fixed text, the shape every send here copies: guards, a pending mark, the send, the Sent read-back, the record.
+3. [ADR: Automated tests never touch a real database or permanent storage](https://theyard.stevenstout.biz/?doc=adr-automated-tests-never-touch-a-real-database-or-permanent-storage): why every test here runs on a throwaway folder, a fake inbox and a fake sender.
+
+## In plain words
+
+Steve asked for every recruiter he turns down to get a polite answer rather than silence, and said those answers need not wait for him. Until now each one still reached his card as a draft to read and send. Now the plain cases send themselves, in one text he approved word for word: a role whose stack is not his, a rate under his floor stated in the message itself, and a sender the screen already holds as a red flag. Anything else, and anything unsure, is still drafted for his send. The morning card ends with one line naming who was answered.
+
+## Context
+
+The reply pass drafts every person's message for Steve's send, and the model drafting it already reads the role, the stack and the pay. Most of the declines it wrote were the same few sentences: thanks, one plain reason, his remote target, the portfolio, "Have a wonderful week". Each one cost him a read and a "send" for a decision the rules had already made. The reconnect had shown the way a fixed text can send itself safely: every gate in code, a mark before the send, Gmail's Sent as the only proof.
+
+## Decision
+
+1. **One fixed text, DECLINE-v1.** The first name, "Thank you for thinking of me for the <role> role.", one ReasonLine, the ask for the recruiter who handles fully remote Staff, Principal and Engineering Manager seats on .NET and Azure, the portfolio paragraph, the Portfolio line with the one link the shared builder makes under the send's code, and "Have a wonderful week," and "Steve". No number of his is ever stated. It changes only with his yes, and a new version is a new constant.
+2. **Three classes, the model classifies and code checks.** A, OFF-TARGET ("My background is .NET and Azure, so this one is not a fit."): the drafter quotes the sentence that shows it, code finds the quote in the message and refuses a title holding any target word targeting-criteria.md names. B, RATE ("The rate is below my range, so I will pass on this one."): code parses the pay from the quoted sentence and compares its top with the floor (FIT-NUMBERS.md's FLOOR, PayFloor.Flag) for a salary, or with the W2 hourly figure banked in standard-answers.md for an hourly rate; with no hourly figure banked an hourly rate is not class B. C, RED ("I will pass on this one.", and no question): a message the reply screen holds by a carried verdict or two first-contact flags, never the blacklist, which gets no reply at all.
+3. **The item's step.** A first touch that plainly fits A or B gets a decline file beside its marker (the class, the role as the sender wrote it, the first name and the quoted sentence). A thread Steve has written in, a sender with a call, an interview or a submittal on the tracker, an on-target onsite or hybrid role, an on-target role at or above the floor, a named referral or intro, and anything the drafter is unsure of are drafted as before. A LinkedIn relay is never declined from here.
+4. **The gates, in order, each with its logged reason:** a person (ReplySender and the machine-address check), not a LinkedIn relay, not on BLACKLIST.md, no message of Steve's in the thread (read now), no call, interview or submittal on the tracker, no decline to the address ever and none to the company in 30 days, the class check, the render's check (no dash, no tell, no blank, one question for A and B and none for C, the one link with the send's code, "Steve" last), at most five a Central day, and not a no-email day.
+5. **The send and its record.** As the reconnect: a pending line in inbox-pass/declines-sent/<day>.tsv, the send into the thread through the campaign's sender behind the no-email-day gate, Gmail's Sent read back, then the sent line, the code's spool row and a tracker-inbox fragment ("SENT by ReplyDecline ... DECLINE-v1 (<class>) ... read back in Sent"). A send not seen is settled the next pass: read back, else sent once more through every gate; a second miss becomes a draft for his send. A held one becomes the same draft item, so nothing is lost.
+6. **The switch.** REPLY_DECLINE: on, with POUNCE_RUN live, sends; anything else, unset included, is shadow, which writes each would-send as HTML under inbox-pass/would-declines/<day>/ with a line in that folder's <day>.tsv, and drafts as before. The health route lists it.
+
+## What holds it
+
+`DeclineTemplateTests` (DECLINE-v1 byte for byte from golden files and from the approved words, each ReasonLine, no number, one question or none, the check), `DeclineRulesTests` (the target words, each class's check, the pay parsed by code, the banked hourly figure, the history, the decline file, a RED decline's name and title), `DeclineGateTests` (each gate and its reason, the order, the cap) and `ReplyDeclineTests` (each class through the pass in shadow with one would-decline and the draft, a send in on read back and recorded, a held one drafted, each never-case held, the retry, the no-email day, the card line, the health route); every name in them is invented.
+
+## Consequences
+
+- What reaches Steve is one closing line on the card, Polite nos sent (n): name, company. Nothing asks.
+- The reply pass can now send, but only through this class: the draft port keeps its one write, and the sender is a separate port handed over only when the switch says on.
+- A RED sender, archived by the screen as before, also gets the short decline, once per company in 30 days; a blast's later copies get nothing.
+
+## What would change it
+
+A would-decline to a thread Steve later answered with something other than a no: the class check that let it through is narrowed before the switch goes on. Steve rewording the text: DECLINE-v2, a new constant beside this one. A cap of five reached most days: the cap is his to raise.
+
+## Where it sits
+
+The text, the class checks, the gates and the ledger are pure Domain code in the Ats slice (`DeclineTemplate`, `DeclineRules`, `DeclineGates`, `DeclineLedger`), with no clock and no I/O, so each is tested on invented rows. The share reads, the send and the record are one Application class beside the reply pass (`ReplyDeclines`, with `DeclineInputs` for the reads); the placer hands it a decline file before any draft, and the pass hands it a red verdict. The card's line is its own Card-slice reader of the sent ledger, so no slice reads another.
+
+## Files
+
+- [`functions/JobHunt.Domain/Features/Ats/DeclineTemplate.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Ats/DeclineTemplate.cs) - DECLINE-v1 and its check
+- [`functions/JobHunt.Domain/Features/Ats/DeclineRules.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Ats/DeclineRules.cs) - the class checks and the decline file
+- [`functions/JobHunt.Domain/Features/Ats/DeclineLedger.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Ats/DeclineLedger.cs) - the switch, the ledger and the gates
+- [`functions/JobHunt.Domain/Features/Ats/ReplyDraft.Decline.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Ats/ReplyDraft.Decline.cs) - the item's step and the held draft item
+- [`functions/JobHunt.Application/Features/Ats/ReplyDeclines.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Ats/ReplyDeclines.cs) - the gates read, the send, the read-back and the record
+- [`functions/JobHunt.Application/Features/Ats/ReplyDraftPlacer.Declines.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Ats/ReplyDraftPlacer.Declines.cs) - a decline file before any draft, and the settling
+- [`functions/JobHunt.Domain/Features/Card/TodayDeclines.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Card/TodayDeclines.cs) - the card's line
+- [`functions/jobhunt.Tests/ReplyDeclineTests.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/jobhunt.Tests/ReplyDeclineTests.cs) - the test
