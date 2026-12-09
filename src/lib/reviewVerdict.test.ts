@@ -53,7 +53,10 @@ describe('the review route first screen (ADR: The review route gives a reason be
     expect(VERDICT.eyebrow.join(' / ')).toBe('Steven Stout / Staff .NET engineer / Remote');
     expect(VERDICT.primary).toBe('See the work');
     expect(VERDICT.book).toBe('Book 20 minutes');
-    expect(VERDICT.roles).toBe('Open to remote Senior, Lead, Staff and Principal roles.');
+    expect(VERDICT.roles).toBe('Open to remote Staff, Lead and Principal roles.');
+    expect(VERDICT.lede).toBe(
+      'I set the architecture, hired the team and own what ships. 12+ years in C#, .NET, SQL Server, React and Azure. This site is the running system, so you can check that claim in two minutes.'
+    );
     // The ten-minute ask is only below the fold: the words above it never name it.
     const above = [
       ...VERDICT.eyebrow,
@@ -66,6 +69,11 @@ describe('the review route first screen (ADR: The review route gives a reason be
       ...RECORD_TILES.flatMap((tile) => [tile.figure, tile.label, tile.source]),
     ].join(' ');
     expect(above).not.toMatch(/ten minutes|seven stops/i);
+  });
+
+  it('invites no Senior role anywhere on the first screen (levelwords1208)', () => {
+    const words = Object.values(VERDICT).flat().join(' ');
+    expect(words).not.toMatch(/senior/i);
   });
 
   it('opens the top of Quality for the proof, and the mirror’s slip line at the slip and the turn', () => {
