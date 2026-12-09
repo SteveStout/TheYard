@@ -121,7 +121,7 @@ public sealed class DraftSweepTests
         Assert.Empty(rows.Kept);
         Assert.False(scratch.Has(DraftSweep.RetiredPath("m1")) || scratch.Has(DraftSweep.KeptPath("m2")) || scratch.Has(ReplyDraft.Log));
         string[] lines = scratch.Text(DraftSweep.WouldPath(Now)).Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(["kept\tr2\tm2", "would-retire\tr3\tm3", "would-retire\tr1\tm1"], lines.Select(l => string.Join('\t', l.Split('\t')[..3])).ToArray());
+        Assert.Equal(["kept\tr2\tm2", "gone\tr3\tm3", "would-retire\tr1\tm1"], lines.Select(l => string.Join('\t', l.Split('\t')[..3])).ToArray());
         Assert.EndsWith("\talerts@ats.example.com\t" + DraftSweep.Machine, lines[2], StringComparison.Ordinal);
         Assert.EndsWith("\tkim@example.com\t" + DraftSweep.Gone, lines[1], StringComparison.Ordinal);
     }
