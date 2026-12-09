@@ -117,7 +117,7 @@ echo "version $below to $version, $moved"
 # #endregion the-version
 
 # The resume the site serves is the one locked on 9 December (RESUME-LOCK-2026-12-09.md), drawn with no ligatures.
-echo "308c6175095e82c6d7556624311629c90d2dad5fb5ec0860e46ba66dee4f2680  api/TheYard.Api/wwwroot/docs/resume.pdf" | sha256sum -c --quiet ||
+echo "1a369d3964b93413fe0e73b1705bd0c43ea9ecf4281a268218ee5d9713611882  api/TheYard.Api/wwwroot/docs/resume.pdf" | sha256sum -c --quiet ||
   refuse "the served resume is not the locked one"
 
 # #region cloud-roles
