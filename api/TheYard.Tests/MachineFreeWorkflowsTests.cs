@@ -108,6 +108,37 @@ public class MachineFreeWorkflowsTests
             Assert.True(File.Exists(Path.Combine(Repo.Root(), "data", "blog", $"{slug}.md")), $"data/blog/{slug}.md");
         }
     }
+
+    /// <summary>
+    /// A redrawn slide is put from the commit after the body's save, through the operator's upload with the key in a
+    /// header file, and read back on both names by its hash; each slide the commit holds is a picture the upload
+    /// takes, beside its thumbnail.
+    /// </summary>
+    [Fact]
+    public void A_blog_slide_is_put_from_the_commit_and_read_back_by_its_hash()
+    {
+        string blog = Workflow("blog-post.yml");
+        int save = blog.IndexOf("- name: Save", StringComparison.Ordinal);
+        int put = blog.IndexOf("- name: Put the slides", StringComparison.Ordinal);
+        Assert.True(save > 0 && put > save, "the slides are put after the body's save, which writes the read's rows back");
+        Assert.Contains("\"$SITE/api/admin/blog/posts/$SLUG/images\" -H @\"$RUNNER_TEMP/key.header\"", blog, StringComparison.Ordinal);
+        Assert.Contains("--form-string \"alt=$alt\" --form-string \"position=$n\"", blog, StringComparison.Ordinal);
+        Assert.Contains("url = f\"/blog/images/{hashlib.sha256(body).hexdigest()[:16]}.webp\"", blog, StringComparison.Ordinal);
+        Assert.Equal(2, blog.Split("for site in \"$SITE\" \"$COSMOS_SITE\"; do").Length - 1);
+
+        string folder = Path.Combine(Repo.Root(), "data", "blog", "why-my-own-site-doesnt-run-blue-green-deploys");
+        string[] slides = [.. Directory.GetFiles(folder, "slide-*.webp").Where(f => !f.EndsWith("-320.webp", StringComparison.Ordinal)).Order(StringComparer.Ordinal)];
+        Assert.Equal(["slide-1.webp", "slide-2.webp", "slide-4.webp", "slide-6.webp"], slides.Select(Path.GetFileName));
+        foreach (string slide in slides)
+        {
+            byte[] bytes = File.ReadAllBytes(slide);
+            byte[] thumb = File.ReadAllBytes(slide[..^".webp".Length] + "-320.webp");
+            Assert.Equal(new BlogImageHeader("webp", 1600, 2000), BlogImageHeaders.Read(bytes));
+            Assert.Equal(new BlogImageHeader("webp", 320, 400), BlogImageHeaders.Read(thumb));
+            Assert.InRange(bytes.Length, 1, BlogImageHeaders.MaxBytes);
+            Assert.InRange(thumb.Length, 1, BlogImageNames.ThumbMaxBytes);
+        }
+    }
     // #endregion the-blog
 
     // #region the-read
