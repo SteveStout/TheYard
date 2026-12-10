@@ -91,6 +91,63 @@ jobs:
             echo "$site: body sha ${got:0:12}, $( [ "$got" = "$want" ] && echo matches || echo DIFFERS ) the file"
             [ "$got" = "$want" ] || { echo "::error::$site does not serve the saved body"; exit 1; }
           done
+
+      # A redrawn slide goes in the same way: data/blog/<slug>/slide-<n>.webp beside its 320 px slide-<n>-320.webp is
+      # put at position n through the operator's one upload (ADR-113, the addendum on putting a picture in), after the
+      # body's save so that save cannot write the old rows back. Its alt text is the live one. A picture's name is its
+      # bytes' hash, so a new slide is a new address and nothing is served stale; both names are read back to the byte.
+      - name: Put the slides
+        if: ${{ !inputs.indexnow_only && hashFiles(format('data/blog/{0}/slide-*.webp', inputs.slug)) != '' }}
+        env:
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+        run: |
+          umask 077
+          printf 'X-Admin-Key: %s\n' "$ADMIN_KEY" > "$RUNNER_TEMP/key.header"
+          curl -fsS -H 'Cache-Control: no-cache' "$SITE/api/blog/posts/$SLUG?nocache=$(date +%s%3N)" -o "$RUNNER_TEMP/slides.json"
+          for f in data/blog/"$SLUG"/slide-*.webp; do
+            n=$(basename "$f" .webp); n=${n#slide-}
+            [[ "$n" =~ ^[0-9]+$ ]] || continue
+            thumb="data/blog/$SLUG/slide-$n-320.webp"
+            [ -f "$thumb" ] || { rm -f "$RUNNER_TEMP/key.header"; echo "::error::$thumb is not in the commit"; exit 1; }
+            alt=$(python3 -c "import json,sys; print(next(i['alt_text'] for i in json.load(open(sys.argv[1]))['images'] if i['position'] == int(sys.argv[2])))" "$RUNNER_TEMP/slides.json" "$n") \
+              || { rm -f "$RUNNER_TEMP/key.header"; echo "::error::the live post has no slide at position $n"; exit 1; }
+            curl -fsS -X POST "$SITE/api/admin/blog/posts/$SLUG/images" -H @"$RUNNER_TEMP/key.header" \
+              -F "file=@$f;type=image/webp" -F "thumb=@$thumb;type=image/webp" --form-string "alt=$alt" --form-string "position=$n" \
+              -o "$RUNNER_TEMP/put.json" || { rm -f "$RUNNER_TEMP/key.header"; echo "::error::slide $n was refused"; exit 1; }
+            echo "slide $n put: $(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['url'])" "$RUNNER_TEMP/put.json")"
+          done
+          rm -f "$RUNNER_TEMP/key.header"
+      - name: Read the slides back on both names
+        if: ${{ !inputs.indexnow_only && hashFiles(format('data/blog/{0}/slide-*.webp', inputs.slug)) != '' }}
+        run: |
+          for site in "$SITE" "$COSMOS_SITE"; do
+            ok=""
+            for i in $(seq 1 12); do
+              if curl -fsS -H 'Cache-Control: no-cache' "$site/api/blog/posts/$SLUG?nocache=$(date +%s%3N)" -o "$RUNNER_TEMP/back.json" \
+                && python3 - "$RUNNER_TEMP/back.json" "data/blog/$SLUG" "$site" <<'PY'
+          import glob, hashlib, json, os, re, sys, urllib.request
+          post, folder, site = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3]
+          rows = {i["position"]: i for i in post["images"]}
+          def served(url):
+              with urllib.request.urlopen(site + url, timeout=30) as r:
+                  return r.read()
+          for f in sorted(glob.glob(os.path.join(folder, "slide-*.webp"))):
+              m = re.fullmatch(r"slide-(\d+)\.webp", os.path.basename(f))
+              if not m:
+                  continue
+              n, body = int(m.group(1)), open(f, "rb").read()
+              url = f"/blog/images/{hashlib.sha256(body).hexdigest()[:16]}.webp"
+              thumb = open(os.path.join(folder, f"slide-{n}-320.webp"), "rb").read()
+              if n not in rows or rows[n]["url"] != url or served(url) != body or served(url[:-5] + "-320.webp") != thumb:
+                  sys.exit(f"slide {n}: {site} serves {rows.get(n, {}).get('url')}, the commit's is {url}")
+              print(f"{site}: slide {n} is {url}, bytes and thumbnail equal to the commit's")
+          print(f"{site}: {len(rows)} slides")
+          PY
+              then ok=1; break; fi
+              sleep 10
+            done
+            [ -n "$ok" ] || { echo "::error::$site does not serve the commit's slides"; exit 1; }
+          done
       # #endregion blog-save
 
       # #region blog-indexnow
