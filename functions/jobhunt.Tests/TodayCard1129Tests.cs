@@ -66,6 +66,56 @@ public sealed class TodayCard1129Tests
         Assert.Equal("STOP: Tue 12/1 2:00 PM Central, Phone screen, Initech: no join link or number on the event", calls[3].Line);
     }
 
+    // The MeridianLink event of Thu 12/10 as events.list answers it: a recruiter's own title with no hiring word, the Teams
+    // link only in the description, and a timeZone field that disagrees with the dateTime's own offset.
+    private const string BenNote = "Hi Steven, excited to catch up to discuss the Sr Software Engineering opportunity with an emphasis on AI initiatives during this call. Talk soon, Ben\n"
+        + "________________________________________________________________________________\nMicrosoft Teams meeting\n"
+        + "Join: https://teams.microsoft.com/meet/2829410613628668?p=RYTzM4ZjJ3ZMyvcQwh\nMeeting ID: 282 941 061 362 866 8\n"
+        + "________________________________\nDial in by phone\n+1 408-889-1627,,660292962# United States, San Jose\nPhone conference ID: 660 292 962#\n"
+        + "________________________________________________________________________________\n"
+        + "CONFIDENTIALITY NOTICE: This email and any attachments are confidential and intended solely for the addressee. If you received it in error, notify the sender and delete it.";
+
+    private static string Meridian(bool people)
+    {
+        var item = new Dictionary<string, object>
+        {
+            ["summary"] = "Meet w/ Ben @Meridianlink - Sr Software Engineering - Team Lead",
+            ["description"] = BenNote,
+            ["start"] = new { dateTime = "2026-12-10T12:00:00-06:00", timeZone = "America/Los_Angeles" },
+            ["end"] = new { dateTime = "2026-12-10T12:30:00-06:00", timeZone = "America/Los_Angeles" },
+        };
+        if (people)
+        {
+            item["organizer"] = new { email = "ben.nagrani@meridianlink.com", displayName = "Ben Nagrani" };
+            item["attendees"] = new object[]
+            {
+                new { email = "stevenstout11@gmail.com", self = true, responseStatus = "accepted" },
+                new { email = "ben.nagrani@meridianlink.com", displayName = "Ben Nagrani", organizer = true, responseStatus = "accepted" },
+            };
+        }
+        return JsonSerializer.Serialize(item);
+    }
+
+    [Fact]
+    public void A_recruiter_s_own_invite_with_no_hiring_word_is_a_call_because_a_person_from_a_company_is_on_it()
+    {
+        const string drew = """{"summary":"DREW!!!!","start":{"date":"2026-12-13"},"end":{"date":"2026-12-14"},"organizer":{"email":"stevenstout11@gmail.com","self":true}}""";
+        using var events = JsonDocument.Parse("{\"items\":[" + Meridian(people: true) + "," + drew + "]}");
+        var calls = CalendarWeek.Calls(events.RootElement);
+
+        var call = Assert.Single(calls);
+        Assert.Equal("Thu 12/10 12:00 PM Central, Meet w/ Ben @Meridianlink - Sr Software Engineering - Team Lead: https://teams.microsoft.com/meet/2829410613628668?p=RYTzM4ZjJ3ZMyvcQwh", call.Line);
+        Assert.StartsWith("Thu 12/10 12:00 PM Central, ", call.Line, StringComparison.Ordinal);
+        Assert.DoesNotContain(" 10:00 AM", call.Line, StringComparison.Ordinal); // the Los_Angeles timeZone field read as the wall clock
+        Assert.DoesNotContain(" 2:00 PM", call.Line, StringComparison.Ordinal);  // the offset counted twice
+        Assert.DoesNotContain("STOP", call.Line, StringComparison.Ordinal);
+        Assert.Equal(["ben.nagrani@meridianlink.com"], call.Attendees);
+
+        // The same event with nobody else on it and no hiring word is no call: the fix is not "print everything".
+        using var alone = JsonDocument.Parse("{\"items\":[" + Meridian(people: false) + "]}");
+        Assert.Empty(CalendarWeek.Calls(alone.RootElement));
+    }
+
     private const string Reads = "## Rejection reads\n\n"
         + "- REPLY DRAFT 2026-11-12 13:45: ADEDIRAN SUNDAY ADEKUNLE <adediransundayadekunle.ecs@gmail.com>, \"Re: Re: Re: Steven, open to a fully remote Staff .NET Engineering role?\": dry run, the draft is in the DONE note\n"
         + "- REPLY DRAFT 2026-11-16 05:59: ZipRecruiter <seekerteam@ziprecruiter.com>, \"Got the job? Share your win 🎉\": dry run, the draft is in the DONE note\n"

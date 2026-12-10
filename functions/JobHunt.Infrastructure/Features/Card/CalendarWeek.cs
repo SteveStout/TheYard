@@ -111,7 +111,8 @@ public static partial class CalendarWeek
     public static IReadOnlyList<string> Lines(JsonElement events) => [.. Calls(events).Select(c => c.Line)];
 
     /// <summary>
-    /// The calls Google Calendar answered, soonest first, each with who else is on it. A missing way to join is a STOP only
+    /// The calls Google Calendar answered, soonest first, each with who else is on it. An event is listed when its words
+    /// name a call or someone from a company is on it; an all-day event never is. A missing way to join is a STOP only
     /// on a call: an interview, a screen, a phone or video call, or an event with someone from a company on it. Anything
     /// else (a reminder to check in with a contact) needs no link, and its line says so.
     /// </summary>
@@ -127,15 +128,15 @@ public static partial class CalendarWeek
         {
             string summary = Text(item, "summary");
             string description = Text(item, "description");
-            if (!Call().IsMatch(summary + " " + description) || !item.TryGetProperty("start", out var start) || !start.TryGetProperty("dateTime", out var when))
+            var people = Attendees(item);
+            if (!(Call().IsMatch(summary + " " + description) || FromCompany(people)) || !item.TryGetProperty("start", out var start) || !start.TryGetProperty("dateTime", out var when))
             {
                 continue;
             }
             var at = CentralClock.Local(DateTimeOffset.Parse(when.GetString()!, CultureInfo.InvariantCulture));
             string? how = How(item, description);
-            var people = Attendees(item);
             string day = at.ToString("ddd M/d h:mm tt", CultureInfo.InvariantCulture) + " Central";
-            bool call = Spoken().IsMatch(summary + " " + description) || people.Any(p => CompanyKey.Of(p) is { Length: > 0 } key && !PersonalDomains.All.Contains(key));
+            bool call = Spoken().IsMatch(summary + " " + description) || FromCompany(people);
             calls.Add(new(how is not null ? $"{day}, {summary.Trim()}: {how}"
                 : call ? $"STOP: {day}, {summary.Trim()}: no join link or number on the event"
                 : $"{day}, {summary.Trim()}: not a call, so no join link is needed", people) { At = at, Summary = summary.Trim() });
@@ -159,6 +160,14 @@ public static partial class CalendarWeek
         return [.. people.Where(p => !(p.TryGetProperty("self", out var self) && self.ValueKind == JsonValueKind.True))
             .Select(p => Text(p, "email").Trim().ToLowerInvariant()).Where(e => e.Contains('@', StringComparison.Ordinal) && e != HumanMail.Steve).Distinct(StringComparer.Ordinal)];
     }
+
+    /// <summary>
+    /// Whether someone from a company is on the event: an address whose company is not a personal mail domain. A
+    /// recruiter who books on his own calendar titles the event his own way, so this, not a hiring word, makes it a call.
+    /// </summary>
+    /// <param name="people">The addresses <see cref="Attendees"/> gives.</param>
+    private static bool FromCompany(IReadOnlyList<string> people) =>
+        people.Any(p => CompanyKey.Of(p) is { Length: > 0 } key && !PersonalDomains.All.Contains(key));
 
     /// <summary>How he joins: the Meet link, a conference entry point, or a link or number in the location or the description.</summary>
     public static string? How(JsonElement item, string description)
