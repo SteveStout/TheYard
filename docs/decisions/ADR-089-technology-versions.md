@@ -18,7 +18,8 @@ Every "latest stable" below was read live on 2026-10-03 from nuget.org, the npm 
 | --- | --- | --- | --- |
 | Microsoft.AspNetCore.Authentication.JwtBearer | 11.0.0 | 11.0.0 | |
 | Microsoft.AspNetCore.OpenApi | 11.0.0 | 11.0.0 | |
-| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 11.0.0 | 11.0.0 | |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 11.0.1 | 11.0.1 | |
+| Microsoft.Bcl.Cryptography | 10.0.16 | 11.0.1 | Pinned above the 10.0.2 a dependency brings, which carries the .NET denial-of-service advisory GHSA-jhxf-6qff-p2jg; 10.0.16 is the patched version on the line that dependency asks for. |
 | Microsoft.EntityFrameworkCore.Design | 11.0.0 | 11.0.0 | |
 | Microsoft.EntityFrameworkCore.SqlServer | 11.0.0 | 11.0.0 | |
 | Microsoft.EntityFrameworkCore.Sqlite | 11.0.0 | 11.0.0 | |
