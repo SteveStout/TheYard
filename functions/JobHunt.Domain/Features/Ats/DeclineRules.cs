@@ -117,7 +117,7 @@ public static partial class DeclineRules
         bool relay = ReplyScreen.Relay(a);
         return tracker.Where(row => row.Length >= 7)
             .Where(row => relay ? n.Length > 0 && string.Equals(row[1].Trim(), n, StringComparison.OrdinalIgnoreCase) : row[5].Contains(a, StringComparison.OrdinalIgnoreCase))
-            .Any(row => Engaged().IsMatch(row[3]) || Engaged().IsMatch(row[6]));
+            .Any(row => PoliteNoRules.Engaged(row[3]) || PoliteNoRules.Engaged(row[6]));
     }
 
     /// <summary>A RED decline's first name: the display name's first word when it is a plain capitalised name, else null.</summary>
@@ -150,9 +150,6 @@ public static partial class DeclineRules
 
     [GeneratedRegex(@"\$(?<n>\d{2,3})\s*/\s*(?:hr|hour)\s+W2|W2[^\n.]{0,40}?\$(?<m>\d{2,3})\s*(?:/\s*(?:hr|hour)|an hour|per hour)", RegexOptions.IgnoreCase)]
     private static partial Regex W2Rate();
-
-    [GeneratedRegex(@"\b(?:call(?:s|ed)?|phone screen|interview(?:s|ed|ing)?|submittal|submitted)\b", RegexOptions.IgnoreCase)]
-    private static partial Regex Engaged();
 
     [GeneratedRegex(@"^[A-Z][a-z][A-Za-z'\-]{0,28}$")]
     private static partial Regex PlainName();
