@@ -1,7 +1,7 @@
 // The box's card (ADR: The box reports itself): WickedAwsome, the Linux box that supports the job hunt, in the
 // one frame every resource gets. The processor and the memory on the dials, an hour of the processor, the memory
-// and the first GPU on the sparks, the processor and memory a day at the day's 95th, the eight rows, and the
-// readout. Every figure is the box's own snapshot; before the first lands, every row and line says it waits.
+// and each GPU by its role on the sparks, the processor, the memory and each GPU's load over the window, the eight
+// rows, and the readout. Every figure is the box's own snapshot; before the first lands, every row and line says it waits.
 using TheYard.Application.Features.Admin.Cloud;
 
 namespace TheYard.Api.Features.Admin.Cloud;
@@ -49,8 +49,8 @@ public static class BoxCard
             ResourceView.Dial(inputs, "cpu", "Processor, all cores", 100, CloudThresholds.BoxCpu, value => snapshot is null ? BoxSource.Waiting : $"load {snapshot.Loadavg.FirstOrDefault():0.00}", percentReading: true),
             ResourceView.Dial(inputs, "memory", "Memory", 100, CloudThresholds.BoxMemory, value => snapshot is null ? BoxSource.Waiting : $"{BoxWords.Bytes(snapshot.Memory.UsedB)} of {BoxWords.Bytes(snapshot.Memory.TotalB)}", percentReading: true),
         };
-        var chart = ResourceView.Chart(inputs, "Processor and memory, each day", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxCpu.Red,
-            $"cpu teal · memory gold · each point the bucket's mean, its peak beside it · amber {CloudThresholds.BoxCpu.Amber} % · red {CloudThresholds.BoxCpu.Red} %",
+        var chart = ResourceView.Chart(inputs, "Processor, memory and the GPUs", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxCpu.Red,
+            $"cpu teal · memory gold · each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · amber {CloudThresholds.BoxCpu.Amber} % · red {CloudThresholds.BoxCpu.Red} %",
             firstLines: CloudThresholds.BoxCpu, secondLines: CloudThresholds.BoxMemory);
         var report = new CloudReport(
             inputs.Window, PlanView.Windows, inputs.Availability.Available && (inputs.LastHour.Count > 0 || inputs.Hours.Count > 0 || snapshot is not null),
@@ -60,8 +60,9 @@ public static class BoxCard
             snapshot is null ? BoxSource.Waiting : Spec(snapshot),
             new CloudLink(Title, Console),
             dials,
-            [ResourceView.Spark(inputs, "cpu", "cpu, 60 min", 100, true), ResourceView.Spark(inputs, "memory", "memory, 60 min", 100, true), ResourceView.Spark(inputs, "gpu0", "gpu 0, 60 min", 100, true)],
-            chart,
+            [ResourceView.Spark(inputs, "cpu", "cpu, 60 min", 100, true), ResourceView.Spark(inputs, "memory", "memory, 60 min", 100, true),
+                ResourceView.Spark(inputs, "gpu_hot", "GPU hot, 60 min", 100, true), ResourceView.Spark(inputs, "gpu_steady", "GPU steady, 60 min", 100, true)],
+            chart with { Series = [.. chart.Series, ResourceView.Series(inputs, "gpu_hot", "GPU hot (bottom) load"), ResourceView.Series(inputs, "gpu_steady", "GPU steady (top) load")] },
             rows,
             Readout(inputs, box, snapshot));
         return CardFrame.Sourced(report, Sources);

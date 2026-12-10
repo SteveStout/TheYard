@@ -185,7 +185,7 @@ public sealed class BoxRowsTests
         Assert.Equal("31.3 GiB", hour.Facts["ram"]);
         Assert.Equal("NVIDIA GeForce RTX 2080, NVIDIA GeForce RTX 2080", hour.Facts["gpus"]);
         Assert.Contains("ssh.service active", hour.Facts["services"], StringComparison.Ordinal);
-        Assert.Equal("1", hour.Facts["agent"]);
+        Assert.Equal("3", hour.Facts["agent"]);
         Assert.Equal(Nine.AddSeconds(-20), source.Newest?.At);
         Assert.Null(source.LiveAt);
         Assert.Equal(Nine, source.Started);

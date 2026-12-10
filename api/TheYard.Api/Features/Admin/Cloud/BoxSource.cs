@@ -15,7 +15,7 @@ namespace TheYard.Api.Features.Admin.Cloud;
 public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart start, TimeProvider clock)
 {
     /// <summary>The readings a kept minute holds, each a share or a count the chart and the sparks read.</summary>
-    public static IReadOnlyList<string> Readings { get; } = ["cpu", "memory", "swap", "gpu0", "gpu1", "disk_root", "temp_cpu", "net_in_bps", "net_out_bps", "load1"];
+    public static IReadOnlyList<string> Readings { get; } = ["cpu", "memory", "swap", "gpu_hot", "gpu_steady", "disk_root", "temp_cpu", "net_in_bps", "net_out_bps", "load1"];
 
     /// <summary>The words every row and line says before the first snapshot lands.</summary>
     public const string Waiting = "waiting for the box's first snapshot";
@@ -43,7 +43,7 @@ public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart 
         return Task.FromResult(new ResourceHour(hour, "", null, facts, []));
     }
 
-    /// <summary>A snapshot's readings: shares of their limits, the root file system's fill, the package temperature, the rates and the load.</summary>
+    /// <summary>A snapshot's readings: shares of their limits, each GPU's load by its role, the root file system's fill, the package temperature, the rates and the load.</summary>
     public static IReadOnlyDictionary<string, double?> Values(BoxSnapshot snapshot)
     {
         double? Share(long used, long total) => total > 0 ? Math.Round(100.0 * used / total, 2) : null;
@@ -54,8 +54,8 @@ public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart 
             ["cpu"] = snapshot.Cores.Count == 0 ? null : Math.Round(snapshot.Cores.Average(core => core.Load), 2),
             ["memory"] = Share(snapshot.Memory.UsedB, snapshot.Memory.TotalB),
             ["swap"] = Share(snapshot.Swap.UsedB, snapshot.Swap.TotalB),
-            ["gpu0"] = snapshot.Gpus.FirstOrDefault(gpu => gpu.Index == 0)?.Load,
-            ["gpu1"] = snapshot.Gpus.FirstOrDefault(gpu => gpu.Index == 1)?.Load,
+            ["gpu_hot"] = Load(snapshot, BoxGpuRules.Hot),
+            ["gpu_steady"] = Load(snapshot, BoxGpuRules.Steady),
             ["disk_root"] = root is null ? null : Share(root.UsedB, root.SizeB),
             ["temp_cpu"] = Package(snapshot)?.Now,
             ["net_in_bps"] = Math.Round(real.Sum(net => net.InBps), 0),
@@ -63,6 +63,13 @@ public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart 
             ["load1"] = snapshot.Loadavg.Count > 0 ? snapshot.Loadavg[0] : null,
         };
     }
+
+    /// <summary>
+    /// A card's load as a kept minute holds it, found by its UUID, never by an index that moves; null when the card was not
+    /// read within the stale line of the snapshot, so a reading that stopped moving never enters the history.
+    /// </summary>
+    public static double? Load(BoxSnapshot snapshot, BoxGpuRole role) =>
+        snapshot.Gpus.FirstOrDefault(gpu => BoxGpuRules.RoleOf(gpu.Uuid) == role) is { } gpu && !BoxGpuRules.IsStale(gpu.ReadAt, snapshot.At) ? gpu.Load : null;
 
     /// <summary>The processor's package sensor, or the hottest sensor with a high mark when none is named so.</summary>
     public static BoxTemp? Package(BoxSnapshot snapshot) =>

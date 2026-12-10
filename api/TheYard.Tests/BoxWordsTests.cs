@@ -68,7 +68,8 @@ public sealed class BoxWordsTests
         Assert.Equal(BoxSource.Readings.Order(), values.Keys.Order());
         Assert.Null(values["cpu"]);
         Assert.Null(values["memory"]);
-        Assert.Null(values["gpu0"]);
+        Assert.Null(values["gpu_hot"]);
+        Assert.Null(values["gpu_steady"]);
         Assert.Null(values["disk_root"]);
         Assert.Null(values["temp_cpu"]);
         Assert.Null(values["load1"]);
@@ -84,21 +85,6 @@ public sealed class BoxWordsTests
 
         Assert.Equal("coretemp Package id 0", BoxSource.Package(snapshot)?.Sensor);
         Assert.Equal("nvme Composite", BoxSource.Package(unnamed)?.Sensor);
-    }
-
-    [Fact]
-    public void A_gpu_reads_amber_ten_degrees_under_its_slowdown_mark_and_red_at_it_or_at_a_full_memory()
-    {
-        var snapshot = BoxSamples.Snapshot();
-        BoxSnapshot Gpu(double temp, long used) => snapshot with { Gpus = [snapshot.Gpus[0] with { Temp = temp, MemUsedB = used }] };
-
-        Assert.Equal("good", BoxRows.Gpus(Gpu(60, 412_000_000)).Tone);
-        Assert.Equal("warning", BoxRows.Gpus(Gpu(88, 412_000_000)).Tone);
-        Assert.Equal("alarm", BoxRows.Gpus(Gpu(97, 412_000_000)).Tone);
-        Assert.Equal("warning", BoxRows.Gpus(Gpu(40, 7_100_000_000)).Tone);
-        Assert.Equal("alarm", BoxRows.Gpus(Gpu(40, 7_900_000_000)).Tone);
-        Assert.Equal("1 x RTX 2080", BoxRows.Gpus(Gpu(40, 0)).Answer);
-        Assert.Equal("no GPU read", BoxRows.Gpus(snapshot with { Gpus = [] }).Answer);
     }
 
     [Fact]

@@ -65,7 +65,24 @@ public sealed class ReadBoxLiveHandler(IBoxLive live, TimeProvider clock) : IQue
     {
         var now = clock.GetUtcNow();
         long? silent = live.NewestAt is { } newest ? (long)Math.Max(0, (now - newest).TotalSeconds) : null;
-        return Task.FromResult(new BoxLiveReport(now.ToUnixTimeMilliseconds(), CadenceSeconds, silent, live.Last(Window)));
+        var samples = live.Last(Window);
+        return Task.FromResult(new BoxLiveReport(now.ToUnixTimeMilliseconds(), CadenceSeconds, silent, samples) { Gpus = Cards(samples, now) });
+    }
+
+    /// <summary>
+    /// Each card in the newest sample, by its role, with when it was read and whether that is stale, hot first: the names
+    /// and the freshness are the Domain's, so the panel only draws them.
+    /// </summary>
+    public static IReadOnlyList<BoxLiveCard> Cards(IReadOnlyList<BoxLiveSample> samples, DateTimeOffset now)
+    {
+        if (samples.Count == 0)
+        {
+            return [];
+        }
+        return [.. samples[^1].Gpus
+            .OrderBy(gpu => BoxGpuRules.Rank(gpu.Uuid)).ThenBy(gpu => gpu.Index)
+            .Select(gpu => new BoxLiveCard(BoxGpuRules.Key(gpu.Uuid, gpu.Index), BoxGpuRules.Label(gpu.Uuid, gpu.Index), gpu.Index, gpu.Uuid,
+                gpu.ReadAt?.ToUnixTimeMilliseconds(), gpu.ReadAt is { } at ? (long)Math.Max(0, (now - at).TotalSeconds) : null, BoxGpuRules.IsStale(gpu.ReadAt, now)))];
     }
 }
 
@@ -89,5 +106,19 @@ public sealed record BoxPosted(string? Wrong);
 /// <param name="CadenceSeconds">How often the box posts a sample.</param>
 /// <param name="SilentSeconds">Seconds since the newest sample, or null before the first.</param>
 /// <param name="Samples">The last minute of samples, oldest first.</param>
-public sealed record BoxLiveReport(long AsOfMs, int CadenceSeconds, long? SilentSeconds, IReadOnlyList<BoxLiveSample> Samples);
+public sealed record BoxLiveReport(long AsOfMs, int CadenceSeconds, long? SilentSeconds, IReadOnlyList<BoxLiveSample> Samples)
+{
+    /// <summary>Each card in the newest sample, by its role, hot first; empty before the first sample.</summary>
+    public IReadOnlyList<BoxLiveCard> Gpus { get; init; } = [];
+}
+
+/// <summary>One card as the live panel names it.</summary>
+/// <param name="Key">The key its line goes under: hot, steady, or "gpu" and its index for a card the box does not know.</param>
+/// <param name="Label">Its name: "hot (bottom)".</param>
+/// <param name="Index">nvidia-smi's index, a detail only.</param>
+/// <param name="Uuid">Its UUID; null from an agent before version 3.</param>
+/// <param name="ReadAtMs">When it was read, milliseconds since the epoch; null from an agent that did not say.</param>
+/// <param name="AgeSeconds">Seconds since it was read, on this process's clock; null when not said.</param>
+/// <param name="Stale">True past the stale line, or when the agent never said when it read the card.</param>
+public sealed record BoxLiveCard(string Key, string Label, int Index, string? Uuid, long? ReadAtMs, long? AgeSeconds, bool Stale);
 // #endregion box-handlers

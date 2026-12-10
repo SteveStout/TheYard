@@ -89,7 +89,7 @@ public sealed record BoxNet(string Name, double InBps, double OutBps, long InTot
 public sealed record BoxDisk(string Mount, string Device, string Fstype, long SizeB, long UsedB, string? RaidState, int? Members, int? MembersActive);
 
 /// <summary>One GPU, from nvidia-smi.</summary>
-/// <param name="Index">Its number.</param>
+/// <param name="Index">Its number, which is not stable across a reboot or a swap of slots; <paramref name="Uuid"/> is.</param>
 /// <param name="Name">Its model.</param>
 /// <param name="Load">Its busy share, 0 to 100.</param>
 /// <param name="MemUsedB">Memory in use.</param>
@@ -98,9 +98,14 @@ public sealed record BoxDisk(string Mount, string Device, string Fstype, long Si
 /// <param name="SlowdownTemp">Where it slows itself down, as the driver says.</param>
 /// <param name="ShutdownTemp">Where it shuts itself off, as the driver says.</param>
 /// <param name="PowerW">What it draws.</param>
-/// <param name="PowerLimitW">What it may draw.</param>
+/// <param name="PowerLimitW">The cap the driver enforces now, nvidia-smi's power.limit.</param>
 /// <param name="Pstate">Its performance state, P0 to P12.</param>
-public sealed record BoxGpu(int Index, string Name, double Load, long MemUsedB, long MemTotalB, double Temp, double? SlowdownTemp, double? ShutdownTemp, double? PowerW, double? PowerLimitW, string Pstate);
+/// <param name="Uuid">Its UUID, which names the card whatever slot or index it has; null from an agent before version 3.</param>
+/// <param name="EncoderLoad">Its video encoder's busy share, 0 to 100; null from an agent before version 3.</param>
+/// <param name="PowerMaxLimitW">The highest cap the card allows, its factory ceiling, nvidia-smi's power.max_limit; null before version 3.</param>
+/// <param name="ReadAt">When the agent read this card, by the box's clock; null from an agent before version 3, which did not say.</param>
+public sealed record BoxGpu(int Index, string Name, double Load, long MemUsedB, long MemTotalB, double Temp, double? SlowdownTemp, double? ShutdownTemp, double? PowerW, double? PowerLimitW, string Pstate,
+    string? Uuid = null, double? EncoderLoad = null, double? PowerMaxLimitW = null, DateTimeOffset? ReadAt = null);
 
 /// <summary>One temperature sensor with its own marks.</summary>
 /// <param name="Sensor">The sensor's name and label.</param>
@@ -138,5 +143,8 @@ public sealed record BoxNetRate(string Name, double InBps, double OutBps);
 /// <summary>One GPU's load in a live sample.</summary>
 /// <param name="Index">The GPU.</param>
 /// <param name="Load">Its busy share, 0 to 100.</param>
-public sealed record BoxGpuLoad(int Index, double Load);
+/// <param name="Uuid">Its UUID; null from an agent before version 3.</param>
+/// <param name="EncoderLoad">Its video encoder's busy share, 0 to 100; null before version 3.</param>
+/// <param name="ReadAt">When the agent read it, which may be a few seconds before the sample; null before version 3.</param>
+public sealed record BoxGpuLoad(int Index, double Load, string? Uuid = null, double? EncoderLoad = null, DateTimeOffset? ReadAt = null);
 // #endregion box-snapshot
