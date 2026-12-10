@@ -34,6 +34,11 @@ public class ResumeTextTests
         // The resume of 9 December: the three earliest roles are one entry, and no project section stands apart from Experience.
         Assert.Contains("EARLIEREXPERIENCE", joined, StringComparison.Ordinal);
         Assert.DoesNotContain("PROJECTSHOWCASE", joined, StringComparison.Ordinal);
+        // The resume of 11 December: the blue-green releases with Redis sessions were Conway's, never Storee's.
+        int storee = joined.IndexOf("STOREECONSTRUCTION", StringComparison.Ordinal);
+        int conway = joined.IndexOf("CONWAYINVESTMENTRESEARCH", StringComparison.Ordinal);
+        int blueGreen = joined.IndexOf("Ranblue-greenreleases", StringComparison.Ordinal);
+        Assert.True(storee >= 0 && conway > storee && blueGreen > conway, $"Storee at {storee}, Conway at {conway}, blue-green at {blueGreen}");
     }
 
     [Fact]

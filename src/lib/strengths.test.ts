@@ -81,7 +81,7 @@ describe('the Strengths section (ADR-142, the addendum on Strengths)', () => {
       '151 decision records, each with its tradeoff and the call I made.',
       '15 quality numbers that may only improve: 234 releases in a row with none worse.',
       '200+ releases on a live financial platform, and none took it down. Sole engineer for the first three years.',
-      'Blue-green releases at Storee that flipped in about 5 seconds with nobody signed out, and Azure Front Door at two employers.',
+      'Blue-green releases at Conway that flipped in about 5 seconds with nobody signed out, and Azure Front Door at two employers.',
       'White-label clients on one shared database, the isolation built into the data, and no cross-client issues.',
       "$30,000+ cut from Azure and vendor spend at Conway. This site's Azure bill is public, resource by resource.",
       'This site: designed, built and run solo, with 313 versions measured through one gate.',
