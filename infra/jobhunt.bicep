@@ -294,6 +294,10 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // through the gated GmailSender and reads it back in Sent; anything else is shadow, which writes the would-send
         // to inbox-pass/would-declines and drafts the reply for Steve as before.
         { name: 'REPLY_DECLINE', value: 'shadow' }
+        // LINKEDIN_DECLINE (ReplyDeclines): 'on' queues a LinkedIn polite no (a pitch, a role he already passed on, days on
+        // site, pay under the floor) in POLITENO-v1 for the box's LinkedIn sending lane; anything else is shadow, which
+        // writes the would-send to inbox-pass/would-declines and drafts as before.
+        { name: 'LINKEDIN_DECLINE', value: 'shadow' }
         // DRAFT_SWEEP (DraftSweepPass): 'on' deletes a Gmail draft the Function placed itself once it is dead (a machine
         // recipient, seven days unsent, a note to Steve, or a thread he answered) and nobody edited it; anything else is
         // shadow, which writes inbox-pass/would-retire/<day>.tsv and deletes nothing.

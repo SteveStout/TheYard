@@ -6,26 +6,29 @@ namespace JobHunt.Application.Features.Ats;
 public sealed partial class ReplyDraftPlacer
 {
     /// <summary>
-    /// One message whose item wrote a decline file. Shadow waits for the item's draft, writes the would-send, and answers
-    /// false so the draft is placed as today. On sends it, or, held, writes the message again as a draft item; it answers
-    /// true, so no draft is placed beside it this pass.
+    /// One message whose item wrote a decline file. Email in shadow waits for the item's draft, writes the would-send, and
+    /// answers false so the draft is placed as today; a LinkedIn no in shadow is written at once, since a decline-only item
+    /// drafts nothing. On sends it (email) or queues it for the box (LinkedIn), or, held, writes the message again as a
+    /// draft item; it answers true, so no draft is placed beside it this pass.
     /// </summary>
     private async Task<bool> DeclineAsync(string id, bool drafted, StringBuilder log, DateTimeOffset now, CancellationToken ct)
     {
-        if (!Declines!.On && !drafted)
+        bool linkedIn = ReplyDraft.ReadMarker(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct))) is { } to && ReplyDraft.IsLinkedIn(to.To);
+        bool on = Declines!.OnFor(linkedIn);
+        if (!on && !drafted && !linkedIn)
         {
             return true;  // shadow: the item drafts too; the would-send is written beside its draft
         }
         await ensureFolder(ct);
         if (await DeclineTargetAsync(id, ct) is not { } target)
         {
-            if (Declines.On)
+            if (on)
             {
                 await HoldDeclineAsync(id, "the decline file does not read", log, now, ct);
             }
-            return Declines.On;
+            return on;
         }
-        return await AfterDeclineAsync(id, target.To.Thread, await Declines.TryAsync(target, now, ct), log, now, ct);
+        return await AfterDeclineAsync(id, target.To.Thread, await Declines.TryAsync(target, now, ct), log, now, ct, linkedIn);
     }
 
     /// <summary>
@@ -51,29 +54,35 @@ public sealed partial class ReplyDraftPlacer
         }
     }
 
-    private async Task<bool> AfterDeclineAsync(string id, string? thread, DeclineResult result, StringBuilder log, DateTimeOffset now, CancellationToken ct)
+    private async Task<bool> AfterDeclineAsync(string id, string? thread, DeclineResult result, StringBuilder log, DateTimeOffset now, CancellationToken ct, bool linkedIn = false)
     {
         string at = CentralClock.Local(now).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        string what = $"{DeclineTemplate.Version} ({result.Class})";
+        string what = $"{ReplyDeclines.VersionOf(result.Class, linkedIn)} ({result.Class})";
+        bool on = Declines!.OnFor(linkedIn);
         switch (result.Outcome)
         {
+            case DeclineOutcome.Queued:
+                await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"declined {what} queued for LinkedIn {now:O}\n"), ct);
+                await NoteAsync(new ReplyDraftRow(id, thread, ReplyDraftRow.Placed, ReplyDraft.Clip($"declined: {what}, queued for the box's LinkedIn lane")), now, ct);
+                log.Append($"{at} queued the polite no {what} for {id} for the box's LinkedIn lane; no draft\n");
+                return true;
             case DeclineOutcome.Sent:
                 await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"declined {what} {now:O}\n"), ct);
                 await NoteAsync(new ReplyDraftRow(id, thread, ReplyDraftRow.Placed, ReplyDraft.Clip($"declined: {what}, read back in Sent")), now, ct);
                 log.Append($"{at} sent the polite no {what} for {id}, read back in Sent; no draft\n");
                 return true;
             case DeclineOutcome.Would:
-                log.Append($"{at} would send the polite no {what} for {id} (REPLY_DECLINE shadow); the draft is placed as today\n");
+                log.Append($"{at} would send the polite no {what} for {id} ({(linkedIn ? DeclineLedger.LinkedInSetting : DeclineLedger.Setting)} shadow); the draft is placed as today\n");
                 return false;
             case DeclineOutcome.Pending:
                 log.Append($"{at} sent the polite no {what} for {id}, not in Sent yet; the next pass settles it\n");
                 return true;
             case DeclineOutcome.Already:
-                return Declines!.On;
+                return on;
             default:
-                if (!Declines!.On)
+                if (!on)
                 {
-                    log.Append($"{at} would hold the polite no for {id}: {result.Reason} (REPLY_DECLINE shadow); the draft is placed as today\n");
+                    log.Append($"{at} would hold the polite no for {id}: {result.Reason} ({(linkedIn ? DeclineLedger.LinkedInSetting : DeclineLedger.Setting)} shadow); the draft is placed as today\n");
                     return false;
                 }
                 await HoldDeclineAsync(id, result.Reason, log, now, ct);
@@ -99,14 +108,21 @@ public sealed partial class ReplyDraftPlacer
         log.Append($"{at} decline held for {id}: {reason}; {ReplyDraft.HeldReadyPath(id)} drafts it for Steve's send\n");
     }
 
-    /// <summary>The message a marker and its drafter's decline file describe, or null when either does not read.</summary>
+    /// <summary>
+    /// The message a marker and its drafter's decline file describe, or null when either does not read. A LinkedIn
+    /// message's text is the notice and the thread the item saved, read live, so the quote is checked against what was said.
+    /// </summary>
     private async Task<DeclineTarget?> DeclineTargetAsync(string id, CancellationToken ct)
     {
         string marker = TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct));
-        return ReplyDraft.ReadMarker(marker) is { } to && ReplyDraft.ReadWaiting(marker) is { } waiting
-            && DeclineRequest.Read(TrackerCsvText.Decode(await store.ReadAsync(DeclineRequest.Path(id), ct))) is { } request
-            ? new DeclineTarget(id, to, waiting.Name, waiting.Text, request)
-            : null;
+        if (ReplyDraft.ReadMarker(marker) is not { } to || ReplyDraft.ReadWaiting(marker) is not { } waiting
+            || DeclineRequest.Read(TrackerCsvText.Decode(await store.ReadAsync(DeclineRequest.Path(id), ct))) is not { } request)
+        {
+            return null;
+        }
+        string saved = $"{ReplyDraft.ThreadTexts}/{to.Thread}.txt";
+        string text = ReplyDraft.IsLinkedIn(to.To) && await store.ExistsAsync(saved, ct) ? $"{waiting.Text}\n{TrackerCsvText.Decode(await store.ReadAsync(saved, ct))}" : waiting.Text;
+        return new DeclineTarget(id, to, waiting.Name, text, request);
     }
 
     /// <summary>A pending decline's message again: A and B from the marker, C from the pass's own file.</summary>

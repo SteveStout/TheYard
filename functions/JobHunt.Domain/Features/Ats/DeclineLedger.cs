@@ -38,8 +38,20 @@ public static class DeclineLedger
     /// <summary>The lane a decline's code is spooled under, and the word its tracker note opens with.</summary>
     public const string Lane = "ReplyDecline";
 
-    /// <summary>The ledger statuses.</summary>
-    public const string Pending = "pending", Retry = "retry", Sent = "sent", Missed = "missed", Held = "held", Would = "would";
+    /// <summary>The ledger statuses; queued is a LinkedIn no the box's sending lane has still to send.</summary>
+    public const string Pending = "pending", Retry = "retry", Sent = "sent", Missed = "missed", Held = "held", Would = "would", Queued = "queued";
+
+    /// <summary>The LinkedIn half's switch: on queues a LinkedIn no for the box's sending lane; anything else is shadow.</summary>
+    public const string LinkedInSetting = "LINKEDIN_DECLINE";
+
+    /// <summary>Where a queued LinkedIn no's text waits for the box, one folder a Central day.</summary>
+    public const string LinkedInFolder = "inbox-pass/linkedin-declines";
+
+    /// <summary>A LinkedIn no's text: queued under linkedin-declines, would under would-declines.</summary>
+    /// <param name="day">The Central day.</param>
+    /// <param name="id">The Gmail message id.</param>
+    /// <param name="on">True for the queued text, false for the would-send.</param>
+    public static string LinkedInText(DateOnly day, string id, bool on) => $"{(on ? LinkedInFolder : WouldFolder)}/{day:yyyy-MM-dd}/{id}.txt";
 
     /// <summary>The sent ledger's folder.</summary>
     public const string SentFolder = "inbox-pass/declines-sent";
@@ -102,13 +114,24 @@ public static class DeclineLedger
 /// <param name="Day">The Central day.</param>
 /// <param name="NoEmailDay">The no-email-day gate's reason, or null.</param>
 public sealed record DeclineCase(string Id, string Address, string Subject, string Company, bool Blacklisted, bool SteveWrote, bool History, string? ClassReason,
-    IReadOnlyList<string> Checks, IReadOnlyList<DeclineEntry> Ledger, DateOnly Day, string? NoEmailDay);
+    IReadOnlyList<string> Checks, IReadOnlyList<DeclineEntry> Ledger, DateOnly Day, string? NoEmailDay)
+{
+    /// <summary>True for a no the box sends on LinkedIn: its address is the person's ledger key, never a relay to refuse.</summary>
+    public bool LinkedIn { get; init; }
+
+    /// <summary>True when the tracker shows a live process at the company (PoliteNoRules.LiveProcess).</summary>
+    public bool LiveProcess { get; init; }
+
+    /// <summary>True when the person is a named referral or a friend (PoliteNoRules.Referral).</summary>
+    public bool Referral { get; init; }
+}
 
 /// <summary>
 /// The gates before a decided no goes, in order, each with its logged reason; the first that holds is the answer: a person
 /// (ReplySender), not a LinkedIn relay, not on BLACKLIST.md, no message of Steve's in the thread, no call, interview or
-/// submittal on the tracker, no decline to the address ever and none to the company in 30 days, the class check, the
-/// render's Check, at most five a Central day, not a no-email day.
+/// submittal on the tracker, no live process at the company, not a named referral or friend, no decline to the address
+/// ever and none to the company in 30 days, the class check, the render's Check, at most five a Central day across email
+/// and LinkedIn, not a no-email day (email only). A LinkedIn no's address is its person's key, so the first two read for email only.
 /// </summary>
 public static class DeclineGates
 {
@@ -119,17 +142,19 @@ public static class DeclineGates
         string address = c.Address.Trim().ToLowerInvariant();
         var gone = DeclineLedger.Gone(c.Ledger).Where(e => e.Id != c.Id).ToList();
         string company = c.Company.Trim().ToLowerInvariant();
-        return (ReplySender.Of(address, c.Subject) ?? (Mail.IsMachine(address) ? "a machine address" : null)) is { } machine ? $"not a person: {machine}"
-            : ReplyDraft.IsLinkedIn(address) ? "a LinkedIn relay"
+        return (c.LinkedIn ? null : ReplySender.Of(address, c.Subject) ?? (Mail.IsMachine(address) ? "a machine address" : null)) is { } machine ? $"not a person: {machine}"
+            : !c.LinkedIn && ReplyDraft.IsLinkedIn(address) ? "a LinkedIn relay"
             : c.Blacklisted ? "blacklisted"
             : c.SteveWrote ? "Steve has written in the thread"
             : c.History ? "a call, interview or submittal on the tracker"
+            : c.LiveProcess ? $"a live process at the company in {PoliteNoRules.Days} days"
+            : c.Referral ? "a named referral or a friend"
             : gone.Any(e => e.Address == address) ? "a decline went to this address before"
             : company.Length > 0 && gone.Any(e => e.Company.Trim().ToLowerInvariant() == company && (c.Day.DayNumber - DateOnly.FromDateTime(CentralClock.Local(e.At)).DayNumber) < DeclineLedger.CompanyDays)
                 ? $"a decline went to this company in {DeclineLedger.CompanyDays} days"
             : c.ClassReason is { } why ? why
             : c.Checks.Count > 0 ? $"check: {string.Join(", ", c.Checks)}"
             : gone.Count(e => DateOnly.FromDateTime(CentralClock.Local(e.At)) == c.Day) >= DeclineLedger.Most ? $"the day's {DeclineLedger.Most} are gone"
-            : c.NoEmailDay;
+            : c.LinkedIn ? null : c.NoEmailDay;
     }
 }

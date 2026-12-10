@@ -141,7 +141,7 @@ public sealed class ReplyDeclineTests
         Assert.Contains("read back in Sent", row, StringComparison.Ordinal);
         Assert.Contains($"\r\n{lines[^1].Code},Pat Lane,Gridwise,Email,", File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(scratch.Root, "inbox", "link-tokens")))), StringComparison.Ordinal);
         Assert.Equal("Polite nos sent (1): Pat Lane, Gridwise", TodayDeclines.Line(scratch.Text(DeclineLedger.SentPath(new DateOnly(2026, 12, 8)))));
-        Assert.Contains("decided no: class <A or B>", scratch.Text(ReplyDraft.ReadyPath("m1")), StringComparison.Ordinal);
+        Assert.Contains("decided no: class <A, B, P, R or H>", scratch.Text(ReplyDraft.ReadyPath("m1")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -297,11 +297,14 @@ public sealed class ReplyDeclineTests
     }
 
     [Fact]
-    public void A_LinkedIn_relay_s_item_has_no_decline_step_and_an_item_with_no_ask_drafts_only()
+    public void A_LinkedIn_relay_s_item_has_the_LinkedIn_decline_step_and_an_item_with_no_ask_drafts_only()
     {
         var linkedIn = new WaitingReply("m5", "t5", "hit-reply@linkedin.com", "Pat Lane", "Rust", Now, "Hi");
         var ask = new DeclineAsk(true, [".NET", "Azure"]);
-        Assert.DoesNotContain(ReplyDraft.DeclineStep, ReplyDraft.Item(linkedIn, true, Now, decline: ask), StringComparison.Ordinal);
+        string relay = ReplyDraft.Item(linkedIn, true, Now, decline: ask);
+        Assert.Contains(ReplyDraft.DeclineStep, relay, StringComparison.Ordinal);
+        Assert.DoesNotContain("Class A, OFF-TARGET", relay, StringComparison.Ordinal);
+        Assert.Contains("LINKEDIN_DECLINE is shadow", relay, StringComparison.Ordinal);
         Assert.DoesNotContain(ReplyDraft.DeclineStep, ReplyDraft.Item(linkedIn with { To = "pat@gridwise.test" }, true, Now), StringComparison.Ordinal);
         string item = ReplyDraft.Item(linkedIn with { To = "pat@gridwise.test" }, true, Now, decline: ask);
         Assert.Contains("a title holding any of \".NET\", \"Azure\" is never class A", item, StringComparison.Ordinal);

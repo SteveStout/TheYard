@@ -25,7 +25,8 @@ public static partial class ReplyDraft
     /// <param name="call">The call watch's class when the message cancelled or moved a booked call (CallChange), else null.</param>
     /// <param name="decline">The decided-no step's switch and target words, or null for an item that drafts only.</param>
     /// <param name="held">Why the Function held this message's decided no, for the draft item written in its place; null otherwise.</param>
-    public static string Item(WaitingReply reply, bool live, DateTimeOffset at, string? fix = null, string? call = null, DeclineAsk? decline = null, string? held = null)
+    /// <param name="only">True for a decline-only item: a LinkedIn message on no job thread, read for a decided no and drafted never.</param>
+    public static string Item(WaitingReply reply, bool live, DateTimeOffset at, string? fix = null, string? call = null, DeclineAsk? decline = null, string? held = null, bool only = false)
     {
         string lane = held is not null ? HeldLane(reply.Id) : fix is null ? Lane(reply.Id) : FixLane(reply.Id);
         string stamp = at.UtcDateTime.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "Z";
@@ -74,9 +75,14 @@ public static partial class ReplyDraft
         }
         string screened = $"/mnt/j/{ScreenedPath(reply.Id)}";
         steps.Add($"{FitStep} Run `python3 /mnt/j/tools/fit_line.py --root /mnt/j --company \"<the company the message or the person's tracker rows name>\" --person \"{reply.Name.Replace("\"", "", StringComparison.Ordinal)}\" --address {reply.To}`, adding `--band-low`, `--band-top` and `--band-source` when the message states a band. Then score the red flag line, `RED FLAG: <GREEN|YELLOW|RED>, <n> flags: <top flag with source> | PROBE: \"<one question>\"`, from the eleven flags and F1 to F5 as CONVENTIONS.md check 2 words them (`grep -n \"THE FIT LINE AND THE RED FLAG LINE\" /mnt/j/CONVENTIONS.md`); a `flags=` line in the marker names the first-contact flags the Function's screen already found. The `FIT:` line and the `RED FLAG:` line are the first two lines of your DONE note. When fit_line.py exits 2 (PAY SKIP, a BLACKLIST hit, the firm's history) or the red flag line is RED: write NO draft file and no TODAY.md line, write the one line `screened: <the FIT or RED FLAG verdict>` to {screened}.tmp and rename it to {screened} with one `mv`, close with the DONE note saying `screened: <verdict>`, and stop: the Function logs it and takes the thread out of the inbox. YELLOW or a flag: draft by the steps below.");
-        if (decline is not null && !linkedIn)
+        if (decline is not null && only)
         {
-            steps.Add(DeclineStepText(reply.Id, decline));
+            steps.Add(DeclineStepText(reply.Id, decline, linkedIn, only: true));
+            return Numbered(item, steps, lane);
+        }
+        if (decline is not null)
+        {
+            steps.Add(DeclineStepText(reply.Id, decline, linkedIn));
         }
         steps.Add("Read /mnt/j/writing-samples.md and /mnt/j/standard-answers.md for his voice and his settled answers.");
         steps.Add($"Read the CONVENTIONS.md fragments {string.Join(", ", Fragments.Take(Fragments.Count - 1))} and {Fragments[^1]} before drafting (`grep -n` each one in /mnt/j/CONVENTIONS.md and read it whole).");
@@ -103,6 +109,12 @@ public static partial class ReplyDraft
             ? "Append no TODAY.md line: the first item's line stands."
             : $"Append one line to /mnt/j/TODAY.md: `- REPLY DRAFT {received}: {who}, \"{reply.Subject}\": {(!live ? "dry run, the draft is in the DONE note" : linkedIn ? $"the reply text is ready for LinkedIn (J:\\inbox-pass\\reply-drafts\\{reply.Id}.linkedin.txt)" : "a draft waits in that Gmail thread for your send")}`.");
         steps.Add($"Write the DONE note at {done}: the `FIT:` and `RED FLAG:` lines first, then the RULES FIRST line, the draft word for word, its word count, check_draft.py's last result, and `## LEFT FOR STEVE` with the `FIT:` and `RED FLAG:` lines as its first two lines when either is YELLOW or carries a flag, then `- read the draft and say send, or change it` and each question the banks did not answer, one line with its default.");
+        return Numbered(item, steps, lane);
+    }
+
+    /// <summary>The steps numbered, then the closing line.</summary>
+    private static string Numbered(StringBuilder item, List<string> steps, string lane)
+    {
         for (int n = 0; n < steps.Count; n++)
         {
             item.Append(CultureInfo.InvariantCulture, $"{n + 1}. {steps[n]}\n");

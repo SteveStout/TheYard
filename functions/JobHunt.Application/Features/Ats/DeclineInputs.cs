@@ -2,8 +2,8 @@ namespace JobHunt.Application.Features.Ats;
 
 /// <summary>
 /// What the decided nos read from the share, each once a pass and only when a decline reaches the gates: the tracker,
-/// BLACKLIST.md, targeting-criteria.md's target words, standard-answers.md's W2 hourly figure, the codes taken, and the
-/// ledger (every day's file of the mode's folder), which a send this pass adds to.
+/// BLACKLIST.md, targeting-criteria.md's target words, standard-answers.md's W2 hourly figure, responders.md, the codes
+/// taken, and the ledger (every day's file of a mode's folder), which a send this pass adds to.
 /// </summary>
 /// <param name="store">The job-hunt share.</param>
 public sealed class DeclineInputs(IMergeStore store)
@@ -20,7 +20,8 @@ public sealed class DeclineInputs(IMergeStore store)
     private int? hourly;
     private bool hourlyRead;
     private HashSet<string>? taken;
-    private List<DeclineEntry>? ledger;
+    private readonly Dictionary<bool, List<DeclineEntry>> ledgers = [];
+    private string? responders;
 
     /// <summary>The tracker's rows; an absent tracker has none.</summary>
     public async Task<IReadOnlyList<string[]>> TrackerAsync(CancellationToken ct) =>
@@ -45,6 +46,9 @@ public sealed class DeclineInputs(IMergeStore store)
         return hourly;
     }
 
+    /// <summary>responders.md's text, for the named-referral gate; empty when it is not there.</summary>
+    public async Task<string> RespondersAsync(CancellationToken ct) => responders ??= await TextAsync(PoliteNoRules.Responders, ct);
+
     /// <summary>Every code link-tokens.csv and its spool hold, with the ones this pass minted.</summary>
     public async Task<HashSet<string>> TakenAsync(CancellationToken ct) => taken ??= await new LinkCodes(store).TakenAsync(ct);
 
@@ -53,7 +57,7 @@ public sealed class DeclineInputs(IMergeStore store)
     /// <param name="ct">The pass's cancellation.</param>
     public async Task<IReadOnlyList<DeclineEntry>> LedgerAsync(bool on, CancellationToken ct)
     {
-        if (ledger is null)
+        if (!ledgers.TryGetValue(on, out var ledger))
         {
             string folder = on ? DeclineLedger.SentFolder : DeclineLedger.WouldFolder;
             await store.EnsureFolderAsync(folder, ct);
@@ -63,6 +67,7 @@ public sealed class DeclineInputs(IMergeStore store)
                 text.Append(await TextAsync($"{folder}/{file.Name}", ct)).Append('\n');
             }
             ledger = [.. DeclineLedger.Read(text.ToString())];
+            ledgers[on] = ledger;
         }
         return ledger;
     }
@@ -84,7 +89,10 @@ public sealed class DeclineInputs(IMergeStore store)
     /// <param name="entry">The line.</param>
     public void Add(DeclineEntry entry)
     {
-        ledger?.Add(entry);
+        foreach (var ledger in ledgers.Values)
+        {
+            ledger.Add(entry);
+        }
         taken?.Add(entry.Code);
     }
 
