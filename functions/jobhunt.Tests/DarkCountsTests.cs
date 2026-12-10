@@ -115,4 +115,25 @@ public sealed class DarkCountsTests
 
         Assert.Contains(expected, DarkCounts.Line(text, now, 0), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void The_reconnect_report_line_sits_under_the_count_line_on_its_day_only()
+    {
+        const string Report = "Reconnect: 9 sent, 2 replies, 1 calls booked since 12/11; 31 left";
+        string file = File + Report + "\n";
+        Assert.Equal(Report, DarkCounts.Report(file, Card));
+        Assert.Null(DarkCounts.Report(File, Card));
+        Assert.Null(DarkCounts.Report(null, Card));
+        Assert.Null(DarkCounts.Report(file, Card.AddHours(27)));
+        var inputs = new TodayInputs(new DateTime(2026, 12, 1, 7, 30, 0), null, string.Empty, new Dictionary<string, string>(), new HashSet<string>(), new Dictionary<string, string>(),
+            string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null, string.Empty, string.Empty, [])
+        {
+            SentYesterday = DarkCounts.Head(file, Card, 0),
+        };
+        string[] card = TodayCard.Render(inputs).Split('\n');
+        Assert.StartsWith("SENT YESTERDAY: messages", card[4], StringComparison.Ordinal);
+        Assert.Equal(Report, card[6]);
+        Assert.DoesNotContain(TodayCard.Render(inputs with { SentYesterday = DarkCounts.Head(File, Card, 0) }).Split('\n'), line => line.StartsWith("Reconnect:", StringComparison.Ordinal));
+        Assert.Equal(DarkCounts.Line(File, Card, 0), DarkCounts.Head(File, Card, 0));
+    }
 }

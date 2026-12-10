@@ -67,6 +67,7 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
         var calls = await CallsAsync(now, tracker, ct);
         string funnel = await new FunnelSource(store).LogAsync(ct);
         var yesterday = DateOnly.FromDateTime(local).AddDays(-1);
+        string? counts = await store.ExistsAsync(DarkCounts.Path, ct) ? TrackerCsvText.Decode(await store.ReadAsync(DarkCounts.Path, ct)) : null;
         return new TodayInputs(
             local,
             queuePath,
@@ -85,7 +86,7 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             calls,
             FunnelWeek.Text(funnel, yesterday))
         {
-            SentYesterday = DarkCounts.Line(await store.ExistsAsync(DarkCounts.Path, ct) ? TrackerCsvText.Decode(await store.ReadAsync(DarkCounts.Path, ct)) : null, now, FunnelWeek.Booked(funnel, yesterday)),
+            SentYesterday = DarkCounts.Head(counts, now, FunnelWeek.Booked(funnel, yesterday)),
             Signal = (await TextAsync(TodayCard.SignalPath, ct)).Split('\n')[0].Trim(),
             Reconnects = await TextAsync(TodayCard.ReconnectsPath(DateOnly.FromDateTime(local)), ct),
             Unblock = await UnblockAsync(DateOnly.FromDateTime(local), tracker, ct),

@@ -1,0 +1,113 @@
+namespace JobHunt.Server.Tests;
+
+/// <summary>
+/// The reconnect source: Steve's existing connections at a company he applied to, or one on a list, get
+/// SAMPLE 73 with "Good to reconnect." as its opener, up to three a weekday, one a company, after the accept follow-ups, only
+/// while SWITCHES.md says "reconnect: on". Made-up people on the Morning's fake share (RULE 79).
+/// </summary>
+public sealed class ReconnectTests
+{
+    private static readonly DateOnly Friday = new(2026, 12, 11);
+    private const string Drafts = "nightly/2026-12-11/0400-reply-opus-5-5/drafts";
+    private const string On = "# SWITCHES\n\n## Box switches\n\nreconnect: on\n";
+
+    private const string Candidates = "Person\tProfile\tTitle\tCompany\tWhy\tSource\tFirstSeen\tStatus\tOutWhy\tRole\tRank\tSearched\n"
+        + "Ann Apple\thttps://www.linkedin.com/in/ann-apple/\tDirector of Engineering\tContoso\tapplied 12/01 (Count 9200)\tapplied\t2026-12-10\teligible\t\tStaff Software Engineer\t1\t2026-12-10\n"
+        + "Ben Berry\thttps://www.linkedin.com/in/ben-berry/\tStaff Engineer\tContoso\tapplied 12/01 (Count 9200)\tapplied\t2026-12-10\teligible\t\tStaff Software Engineer\t4\t2026-12-10\n"
+        + "Cal Cherry\thttps://www.linkedin.com/in/cal-cherry/\tEngineering Manager\tFabrikam\tapplied 12/02 (Count 9202)\tapplied\t2026-12-10\teligible\t\t\t1\t2026-12-10\n"
+        + "Bo Example\thttps://www.linkedin.com/in/bo-example/\tVP Engineering\tAledade\tapplied 12/02 (Count 9203)\tapplied\t2026-12-10\teligible\t\t\t2\t2026-12-10\n"
+        + "Dee Date\thttps://www.linkedin.com/in/dee-date/\tVP of Engineering\tAlder Health\ton the research list\tresearch\t2026-12-10\teligible\t\t\t2\t2026-12-10\n"
+        + "Eve Elder\thttps://www.linkedin.com/in/eve-elder/\tHead of Platform\tWoodgrove\ton nightly/hiring-signal.tsv\tsignal\t2026-12-10\teligible\t\t\t2\t2026-12-10\n"
+        + "Fay Fig\thttps://www.linkedin.com/in/fay-fig/\tEngineering Manager\tLitware\ton the research list\tresearch\t2026-12-10\teligible\t\t\t1\t2026-12-10\n"
+        + "Gus Gone\thttps://www.linkedin.com/in/gus-gone/\tEngineering Manager\tAdatum\ton the research list\tresearch\t2026-12-10\tout\ton the tracker (Count 1)\t\t1\t2026-12-10\n";
+
+    private static string Tracker() => Fixture.Read("tracker.csv")
+        + "9200,NA,Contoso,Greenhouse,12/1/2026,,\"APPLICATION SUBMITTED by Claude (server6am) 06:10 Central. Verified. Title as read: Staff Software Engineer. Remote US.\"\n"
+        + "9301,Old Pal,Fabrikam,LinkedIn,12/5/2026,,\"LINKEDIN MESSAGE SENT by Claude (server6am) 06:50 Central. Verified on a fresh load. | RECONNECT\"\n"
+        + "9100,Lea Leader,Northwind,LinkedIn,12/10/2026,,\"INVITE ACCEPTED (LinkedIn notice 12/10). Connection request sent 12/9 with a note.\"\n";
+
+    private static async Task<Worklist> BuildAsync(Morning morning, DateOnly day)
+    {
+        var builder = new WorklistBuilder(morning.Share, morning.Minter, new FakeProse(), morning.Resumes, morning.Config);
+        var reads = await new DayReader(morning.Share).ReadAsync(day, default);
+        return await builder.MessagesAsync(reads, 26, false, default);
+    }
+
+    private static Morning Seeded(string? switches)
+    {
+        var morning = new Morning(_ => throw new InvalidOperationException("no lane runs in this test"), Tracker());
+        morning.Share.Files[ReconnectFile.Path] = Candidates;
+        if (switches is not null)
+        {
+            morning.Share.Files[ReconnectFile.SwitchPath] = switches;
+        }
+        morning.Share.Files[$"{Drafts}/li-followup-northwind.txt"] = "Lea,\n\nThanks for connecting; I appreciate it.\n\nI build with AI and gate it so quality never slides. You can check my work in two minutes:\n\ntheyard.stevenstout.biz/?view=review&r=[code]\n\nWhat is the biggest problem your team is stuck on right now that nobody has been hired to fix yet?\n\nThanks,\nSteve\n";
+        morning.Share.Files["nightly/2026-12-11/0400-reply-opus-5-5/linkedin-queue.md"] = "<!-- reply-queue: 2 -->\n\n## B. Accepted invitations (SAMPLE 73 follow-up, the 10/22 standing permission)\n"
+            + $"- **Lea Leader** | Northwind | Count 9100 | draft: {Drafts}/li-followup-northwind.txt\n";
+        return morning;
+    }
+
+    [Fact]
+    public async Task Three_reconnects_go_after_the_accept_follow_up_one_a_company_applied_first_and_the_tracker_or_a_recent_reconnect_passes_a_person_over()
+    {
+        Worklist list = await BuildAsync(Seeded(On), Friday);
+
+        WorkRow followUp = Assert.Single(list.Rows, row => row.Person == "Lea Leader");
+        var reconnects = list.Rows.Where(row => row.Pair == ReconnectFile.Mark).ToList();
+        Assert.Equal(["Ann Apple", "Eve Elder", "Fay Fig"], reconnects.Select(row => row.Person));
+        Assert.All(reconnects, row => Assert.True(row.Row > followUp.Row));
+        Assert.All(list.Rows.Where(row => row.Pair != ReconnectFile.Mark), row => Assert.True(row.Row < reconnects[0].Row));
+        Assert.Equal("https://www.linkedin.com/in/ann-apple/", reconnects[0].Url);
+        Assert.StartsWith("nightly/reconnect-candidates.tsv, reconnect B: Director of Engineering at Contoso", reconnects[0].Source, StringComparison.Ordinal);
+        Assert.Matches(@"^Ann,\n\nGood to reconnect\. I recently applied for the Remote Staff Software Engineer role on your team\. I wanted to put a person behind the application\.\n\nI was Lead Software Engineer at Storee\.\n\nBuilt with AI, gated so quality never slides\. Check my work in two minutes:\n\nhttps://theyard\.stevenstout\.biz/\?view=review&r=[a-z0-9]{6}\n\n",
+            list.Texts[reconnects[0].Row]);
+        Assert.Matches(@"^Fay,\n\nGood to reconnect\.\n\nI build with AI and gate it so quality never slides\. You can check my work in two minutes:\n\nhttps://theyard\.stevenstout\.biz/\?view=review&r=[a-z0-9]{6}\n\nI am a Lead / Staff \.NET Engineer;", list.Texts[reconnects[2].Row]);
+        Assert.DoesNotContain(list.Rows, row => row.Person is "Ben Berry" or "Cal Cherry" or "Bo Example" or "Dee Date" or "Gus Gone");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("# SWITCHES\n\nreconnect: off\n")]
+    [InlineData("# SWITCHES\n\nnothing about it\n")]
+    public async Task One_line_in_SWITCHES_md_turns_the_source_off(string? switches)
+    {
+        Worklist list = await BuildAsync(Seeded(switches), Friday);
+
+        Assert.DoesNotContain(list.Rows, row => row.Pair == ReconnectFile.Mark);
+        Assert.Single(list.Rows, row => row.Person == "Lea Leader");
+    }
+
+    [Fact]
+    public async Task A_weekend_sends_no_reconnect()
+    {
+        Worklist list = await BuildAsync(Seeded(On), new DateOnly(2026, 12, 12));
+
+        Assert.DoesNotContain(list.Rows, row => row.Pair == ReconnectFile.Mark);
+    }
+
+    [Fact]
+    public void Both_versions_pass_the_follow_up_checks_and_never_thank_for_connecting()
+    {
+        var applied = new ReconnectPerson("Ann Apple", "https://www.linkedin.com/in/ann-apple/", "Director of Engineering", "Contoso", "applied", "applied", "Staff Software Engineer", 1);
+        var listed = applied with { Source = "research", Role = string.Empty };
+        var noRole = applied with { Role = string.Empty };
+
+        Assert.Empty(TextCheck.FollowUpProblems(ReconnectFile.Text(applied)));
+        Assert.Empty(TextCheck.FollowUpProblems(ReconnectFile.Text(listed)));
+        Assert.DoesNotContain("Thanks for connecting", ReconnectFile.Text(applied), StringComparison.Ordinal);
+        Assert.Contains("What is the biggest problem", ReconnectFile.Text(noRole), StringComparison.Ordinal);
+        Assert.Equal("I was Lead Software Engineer at Storee.", ReconnectFile.Fit("Staff Software Engineer"));
+        Assert.Equal(("Remote Staff Software Engineer", "Remote Software Engineer, US"), (ReconnectFile.Titled("Staff Software Engineer"), ReconnectFile.Titled("Remote Software Engineer, US")));
+        Assert.Equal("At Storee, I led a four-person team.", ReconnectFile.Fit("Senior Engineering Manager"));
+    }
+
+    [Fact]
+    public void Only_eligible_rows_with_a_profile_are_read()
+    {
+        var people = ReconnectFile.Parse(Candidates + "Hal Nolink\t\tCTO\tTailspin\twhy\tresearch\t2026-12-10\teligible\t\t\t3\t2026-12-10\n");
+
+        Assert.Equal(7, people.Count);
+        Assert.DoesNotContain(people, person => person.Person is "Gus Gone" or "Hal Nolink");
+        Assert.Empty(ReconnectFile.Parse("not a header\n"));
+    }
+}
