@@ -103,6 +103,44 @@ public sealed class LeaderSearchTests
     }
 
     [Fact]
+    public async Task The_research_list_is_asked_only_when_the_book_leaves_the_room_short()
+    {
+        const string List = "Company\tDomain\tSize\tEvidenceUrl\tEvidenceDate\tWhy\n"
+            + "Alder Health\talderhealth.com\t150\thttps://jobs.lever.co/alder/1\t2026-11-20\tremote .NET engineer, US remote\n"
+            + "Contoso\tcontoso.com\t900\thttps://jobs.lever.co/contoso/2\t2026-11-21\tremote C# engineer, US remote\n"
+            + "Conway Investment Research\tconwayis.com\t50\thttps://jobs.lever.co/conway/3\t2026-11-22\tremote .NET engineer\n"
+            + "Stale Co\tstale.com\t50\thttps://jobs.lever.co/stale/4\t2026-07-01\tremote .NET engineer\n";
+        var full = new Leaders();
+        var (enough, _, enoughRoot) = Search(new Targets(
+            new LeaderTarget(LeaderKind.Posted, "Contoso", "contoso.com", "Senior .NET Engineer", "https://boards.example.com/contoso/7", null),
+            new LeaderTarget(LeaderKind.Cold, "Fabrikam", "fabrikam.com", null, null, null),
+            new LeaderTarget(LeaderKind.Cold, "Tailspin", "tailspin.com", null, null, null)), full, 1500);
+        Directory.CreateDirectory(Path.Combine(enoughRoot, "leaders"));
+        File.WriteAllText(Path.Combine(enoughRoot, "leaders", "remote-dotnet-companies.tsv"), List);
+
+        await enough.RunAsync(2, CancellationToken.None);
+        Assert.Equal(["contoso.com", "fabrikam.com", "tailspin.com"], full.Asked);
+
+        var shortOf = new Leaders();
+        var (search, book, root) = Search(new Targets(new LeaderTarget(LeaderKind.Posted, "Contoso", "contoso.com", "Senior .NET Engineer", "https://boards.example.com/contoso/7", null)), shortOf, 1500);
+        Directory.CreateDirectory(Path.Combine(root, "leaders"));
+        File.WriteAllText(Path.Combine(root, "leaders", "remote-dotnet-companies.tsv"), List);
+
+        string line = await search.RunAsync(2, CancellationToken.None);
+
+        Assert.Equal(["contoso.com", "alderhealth.com"], shortOf.Asked);
+        Assert.Equal("domain search: 2 asked for 2 room, 2 found (0 Track A, 1 posted, 1 cold), 0 dropped, 2 of 1500 this month, 1 from the research list", line);
+        Assert.Equal(("B", "Alder Health", null), (book.Leads[1].Lead.Track, book.Leads[1].Lead.Company, book.Leads[1].Lead.RoleTitle));
+
+        var capped = new Leaders();
+        var (atCap, _, capRoot) = Search(new Targets(), capped, 0);
+        Directory.CreateDirectory(Path.Combine(capRoot, "leaders"));
+        File.WriteAllText(Path.Combine(capRoot, "leaders", "remote-dotnet-companies.tsv"), List);
+        await atCap.RunAsync(2, CancellationToken.None);
+        Assert.Empty(capped.Asked);
+    }
+
+    [Fact]
     public async Task No_room_asks_nothing()
     {
         var finder = new Leaders();

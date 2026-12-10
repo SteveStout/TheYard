@@ -10,7 +10,9 @@ namespace JobHunt.Server.Application.Features.Run;
 /// RULE 87's (Pairing.Rank): rows at a company with an application today first, the poster's before the leader's, then
 /// the week's unpaired applications, then the campaign's decision makers (CampaignContacts: the people the
 /// leaders lane found for a posting, applied or not), then the other cold rows hottest first (HotRank), so paired touches
-/// take the room first and the campaign's come next. No ceiling moves. A person the campaign's sequence file shows closed
+/// take the room first and the campaign's come next, and the research list's companies (ResearchList, ResearchRows) last, each a
+/// "[First name]" row the lane gives the leader it reads that morning, so a day with no postings still fills its room. A
+/// research company that already holds a named person this week gets no row. No ceiling moves. A person the campaign's sequence file shows closed
 /// (30 quiet days after the last touch) or at three touches in 14 days is left out (SequenceFile.Invite).
 /// </summary>
 public sealed partial class WorklistBuilder
@@ -26,13 +28,17 @@ public sealed partial class WorklistBuilder
         var blocks = CampaignContacts.Order(Pairing.Rank(HotRank.Order(reads.Queues.Where(block => block.Action == WorkAction.Invite), reads.Rows, reads.Day), applications, reads.Day), applications, await CampaignAsync(reads.Day, ct), reads.Day);
         var (_, sequence) = await SequenceAsync(reads.Day, ct);
         var heading = blocks.ToDictionary(block => block.Source, block => block.Person, StringComparer.Ordinal);
+        var research = await ResearchAsync(reads.Day, ct);
+        var named = (await CampaignRolesAsync(reads.Day, ct)).Values.Select(role => role.Company).ToList();
         var candidates = blocks
-            .Select(block => new Candidate(block.Text.Contains(Placeholder, StringComparison.OrdinalIgnoreCase) ? string.Empty : block.Person, block.Company, WorkAction.Invite, block.Text, block.Url, block.Source, Budget: block.Budget));
+            .Select(block => new Candidate(block.Text.Contains(Placeholder, StringComparison.OrdinalIgnoreCase) ? string.Empty : block.Person, block.Company, WorkAction.Invite, block.Text, block.Url, block.Source, Budget: block.Budget))
+            .Concat(research.Select(company => new Candidate(string.Empty, company.Company, WorkAction.Invite, ResearchRows.Text(company), string.Empty, ResearchRows.Source(company))));
         var invited = new List<string>();
         Worklist list = await FinishAsync(candidates, reads, candidate =>
         {
             string? reason = Held(reads, candidate) ?? reads.Gate.Invite(candidate.Person, candidate.Company) ?? HeadingGate(reads, candidate, heading)
-                ?? SequenceFile.Invite(sequence, candidate.Person.Length > 0 ? candidate.Person : heading.GetValueOrDefault(candidate.Source, string.Empty), candidate.Company);
+                ?? SequenceFile.Invite(sequence, candidate.Person.Length > 0 ? candidate.Person : heading.GetValueOrDefault(candidate.Source, string.Empty), candidate.Company)
+                ?? (ResearchRows.Is(candidate.Source) ? NamedThisWeek(reads, candidate.Company, named) : null);
             if (reason is "already invited" || reason?.EndsWith(": already invited", StringComparison.Ordinal) == true)
             {
                 invited.Add(candidate.Source);
@@ -43,7 +49,39 @@ public sealed partial class WorklistBuilder
         {
             await CloseInvitedAsync(blocks, invited, reads.Day, ct);
         }
-        return list;
+        return list with { Dropped = ResearchLeftOut(list.Dropped, research) };
+    }
+
+    /// <summary>The research list's companies usable today (ResearchList), none when the file is missing.</summary>
+    private async Task<IReadOnlyList<ResearchCompany>> ResearchAsync(DateOnly day, CancellationToken ct) =>
+        await share.ExistsAsync(ResearchList.Path, ct) ? ResearchList.Usable(await share.ReadAsync(ResearchList.Path, ct), day) : [];
+
+    /// <summary>
+    /// Why a research company gets no row today because it already holds a named person this week: a tracker row naming
+    /// someone there in the last seven days, or a campaign contact of the week.
+    /// </summary>
+    private static string? NamedThisWeek(DayReads reads, string company, IReadOnlyList<string> campaign)
+    {
+        string[]? row = reads.Rows.LastOrDefault(row => row.Length >= 7 && ApplicationCap.Same(row[2], company) && PersonGate.Name(row[1]) is { Length: > 0 } name && name != "na"
+            && !ApplicationCap.Same(row[1], company) && TrackerKinds.Day(row) is { } day && reads.Day.DayNumber - day.DayNumber is >= 0 and < CampaignContacts.Days);
+        if (row is not null)
+        {
+            return $"the company already holds a named contact this week (Count {row[0].Trim()})";
+        }
+        return campaign.Any(named => ApplicationCap.Same(named, company)) ? "the company already holds a named contact this week (a campaign contact)" : null;
+    }
+
+    /// <summary>
+    /// The left-out lines with the research companies' folded into one line a reason, so the DONE note names how many of
+    /// the list waited and why without a line for each company.
+    /// </summary>
+    private static List<Dropped> ResearchLeftOut(IReadOnlyList<Dropped> dropped, IReadOnlyList<ResearchCompany> research)
+    {
+        var companies = research.Select(company => company.Company).ToHashSet(StringComparer.Ordinal);
+        var kept = dropped.Where(line => !companies.Contains(line.What)).ToList();
+        kept.AddRange(dropped.Where(line => companies.Contains(line.What)).GroupBy(line => line.Reason, StringComparer.Ordinal)
+            .Select(group => new Dropped($"{group.Count()} research {(group.Count() == 1 ? "company" : "companies")} ({string.Join(", ", group.Select(line => line.What))})", $"{group.Key}; {ResearchList.Path} keeps them for another morning")));
+        return kept;
     }
 
     /// <summary>Appends one closing line a block to each queue file the program may write.</summary>

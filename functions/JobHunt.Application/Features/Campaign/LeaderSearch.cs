@@ -68,7 +68,7 @@ public interface IPostingTexts
 /// the finder to name a leader, half again as many searches as the room, rounded up: the week's applications with no named
 /// person first (a Track A row, A v5), then companies with a fresh .NET posting and no lead (a posted row, P v4, email first),
 /// then the book's companies with no person's address and no send in 30 days (a cold row, B v2, which waits for the lead run to
-/// write its WhatTheyDo). A leader is kept only when the answer holds to the public-page rules (AddressSearch.Refuse) and the
+/// write its WhatTheyDo), then the research list's companies of remote .NET hiring the book does not name (a cold row too). A leader is kept only when the answer holds to the public-page rules (AddressSearch.Refuse) and the
 /// domain takes mail. A search counts against the email finder's month cap, in its file, only when the finder was charged; a
 /// domain is asked once a month; a refusal stops the pass at the finder's wall. Each leader becomes a lead row through the
 /// writer the feeds use, with a code minted the make_ref.py way. It never sends.
@@ -122,12 +122,12 @@ public sealed partial class LeaderSearch(ILeaderBook book, ILeaderSearch finder,
             : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var asked = new List<string>();
         var found = new Dictionary<LeaderKind, int> { [LeaderKind.Applied] = 0, [LeaderKind.Posted] = 0, [LeaderKind.Cold] = 0 };
-        int dropped = 0;
+        int dropped = 0, research = 0;
         string? stopped = null;
         HashSet<string>? taken = null;
         try
         {
-            foreach (var target in await book.TargetsAsync(now, ct))
+            foreach (var target in await TargetsAsync(now, local, ct))
             {
                 if (asked.Count >= most || used >= MonthCap)
                 {
@@ -164,6 +164,7 @@ public sealed partial class LeaderSearch(ILeaderBook book, ILeaderSearch finder,
                 }
                 await WriteAsync(target, leader, domain, taken ??= await new LinkCodes(store).TakenAsync(ct), now, ct);
                 found[target.Kind]++;
+                research += researched.Contains(ask) ? 1 : 0;
             }
         }
         finally
@@ -176,9 +177,36 @@ public sealed partial class LeaderSearch(ILeaderBook book, ILeaderSearch finder,
             }
         }
         string line = string.Create(CultureInfo.InvariantCulture,
-            $"domain search: {asked.Count} asked for {room} room, {found.Values.Sum()} found ({found[LeaderKind.Applied]} Track A, {found[LeaderKind.Posted]} posted, {found[LeaderKind.Cold]} cold), {dropped} dropped, {used} of {MonthCap} this month");
+            $"domain search: {asked.Count} asked for {room} room, {found.Values.Sum()} found ({found[LeaderKind.Applied]} Track A, {found[LeaderKind.Posted]} posted, {found[LeaderKind.Cold]} cold), {dropped} dropped, {used} of {MonthCap} this month{(research > 0 ? $", {research} from the research list" : string.Empty)}");
         return stopped is null ? line : $"{line}, stopped: {stopped}";
     }
+
+    /// <summary>
+    /// The book's targets, then the research list's companies the book does not already name (ResearchList), as cold rows:
+    /// the list is asked about only when the week's applications, the fresh postings and the book leave the room short,
+    /// because the pass stops at half again the room.
+    /// </summary>
+    private async Task<IReadOnlyList<LeaderTarget>> TargetsAsync(DateTimeOffset now, DateTime local, CancellationToken ct)
+    {
+        var targets = (await book.TargetsAsync(now, ct)).ToList();
+        researched.Clear();
+        if (!await store.ExistsAsync(ResearchList.Path, ct))
+        {
+            return targets;
+        }
+        var known = targets.Select(target => target.Domain ?? target.Company).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var company in ResearchList.Usable(Encoding.UTF8.GetString(await store.ReadAsync(ResearchList.Path, ct)), DateOnly.FromDateTime(local)))
+        {
+            if (known.Add(company.Domain) && !targets.Any(target => ApplicationCap.Same(target.Company, company.Company)))
+            {
+                researched.Add(company.Domain);
+                targets.Add(new LeaderTarget(LeaderKind.Cold, company.Company, company.Domain, null, null, null));
+            }
+        }
+        return targets;
+    }
+
+    private readonly HashSet<string> researched = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether the pass wrote a row the send can take today: a Track A or posted row (a cold one waits on its WhatTheyDo).</summary>
     public static bool WroteSendable(string line) => SendableFound().Match(line) is { Success: true } m && (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) + int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)) > 0;
