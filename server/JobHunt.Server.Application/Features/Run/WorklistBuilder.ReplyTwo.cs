@@ -85,6 +85,7 @@ public sealed partial class WorklistBuilder
         {
             await share.AppendAsync(WritePolicy.RetiredTable, string.Concat(retiring), ct);
         }
+        candidates.AddRange(await ReconnectAsync(reads, sequence, ct));
         Worklist list = await FinishAsync(candidates, reads, candidate => SequenceMessageGate(reads, candidate, sequence), room, dry, ct);
         return list with { Dropped = [.. dropped, .. list.Dropped] };
     }

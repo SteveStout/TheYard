@@ -76,9 +76,28 @@ public static partial class DarkCounts
         return Opening + string.Join(" | ", parts) + $" | interviews booked this week {booked}/{BookedTarget}";
     }
 
+    /// <summary>
+    /// The reconnect source's report line when the count file carries one and is fresh: dark_lanes.py writes it on Thu 12/24 and
+    /// every 14 days after, and the card prints it under the count line. Null on any other day.
+    /// </summary>
+    /// <param name="text">The count file's text, or null when it is not on the share.</param>
+    /// <param name="now">When the card is drawn.</param>
+    public static string? Report(string? text, DateTimeOffset now) =>
+        text is not null && Written(text) is { } written && now - written <= Stale && ReportLine().Match(text) is { Success: true } line ? line.Value.Trim() : null;
+
+    /// <summary>The card's head: <see cref="Line"/>, and under it, after a blank line, the reconnect report on its day.</summary>
+    /// <param name="text">The count file's text, or null when it is not on the share.</param>
+    /// <param name="now">When the card is drawn.</param>
+    /// <param name="booked">The calls booked this week, from the funnel log.</param>
+    public static string Head(string? text, DateTimeOffset now, long booked) =>
+        Report(text, now) is { } report ? $"{Line(text, now, booked)}\n\n{report}" : Line(text, now, booked);
+
     [GeneratedRegex(@"^# DARK COUNTS, written by dark_lanes\.py (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", RegexOptions.Multiline)]
     private static partial Regex WrittenLine();
 
     [GeneratedRegex(@"^(?<lane>[a-z]+): yesterday (?<n>\d+)/(?<cap>\d+|\?) \|", RegexOptions.Multiline)]
     private static partial Regex Count();
+
+    [GeneratedRegex(@"^Reconnect: \d+ sent, \d+ replies, \d+ calls booked since \d{1,2}/\d{1,2}; \d+ left\r?$", RegexOptions.Multiline)]
+    private static partial Regex ReportLine();
 }

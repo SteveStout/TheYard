@@ -92,6 +92,7 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
                 candidates.Add(new Candidate(person, company, WorkAction.Message, body, Profile(reads, person, company), $"{item.Source}, {path}", FollowUp: true));
             }
         }
+        candidates.AddRange(await ReconnectAsync(reads, sequence, ct));
         Worklist list = await FinishAsync(candidates, reads, candidate => SequenceMessageGate(reads, candidate, sequence), room, dry, ct);
         return list with { Dropped = [.. dropped, .. list.Dropped] };
     }
