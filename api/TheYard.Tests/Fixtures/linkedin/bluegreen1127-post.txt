@@ -5,13 +5,13 @@ Why my own site doesn't run blue-green deploys
 A container image is a whole site packaged as one sealed file. TheYard, my portfolio site, is a live used-vehicle auction app I built and run on Azure in C# and .NET. It's a passion project, and I pay its Azure bill. Here is how the two ways to deploy differ:
 
 1. 𝗧𝘄𝗼 𝗰𝗼𝗽𝗶𝗲𝘀, 𝗼𝗿 𝗼𝗻𝗲
-Blue-green keeps two full copies of a live site behind a router. Blue serves everyone while the new image goes to green. At my previous job, we verified everything on the second copy, ran the SQL change scripts as we flipped, and the flip took about 5 seconds. TheYard is one container on one small App Service plan. A deploy points it at the new image, Azure starts that image on the same server and moves visitors once it answers. In two November deploys, the longest gap with no answer was 2 to 4 seconds.
+Blue-green keeps two full copies of a live site behind a router. Blue serves everyone while the new image goes to green. At an earlier job, we verified everything on the second copy, ran the SQL change scripts as we flipped, and the flip took about 5 seconds. TheYard is one container on one small App Service plan. A deploy points it at the new image, Azure starts that image on the same server and moves visitors once it answers. In two November deploys, the longest gap with no answer was 2 to 4 seconds.
 
 2. 𝗪𝗵𝗮𝘁 𝗼𝗻𝗲 𝗰𝗼𝗻𝘁𝗮𝗶𝗻𝗲𝗿 𝗴𝗶𝘃𝗲𝘀 𝘂𝗽
 With two copies, the new version is checked before any visitor reaches it, and going back is one flip. App Service sells that as deployment slots, which need the Standard tier: about $56 a month more, on the $13 plan my site ran on in October. Without slots, visitors move the moment the new container answers, and going back means deploying the previous image again. So my container has to be honest: it answers at once, loads 100,000 vehicles in the background, and reports "not ready" until they're in.
 
 3. 𝗪𝗵𝗲𝗿𝗲 𝗹𝗼𝗴𝗶𝗻𝘀 𝗹𝗶𝘃𝗲
-At my previous job, user sessions lived in a Redis cache outside both copies, so a flip never made anyone log in again. TheYard needs no Redis. A login is a signed token in a cookie, and every new container gets the same signing key, so a restart logs no one out.
+At an earlier job, user sessions lived in a Redis cache outside both copies, so a flip never made anyone log in again. TheYard needs no Redis. A login is a signed token in a cookie, and every new container gets the same signing key, so a restart logs no one out.
 
 Measuring the gap and building that startup took one day, with me as the architect and Claude as the drafter. By my estimate, before AI those hours cost more than the $56 a month they avoid.
 
