@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **@VER@** (@DATE@): The blue-green releases with Redis sessions now sit where they happened, at Conway, on the resume /resume serves (the resume of 11 December, one bullet moved from Storee, no other word changed) and in the strengths list on the first screen.
 - **1.0.5.320** (2026-12-10): A polite no is no longer held because a tracker note mentions a call, an interview or a submittal only to say there is none, as in "asked him to hold any formal submittal", and a LinkedIn connection's message notice is only ever read for a polite no, never drafted.
 - **1.0.5.319** (2026-12-10): A polite no now sends itself for three more kinds of message and on LinkedIn too: a sales pitch, a role Steve already turned down coming back through another channel, and a role that needs days in an office; on LinkedIn the Function writes the no and the box's browser sends it and checks it on a reload, five a day at most across both channels.
 - **1.0.5.318** (2026-12-10): The morning card lists a call a recruiter booked on his own calendar even when its title carries no hiring word: someone from a company on the event now makes it a call, so the 12:00 PM MeridianLink call it missed on Thu 12/10 prints with its Teams link.

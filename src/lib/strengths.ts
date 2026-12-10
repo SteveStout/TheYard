@@ -106,7 +106,7 @@ const ITEMS: readonly Strength[] = [
     key: 'devinfra',
     name: 'Marries dev and infrastructure',
     proof:
-      'Blue-green releases at Storee that flipped in about 5 seconds with nobody signed out, and Azure Front Door at two employers.',
+      'Blue-green releases at Conway that flipped in about 5 seconds with nobody signed out, and Azure Front Door at two employers.',
     door: "See this site's cloud",
     href: '/api/docs/diagrams/cloud-infrastructure',
   },
