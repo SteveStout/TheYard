@@ -90,6 +90,7 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             Reconnects = await TextAsync(TodayCard.ReconnectsPath(DateOnly.FromDateTime(local)), ct),
             Unblock = await UnblockAsync(DateOnly.FromDateTime(local), tracker, ct),
             Tracker = tracker,
+            Bookings = Bookings(await CalendarWeek.ReadRangeAsync(http, now.AddDays(-2), now.AddDays(30), false, ct)),
             Listed = await TextAsync(TodayDrafts.Path, ct),
             Dark = TodayCard.DarkLines(await TextAsync(TodayCard.NotWorkingPath, ct)),
             CallChanges = TodayCallChanges.Recent(await TextAsync(TodayCallChanges.Path, ct), now),
@@ -101,6 +102,11 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             Declines = await TextAsync(TodayDeclines.Path(yesterday), ct) + await TextAsync(TodayDeclines.Path(DateOnly.FromDateTime(local)), ct),
         };
     }
+
+    /// <summary>The calls the calendar answered as the card's bookings, or none when it was not read.</summary>
+    /// <param name="calls">CalendarWeek.ReadRangeAsync's answer, null when the calendar was not read.</param>
+    public static IReadOnlyList<TodayBooking> Bookings(IReadOnlyList<CalendarCall>? calls) =>
+        [.. (calls ?? []).Select(c => new TodayBooking(c.Updated, c.At, c.Attendees))];
 
     /// <summary>
     /// The must-answers line for a call: the first "UNANSWERED IN WRITING" or "NOT IN WRITING" line of the NOTES file

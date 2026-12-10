@@ -53,7 +53,8 @@ public static partial class TodayReplies
     /// <param name="body">The card so far.</param>
     /// <param name="inputs">The card's inputs.</param>
     /// <param name="sends">The sends, in their order.</param>
-    public static void Critical(StringBuilder body, TodayInputs inputs, IReadOnlyList<TodayItem> sends)
+    /// <param name="rung">The fold ladder's rung (TodayFold.Rungs): from TodayFold.Sources the draft prints from its To: line.</param>
+    public static void Critical(StringBuilder body, TodayInputs inputs, IReadOnlyList<TodayItem> sends, int rung)
     {
         int n = 0;
         foreach (var mail in sends)
@@ -62,31 +63,41 @@ public static partial class TodayReplies
             var gate = GateOf(inputs, mail);
             string lead = string.Join(". ", new[] { Verdict(mail, gate), Fit(mail, gate) }.OfType<string>().Select(s => s.TrimEnd('.')));
             body.Append(CultureInfo.InvariantCulture, $"{n}. {lead}. CRITICAL, an email under your name to {mail.Who}, a reply on {mail.Reference}. Full text:\n");
-            Quote(body, inputs.Drafts[mail.Draft]);
+            Quote(body, Sendable(inputs.Drafts[mail.Draft], rung));
             string? line = GateLine(gate);
             body.Append(CultureInfo.InvariantCulture, $"   {(line is null ? string.Empty : $"Gate: {line} ")}Draft: {mail.Draft}. Say \"send\", or edit it.\n");
         }
     }
 
-    /// <summary>Section A on the card: each reply with its verdict and fit line first, held ones folded to one line when the card runs long.</summary>
+    /// <summary>
+    /// Section A on the card: each reply with its verdict and fit line first. As the card runs long (TodayFold.Rungs) a
+    /// draft prints without its sources, a reply whose text is a CRITICAL send above is its name and that pointer, the
+    /// handled line keeps its count and drops its names, and the held ones fold to one line.
+    /// </summary>
     /// <param name="body">The card so far.</param>
     /// <param name="inputs">The card's inputs.</param>
     /// <param name="replies">Section A's items that need his word.</param>
     /// <param name="handled">Section A's items that need nothing from him (TodayHandled), one line after the rest.</param>
-    /// <param name="fold">Whether the card is over its cap.</param>
-    public static void Draw(StringBuilder body, TodayInputs inputs, IReadOnlyList<TodayItem> replies, IReadOnlyList<TodayItem> handled, bool fold)
+    /// <param name="rung">The fold ladder's rung, 0 for none.</param>
+    public static void Draw(StringBuilder body, TodayInputs inputs, IReadOnlyList<TodayItem> replies, IReadOnlyList<TodayItem> handled, int rung)
     {
         var sends = Sends(inputs, replies);
+        bool fold = rung >= TodayFold.Held;
         var held = replies.Where(r => !inputs.Drafts.ContainsKey(r.Draft)).ToList();
         foreach (var reply in replies.Where(r => !fold || inputs.Drafts.ContainsKey(r.Draft)))
         {
-            One(body, inputs, reply, sends);
+            if (rung >= TodayFold.Repeats && sends.Contains(reply))
+            {
+                body.Append(CultureInfo.InvariantCulture, $"- **{reply.Who}**{Channel(reply)}: the full text, with its red flag, fit and gate lines, is CRITICAL send {sends.ToList().IndexOf(reply) + 1} above.\n");
+                continue;
+            }
+            One(body, inputs, reply, sends, rung);
         }
         if (fold && held.Count > 0)
         {
             body.Append(CultureInfo.InvariantCulture, $"- {held.Count} held {(held.Count == 1 ? "reply" : "replies")} with no draft, each with its reason, in {inputs.QueuePath}.\n");
         }
-        TodayHandled.Line(body, handled);
+        TodayHandled.Line(body, handled, rung >= TodayFold.Names ? inputs.QueuePath : null);
         if (replies.Count == 0 && handled.Count == 0)
         {
             body.Append(inputs.QueuePath is null ? "- Not read: no reply run of the day wrote linkedin-queue.md.\n" : "- None in the newest reply queue.\n");
@@ -104,7 +115,23 @@ public static partial class TodayReplies
         }
     }
 
-    private static void One(StringBuilder body, TodayInputs inputs, TodayItem reply, IReadOnlyList<TodayItem> sends)
+    /// <summary>
+    /// A draft as he reads it to send: whole, or from TodayFold.Sources on without the lines atop it that say where it came
+    /// from (OBJECTIVE, FILES READ, THREAD-STATE, NO-RESUME, Channel), which its .gate.md keeps in full.
+    /// </summary>
+    /// <param name="draft">The draft's text.</param>
+    /// <param name="rung">The fold ladder's rung.</param>
+    public static string Sendable(string draft, int rung)
+    {
+        var lines = TodayParts.Lines(draft.Trim()).ToList();
+        if (rung < TodayFold.Sources || lines.Count == 0 || !Source().IsMatch(lines[0]))
+        {
+            return draft;
+        }
+        return string.Join("\n", lines.SkipWhile(l => l.Trim().Length == 0 || Source().IsMatch(l)));
+    }
+
+    private static void One(StringBuilder body, TodayInputs inputs, TodayItem reply, IReadOnlyList<TodayItem> sends, int rung)
     {
         var gate = GateOf(inputs, reply);
         string? verdict = Verdict(reply, gate);
@@ -126,7 +153,7 @@ public static partial class TodayReplies
         else if (IsRed(verdict, fit))
         {
             body.Append("  RED FLAG, held for your word. The draft, sent only on your word:\n");
-            Quote(body, draft);
+            Quote(body, Sendable(draft, rung));
         }
         else if (sends.Contains(reply))
         {
@@ -134,8 +161,8 @@ public static partial class TodayReplies
         }
         else
         {
-            body.Append("  The draft, typed live in the thread for your send once you say \"send\" or edit it:\n");
-            Quote(body, draft);
+            body.Append(rung >= TodayFold.Sources ? $"  The draft ({reply.Draft}), typed live in the thread for your send once you say \"send\" or edit it:\n" : "  The draft, typed live in the thread for your send once you say \"send\" or edit it:\n");
+            Quote(body, Sendable(draft, rung));
         }
         body.Append("  ").Append(TodayHistory.Line(inputs, reply)).Append('\n');
     }
@@ -169,6 +196,9 @@ public static partial class TodayReplies
 
     [GeneratedRegex(@" \| (?=(?:RED FLAG|PROBE|FIT|UNANSWERED IN WRITING|HOLD):)")]
     private static partial Regex Part();
+
+    [GeneratedRegex(@"^(OBJECTIVE|FILES READ|THREAD-STATE|NO-RESUME|Channel):")]
+    private static partial Regex Source();
 
     [GeneratedRegex(@"draft kept at (\S+)")]
     private static partial Regex KeptAt();

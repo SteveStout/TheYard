@@ -2,6 +2,12 @@
 // TodayCardSource fills it, TodayCard draws it.
 namespace JobHunt.Domain.Features.Card;
 
+/// <summary>A call on his calendar as the card's Left for you reads it: when the event last changed, when it starts, and who is on it.</summary>
+/// <param name="Updated">When the event was created or last changed (an accept changes it), Central.</param>
+/// <param name="At">When it starts, Central.</param>
+/// <param name="Attendees">The organizer's and attendees' addresses, his own left out.</param>
+public sealed record TodayBooking(DateTime Updated, DateTime At, IReadOnlyList<string> Attendees);
+
 /// <summary>Everything the morning card is drawn from, read off the share and the calendar before it is drawn.</summary>
 /// <param name="At">When, in Central time.</param>
 /// <param name="QueuePath">The newest real reply run's queue, from the share's root, or null when no run of the day wrote one.</param>
@@ -58,6 +64,9 @@ public sealed record TodayInputs(
 
     /// <summary>The tracker's rows, which say when Steve last sent to the person a reply draft answers.</summary>
     public IReadOnlyList<string[]> Tracker { get; init; } = [];
+
+    /// <summary>The calls on his calendar from two days back to a month ahead, which close a Left for you item a booking has overtaken (TodayLeft).</summary>
+    public IReadOnlyList<TodayBooking> Bookings { get; init; } = [];
 
     /// <summary>The reply drafts the last card listed, kept beside it (TodayDrafts.Path), or empty.</summary>
     public string Listed { get; init; } = "";

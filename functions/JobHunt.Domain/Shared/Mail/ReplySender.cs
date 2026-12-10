@@ -18,6 +18,17 @@ public static partial class ReplySender
         "workablemail.com", "glassdoor.com", "dice.com", "monster.com", "careerbuilder.com", "simplyhired.com",
     };
 
+    /// <summary>
+    /// The relays that carry a person's words under the relay's own address (hit-reply@linkedin.com): the address names
+    /// the relay, never the person, so a send to the person is found by the name the line gives, not by the address.
+    /// </summary>
+    public static readonly IReadOnlySet<string> Relays = new HashSet<string>(StringComparer.Ordinal) { "linkedin.com", "indeedemail.com" };
+
+    /// <summary>Whether the address is a relay's (<see cref="Relays"/>), keyed the way CompanyKey keys it.</summary>
+    /// <param name="address">The address.</param>
+    public static bool IsRelay(string address) =>
+        (address ?? string.Empty).Contains('@', StringComparison.Ordinal) && Relays.Contains(CompanyKey.Of(address!.Trim().ToLowerInvariant()));
+
     /// <summary>Why no reply is drafted to this sender, or null for a person.</summary>
     /// <param name="address">The address the message came from.</param>
     /// <param name="subject">The message's subject.</param>

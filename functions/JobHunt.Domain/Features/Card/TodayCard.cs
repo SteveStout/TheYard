@@ -9,7 +9,7 @@ namespace JobHunt.Domain.Features.Card;
 /// the replies with each draft in full, the calls in the next 72 hours with their must-answers, the lanes, what closed
 /// lanes left for him, the walls (Mondays, or when a human there has replied), one decision, the reply drafts (TodayDrafts) and the
 /// rejection reads carried forward. The DARK lines of NOT-WORKING.md lead it, under the title, and beside them the calls an email cancelled or moved in the last 72 hours (CALL-CHANGES.md). Anything he has answered (ANSWERED.md) and any draft with a DO-NOT-SEND note beside it is never
-/// shown. Capped at 15 minutes: over it, the held replies fold into one line. The replies hold only what needs his
+/// shown. Capped at 15 minutes, held there by a fold ladder (TodayFold) spent a rung at a time. The replies hold only what needs his
 /// word (TodayHandled), oldest first (TodayHistory), each led by its red flag verdict and fit line (TodayReplies); a
 /// decision left for him prints once (TodayLeft), and the proposed lanes are one count that asks nothing.
 /// </summary>
@@ -89,18 +89,38 @@ public static class TodayCard
     /// <param name="inputs">What the card is drawn from.</param>
     public static string Subject(TodayInputs inputs) => Subject(inputs.At) + TodayUnblock.SubjectTail(inputs.Unblock);
 
-    /// <summary>The card's text, folded to the cap when the whole card would run over it.</summary>
+    /// <summary>
+    /// The card's text, folded rung by rung (TodayFold.Rungs, least value first) until the whole card reads in
+    /// <see cref="CapMinutes"/> or less, and no further, so a thin day keeps its detail. Only a card still over the cap
+    /// with every rung spent says so. On 12/10 the one fold there was left the card at 4,423 words, 22 minutes.
+    /// </summary>
     /// <param name="inputs">What it is drawn from.</param>
     public static string Render(TodayInputs inputs)
     {
-        string card = Draw(inputs, fold: false);
-        return Minutes(card) <= CapMinutes ? card : Draw(inputs, fold: true);
+        var folded = new List<string>();
+        string card = Draw(inputs, 0, folded);
+        for (int rung = 1; rung <= TodayFold.Rungs.Count && Minutes(card) > CapMinutes; rung++)
+        {
+            // A rung that takes nothing off this card is not named in its header.
+            if (Words(Draw(inputs, rung, folded)) < Words(card))
+            {
+                folded.Add(TodayFold.Rungs[rung - 1]);
+            }
+            card = Draw(inputs, rung, folded);
+        }
+        return card;
     }
+
+    /// <summary>The card with the first <paramref name="rung"/> rungs of TodayFold.Rungs spent and none named in its header.</summary>
+    /// <param name="inputs">What it is drawn from.</param>
+    /// <param name="rung">How many rungs to spend, 0 for none.</param>
+    public static string Draw(TodayInputs inputs, int rung) => Draw(inputs, rung, []);
 
     /// <summary>Minutes to read a text at <see cref="WordsAMinute"/>, at least one.</summary>
     /// <param name="text">The text.</param>
-    public static int Minutes(string text) =>
-        Math.Max(1, (int)Math.Ceiling(text.Split((char[])[' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries).Length / (double)WordsAMinute));
+    public static int Minutes(string text) => Math.Max(1, (int)Math.Ceiling(Words(text) / (double)WordsAMinute));
+
+    private static int Words(string text) => text.Split((char[])[' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries).Length;
 
     /// <summary>Every draft path the card may show: the queue's, the ones its held items keep, and the ones the carried rejection reads name.</summary>
     /// <param name="queue">The reply queue.</param>
@@ -108,7 +128,7 @@ public static class TodayCard
     public static IReadOnlyList<string> DraftPaths(string queue, string previous) =>
         [.. TodayParts.Items(queue).Select(TodayReplies.Kept).Concat(TodayReads.Carried(previous).Select(TodayReads.DraftOf)).Where(p => p.Length > 0).Distinct(StringComparer.Ordinal)];
 
-    private static string Draw(TodayInputs inputs, bool fold)
+    private static string Draw(TodayInputs inputs, int rung, IReadOnlyList<string> folded)
     {
         var answered = TodayParts.Answered(inputs.Answered);
         var items = TodayParts.Items(inputs.Queue).Where(i => Shown(i, inputs, answered)).ToList();
@@ -124,7 +144,7 @@ public static class TodayCard
         var handled = sectionA.Where(i => TodayHandled.Is(inputs, i)).ToList();
         var replies = sectionA.Where(i => !TodayHandled.Is(inputs, i)).ToList();
         var sends = TodayReplies.Sends(inputs, replies);
-        TodayReplies.Critical(body, inputs, sends);
+        TodayReplies.Critical(body, inputs, sends, rung);
         foreach (var (lane, block) in critical)
         {
             body.Append(block).Append(CultureInfo.InvariantCulture, $" ({lane})\n");
@@ -146,7 +166,7 @@ public static class TodayCard
         }
 
         body.Append(CultureInfo.InvariantCulture, $"\n## Replies ({inputs.QueuePath ?? "no reply run of the day wrote a queue"}, section A)\n\n");
-        TodayReplies.Draw(body, inputs, replies, handled, fold);
+        TodayReplies.Draw(body, inputs, replies, handled, rung);
 
         body.Append("\n## Calls in the next 72 hours (Google Calendar; must-answers from NOTES-<COMPANY>.md)\n\n");
         Bullets(body, inputs.Calls, "No interview or call on the calendar in the next 72 hours.");
@@ -155,24 +175,7 @@ public static class TodayCard
         Bullets(body, TodayParts.Lanes(inputs.Status), "Nothing running, held or proposed.");
 
         body.Append("\n## Left for you by lanes that closed in the last 24 hours (dispatch/LEFT-FOR-STEVE.md)\n\n");
-        var (sections, closed) = TodayLeft.Shown([.. left.Select(s => (s, (IReadOnlyList<string>)[.. s.Blocks.Where(b => !Critical(b) && !TodayParts.IsAnswered(b, answered) && !TodayLeft.ClosedRoad(b))]))], decisions);
-        if (sections.Count == 0 && closed.Count == 0)
-        {
-            body.Append("- None.\n");
-        }
-        foreach (var (section, blocks) in sections)
-        {
-            body.Append(CultureInfo.InvariantCulture, $"### {section.Lane}, closed {section.Closed:ddd M/d HH:mm}\n\n");
-            foreach (string block in blocks)
-            {
-                body.Append(block).Append('\n');
-            }
-            body.Append('\n');
-        }
-        foreach (var decision in closed)
-        {
-            body.Append(CultureInfo.InvariantCulture, $"- Closed as its default after {decision.Cards} cards with no answer: **{decision.Letter}. {decision.Title}** (default: {decision.Default}).\n");
-        }
+        TodayLeft.Draw(body, [.. left.Select(s => (s, (IReadOnlyList<string>)[.. s.Blocks.Where(b => !Critical(b) && !TodayParts.IsAnswered(b, answered) && !TodayLeft.ClosedRoad(b))]))], decisions, inputs, rung >= TodayFold.Quiet);
 
         bool monday = inputs.At.DayOfWeek == DayOfWeek.Monday;
         var walls = TodayParts.Bullets(inputs.Walls).Where(w => (monday || w.Contains("replied", StringComparison.OrdinalIgnoreCase)) && !TodayParts.IsAnswered(w, answered)).ToList();
@@ -185,7 +188,7 @@ public static class TodayCard
         body.Append("\n## One decision (dispatch/DECISION.md)\n\n");
         Bullets(body, TodayParts.Bullets(inputs.Decision).Where(d => !TodayParts.IsAnswered(d, answered)).Take(1).ToList(), "None.");
 
-        bool draftsFolded = TodayDrafts.Draw(body, TodayDrafts.Shown(inputs, answered), fold);
+        TodayDrafts.Draw(body, TodayDrafts.Shown(inputs, answered, sectionA), rung >= TodayFold.Drafts);
         body.Append("\n## Rejection reads\n\n");
         Bullets(body, [], reads.Count == 0 ? "None." : null);
         foreach (string read in reads)
@@ -203,7 +206,6 @@ public static class TodayCard
         }
 
         string text = body.ToString();
-        int minutes = Minutes(text);
         var head = new StringBuilder();
         head.Append(RulesFirst).Append("\n\n");
         head.Append(CultureInfo.InvariantCulture, $"# TODAY, {inputs.At:dddd M/d}\n\n");
@@ -219,7 +221,8 @@ public static class TodayCard
         {
             head.Append('\n');
         }
-        head.Append(CultureInfo.InvariantCulture, $"Written {inputs.At:HH:mm} Central by the job hunt's Function, no model; each heading names the file it was read from. About {minutes} {(minutes == 1 ? "minute" : "minutes")} to read{TodayDrafts.Claim(fold && replies.Any(r => !inputs.Drafts.ContainsKey(r.Draft)), draftsFolded)}{(minutes > CapMinutes ? $", over the {CapMinutes}-minute cap" : string.Empty)}.\n\n");
+        string top = head.ToString();
+        head.Clear();
         // RULE 77 check 4: what the heal ladder could not fix is the first thing he reads, as information; then RULE 76
         // check 8's roles only he can unblock.
         var notWorking = TodayLinkedIn.NotWorking(inputs.NotWorking, inputs.LinkedIn);
@@ -250,7 +253,11 @@ public static class TodayCard
             }
             head.Append('\n');
         }
-        return head.Append(text).ToString();
+        // The minutes are the whole card's, this line's own words with them, the same count Render holds to the cap.
+        string rest = head.Append(text).ToString();
+        string Said(int m) => string.Create(CultureInfo.InvariantCulture,
+            $"Written {inputs.At:HH:mm} Central by the job hunt's Function, no model; each heading names the file it was read from. About {m} {(m == 1 ? "minute" : "minutes")} to read{TodayDrafts.Claim(folded)}{(m > CapMinutes ? $", over the {CapMinutes}-minute cap" : string.Empty)}.\n\n");
+        return top + Said(Minutes(top + Said(Minutes(top + rest)) + rest)) + rest;
     }
 
     private static bool Shown(TodayItem item, TodayInputs inputs, IReadOnlyList<string> answered)
