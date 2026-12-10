@@ -85,7 +85,28 @@ public static partial class PoliteNoRules
     public static bool LiveProcess(IReadOnlyList<string> companies, IReadOnlyList<string[]> tracker, DateOnly day) =>
         tracker.Where(r => r.Length >= 7 && companies.Any(c => c.Trim().Length > 0 && Shared.Applications.ApplicationCap.Same(r[2], c)))
             .Where(r => DateOnly.TryParse(r[4].Trim(), CultureInfo.GetCultureInfo("en-US"), DateTimeStyles.None, out var when) && day.DayNumber - when.DayNumber <= Days)
-            .Any(r => Engaged().IsMatch(r[3]) || Engaged().IsMatch(r[6]));
+            .Any(r => Engaged(r[3]) || Engaged(r[6]));
+
+    /// <summary>
+    /// Whether a tracker cell says a call, an interview, a phone screen or a submittal happened or is booked: a match the
+    /// same clause says there is none of ("hold any submittal", "no call", "asked for a call", "before any interview") does
+    /// not count.
+    /// </summary>
+    /// <param name="cell">The Communication or Notes cell.</param>
+    public static bool Engaged(string cell)
+    {
+        string text = cell ?? string.Empty;
+        foreach (Match m in EngagedWord().Matches(text))
+        {
+            string before = text[Math.Max(0, m.Index - 40)..m.Index];
+            int cut = before.LastIndexOfAny(['.', ';', ',', '(', ')', '|']);
+            if (!Negated().IsMatch(cut >= 0 ? before[(cut + 1)..] : before))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /// <summary>Whether the person is a named referral or a friend: responders.md names them, or a tracker row of theirs says referral, referred, intro or friend.</summary>
     /// <param name="name">The sender's name.</param>
@@ -125,7 +146,10 @@ public static partial class PoliteNoRules
     private static partial Regex PlaceWord();
 
     [GeneratedRegex(@"\b(?:call(?:s|ed)?|phone screen|interview(?:s|ed|ing)?|submittal|submitted)\b", RegexOptions.IgnoreCase)]
-    private static partial Regex Engaged();
+    private static partial Regex EngagedWord();
+
+    [GeneratedRegex(@"\b(?:hold|holds|held off|no|not|never|without|until|before|ask(?:s|ed|ing)? for|wants?|instead of)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Negated();
 
     [GeneratedRegex(@"\b(?:referral|referred|intro(?:duced|duction)?|friend)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Friend();
