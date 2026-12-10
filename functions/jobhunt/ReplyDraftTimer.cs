@@ -33,7 +33,9 @@ namespace JobHunt.Functions;
 /// line counts call_changes or would_call_changes. REPLY_DECLINE picks the decided nos' mode (ReplyDeclines): "on", with
 /// POUNCE_RUN live, sends a polite no the rules decide in DECLINE-v2 through the gated sender and reads it back in Sent;
 /// anything else is shadow, which writes the would-send and drafts as before; the run line counts declined or
-/// would_decline. DRAFT_SWEEP picks the sweep's mode (DraftSweep): "on" deletes a dead draft; anything else, unset
+/// would_decline. LINKEDIN_DECLINE picks the LinkedIn half's mode the same way: "on", with POUNCE_RUN live, queues a
+/// LinkedIn polite no in POLITENO-v1 for the box's sending lane (inbox-pass/linkedin-declines); anything else is shadow.
+/// DRAFT_SWEEP picks the sweep's mode (DraftSweep): "on" deletes a dead draft; anything else, unset
 /// included, is shadow, which writes inbox-pass/would-retire/&lt;day&gt;.tsv and deletes nothing; the run line counts retired
 /// or would_retire, kept, gone and sweep_failed on the hour's firing. With CALL_WATCH on, OUTCOMES on and CAMPAIGN_SQL set, a cancel whose
 /// words say the role ended also drops one line in outcomes/inbox/ for the outcomes pass's next hourly ingest (OutcomeHandoff).
@@ -84,6 +86,7 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             var sender = declineOn ? new GmailSender(http, google, time) : null;
             var declines = new ReplyDeclines(share, gmail, declineOn)
             {
+                LinkedInOn = DeclineLedger.Mode(Environment.GetEnvironmentVariable(DeclineLedger.LinkedInSetting)) == DeclineLedger.On && gmailDrafts is not null,
                 Mail = sender is null ? null : new NoEmailDayGate(sender, await NoEmailDayGate.ReadAsync(store, ct), time, HumanMail.Steve),
                 SentBox = sender,
             };

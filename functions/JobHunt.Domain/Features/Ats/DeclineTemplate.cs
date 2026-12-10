@@ -14,6 +14,15 @@ public enum DeclineClass
 
     /// <summary>C, RED: the reply screen holds the sender red; the decline asks nothing.</summary>
     Red,
+
+    /// <summary>P, PITCH: a message selling something, not a role (PoliteNo).</summary>
+    Pitch,
+
+    /// <summary>R, REPEAT: a role he already passed on in writing, back through another channel or person (PoliteNo).</summary>
+    Repeat,
+
+    /// <summary>H, IN-PERSON: the sender states in writing that the role needs days on site (PoliteNo).</summary>
+    InPerson,
 }
 
 /// <summary>A decline as it goes out: the subject, the plain part and Gmail's HTML part.</summary>
@@ -59,11 +68,21 @@ public static partial class DeclineTemplate
 
     /// <summary>The class's letter, as the decline file, the ledger and the record name it.</summary>
     /// <param name="kind">The class.</param>
-    public static string Letter(DeclineClass kind) => kind switch { DeclineClass.OffTarget => "A", DeclineClass.Rate => "B", _ => "C" };
+    public static string Letter(DeclineClass kind) => kind switch
+    {
+        DeclineClass.OffTarget => "A", DeclineClass.Rate => "B", DeclineClass.Pitch => "P", DeclineClass.Repeat => "R", DeclineClass.InPerson => "H", _ => "C",
+    };
 
     /// <summary>The class's name for the ledger and the tracker note.</summary>
     /// <param name="kind">The class.</param>
-    public static string Label(DeclineClass kind) => kind switch { DeclineClass.OffTarget => "OFF-TARGET", DeclineClass.Rate => "RATE", _ => "RED" };
+    public static string Label(DeclineClass kind) => LabelOf(Letter(kind));
+
+    /// <summary>A ledger letter's name, for the tracker note.</summary>
+    /// <param name="letter">The class's letter.</param>
+    public static string LabelOf(string letter) => letter switch
+    {
+        "A" => "OFF-TARGET", "B" => "RATE", "P" => "PITCH", "R" => "REPEAT", "H" => "IN-PERSON", _ => "RED",
+    };
 
     /// <summary>The class's ReasonLine.</summary>
     /// <param name="kind">The class.</param>

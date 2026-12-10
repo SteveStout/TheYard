@@ -53,7 +53,7 @@ public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Alrea
 /// <param name="inbox">The inbox, read only.</param>
 /// <param name="drafts">The draft writer, or null on a dry pass.</param>
 /// <param name="time">The clock.</param>
-public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDraftWriter? drafts, TimeProvider time)
+public sealed partial class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDraftWriter? drafts, TimeProvider time)
 {
     /// <summary>The most messages one firing reads.</summary>
     public const int Most = 50;
@@ -156,7 +156,9 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             }
             var message = await inbox.ReadAsync(id, ct);
             read++;
-            if (now - message.At > ReplyDraft.Window || !HumanMail.IsPerson(message.Address) || !threads.Add(message.ThreadId))
+            // A connection's LinkedIn message comes as a notice with no text: it is read for a decided no, never drafted.
+            string? notice = Declines is null ? null : ReplyDraft.NoticeName(message.Address, message.Name);
+            if (now - message.At > ReplyDraft.Window || (notice is null && !HumanMail.IsPerson(message.Address)) || !threads.Add(message.ThreadId))
             {
                 continue;
             }
@@ -168,7 +170,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             {
                 continue;
             }
-            if ((ReplyDraft.Noise(message.Subject, message.Text) ?? ReplySender.Of(message.Address, message.Subject) ?? ReplyDraft.Alert(message.Subject, message.Text)) is { } noise)
+            if (notice is null && (ReplyDraft.Noise(message.Subject, message.Text) ?? ReplySender.Of(message.Address, message.Subject) ?? ReplyDraft.Alert(message.Subject, message.Text)) is { } noise)
             {
                 await EnsureFolderAsync(ct);
                 await store.WriteAsync(ReplyDraft.SkippedPath(message.Id), TrackerCsvText.Encode($"{now:O}\n"), ct);
@@ -200,7 +202,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
                 }
                 log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} would screen {message.Id}: {verdict.Reason} (REPLY_SCREEN shadow), the pass carries on as before\n");
             }
-            if (!job)
+            if (!job && notice is null)
             {
                 await EnsureFolderAsync(ct);
                 await store.WriteAsync(ReplyDraft.SkippedPath(message.Id), TrackerCsvText.Encode($"{now:O}\n"), ct);
@@ -210,7 +212,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
                 skipped++;
                 continue;
             }
-            var reply = new WaitingReply(message.Id, message.ThreadId, message.Address, message.Name, message.Subject, message.At, message.Text, message.MessageId, message.References);
+            var reply = new WaitingReply(message.Id, message.ThreadId, message.Address, notice ?? message.Name, message.Subject, message.At, message.Text, message.MessageId, message.References);
             // One conversation, one item: a second message from a person whose item is still open joins that item's marker.
             if (await people.FindAsync(reply.To, reply.Name, now, ct) is { } open)
             {
@@ -230,7 +232,7 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
             // means the item is in the queue.
             await EnsureFolderAsync(ct);
             await store.EnsureFolderAsync(ReplyDraft.Ready, ct);
-            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now, call: change?.Class, decline: Declines is null ? null : new DeclineAsk(Declines.On, await Declines.TargetsAsync(ct)))), ct);
+            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now, call: change?.Class, decline: Declines is null ? null : new DeclineAsk(Declines.On, await Declines.TargetsAsync(ct)) { LinkedInOn = Declines.LinkedInOn }, only: !job)), ct);
             await store.WriteAsync(ReplyDraft.MarkerTempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.MarkerText(reply, now, verdict.Flags)), ct);
             await store.ReplaceAsync(ReplyDraft.MarkerTempPath(reply.Id), ReplyDraft.Marker(reply.Id), ct);
             await store.ReplaceAsync(ReplyDraft.TempPath(reply.Id), ReplyDraft.ReadyPath(reply.Id), ct);
@@ -259,30 +261,4 @@ public sealed class ReplyDrafts(IMergeStore store, IInboxReader inbox, IReplyDra
         Rows.Settle(window.Select(w => w.Id).Distinct(StringComparer.Ordinal).Count(withRow.Contains));
         return new ReplyDraftPass(read, waiting, queued, already, placed, skipped, Rows.Rows, Rows.Mismatch, Rows.SqlErrors, screen.Screened) { CallChanges = Calls?.Found ?? 0, Declined = Declines?.Count ?? 0 };
     }
-
-    private bool folderMade;
-
-    /// <summary>Makes the reply-drafts folder once a pass, and only when the pass writes into it: a pass the rows settle writes nothing.</summary>
-    private async Task EnsureFolderAsync(CancellationToken ct)
-    {
-        if (!folderMade)
-        {
-            await store.EnsureFolderAsync(ReplyDraft.Folder, ct);
-            folderMade = true;
-        }
-    }
-
-    /// <summary>An id its files settled that has no row yet gets one, so the next pass settles it from the row.</summary>
-    private async Task ReadThroughAsync(string id, string? thread, string status, HashSet<string> withRow, DateTimeOffset now, CancellationToken ct)
-    {
-        if (Rows is not null && !withRow.Contains(id))
-        {
-            await NoteAsync(new ReplyDraftRow(id, thread, status), now, ct);
-            withRow.Add(id);
-        }
-    }
-
-    /// <summary>Writes a decision's row when the rows are on; the file it sits beside is already written.</summary>
-    private Task NoteAsync(ReplyDraftRow row, DateTimeOffset now, CancellationToken ct) => Rows?.NoteAsync(row, now, ct) ?? Task.CompletedTask;
-
 }

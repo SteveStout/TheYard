@@ -228,6 +228,16 @@ public static partial class ReplyDraft
     /// <param name="address">The address the message came from.</param>
     public static bool IsLinkedIn(string address) => address.Trim().EndsWith("@linkedin.com", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The address LinkedIn sends a connection's message notice from, "Name via LinkedIn", with no text in it.</summary>
+    public const string NoticeAddress = "messaging-digest-noreply@linkedin.com";
+
+    /// <summary>The person a LinkedIn message notice names ("Pat Lane via LinkedIn" is Pat Lane), or null for any other mail.</summary>
+    /// <param name="address">The address the message came from.</param>
+    /// <param name="name">Its display name.</param>
+    public static string? NoticeName(string address, string name) =>
+        string.Equals(address.Trim(), NoticeAddress, StringComparison.OrdinalIgnoreCase) && (name ?? string.Empty).Trim() is { } n
+        && n.EndsWith(" via LinkedIn", StringComparison.OrdinalIgnoreCase) && n[..^" via LinkedIn".Length].Trim() is { Length: > 0 } person ? person : null;
+
     [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")]
     private static partial Regex Address();
 
