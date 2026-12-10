@@ -9,14 +9,20 @@ namespace JobHunt.Domain.Features.Card;
 /// <param name="At">When the message it answers came in, Central.</param>
 /// <param name="Address">The person's address.</param>
 /// <param name="Subject">The message's subject.</param>
-public sealed record TodayDraft(string Text, DateTime At, string Address, string Subject);
+public sealed record TodayDraft(string Text, DateTime At, string Address, string Subject)
+{
+    /// <summary>The name before the angled address, trimmed, or empty when the line gives only an address.</summary>
+    public string Person { get; init; } = "";
+}
 
 /// <summary>
 /// The card's reply drafts, under their own heading before the rejection reads: each REPLY DRAFT line the drafter
 /// (ReplyDraft.Item) appended to the end of TODAY.md, which on 11/29 sat under "Rejection reads", 55 of them back to
 /// 11/12. A line is listed for seven days from the message it answers, never once a tracker row records a send of
-/// Steve's to the same address after it, never to a job board, an ATS, a marketing host or a system (ReplySender), and
-/// never once he has answered it. Over the card's cap the list folds to its count and the newest five. The whole list is
+/// Steve's to the same address after it (to the same person, by name, when the address is a relay's), never to a job board, an ATS, a marketing host or a system (ReplySender), and
+/// never once he has answered it, and the card leaves out a line whose person a section A item of the same card names:
+/// the reply lane read that thread live, so its word wins over a drafter's line days old (Brad Lankford and Martin
+/// Lafleur on 12/10, handled under Replies and listed again here). Over the card's cap the list folds to its count and the newest five. The whole list is
 /// also kept at <see cref="Path"/>, so a draft folded off one card is still carried by the next. The card only stops
 /// listing a draft; the draft sweep (DraftSweepPass) deletes a dead one in Gmail when the Function placed it and nobody
 /// edited it.
@@ -73,7 +79,10 @@ public static partial class TodayDrafts
         }
         string who = m.Groups["who"].Value;
         var angled = Angled().Match(who);
-        return new TodayDraft(line, at, (angled.Success ? angled.Groups[1].Value : who).Trim().ToLowerInvariant(), m.Groups["subject"].Value);
+        return new TodayDraft(line, at, (angled.Success ? angled.Groups[1].Value : who).Trim().ToLowerInvariant(), m.Groups["subject"].Value)
+        {
+            Person = angled.Success ? who[..angled.Index].Trim().Trim('"').Trim() : string.Empty,
+        };
     }
 
     /// <summary>The lines this card lists, oldest first.</summary>
@@ -88,7 +97,22 @@ public static partial class TodayDrafts
             .Select(d => d.Line)];
 
     /// <summary>
-    /// Whether a tracker row records a send of Steve's to the draft's address after the message it answers. The send's
+    /// The lines the card prints: <see cref="Shown(TodayInputs, IReadOnlyList{string})"/> less each whose person a section A
+    /// item of the card names (TodayItem.Person, else Who, as TodayHandled.Line prints it), case aside. The list kept at
+    /// <see cref="Path"/> still carries them.
+    /// </summary>
+    /// <param name="inputs">The card's inputs.</param>
+    /// <param name="answered">The answered phrases.</param>
+    /// <param name="sectionA">The section A items the card shows, handled or not.</param>
+    public static IReadOnlyList<string> Shown(TodayInputs inputs, IReadOnlyList<string> answered, IReadOnlyList<TodayItem> sectionA)
+    {
+        var named = sectionA.Select(i => i.Person.Length > 0 ? i.Person : i.Who).Select(n => n.Trim()).Where(n => n.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return [.. Shown(inputs, answered).Where(l => Read(l) is not { Person.Length: > 0 } d || !named.Contains(d.Person))];
+    }
+
+    /// <summary>
+    /// Whether a tracker row records a send of Steve's to the draft's address after the message it answers; for a relay's
+    /// address (ReplySender.Relays), a row whose Person names the draft's person. The send's
     /// time is the one the row writes after "sent" ("Sent 5:04 PM CST 11/28"), else its [TID:] stamp, which is when the row
     /// was logged and so no earlier than the send, else its date, a day later. His 17:04 reply to Emily O'Connell on 11/28
     /// (Count 3951) answers her 16:43 message even though it went in another thread; his 7:34 AM send to Megan Coleman on
@@ -97,9 +121,19 @@ public static partial class TodayDrafts
     /// <param name="draft">The draft.</param>
     /// <param name="tracker">The tracker's rows.</param>
     public static bool SentAfter(TodayDraft draft, IReadOnlyList<string[]> tracker) =>
-        draft.Address.Contains('@', StringComparison.Ordinal) && tracker.Any(r => r.Length >= 7
-            && r[5].Contains(draft.Address, StringComparison.OrdinalIgnoreCase) && Sent().IsMatch(r[6]) && !NotSent().IsMatch(r[6])
-            && SentAt(r, draft.At.Year) is { } sent && (sent.Timed ? sent.At > draft.At : sent.At.Date > draft.At.Date));
+        draft.Address.Contains('@', StringComparison.Ordinal) && tracker.Any(r => r.Length >= 7 && Names(r, draft) && SentSince(r, draft.At));
+
+    /// <summary>Whether a tracker row records a send of Steve's after a time: "sent" in its Notes, no "not sent", and the send's time after it.</summary>
+    /// <param name="row">The tracker row.</param>
+    /// <param name="after">The time, Central.</param>
+    public static bool SentSince(string[] row, DateTime after) =>
+        row.Length >= 7 && Sent().IsMatch(row[6]) && !NotSent().IsMatch(row[6])
+            && SentAt(row, after.Year) is { } sent && (sent.Timed ? sent.At > after : sent.At.Date > after.Date);
+
+    // The row's address is the draft's, or for a relay's address its Person is the draft's person.
+    private static bool Names(string[] row, TodayDraft draft) => ReplySender.IsRelay(draft.Address)
+        ? draft.Person.Length > 0 && row[1].Contains(draft.Person, StringComparison.OrdinalIgnoreCase)
+        : row[5].Contains(draft.Address, StringComparison.OrdinalIgnoreCase);
 
     // The send's Central time from a row, and whether the time of day is known or only the date.
     private static (DateTime At, bool Timed)? SentAt(string[] row, int year)
@@ -144,14 +178,14 @@ public static partial class TodayDrafts
     public static string Kept(TodayInputs inputs) =>
         TodayCard.RulesFirst + "\n\n" + Heading + "\n\n" + string.Concat(Shown(inputs, TodayParts.Answered(inputs.Answered)).Select(l => l + "\n"));
 
-    /// <summary>The header's words on what folded, naming only what did; empty when nothing did.</summary>
-    /// <param name="held">Whether the held replies folded to one line.</param>
-    /// <param name="drafts">Whether the reply drafts folded.</param>
-    public static string Claim(bool held, bool drafts)
+    /// <summary>The header's words on what folded, naming only the rungs that took something off; empty when none did.</summary>
+    /// <param name="folded">The rungs spent that folded something (TodayFold.Rungs' names), in their order.</param>
+    public static string Claim(IReadOnlyList<string> folded) => folded.Count switch
     {
-        string what = string.Join(" and ", new[] { held ? "the held replies" : "", drafts ? "the reply drafts" : "" }.Where(w => w.Length > 0));
-        return what.Length == 0 ? string.Empty : $", {what} folded to stay near the {TodayCard.CapMinutes}-minute cap";
-    }
+        0 => string.Empty,
+        1 => $", {folded[0]} folded to stay near the {TodayCard.CapMinutes}-minute cap",
+        _ => $", {string.Join(", ", folded.Take(folded.Count - 1))} and {folded[^1]} folded to stay near the {TodayCard.CapMinutes}-minute cap",
+    };
 
     [GeneratedRegex(@"^- REPLY DRAFT (?<at>\d{4}-\d{2}-\d{2} \d{2}:\d{2}): (?<who>.+?), ""(?<subject>.*)"": ")]
     private static partial Regex Line();

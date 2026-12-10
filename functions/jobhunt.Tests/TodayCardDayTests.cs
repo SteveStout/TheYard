@@ -201,6 +201,268 @@ public sealed class TodayCardDayTests
         Assert.DoesNotContain("heal-ladder-product-readings", card, StringComparison.Ordinal);
     }
 
+    private static readonly DateTime Thursday1210 = new(2026, 12, 10, 7, 30, 0);
+
+    private const string Run1210 = "nightly/2026-12-10/0400-reply-opus-5-5";
+
+    // Brad's section A item as the 12/10 reply queue held it (line 91): his own reply went 12/4 8:23 AM, the ball is Brad's.
+    private const string BradItem = "- **Brad Lankford** | Net Effects, Inc (client Reinsurance Group of America) | thread: linkedin 1a24146c10f6d570 | held: RED FLAG: RED, 2 flags: NO NAMED DECISION-MAKER ('the RGA hiring manager') with 1 to 2 days onsite in Chesterfield during ramp-up; answered, Steve's own LinkedIn reply 12/4 8:23 AM (Count 4327, read on the live thread 12/8 by chat1208): hybrid 1 to 2 days is not fully remote, a few days a month in Chesterfield works during ramp up, and the W2 rate, the conversion range and what moves it forward asked; no answer from Brad since; the carried draft reply-neteffects.txt (code g03tbp) was never sent and is retired; the ball is Brad's; recommended: no reply; carried, no new message since 12/9\n"
+        + "Note: since: 2026-12-04 07:37\n";
+
+    // The drafter's line for the same person, as the 12/10 07:30 card printed it under Reply drafts.
+    private const string BradDraft = "- REPLY DRAFT 2026-12-04 07:38: Brad Lankford <hit-reply@linkedin.com>, \"Message replied: Senior Software Engineer position - St. Louis, Missouri (Mainly REMOTE)\": the reply text is ready for LinkedIn (J:\\inbox-pass\\reply-drafts\\1a24146c10f6d570.linkedin.txt)";
+
+    private static TodayInputs Day1210(string queue, string previous) =>
+        new(Thursday1210, $"{Run1210}/linkedin-queue.md", queue, new Dictionary<string, string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal),
+            new Dictionary<string, string>(StringComparer.Ordinal), "", "", "", "", "", null, "", previous, []);
+
+    [Fact]
+    public void A_person_handled_under_Replies_is_not_listed_again_as_a_reply_draft()
+    {
+        string card = TodayCard.Render(Day1210("<!-- reply-queue: 2 -->\n## A. Inbound\n" + BradItem, "## Reply drafts\n\n" + BradDraft + "\n"));
+
+        Assert.Contains("- Handled, no action: 1 (Brad Lankford).", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("REPLY DRAFT 2026-12-04 07:38", card, StringComparison.Ordinal);
+        // The list kept beside the card still carries it: only the card stops printing it.
+        Assert.Contains("REPLY DRAFT 2026-12-04 07:38: Brad Lankford", TodayDrafts.Kept(Day1210("<!-- reply-queue: 2 -->\n## A. Inbound\n" + BradItem, "## Reply drafts\n\n" + BradDraft + "\n")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_reply_draft_whose_person_is_on_no_section_A_item_still_prints()
+    {
+        string card = TodayCard.Render(Day1210("<!-- reply-queue: 2 -->\n## A. Inbound\n", "## Reply drafts\n\n" + BradDraft + "\n"));
+
+        Assert.Contains(BradDraft + "\n", card, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_LinkedIn_draft_is_overtaken_by_a_tracker_row_that_names_the_person_with_a_later_send()
+    {
+        // Count 4327, trimmed: the relay address is LinkedIn's, so the row names the person, not the address.
+        string[] count4327 = ["4327", "Brad Lankford", "Net Effects, Inc (client Reinsurance Group of America)", "LinkedIn InMail", "12/4/2026", "",
+            "REPLY SENT by Steve himself 8:23 AM CST 12/4 in the InMail thread, answering Brad's 7:37 AM answers (Count 4275)."];
+        var inputs = Day1210("<!-- reply-queue: 2 -->\n## A. Inbound\n", "## Reply drafts\n\n" + BradDraft + "\n");
+
+        Assert.DoesNotContain("REPLY DRAFT 2026-12-04 07:38", TodayCard.Render(inputs with { Tracker = [count4327] }), StringComparison.Ordinal);
+        // A send before the message it answers overtakes nothing.
+        string[] earlier = [.. count4327[..6], "REPLY SENT 7:00 AM CST 12/4 in the InMail thread."];
+        Assert.Contains("REPLY DRAFT 2026-12-04 07:38", TodayCard.Render(inputs with { Tracker = [earlier] }), StringComparison.Ordinal);
+    }
+
+    // Three sections of dispatch/LEFT-FOR-STEVE.md the 12/10 07:30 card printed, as the file holds them.
+    private const string InvitesDark = "## heal-server6am-invites-dark-20261209, closed Wed 12/09 08:14 CST\n\n## LEFT FOR STEVE\n"
+        + "- Optional: today's 6 AM invites, messages and apply never ran (the fix landed at 08:10). Say \"rerun the 6 AM lanes today\" and a lane runs them by hand within today's caps. With no word from you, they next run Thu 12/10 06:00.\n";
+
+    private const string PoonmDraft = "## replydraft-1a25bc2693d53891, closed Wed 12/09 11:24 CST\n\n## LEFT FOR STEVE\n- read the draft and say send, or change it\n"
+        + "- Shoaib (imrsoft.com) said to have sent the JD by email; not seen by this lane. default: draft says interested on title, range and type only, no JD claim.\n";
+
+    private const string BenDraft = "## replydraft-1a25cd109dc95872, closed Wed 12/09 16:04 CST\n\n## LEFT FOR STEVE\n- read the draft and say send, or change it\n"
+        + "- Ben confirmed the Team lead role and a max of $238,400 but gave no Missouri range (\"final offer will factor in Geo\"); default: the draft asks the Missouri range question and does not confirm Thursday 12:00 PM Central (the call is his).\n";
+
+    [Fact]
+    public void A_left_item_scoped_to_a_day_closes_once_that_Central_day_is_over()
+    {
+        var closed = new DateTime(2026, 12, 9, 8, 14, 0);
+        string block = TodayParts.Left(InvitesDark, Thursday1210)[0].Blocks[0];
+        Assert.Equal(new DateOnly(2026, 12, 9), TodayLeftClosers.AskedDay(block, closed));
+        Assert.True(TodayLeftClosers.DatePassed(block, closed, Thursday1210));
+
+        string card = TodayCard.Render(Day1210(string.Empty, string.Empty) with { LeftForSteve = InvitesDark });
+        Assert.DoesNotContain("rerun the 6 AM lanes today", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("### heal-server6am-invites-dark-20261209", card, StringComparison.Ordinal);
+        Assert.Contains("heal-server6am-invites-dark-20261209 (the day it asked about, Wed 12/9, is over)", card, StringComparison.Ordinal);
+
+        // The near miss: the same words left on the card's own day still ask something today.
+        string today = InvitesDark.Replace("closed Wed 12/09 08:14 CST", "closed Thu 12/10 06:28 CST", StringComparison.Ordinal);
+        Assert.Contains("rerun the 6 AM lanes today", TodayCard.Render(Day1210(string.Empty, string.Empty) with { LeftForSteve = today }), StringComparison.Ordinal);
+        // A block that names no day is left alone by this closer.
+        Assert.Null(TodayLeftClosers.AskedDay("- read the draft and say send, or change it", closed));
+    }
+
+    [Fact]
+    public void A_say_send_item_closes_when_a_send_on_the_same_role_and_company_is_on_record_after_the_lane()
+    {
+        const string queue = "<!-- reply-queue: 2 -->\n## A. Inbound\n- **Poonm Sarma** | Holistic Partners (client Artizent, end client BHHC) | thread: linkedin 1a25bc1e069078e1 | held: one message and not two, the reply goes by email to her colleague Shoaib Akram (the item above, drafts/reply-imrsoft.txt), which thanks her for her answers; Steve's LinkedIn questions to her had no tracker row, so one is written tonight\n";
+        const string previous = "## Reply drafts\n\n- REPLY DRAFT 2026-12-09 11:03: Poonm Sarma <hit-reply@linkedin.com>, \"Message replied: Remote Job for Solution .Net Architect\": the reply text is ready for LinkedIn (J:\\inbox-pass\\reply-drafts\\1a25bc2693d53891.linkedin.txt)\n";
+        // Count 4430, trimmed: his email to Shoaib on another thread, the same Solution Architect role at Artizent.
+        string[] count4430 = ["4430", "Shoaib Akram", "IMR Soft (Solution Architect for Artizent; end client BHHC)", "Email", "12/10/2026", "Shoaib.a@imrsoft.com",
+            "REPLY SENT 7:28 AM CST 12/10 (Gmail msg 1a260247ad6409aa, thread 1a25bc003ac9f758), on Steve's 'send to Shoaib' (07:28) after he saw the full text."];
+        var inputs = Day1210(queue, previous) with { LeftForSteve = PoonmDraft };
+
+        string card = TodayCard.Render(inputs with { Tracker = [count4430] });
+        Assert.DoesNotContain("### replydraft-1a25bc2693d53891", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("read the draft and say send", card, StringComparison.Ordinal);
+        Assert.Contains("replydraft-1a25bc2693d53891 (a send of yours since, Count 4430)", card, StringComparison.Ordinal);
+
+        // The near misses: no later send on record, or a send on another company's role, leaves it printed.
+        Assert.Contains("### replydraft-1a25bc2693d53891, closed Wed 12/9 11:24\n\n- read the draft and say send, or change it\n", TodayCard.Render(inputs), StringComparison.Ordinal);
+        string[] other = ["4431", "Shyamal Singh", "Dexian (Remote .NET Lead contract; client not named)", "Email", "12/10/2026", "shyamal.singh@dexian.com", "REPLY SENT 7:44 AM CST 12/10 (Gmail msg 1a260325bdc07768)."];
+        Assert.Contains("read the draft and say send", TodayCard.Render(inputs with { Tracker = [other] }), StringComparison.Ordinal);
+        // The reply queue's own words for the person are the second source.
+        string answered = queue.Replace("held: one message", "held: answered, Steve's email 12/10 7:28 AM (Count 4430); one message", StringComparison.Ordinal);
+        Assert.DoesNotContain("read the draft and say send", TodayCard.Render(inputs with { Queue = answered }), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_confirm_the_call_item_closes_when_the_call_is_booked_on_the_calendar_after_the_lane()
+    {
+        // Count 4409, trimmed: Ben's 3:58 PM answers, the message this lane drafted for, from his own address.
+        string[] count4409 = ["4409", "Ben Nagrani", "MeridianLink", "Email", "12/9/2026", "Ben.Nagrani@meridianlink.com",
+            "INBOUND 3:58 PM CST 12/9 in thread 19f3e503f85d70c3 (msg 1a25cd109dc95872), answering Steve's 14:06 nudge (Count 4408)."];
+        // The 12:00 PM call as events.list answers it: created 12/9 00:08 UTC, accepted by him 12/9 22:08 UTC.
+        using var events = System.Text.Json.JsonDocument.Parse("""
+            {"items":[{"summary":"Meet w/ Ben @Meridianlink - Sr Software Engineering - Team Lead","description":"Join: https://teams.microsoft.com/meet/2829410613628668",
+              "created":"2026-12-09T00:08:11.000Z","updated":"2026-12-09T22:08:40.112Z","start":{"dateTime":"2026-12-10T12:00:00-06:00"},
+              "organizer":{"email":"ben.nagrani@meridianlink.com"},"attendees":[{"email":"stevenstout11@gmail.com","self":true},{"email":"ben.nagrani@meridianlink.com","organizer":true}]}]}
+            """);
+        var bookings = TodayCardSource.Bookings(CalendarWeek.Calls(events.RootElement));
+        Assert.Equal(new DateTime(2026, 12, 9, 16, 8, 40, 112), Assert.Single(bookings).Updated);
+        var inputs = Day1210(string.Empty, string.Empty) with { LeftForSteve = BenDraft, Tracker = [count4409] };
+
+        string card = TodayCard.Render(inputs with { Bookings = bookings });
+        Assert.DoesNotContain("### replydraft-1a25cd109dc95872", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("Missouri range", card, StringComparison.Ordinal);
+        Assert.Contains("replydraft-1a25cd109dc95872 (the call is booked since, Thu 12/10 12:00 PM)", card, StringComparison.Ordinal);
+
+        // The near misses: no event at that company, or one not touched since the lane closed, leaves it printed.
+        Assert.Contains("Missouri range", TodayCard.Render(inputs), StringComparison.Ordinal);
+        var acme = new TodayBooking(new DateTime(2026, 12, 9, 17, 0, 0), new DateTime(2026, 12, 11, 9, 0, 0), ["pat@acme.com"]);
+        Assert.Contains("Missouri range", TodayCard.Render(inputs with { Bookings = [acme] }), StringComparison.Ordinal);
+        var before = bookings[0] with { Updated = new DateTime(2026, 12, 9, 15, 0, 0) };
+        Assert.Contains("Missouri range", TodayCard.Render(inputs with { Bookings = [before] }), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_fold_ladder_spends_a_rung_at_a_time_until_a_card_far_over_the_cap_fits()
+    {
+        // The 12/10 shape with every rung given more to spend: forty more carried names and a longer note on each lane.
+        var day = Card1210();
+        string many = string.Concat(Enumerable.Range(0, 40).Select(n => $"- **Person{n} Surname{n}** | Firm {n} | thread: linkedin 1a2500000000{n:0000} | held: recommended: no reply; carried, no new message since 12/9\n"));
+        var inputs = day with { Queue = day.Queue.Replace("## E.", many + "## E.", StringComparison.Ordinal) };
+        var minutes = Enumerable.Range(0, TodayFold.Rungs.Count + 1).Select(r => TodayCard.Minutes(TodayCard.Draw(inputs, r))).ToList();
+
+        Assert.True(minutes[0] > TodayCard.CapMinutes, $"the unfolded card reads {minutes[0]} minutes");
+        for (int r = 1; r < minutes.Count; r++)
+        {
+            Assert.True(minutes[r] <= minutes[r - 1], $"rung {r} ({TodayFold.Rungs[r - 1]}) raised the card from {minutes[r - 1]} to {minutes[r]} minutes");
+        }
+        Assert.True(minutes[^1] < minutes[0]);
+        string card = TodayCard.Render(inputs);
+        Assert.True(TodayCard.Minutes(card) <= TodayCard.CapMinutes, $"the card reads {TodayCard.Minutes(card)} minutes");
+        Assert.DoesNotContain($"over the {TodayCard.CapMinutes}-minute cap", card, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_12_10_card_fits_the_cap_with_nothing_he_acts_on_folded_away()
+    {
+        string card = TodayCard.Render(Card1210());
+
+        Assert.True(TodayCard.Minutes(card) <= TodayCard.CapMinutes, $"the card reads {TodayCard.Minutes(card)} minutes");
+        Assert.DoesNotContain($"over the {TodayCard.CapMinutes}-minute cap", card, StringComparison.Ordinal);
+        // Every CRITICAL send in full, every unblock row, every NOT WORKING line, still there.
+        foreach (string send in new[] { "To: x@imrsoft.com", "Subject: Re: Job Description || . Net Lead || Remote", "What hourly rate has the client approved for this role, and is it W2 or C2C?" })
+        {
+            Assert.Contains(send, card, StringComparison.Ordinal);
+        }
+        Assert.Equal(3, Count(card, "CRITICAL, an email under your name to"));
+        Assert.Contains("- MaintainX, Senior Principal Software Developer, Mobile Platform, band top $300,000:", card, StringComparison.Ordinal);
+        Assert.Contains("- MaintainX, Principal Applied AI Engineer, band top $271,000:", card, StringComparison.Ordinal);
+        Assert.Equal(4, card.Split('\n').Count(l => l.StartsWith("- NOT WORKING: ", StringComparison.Ordinal)));
+        // What folded: the draft's sources, the repeats of a CRITICAL send, the empty lane notes and the handled names.
+        Assert.DoesNotContain("> OBJECTIVE:", card, StringComparison.Ordinal);
+        Assert.Contains("- Handled, no action: 78 (names in nightly/2026-12-10/0400-reply-opus-5-5/linkedin-queue.md, section A).\n", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("### heal-w6-the-06-00-run-20261209", card, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_thin_day_keeps_its_draft_sources_and_its_full_replies()
+    {
+        var day = Card1210();
+        var lines = day.Queue.Split('\n');
+        int second = Array.FindIndex(lines, Array.FindIndex(lines, l => l.StartsWith("- **", StringComparison.Ordinal)) + 1, l => l.StartsWith("- **", StringComparison.Ordinal));
+        string thin = string.Join("\n", lines.Take(second));
+        var inputs = day with { Queue = thin, Previous = string.Empty, LeftForSteve = string.Empty };
+
+        string card = TodayCard.Render(inputs);
+        Assert.Equal(TodayCard.Draw(inputs, 0), card);
+        Assert.Contains("   > OBJECTIVE: answer the Solution Architect role", card, StringComparison.Ordinal);
+        Assert.Contains("  Gate: UNANSWERED IN WRITING: what sets the offer inside the range", card, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_CRITICAL_sends_are_never_folded_away_on_any_rung()
+    {
+        var inputs = Card1210();
+        string whole = TodayCard.Draw(inputs, 0);
+        string Critical(string card) => card[card.IndexOf("## CRITICAL sends", StringComparison.Ordinal)..card.IndexOf("\n## Replies", StringComparison.Ordinal)];
+
+        for (int r = 1; r <= TodayFold.Rungs.Count; r++)
+        {
+            string card = TodayCard.Draw(inputs, r);
+            foreach (string line in Critical(whole).Split('\n').Where(l => l.StartsWith("   > ", StringComparison.Ordinal) && !l.StartsWith("   > OBJECTIVE", StringComparison.Ordinal)
+                && !l.StartsWith("   > FILES READ", StringComparison.Ordinal) && !l.StartsWith("   > THREAD-STATE", StringComparison.Ordinal) && !l.StartsWith("   > NO-RESUME", StringComparison.Ordinal)))
+            {
+                Assert.Contains(line, Critical(card), StringComparison.Ordinal);
+            }
+            Assert.Equal(3, Count(Critical(card), "CRITICAL, an email under your name to"));
+            Assert.Equal(3, Count(Critical(card), "Say \"send\", or edit it."));
+        }
+    }
+
+    /// <summary>
+    /// The inputs of the Thu 12/10 07:30 card (Gmail 1a26025a9a6c9c62, 4,423 words): the 4 AM queue's sections A and E,
+    /// the four drafts and their gate lines as they stood at 07:30, the LEFT-FOR-STEVE sections that closed in the 24 hours
+    /// before it, the card's own head lines, and that card read back as the one before it, people cut to a first name
+    /// and an initial and addresses to their domain.
+    /// </summary>
+    private static TodayInputs Card1210()
+    {
+        var parts = new Dictionary<string, string>(StringComparer.Ordinal);
+        string? key = null;
+        foreach (string line in Fixture("inputs-2026-12-10.md").Split('\n'))
+        {
+            if (line.StartsWith("=== ", StringComparison.Ordinal))
+            {
+                key = line[4..];
+                parts[key] = string.Empty;
+            }
+            else if (key is not null)
+            {
+                parts[key] += (parts[key].Length > 0 ? "\n" : string.Empty) + line;
+            }
+        }
+        string[] names = ["reply-imrsoft", "reply-dexian-lead", "reply-dexian-dev", "reply-mansfield"];
+        return new TodayInputs(Thursday1210, $"{Run1210}/linkedin-queue.md", Fixture("linkedin-queue-2026-12-10.md"),
+            names.ToDictionary(n => $"{Run1210}/drafts/{n}.txt", n => parts["draft " + n], StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal),
+            names.ToDictionary(n => $"{Run1210}/drafts/{n}.txt", n => parts["gate " + n], StringComparer.Ordinal),
+            parts["status"], Fixture("left-for-steve-2026-12-10.md"), string.Empty, string.Empty, string.Empty, null, string.Empty,
+            Fixture("previous-2026-12-10.md"), [parts["calls"].Trim()], parts["funnel"].Trim())
+        {
+            SentYesterday = parts["sent"].Trim(),
+            Signal = parts["signal"].Trim(),
+            NotWorking = [.. parts["notworking"].Split('\n').Where(l => l.Length > 0)],
+            LinkedIn = new LinkedInPosting("not_set_up", null, "https://theyard.stevenstout.biz/linkedin"),
+            Unblock = [.. parts["unblock"].Split('\n').Where(l => l.Length > 0).Select(Unblocked)],
+            // What Part C closes on, as the tracker and the calendar held it by 09:00: Ben's 3:58 PM answers (Count 4409),
+            // the email to Shoaib on the Artizent role (Count 4430), and the 12:00 PM call he accepted at 4:08 PM.
+            Tracker =
+            [
+                ["4409", "Ben N.", "MeridianLink", "Email", "12/9/2026", "x@meridianlink.com", "INBOUND 3:58 PM CST 12/9 in thread 19f3e503f85d70c3 (msg 1a25cd109dc95872)."],
+                ["4430", "Shoaib A.", "IMR Soft (Solution Architect for Artizent; end client BHHC)", "Email", "12/10/2026", "x@imrsoft.com", "REPLY SENT 7:28 AM CST 12/10 (Gmail msg 1a260247ad6409aa, thread 1a25bc003ac9f758)."],
+            ],
+            Bookings = [new TodayBooking(new DateTime(2026, 12, 9, 16, 8, 40), new DateTime(2026, 12, 10, 12, 0, 0), ["x@meridianlink.com"])],
+        };
+    }
+
+    // "MaintainX, <role>, band top $300,000: <control> <link>" read back into its row.
+    private static UnblockRow Unblocked(string line)
+    {
+        int band = line.IndexOf(", band top $", StringComparison.Ordinal), colon = line.IndexOf(": ", band, StringComparison.Ordinal), link = line.LastIndexOf(' ');
+        int comma = line.IndexOf(", ", StringComparison.Ordinal);
+        return new UnblockRow(line[..comma], line[(comma + 2)..band], int.Parse(line[(band + 12)..colon].Replace(",", string.Empty, StringComparison.Ordinal), System.Globalization.CultureInfo.InvariantCulture),
+            line[(link + 1)..], line[(colon + 2)..link]);
+    }
+
     private static TodayInputs Day() => new(
         Thursday,
         $"{Run}/linkedin-queue.md",

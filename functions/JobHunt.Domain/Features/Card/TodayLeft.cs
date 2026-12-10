@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace JobHunt.Domain.Features.Card;
@@ -82,6 +84,48 @@ public static partial class TodayLeft
         return (sections, closed);
     }
 
+    /// <summary>
+    /// The card's Left for you section under its heading: what TodayLeftClosers leaves of each lane, each decision once
+    /// (<see cref="Shown"/>), then one line for the decisions closed as their default and one naming each lane a day, a
+    /// send or a booking closed, so nothing leaves the card unsaid.
+    /// </summary>
+    /// <param name="body">The card so far.</param>
+    /// <param name="shown">The day's sections, each with the blocks the card would print.</param>
+    /// <param name="decisions">Every decision (<see cref="Decisions"/>).</param>
+    /// <param name="inputs">The card's inputs.</param>
+    /// <param name="quiet">Whether a section whose every block asks nothing ("None.", "Nothing to decide.") is left out (TodayFold.Quiet); its lane still shows under the lanes.</param>
+    public static void Draw(StringBuilder body, IReadOnlyList<(LeftSection Section, IReadOnlyList<string> Blocks)> shown, IReadOnlyList<TodayDecision> decisions, TodayInputs inputs, bool quiet)
+    {
+        var (open, ended) = TodayLeftClosers.Closers(shown, inputs);
+        var (sections, closed) = Shown(open, decisions);
+        sections = quiet ? [.. sections.Where(s => !s.Blocks.All(AsksNothing))] : sections;
+        if (sections.Count == 0 && closed.Count == 0 && ended.Count == 0)
+        {
+            body.Append("- None.\n");
+        }
+        foreach (var (section, blocks) in sections)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"### {section.Lane}, closed {section.Closed:ddd M/d HH:mm}\n\n");
+            foreach (string block in blocks)
+            {
+                body.Append(block).Append('\n');
+            }
+            body.Append('\n');
+        }
+        foreach (var decision in closed)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"- Closed as its default after {decision.Cards} cards with no answer: **{decision.Letter}. {decision.Title}** (default: {decision.Default}).\n");
+        }
+        if (ended.Count > 0)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"- Closed since it was left, nothing to do: {string.Join("; ", ended)}.\n");
+        }
+    }
+
+    /// <summary>Whether a block says nothing is needed: it opens "None", "None new", "None required", "Nothing to decide" or the like.</summary>
+    /// <param name="block">The block.</param>
+    public static bool AsksNothing(string block) => Nothing().IsMatch(block);
+
     /// <summary>Whether a block names the decision's title, case aside.</summary>
     /// <param name="block">The block.</param>
     /// <param name="title">The title.</param>
@@ -104,4 +148,7 @@ public static partial class TodayLeft
 
     [GeneratedRegex(@"Default(?: if unanswered)?: (?<d>[^.,;\n]+)")]
     private static partial Regex DefaultOf();
+
+    [GeneratedRegex(@"^[\s*\-\d.]*(?:none|nothing)\b(?: (?:new|needed|required|to decide|needs you|else needs you))?\s*(?:[.,:;(]|$)", RegexOptions.IgnoreCase)]
+    private static partial Regex Nothing();
 }

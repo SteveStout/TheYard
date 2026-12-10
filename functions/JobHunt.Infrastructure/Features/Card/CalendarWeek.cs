@@ -14,6 +14,9 @@ public sealed record CalendarCall(string Line, IReadOnlyList<string> Attendees)
 
     /// <summary>The event's title.</summary>
     public string Summary { get; init; } = "";
+
+    /// <summary>When the event was last changed (else created), Central; DateTime.MinValue when Google gave neither.</summary>
+    public DateTime Updated { get; init; }
 }
 
 /// <summary>
@@ -139,10 +142,15 @@ public static partial class CalendarWeek
             bool call = Spoken().IsMatch(summary + " " + description) || FromCompany(people);
             calls.Add(new(how is not null ? $"{day}, {summary.Trim()}: {how}"
                 : call ? $"STOP: {day}, {summary.Trim()}: no join link or number on the event"
-                : $"{day}, {summary.Trim()}: not a call, so no join link is needed", people) { At = at, Summary = summary.Trim() });
+                : $"{day}, {summary.Trim()}: not a call, so no join link is needed", people) { At = at, Summary = summary.Trim(), Updated = Changed(item) });
         }
         return calls;
     }
+
+    // When the event last changed, else when it was made, Central.
+    private static DateTime Changed(JsonElement item) =>
+        new[] { "updated", "created" }.Select(k => Text(item, k)).Where(t => t.Length > 0)
+            .Select(t => DateTimeOffset.TryParse(t, CultureInfo.InvariantCulture, DateTimeStyles.None, out var when) ? CentralClock.Local(when) : DateTime.MinValue).FirstOrDefault();
 
     /// <summary>The organizer's and attendees' addresses, lower case and once each, Steve's own (the calendar's "self") left out.</summary>
     /// <param name="item">The event.</param>

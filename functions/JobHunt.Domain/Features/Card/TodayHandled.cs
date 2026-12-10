@@ -39,14 +39,16 @@ public static partial class TodayHandled
         return item.Held.Contains("no reply", StringComparison.OrdinalIgnoreCase) || cards > CarriedCards;
     }
 
-    /// <summary>The one line, or nothing when no item is handled.</summary>
+    /// <summary>The one line, or nothing when no item is handled; on a long card its names give way to where they are.</summary>
     /// <param name="body">The card so far.</param>
     /// <param name="handled">The handled items, in the card's order.</param>
-    public static void Line(StringBuilder body, IReadOnlyList<TodayItem> handled)
+    /// <param name="queuePath">The queue the names are in, when the card folds them (TodayFold.Names); null prints the names.</param>
+    public static void Line(StringBuilder body, IReadOnlyList<TodayItem> handled, string? queuePath = null)
     {
         if (handled.Count > 0)
         {
-            body.Append(CultureInfo.InvariantCulture, $"- Handled, no action: {handled.Count} ({string.Join(", ", handled.Select(h => h.Person.Length > 0 ? h.Person : h.Who))}).\n");
+            string names = queuePath is null ? string.Join(", ", handled.Select(h => h.Person.Length > 0 ? h.Person : h.Who)) : $"names in {queuePath}, section A";
+            body.Append(CultureInfo.InvariantCulture, $"- Handled, no action: {handled.Count} ({names}).\n");
         }
     }
 
