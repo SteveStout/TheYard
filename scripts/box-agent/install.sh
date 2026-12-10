@@ -16,8 +16,10 @@ systemctl --user daemon-reload
 
 if [ -s "$config/admin-key" ] && [ "$(stat -c %a "$config/admin-key")" = "600" ]; then
   python3 "$HOME/.local/bin/theyard_box_agent.py" --once
-  systemctl --user enable --now theyard-box-agent.service
-  echo "theyard-box-agent: enabled and posting"
+  # restart, not only enable --now: a unit already running would keep the old script in memory.
+  systemctl --user enable theyard-box-agent.service
+  systemctl --user restart theyard-box-agent.service
+  echo "theyard-box-agent: enabled and posting, version $(grep -m1 '^VERSION' "$HOME/.local/bin/theyard_box_agent.py" | cut -d'"' -f2)"
 else
   echo "theyard-box-agent: installed, not enabled: the key file is missing or not mode 600."
   echo "Put the web app's Admin__Key in it with:"

@@ -40,6 +40,12 @@ public static partial class BoxWords
         : span.TotalMinutes >= 1 ? $"{(int)span.TotalMinutes} min"
         : $"{Math.Max(0, (int)span.TotalSeconds)} s";
 
+    /// <summary>A moment on the owner's clock, Central time, to the second: "11:09:33".</summary>
+    public static string Clock(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, Central).ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+
+    /// <summary>The owner's zone, the one the box and every other time on the Admin tab are read in.</summary>
+    private static readonly TimeZoneInfo Central = TimeZoneInfo.FindSystemTimeZoneById(NightlySlots.ZoneId);
+
     /// <summary>
     /// Words from the box with every IPv4 or IPv6 address and every port taken out, so nothing the agent read about
     /// where the box sits on a network reaches the wire.

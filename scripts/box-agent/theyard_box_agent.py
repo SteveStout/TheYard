@@ -10,8 +10,8 @@ connection, behind the operator's key read from a file of mode 600. Standard lib
 """
 import datetime, http.client, json, os, signal, socket, subprocess, sys, time, urllib.parse
 
-VERSION = "2"
-TICK, SNAPSHOT_EVERY, KEEP_SNAPSHOTS = 2.0, 30, 60
+VERSION = "3"
+TICK, SNAPSHOT_EVERY, KEEP_SNAPSHOTS, GPU_EVERY = 2.0, 30, 60, 5
 BACKOFF = [2, 4, 8, 16, 32, 60]
 CONFIG = os.path.expanduser("~/.config/theyard")
 USER_UNITS = ["claude-remote-control.service", "jdrive.service", "theyard-box-agent.service",
@@ -133,20 +133,30 @@ def gpu_marks():
                 marks[index]["slowdown" if "Slowdown" in name else "shutdown"] = float(digits) if digits.replace(".", "").isdigit() else None
     return marks
 
-def gpus(marks):
-    query = "index,name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,power.limit,pstate"
+GPU_QUERY = "uuid,index,utilization.gpu,utilization.encoder,memory.used,memory.total,temperature.gpu,power.draw,power.limit,power.max_limit,pstate,name"
+
+def parse_gpus(text, marks, read_at):
+    """Each card in nvidia-smi's CSV answer to GPU_QUERY, named by its UUID, with the moment it was read.
+
+    power.limit is the cap the driver enforces now (gpucaps moves it); power.max_limit is the card's factory ceiling.
+    The name comes last so a comma in it cannot shift a figure.
+    """
+    num = lambda v: float(v) if v.replace(".", "", 1).isdigit() else None
     found = []
-    for line in run("nvidia-smi", f"--query-gpu={query}", "--format=csv,noheader,nounits").splitlines():
+    for line in text.splitlines():
         f = [x.strip() for x in line.split(",")]
-        if len(f) != 9:
+        if len(f) < 12 or not f[1].isdigit():
             continue
-        num = lambda v: float(v) if v.replace(".", "").isdigit() else None
-        i = int(f[0])
+        i = int(f[1])
         mark = marks[i] if i < len(marks) else {}
-        found.append({"index": i, "name": f[1], "load": num(f[2]) or 0.0, "mem_used_b": int(float(f[3]) * 1048576),
-                      "mem_total_b": int(float(f[4]) * 1048576), "temp": num(f[5]) or 0.0, "slowdown_temp": mark.get("slowdown"),
-                      "shutdown_temp": mark.get("shutdown"), "power_w": num(f[6]), "power_limit_w": num(f[7]), "pstate": f[8]})
+        found.append({"index": i, "uuid": f[0], "name": ", ".join(f[11:]), "load": num(f[2]) or 0.0, "encoder_load": num(f[3]),
+                      "mem_used_b": int((num(f[4]) or 0) * 1048576), "mem_total_b": int((num(f[5]) or 0) * 1048576),
+                      "temp": num(f[6]) or 0.0, "slowdown_temp": mark.get("slowdown"), "shutdown_temp": mark.get("shutdown"),
+                      "power_w": num(f[7]), "power_limit_w": num(f[8]), "power_max_limit_w": num(f[9]), "pstate": f[10], "read_at": read_at})
     return found
+
+def gpus(marks):
+    return parse_gpus(run("nvidia-smi", f"--query-gpu={GPU_QUERY}", "--format=csv,noheader,nounits"), marks, now_iso())
 
 def temps(gpu_list):
     found = []
@@ -197,7 +207,7 @@ class Reader:
         started = time.monotonic()
         run("nvidia-smi", "--query-gpu=index", "--format=csv,noheader")
         self.gpu_ms = round((time.monotonic() - started) * 1000)
-        self.gpu_every, self.tick, self.gpus = (5 if self.gpu_ms > 100 else 1), 0, []
+        self.tick, self.gpus = 0, []
         self.paging = [(time.monotonic(), *swap_pages())]
 
     @staticmethod
@@ -209,13 +219,16 @@ class Reader:
         cpu, net, at = cpu_times(), net_totals(), time.monotonic()
         loads, rates = core_loads(self.cpu, cpu), net_rates(self.net, net, max(0.5, at - self.at))
         self.cpu, self.net, self.at, self.tick = cpu, net, at, self.tick + 1
-        if self.tick % self.gpu_every == 1 or not self.gpus:
+        # Every GPU_EVERY ticks, the first tick included, as often as the guard polls. Each card carries the moment it
+        # was read, so a reading that stops moving shows its age on the card instead of passing for live.
+        if (self.tick - 1) % GPU_EVERY == 0 or not self.gpus:
             self.gpus = gpus(self.marks)
         memory, swap = meminfo()
         live = {"at": now_iso(), "cores": loads, "memory_used_b": memory["used_b"], "memory_total_b": memory["total_b"],
                 "swap_used_b": swap["used_b"], "swap_total_b": swap["total_b"],
                 "nets": [{"name": r["name"], "in_bps": r["in_bps"], "out_bps": r["out_bps"]} for r in rates][:32],
-                "gpus": [{"index": g["index"], "load": g["load"]} for g in self.gpus]}
+                "gpus": [{"index": g["index"], "load": g["load"], "uuid": g["uuid"], "encoder_load": g["encoder_load"], "read_at": g["read_at"]}
+                         for g in self.gpus]}
         return live, loads, rates, memory, swap
 
     def paged(self):
@@ -276,7 +289,7 @@ def main():
     time.sleep(1)
     live, loads, rates, memory, swap = reader.sample()
     if mode == "--dry-run":
-        print(json.dumps({"nvidia_smi_ms": reader.gpu_ms, "gpu_every_ticks": reader.gpu_every,
+        print(json.dumps({"nvidia_smi_ms": reader.gpu_ms, "gpu_every_ticks": GPU_EVERY,
                           "snapshot": reader.snapshot(loads, rates, memory, swap), "live": live}, indent=2))
         return
     poster = Poster(read(os.path.join(CONFIG, "site")).strip(), load_key())

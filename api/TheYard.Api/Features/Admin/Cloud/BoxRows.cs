@@ -29,7 +29,7 @@ public static class BoxRows
             string[] questions = ["What is each core doing?", "Is the memory and swap fine?", "Is the network moving?", "Are the disks and file systems healthy?", "What are the GPUs doing?", "How hot is it?", "Are the job-hunt services up?"];
             return [.. keys.Select((key, i) => new CloudRow(key, questions[i], BoxSource.Waiting, [], "info")), reporting];
         }
-        return [Cores(snapshot), Memory(snapshot), Network(snapshot), Disks(snapshot), Gpus(snapshot), Temps(snapshot), Services(snapshot, now), reporting];
+        return [Cores(snapshot), Memory(snapshot), Network(snapshot), Disks(snapshot), Gpus(snapshot, now), Temps(snapshot), Services(snapshot, now), reporting];
     }
 
     /// <summary>Each core's load, clock and temperature.</summary>
@@ -124,29 +124,8 @@ public static class BoxRows
         };
     }
 
-    /// <summary>Each GPU: amber at its memory's amber line or ten degrees under its slowdown mark, red at either red.</summary>
-    public static CloudRow Gpus(BoxSnapshot snapshot)
-    {
-        var (amber, red) = CloudThresholds.BoxGpuMemory;
-        string ToneOf(BoxGpu gpu)
-        {
-            double memory = gpu.MemTotalB > 0 ? 100.0 * gpu.MemUsedB / gpu.MemTotalB : 0;
-            return memory >= red || gpu.SlowdownTemp is { } hot && gpu.Temp >= hot ? "alarm"
-                : memory >= amber || gpu.SlowdownTemp is { } warm && gpu.Temp >= warm - CloudThresholds.BoxTemperatureUnder ? "warning" : "good";
-        }
-        string tone = Worst(snapshot.Gpus.Select(ToneOf));
-        string answer = snapshot.Gpus.Count == 0 ? "no GPU read" : $"{snapshot.Gpus.Count} x {snapshot.Gpus[0].Name.Replace("NVIDIA GeForce ", "", StringComparison.Ordinal)}";
-        return new CloudRow("gpus", "What are the GPUs doing?", answer,
-            [new($"amber at {amber} % of a GPU's memory or {CloudThresholds.BoxTemperatureUnder} °C under its own slowdown mark, red at {red} % or the mark", null)], tone)
-        {
-            Table = Table(["GPU", "Load", "Memory", "Temp", "Power", "State"], snapshot.Gpus.Select(gpu => new[]
-            {
-                $"GPU {gpu.Index} {gpu.Name}", BoxWords.Percent(gpu.Load), $"{BoxWords.Bytes(gpu.MemUsedB)} of {BoxWords.Bytes(gpu.MemTotalB)}",
-                gpu.SlowdownTemp is { } mark ? $"{BoxWords.Degrees(gpu.Temp)}, slowdown {BoxWords.Degrees(mark)}" : BoxWords.Degrees(gpu.Temp),
-                gpu.PowerW is { } watts ? $"{watts.ToString("0", CultureInfo.InvariantCulture)} W of {gpu.PowerLimitW?.ToString("0", CultureInfo.InvariantCulture) ?? "?"} W" : "not read", gpu.Pstate,
-            })),
-        };
-    }
+    /// <summary>Each GPU by its role, judged on this process's clock (BoxGpuRow).</summary>
+    public static CloudRow Gpus(BoxSnapshot snapshot, DateTimeOffset now) => BoxGpuRow.Row(snapshot, now);
 
     /// <summary>Every sensor against its own marks: amber ten degrees under its high mark, red at it; no mark, no tone.</summary>
     public static CloudRow Temps(BoxSnapshot snapshot)

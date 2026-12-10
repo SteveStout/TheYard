@@ -63,16 +63,8 @@ public static class ResourceView
     /// </summary>
     public static CloudChart Chart(ResourceCardInputs inputs, string title, (string Reading, string Name, double? Limit, bool Percent) first, (string Reading, string Name, double? Limit, bool Percent) second, double redLine, string legend, IEnumerable<CloudMark>? extra = null, (double? Amber, double? Red)? firstLines = null, (double? Amber, double? Red)? secondLines = null)
     {
-        double? scaled(double? value, (string Reading, string Name, double? Limit, bool Percent) s) => s.Percent ? value : Share(value, s.Limit);
         CloudSeries series((string Reading, string Name, double? Limit, bool Percent) s, (double? Amber, double? Red)? lines) =>
-            new(s.Name, inputs.Buckets.Select(b => new CloudPoint(b.At.ToUnixTimeMilliseconds(), scaled(b.Means.GetValueOrDefault(s.Reading), s))
-            {
-                Peak = scaled(b.Peaks.GetValueOrDefault(s.Reading), s),
-            }).ToList())
-            {
-                Amber = lines?.Amber,
-                Red = lines?.Red,
-            };
+            Series(inputs, s.Reading, s.Name, s.Percent, s.Limit, lines);
         var marks = Deploys(inputs.Buckets)
             .Concat(inputs.Hours.SelectMany(h => h.Events).Where(e => e.Kind is "restart" or "maintenance" || !e.Planned)
                 .Select(e => new CloudMark(e.At.ToUnixTimeMilliseconds(), CloudMarks.KindOf(e), $"{e.Title} on {e.Resource}")))
@@ -80,6 +72,23 @@ public static class ResourceView
             .OrderBy(mark => mark.AtMs)
             .ToList();
         return new CloudChart($"{title}, {CloudTones.WindowWords(inputs.Window)}", [series(first, firstLines), series(second, secondLines)], marks, redLine, legend, (inputs.Now - inputs.Length).ToUnixTimeMilliseconds());
+    }
+
+    /// <summary>
+    /// One reading over the window's buckets as a chart series: each point its bucket's mean and its peak, as read when
+    /// the reading is already a share, else as a share of <paramref name="limit"/>, with its own lines.
+    /// </summary>
+    public static CloudSeries Series(ResourceCardInputs inputs, string reading, string name, bool percent = true, double? limit = null, (double? Amber, double? Red)? lines = null)
+    {
+        double? scaled(double? value) => percent ? value : Share(value, limit);
+        return new(name, inputs.Buckets.Select(b => new CloudPoint(b.At.ToUnixTimeMilliseconds(), scaled(b.Means.GetValueOrDefault(reading)))
+        {
+            Peak = scaled(b.Peaks.GetValueOrDefault(reading)),
+        }).ToList())
+        {
+            Amber = lines?.Amber,
+            Red = lines?.Red,
+        };
     }
 
     /// <summary>A gold line where a bucket first shows a build the bucket before it did not.</summary>

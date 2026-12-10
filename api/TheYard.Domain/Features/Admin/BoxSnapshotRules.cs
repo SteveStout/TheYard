@@ -36,7 +36,7 @@ public static partial class BoxSnapshotRules
         When(sample.At, now) is { } when ? when
         : sample.Cores is null || sample.Nets is null || sample.Gpus is null ? "every list is present, empty when there is none."
         : Lists(sample.Cores.Count, sample.Gpus.Count, sample.Nets.Count)
-            ?? (sample.Cores.Any(load => !Percent(load)) || sample.Gpus.Any(gpu => !Percent(gpu.Load)) ? "every load is 0 to 100."
+            ?? (sample.Cores.Any(load => !Percent(load)) || sample.Gpus.Any(gpu => !Percent(gpu.Load) || gpu.EncoderLoad is { } encoder && !Percent(encoder)) ? "every load is 0 to 100."
             : sample.MemoryUsedB < 0 || sample.MemoryTotalB < 0 || sample.SwapUsedB < 0 || sample.SwapTotalB < 0 || sample.Nets.Any(net => net.InBps < 0 || net.OutBps < 0) ? "every byte count and rate is zero or more."
             : null);
 
@@ -58,7 +58,7 @@ public static partial class BoxSnapshotRules
         snapshot.Disks.Count > MostDisks ? $"disks holds at most {MostDisks}."
         : snapshot.Temps.Count > MostTemps ? $"temps holds at most {MostTemps}."
         : snapshot.Services.Count > MostServices ? $"services holds at most {MostServices}."
-        : snapshot.Cores.Any(core => !Percent(core.Load)) || snapshot.Gpus.Any(gpu => !Percent(gpu.Load)) || !Percent(snapshot.AgentCpuPercent)
+        : snapshot.Cores.Any(core => !Percent(core.Load)) || snapshot.Gpus.Any(gpu => !Percent(gpu.Load) || gpu.EncoderLoad is { } encoder && !Percent(encoder)) || !Percent(snapshot.AgentCpuPercent)
             || snapshot.Memory.PressurePercent is { } pressure && !Percent(pressure) ? "every load is 0 to 100."
         : snapshot.UptimeS < 0 || snapshot.Memory.TotalB < 0 || snapshot.Memory.UsedB < 0 || snapshot.Memory.CacheB < 0 || snapshot.Memory.FreeB < 0
             || snapshot.Swap.TotalB < 0 || snapshot.Swap.UsedB < 0 || snapshot.Memory.AvailableB < 0 || snapshot.Swap.InBps < 0 || snapshot.Swap.OutBps < 0

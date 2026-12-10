@@ -2,7 +2,8 @@
  * The box's four live panels (ADR: The box reports itself, the addendum on the live panels): each core, the memory
  * and swap, the network and the GPUs over the last sixty seconds, read from GET /api/admin/cloud/box/live every two
  * seconds while the card is open and the tab is in view, and never otherwise. Past ten seconds without a sample the
- * panels say so in blue. The layout is src/lib/box/boxLive.ts; this draws it.
+ * panels say so in blue; the GPUs' panel says when the cards were read, amber when that is stale. The layout is
+ * src/lib/box/boxLive.ts; this draws it.
  */
 import { useEffect, useState } from 'react';
 import {
@@ -80,6 +81,15 @@ export function BoxLivePanels() {
               <span className={styles.panelTitle}>{panel.title}</span>
               <span className={styles.figures}>{panel.figures}</span>
             </figcaption>
+            {panel.asOf !== undefined && (
+              <p
+                className={panel.asOf.stale ? `${styles.asOf} ${styles.asOfStale}` : styles.asOf}
+                data-testid={`box-live-${panel.key}-as-of`}
+                data-stale={panel.asOf.stale}
+              >
+                {panel.asOf.words}
+              </p>
+            )}
             <svg
               className={styles.chart}
               viewBox={`0 0 ${LIVE_BOX.width} ${LIVE_BOX.height}`}

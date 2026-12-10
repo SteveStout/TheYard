@@ -158,10 +158,7 @@ public static class CloudThresholds
     /// <summary>The box: any file system, amber at 80 per cent full and red at 90. Source: the box's own number.</summary>
     public static readonly (double Amber, double Red) BoxFileSystem = (80, 90);
 
-    /// <summary>The box: each GPU's memory, amber at 85 and red at 95. Source: the box's own number.</summary>
-    public static readonly (double Amber, double Red) BoxGpuMemory = (85, 95);
-
-    /// <summary>The box: a temperature reads amber this many degrees under its sensor's own high mark, and red at the mark.</summary>
+    /// <summary>The box: a temperature reads amber this many degrees under its sensor's own high mark, and red at the mark. The GPUs' row reads the box's own lines instead (BoxGpuRules).</summary>
     public const double BoxTemperatureUnder = 10;
 }
 // #endregion cloud-thresholds

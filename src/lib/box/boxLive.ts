@@ -2,7 +2,8 @@
  * The box's live panels (ADR: The box reports itself, the addendum on the live panels): the ring the site holds
  * of the box's last minute, laid out as System Monitor draws its Resources tab. Each panel is sixty seconds wide
  * with now at the right; the cores, the memory and swap and the GPUs are shares from 0 to 100, and the network
- * scales to the window's peak. The server owns every figure; these functions only place them.
+ * scales to the window's peak. The server owns every figure, and names each GPU by its role and says when it was read
+ * (the addendum on the GPUs); these functions only place them.
  *
  * No React in here: plain functions over the live answer, each a rule a test can read.
  */
@@ -18,7 +19,24 @@ export type BoxLiveSample = {
   swap_used_b: number;
   swap_total_b: number;
   nets: { name: string; in_bps: number; out_bps: number }[];
-  gpus: { index: number; load: number }[];
+  gpus: {
+    index: number;
+    load: number;
+    uuid?: string | null;
+    encoder_load?: number | null;
+    read_at?: string | null;
+  }[];
+};
+
+/** One card as the server names it (BoxHandlers.cs, BoxLiveCard): its role, when it was read, and whether that is stale. */
+export type BoxLiveCard = {
+  key: string;
+  label: string;
+  index: number;
+  uuid: string | null;
+  read_at_ms: number | null;
+  age_seconds: number | null;
+  stale: boolean;
 };
 
 /** GET /api/admin/cloud/box/live (BoxHandlers.cs, BoxLiveReport). */
@@ -27,18 +45,23 @@ export type BoxLiveReport = {
   cadence_seconds: number;
   silent_seconds: number | null;
   samples: BoxLiveSample[];
+  gpus?: BoxLiveCard[];
 };
 
 /** One line of a panel: its name and its path. */
 export type LiveLine = { name: string; path: string };
 
-/** A panel: its title line with the newest figures, its lines, and the top of its axis in words. */
+/**
+ * A panel: its title line with the newest figures, its lines, the top of its axis in words, and for the GPUs when the
+ * cards were read, amber when that is stale.
+ */
 export type LivePanel = {
   key: string;
   title: string;
   figures: string;
   lines: LiveLine[];
   top: string;
+  asOf?: { words: string; stale: boolean };
 };
 
 /** The panel's box, in SVG units. */
@@ -84,6 +107,54 @@ export function rateWords(bytesPerSecond: number): string {
   return unit === 0 ? `${Math.round(value)} ${units[0]}` : `${value.toFixed(1)} ${units[unit]}`;
 }
 
+/** A moment on the owner's clock, Central time, to the second: "11:09:33", the clock the card's GPU row reads. */
+export function clockWords(ms: number): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Chicago',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).format(ms);
+}
+
+/**
+ * When the cards were read, from the server's names for them: "as of 11:09:33, 12 s ago" from the older card, "stale, as
+ * of ..." past the server's line, and stale with no time when the agent never said when it read them.
+ */
+export function gpuAsOf(cards: BoxLiveCard[]): { words: string; stale: boolean } | undefined {
+  if (cards.length === 0) return undefined;
+  const stale = cards.some((card) => card.stale);
+  const timed = cards.filter((card) => card.read_at_ms !== null);
+  if (timed.length < cards.length)
+    return { words: 'stale: the agent never said when it read the cards', stale: true };
+  const oldest = timed.reduce((a, b) => ((a.read_at_ms ?? 0) <= (b.read_at_ms ?? 0) ? a : b));
+  const words = `as of ${clockWords(oldest.read_at_ms ?? 0)}, ${oldest.age_seconds ?? 0} s ago`;
+  return { words: stale ? `stale, ${words}` : words, stale };
+}
+
+/** The cards a panel draws: the server's, by role; else, from a server that names none, each index the ring holds. */
+function cardsOf(report: BoxLiveReport, samples: BoxLiveSample[]): BoxLiveCard[] {
+  if (report.gpus !== undefined && report.gpus.length > 0) return report.gpus;
+  const indexes = [...new Set(samples.flatMap((s) => s.gpus.map((g) => g.index)))].sort();
+  return indexes.map((index) => ({
+    key: `gpu${index}`,
+    label: `GPU ${index}`,
+    index,
+    uuid: null,
+    read_at_ms: null,
+    age_seconds: null,
+    stale: true,
+  }));
+}
+
+/** A card's reading in one sample: by its UUID when the server knows it, which no change of index moves, else by index. */
+function loadOf(sample: BoxLiveSample, card: BoxLiveCard): number | undefined {
+  return sample.gpus.find((g) =>
+    card.uuid !== null ? g.uuid === card.uuid : g.index === card.index
+  )?.load;
+}
+
 /** The x of a sample: its age against the newest, 60 s at the left and now at the right. */
 function xOf(at: string, newestMs: number): number {
   const age = (newestMs - Date.parse(at)) / 1000;
@@ -120,7 +191,7 @@ export function livePanels(report: BoxLiveReport): LivePanel[] {
   const share = (values: (s: BoxLiveSample) => number) =>
     linePath(samples.map((s) => ({ x: xOf(s.at, newestMs), y: yOfShare(values(s)) })));
   const cores = newest?.cores.length ?? 0;
-  const gpuIndexes = [...new Set(samples.flatMap((s) => s.gpus.map((g) => g.index)))].sort();
+  const cards = cardsOf(report, samples);
   const top = networkTop(samples);
   const inOf = (s: BoxLiveSample) =>
     s.nets.filter((n) => n.name !== 'lo').reduce((sum, n) => sum + n.in_bps, 0);
@@ -177,12 +248,15 @@ export function livePanels(report: BoxLiveReport): LivePanel[] {
       figures:
         newest === undefined
           ? ''
-          : newest.gpus.map((g) => `GPU ${g.index} ${Math.round(g.load)} %`).join(' · '),
-      lines: gpuIndexes.map((index) => ({
-        name: `GPU ${index}`,
-        path: share((s) => s.gpus.find((g) => g.index === index)?.load ?? 0),
+          : cards
+              .map((card) => `${card.label} ${Math.round(loadOf(newest, card) ?? 0)} %`)
+              .join(' · '),
+      lines: cards.map((card) => ({
+        name: card.label,
+        path: share((s) => loadOf(s, card) ?? 0),
       })),
       top: '100 %',
+      asOf: gpuAsOf(cards),
     },
   ];
 }
