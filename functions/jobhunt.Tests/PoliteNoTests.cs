@@ -120,6 +120,22 @@ public sealed class PoliteNoTests
         Assert.Equal("class H: the place is not in the message", PoliteNoRules.InPerson(InPerson() with { Place = "Boston" }, InPersonThread));
     }
 
+    [Theory]
+    [InlineData("Gives the review link, asks him to hold any formal submittal to the client until fully remote is confirmed.", false)]
+    [InlineData("No call was booked; she asked for a call next week.", false)]
+    [InlineData("Declined before any interview.", false)]
+    [InlineData("INBOUND, phone screen booked 12/3", true)]
+    [InlineData("INBOUND, interview booked 12/12", true)]
+    [InlineData("Resume submitted to the client 12/2.", true)]
+    [InlineData("CALL HELD 11/20 with the hiring manager", true)]
+    public void A_call_interview_or_submittal_counts_only_when_the_notes_do_not_say_there_is_none(string notes, bool engaged)
+    {
+        Assert.Equal(engaged, PoliteNoRules.Engaged(notes));
+        var rows = TrackerCsvText.Parse($"Count,Person,Company,Communication,Date,Phone/Email,Notes\r\n4200,Omar Reyes,Brightpath Staffing,Email,12/8/2026,omar@brightpath.test,\"{notes}\"\r\n");
+        Assert.Equal(engaged, DeclineRules.History("hit-reply@linkedin.com", "Omar Reyes", rows));
+        Assert.Equal(engaged, PoliteNoRules.LiveProcess(["Brightpath Staffing"], rows, Day));
+    }
+
     [Fact]
     public void The_decline_file_reads_each_new_class_with_its_own_fields()
     {
