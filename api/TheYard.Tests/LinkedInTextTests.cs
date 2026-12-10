@@ -51,6 +51,20 @@ public sealed class LinkedInTextTests
         Assert.Equal(feed, Unescape(commentary));
     }
 
+    /// <summary>
+    /// The blue-green post keeps its no-company rule without pointing at the job before this one: the Redis sessions and the
+    /// 5-second flip were an earlier employer's, so the post says "an earlier job", on LinkedIn and in the blog body alike.
+    /// </summary>
+    [Theory]
+    [InlineData("api/TheYard.Tests/Fixtures/linkedin/bluegreen1127-post.txt", 2)]
+    [InlineData("data/blog/why-my-own-site-doesnt-run-blue-green-deploys.md", 3)]
+    public void The_blue_green_post_says_an_earlier_job_and_never_my_previous_job(string file, int earlier)
+    {
+        string text = File.ReadAllText(Path.Combine([Repo.Root(), .. file.Split('/')]));
+        Assert.DoesNotContain("my previous job", text, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(earlier, System.Text.RegularExpressions.Regex.Count(text, "[Aa]t an earlier job"));
+    }
+
     [Fact]
     public void A_parenthesis_and_an_underscore_in_a_real_post_line_are_escaped_and_read_back()
     {
