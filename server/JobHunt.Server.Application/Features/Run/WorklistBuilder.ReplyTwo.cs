@@ -8,12 +8,15 @@ public sealed partial class WorklistBuilder
     /// names, an item the reply lane held is dropped with the lane's own reason, and a line the grammar does not read is
     /// named. Sections A and E are Steve's (warm replies and rejection reads) and never become a send. A held line in
     /// another section that points at section B is no hold on the person section B carries with a draft, and a held reason
-    /// for a person whose only earlier outbound is the invite note never cites Rule 25 (LeftOut.FirstFollowUp).
+    /// for a person whose only earlier outbound is the invite note never cites Rule 25 (LeftOut.FirstFollowUp). A "company unread"
+    /// hold for a person whose profile was read (EmployerReads) reads the verdict instead: closed for good, the company read, or,
+    /// at a hiring-signal or research company, SAMPLE 73 Version A written by the program.
     /// </summary>
     private async Task<Worklist> MessagesTwoAsync(string newest, string queue, DayReads reads, List<Candidate> candidates, IReadOnlyList<SequencePerson> sequence, int room, bool dry, CancellationToken ct)
     {
         var dropped = new List<Dropped>();
         var retired = await share.ExistsAsync(WritePolicy.RetiredTable, ct) ? LeftOut.Retired(await share.ReadAsync(WritePolicy.RetiredTable, ct)) : [];
+        var employers = await share.ExistsAsync(EmployerReads.Path, ct) ? EmployerReads.Parse(await share.ReadAsync(EmployerReads.Path, ct)) : new Dictionary<string, EmployerRead>();
         var retiring = new List<string>();
         int earlier = 0;
         dropped.AddRange(ReplyQueueTwo.Unread(queue).Select(line => new Dropped($"{newest} section {line}", "holds text this program could not read as items; read it by hand")));
@@ -26,6 +29,15 @@ public sealed partial class WorklistBuilder
                 continue;
             }
             QueueLine line = read.Held.Length > 0 && read.Person.Length > 0 && reads.Gate.OnlyTheInvite(read.Person) ? read with { Held = LeftOut.FirstFollowUp(read.Held) } : read;
+            if (line.Person.Length > 0 && EmployerReads.Unread(line.Held) && employers.TryGetValue(PersonGate.Name(line.Person), out EmployerRead? employer))
+            {
+                if (EmployerReads.Writes(employer))
+                {
+                    candidates.Add(new Candidate(line.Person, employer.Employer, WorkAction.Message, EmployerReads.VersionA(line.Person), employer.Profile, $"{EmployerReads.Path}, {line.Reference}", FollowUp: true));
+                    continue;
+                }
+                line = line with { Held = EmployerReads.Held(employer) };
+            }
             string name = line.Person.Length > 0 ? line.Person : line.Company;
             if (line.Held.Length > 0 && LeftOut.Permanent(line.Held))
             {

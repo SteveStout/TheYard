@@ -14,6 +14,9 @@
          nothing at all when the connection string is absent (ADR-024). -->
     <PackageReference Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.6.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
+    <!-- Pinned above the version a dependency brings in (10.0.2), which carries the .NET
+         denial-of-service advisory GHSA-jhxf-6qff-p2jg; restore treats an advisory as an error. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- The API's description of itself: the framework's own OpenAPI generator,
          which reads the routing table and the typed results, and Scalar for the
          page a person opens at /api/reference. Both pinned; the generator to

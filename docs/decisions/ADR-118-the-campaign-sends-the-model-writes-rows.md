@@ -443,3 +443,16 @@ From this version:
 - [`functions/JobHunt.Application/Features/Campaign/LeaderSearch.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/LeaderSearch.cs) - the domain search that fills the day's cap
 - [`functions/JobHunt.Infrastructure/Features/Campaign/SqlLeaderBook.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Infrastructure/Features/Campaign/SqlLeaderBook.cs) - its targets and the posting texts
 - [`functions/JobHunt.Application/Features/Campaign/Templates/A-v4.md`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/Templates/A-v4.md) - A v4; A v5, P v3 and P v4 beside it
+
+## Addendum, @DATE@ (@VER@): the research list fills the room when the postings run short
+
+What stopped being true: that every invite and every domain search comes from an application or a posting. On 10 December the 6 AM invites used 8 of the day's 14 because the queue held nothing else, and Steve asked (07:06 CST) that outreach "always be sending even if they don't have jobs based off research for .net remote".
+
+From this version:
+
+1. **One list, one parser.** `leaders/remote-dotnet-companies.tsv` on the share (Company, Domain, Size, EvidenceUrl, EvidenceDate, Why) lists companies a dated public page shows hiring remote C#, .NET or Azure engineers. `ResearchList` (functions/JobHunt.Domain, linked into the server's Domain beside `FormerEmployers`) reads it, keeps a row while its page is 120 days old or newer, and never keeps a former employer or a staffing firm; BLACKLIST.md and the person gates still apply where it is read.
+2. **The invites fill to their room.** The server's invite worklist adds one "[First name]" row a research company after every queued row (paired, the week's applications, the campaign's people, the cold rows), so the cut to the day's room never puts one ahead of them. A company that already holds a named person this week gets no row. Its note is the cold shape (`ResearchRows`): the hook names the company's remote .NET work from the row's evidence, then the proof, and the program rebuilds it to lead with Check my work like every cold note. The lane reads the leader on the company's People page that morning, which is the seat's dated source.
+3. **The domain search reads it last.** `LeaderSearch` asks about the list's companies after the book's targets, as cold rows, so the list is reached only when the week's applications, the fresh postings and the book leave the room short, inside the month's cap.
+4. **An unread company is read once.** A reply-lane hold "company unread" for an accepted connection takes the verdict of one profile read (`nightly/accept-employers.tsv`, `EmployerReads`): not a target (no employer, a recruiter, a vendor, a peer below Senior Manager), or a company with no purpose, is retired for good; a company on hiring-signal.tsv or the research list gets SAMPLE 73 Version A, the approved first message for a person not applied to, from the program that morning; a company with an application is held open until the reply lane drafts Version B. Either is the person's one message.
+
+`ResearchRowsTests`, `EmployerReadsTests` and `LeaderSearchTests` hold the fill, the order, the exclusions, the read and the search's order on fakes.
