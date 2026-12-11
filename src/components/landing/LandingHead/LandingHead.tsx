@@ -157,7 +157,7 @@ export function LandingHead({
           {MOVES.book}
         </a>
         <a
-          className={`op-pill-secondary ${styles.move}`}
+          className={`op-pill-secondary ${styles.move} ${styles.deskMove}`}
           href="/?view=inventory"
           onClick={inPlace(onOpenInventory)}
           data-testid="landing-inventory"

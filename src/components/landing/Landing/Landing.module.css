@@ -1,7 +1,7 @@
 /**
  * Does:      Styles the landing page as its picture draws it (ADR-082, the addendum on the home page's order): one
- *            column of sections with one gap, the head's three proof tiles, its side and the four moves (each the row's
- *            width on a phone), Start here's four doors with their chips, the posts beside the voices, the build row,
+ *            column of sections with one gap, the head's three proof tiles, its side and the four moves (on a phone three
+ *            in two rows, the auction move left to the card's door), Start here's four doors with their chips, the posts beside the voices, the build row,
  *            the small tiles under their numbered heads and each tile's badge, and the stack page's one heading.
  * Does not:  Decide which sections exist (siteMap.ts does), or draw a tile's glass (panels.css does).
  * Used by:   Landing.tsx, LandingHead.tsx, LandingTile.tsx, LandingVoices.tsx, ProofStrip.tsx, StackPage.tsx.
@@ -685,15 +685,29 @@
 }
 
 @media (max-width: 639.98px) {
+  /* Two rows, as the idmobile1211 picture draws them: the primary move the row's width, the resume and Talk about a
+     role side by side under it, each on one line. */
   .moves {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-3);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
   }
 
-  /* Each move the row's width, one under the other, as the picture draws them. */
-  .moves > a {
+  .moves > .primaryMove {
+    grid-column: 1 / -1;
+  }
+
+  .moves > a:not(.primaryMove) {
     width: 100%;
+    min-width: 0;
+    padding-right: var(--space-2);
+    padding-left: var(--space-2);
+    white-space: nowrap;
+  }
+
+  /* The auction move is not drawn on a phone: the card's Car auction demo door goes to the same place. */
+  .moves > .deskMove {
+    display: none;
   }
 
   .doors {
