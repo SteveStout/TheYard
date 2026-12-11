@@ -87,11 +87,29 @@ describe('a link preview says what the page is (ADR-053, the addendum of 1.0.5.4
 
   it("writes home's and the recommendations' descriptions in the pages' own words", () => {
     expect(headFor('', POSTS, 13)?.description).toBe(
-      'Staff .NET engineer, remote. One engineer, an AI agent and a gate that checks quality on every release. Every result public, the worst days included.'
+      "Steven Stout's portfolio: Staff .NET engineer and technical lead, St. Louis area, remote. C#, ASP.NET Core, Azure, React, built with AI behind a quality gate."
     );
     expect(headFor('?view=recommendations', POSTS, 13)?.description).toMatch(
       /^In their own words, from LinkedIn\. /
     );
+  });
+
+  it("titles the blog's tab with its topics and keeps its preview's title, the page's own lede untouched", () => {
+    const html = withHead(indexHtml, headFor('?view=blog', POSTS, 13)!);
+    expect(meta(html, read.title)).toBe('Blog on .NET, Azure and building with AI | Steven Stout');
+    expect(meta(html, read.ogTitle)).toBe('Blog | Steven Stout');
+    expect(meta(html, read.description)).toBe(
+      'Steven Stout on .NET, C#, Azure, software architecture and building with AI: every LinkedIn post in full, with the code and live pages behind it.'
+    );
+  });
+
+  it('keeps every title a search result shows under 66 characters and every description at 120 to 160', () => {
+    for (const search of ['', '?view=blog']) {
+      const head = headFor(search, POSTS, 13)!;
+      expect(head.documentTitle!.length).toBeLessThanOrEqual(65);
+      expect(head.description.length).toBeGreaterThanOrEqual(120);
+      expect(head.description.length).toBeLessThanOrEqual(160);
+    }
   });
 
   it("names his level first in the review route's description, under 160 characters", () => {
@@ -127,7 +145,9 @@ describe('a link preview says what the page is (ADR-053, the addendum of 1.0.5.4
 describe('home is found by the words a search is made of (ADR: Search engines are told about every post, the addendum on the documents)', () => {
   it("titles home's tab with his name and the role, and keeps the hero's words on the preview", () => {
     const html = withHead(indexHtml, headFor('?r=abc123', POSTS, 13)!);
-    expect(meta(html, read.title)).toBe('Steven Stout, Staff .NET Engineer (C#, Azure)');
+    expect(meta(html, read.title)).toBe(
+      'Steven Stout, Staff Software Engineer (.NET, C#, Azure, React)'
+    );
     expect(meta(html, read.ogTitle)).toBe(
       'Built with AI. Gated so quality never slides. | Steven Stout'
     );
@@ -280,6 +300,34 @@ describe('a post is an article (ADR: Search engines are told about every post, t
     });
     // A title cannot close the script it sits in.
     expect(blocks.every((block) => !block[1].includes('</script'))).toBe(true);
+  });
+
+  it("names a post's cover first in its BlogPosting's pictures, and keeps the card as its preview", () => {
+    const cover = {
+      position: 1,
+      url: '/api/blog/images/a-post-1.webp',
+      thumb_url: '/t.webp',
+      alt_text: 'a slide',
+      width: 1600,
+      height: 2000,
+    };
+    const html = withHead(
+      indexHtml,
+      headFor('?view=blog&post=a-post', [{ ...POST, image: cover }], 13)!
+    );
+    const posting = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map((block) => JSON.parse(block[1]) as Record<string, unknown>)
+      .find((block) => block['@type'] === 'BlogPosting')!;
+    const images = posting.image as string[];
+    expect(images).toHaveLength(2);
+    expect(images[0]).toBe(`${SITE}/api/blog/images/a-post-1.webp`);
+    expect(images[1].endsWith('/og.png')).toBe(true);
+    expect(meta(html, /<meta property="og:image" content="([^"]*)"/)!.endsWith('/og.png')).toBe(
+      true
+    );
+    expect(meta(html, /<meta name="twitter:image" content="([^"]*)"/)!.endsWith('/og.png')).toBe(
+      true
+    );
   });
 
   it('leaves every page that is not a post a website, with no BlogPosting', () => {

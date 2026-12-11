@@ -88,3 +88,15 @@ Read live on 1.0.5.240 across all 191 documents, 13 descriptions were the first 
 What stopped being true: that the sitemap and llms.txt are the only places a crawler finds a new post. On 3 December Steve asked that the pages scanners read always carry his newest posts ("make sure our scanner pages are always scanned for my lattest blogs"), and a raw read that morning found `/feed.xml` and `/rss.xml` at 404 and no post linked from `/about` or from the plain HTML of `/` and `/?view=review`.
 
 From this version `/feed.xml` carries the newest twenty posts read per request, `/rss.xml` moves to it, every page's head names it, llms.txt has a Feed line, `/about` lists the newest five after Why I write, the no-JavaScript summary lists the newest three, and a save pings IndexNow. The decision and its reasons are their own record, [ADR: A feed and a ping for every post](https://theyard.stevenstout.biz/?doc=adr-a-feed-and-a-ping-for-every-post).
+
+## Addendum, @DATE@ (@VER@): his titles, his stack and his area, and what he knows from the resume
+
+What stopped being true: item 5's title for home's tab, and item 7's list of what he knows. Steve, 10 December 15:57 CST: "Scan all of my blog and resume and yard and make sure all of the keywords and content are there for crawlers and web searches". A scan that day found the two titles a recruiter searches for (Staff Software Engineer, software architect), his area and most of his stack absent from every head a crawler reads.
+
+- Home's tab reads "Steven Stout, Staff Software Engineer (.NET, C#, Azure, React)", in `render/heads.ts` and in `index.html`'s fallback, and its description opens "Steven Stout's portfolio", so a result says what the site is. The preview's title keeps the hero's words.
+- The blog's tab reads "Blog on .NET, Azure and building with AI | Steven Stout" with a description of its own; the line the page shows under its title is his and unchanged.
+- `/about`'s title is "Steven Stout, Staff .NET Engineer and Software Architect", its description names twelve years full stack .NET, seven fully remote and the St. Louis area, and two lines under the title line say what he is and where he held Lead, and his stack and where he works from.
+- The Person, on both pages and the same field for field, gains the names he is found under, a two-sentence description with each title beside where he held it, the hello photo, and the St. Louis metropolitan area as homeLocation; its address still stops at Saint Charles.
+- knowsAbout grows from nine terms to forty, and a test reads the served resume's text to hold each term to it, through four aliases written in the test, with a list of what is not on his record and is never claimed. "Code quality" became "Quality gates", the resume's phrase.
+- A post's BlogPosting names its cover's full size first among its pictures. Its preview keeps the card: the covers are portrait slides, which a link preview crops through the headline.
+- llms.txt's summary says what the site is, in the words home uses, and says .NET 11.

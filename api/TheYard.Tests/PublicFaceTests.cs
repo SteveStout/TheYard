@@ -270,8 +270,20 @@ public class PublicFaceTests
         Match graph = Regex.Match(head, "<script type=\"application/ld\\+json\">(.*?)</script>", RegexOptions.Singleline);
         using var data = System.Text.Json.JsonDocument.Parse(graph.Groups[1].Value);
         var person = data.RootElement.GetProperty("@graph").EnumerateArray().Single(node => node.GetProperty("@type").GetString() == "Person");
-        Assert.Equal(TheYard.Api.Features.Docs.AboutPage.KnowsAbout, person.GetProperty("knowsAbout").EnumerateArray().Select(item => item.GetString()!).ToArray());
-        Assert.Equal(TheYard.Api.Features.Docs.AboutPage.AlumniOf, person.GetProperty("alumniOf").GetProperty("name").GetString());
+        Assert.Equal(TheYard.Api.Features.Docs.AboutPerson.KnowsAbout, person.GetProperty("knowsAbout").EnumerateArray().Select(item => item.GetString()!).ToArray());
+        Assert.Equal(TheYard.Api.Features.Docs.AboutPerson.AlumniOf, person.GetProperty("alumniOf").GetProperty("name").GetString());
+        // One Person on two pages: the other names, the picture, the two sentences and the metro area are /about's, field for field.
+        string aboutPage = TheYard.Api.Features.Docs.AboutPage.Render("https://theyard.stevenstout.biz");
+        using var aboutData = System.Text.Json.JsonDocument.Parse(Regex.Match(aboutPage, "<script type=\"application/ld\\+json\">(.*?)</script>", RegexOptions.Singleline).Groups[1].Value);
+        var aboutPerson = aboutData.RootElement;
+        Assert.Equal(TheYard.Api.Features.Docs.AboutPerson.AlternateNames, person.GetProperty("alternateName").EnumerateArray().Select(item => item.GetString()!).ToArray());
+        Assert.Equal(aboutPerson.GetProperty("alternateName").EnumerateArray().Select(item => item.GetString()), person.GetProperty("alternateName").EnumerateArray().Select(item => item.GetString()));
+        foreach (string field in new[] { "image", "description", "jobTitle" })
+        {
+            Assert.Equal(aboutPerson.GetProperty(field).GetString(), person.GetProperty(field).GetString());
+        }
+        Assert.Equal(aboutPerson.GetProperty("homeLocation").GetProperty("name").GetString(), person.GetProperty("homeLocation").GetProperty("name").GetString());
+        Assert.Equal("Place", person.GetProperty("homeLocation").GetProperty("@type").GetString());
         Assert.DoesNotContain("postalCode", head, StringComparison.Ordinal);
     }
 

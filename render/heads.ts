@@ -29,8 +29,13 @@ export type PostHead = {
   tags?: readonly string[];
 };
 
-/** A post's article facts: when it was published and changed, and its keywords. */
-export type Article = { published: string; modified: string; tags: readonly string[] };
+/** A post's article facts: when it was published and changed, its keywords, and its cover's full-size address. */
+export type Article = {
+  published: string;
+  modified: string;
+  tags: readonly string[];
+  cover?: string;
+};
 
 /**
  * One page's head: its title, a description of 160 characters or fewer, and its own address. A page whose tab says
@@ -48,9 +53,9 @@ export type Head = {
 const HOME: Head = {
   title: 'Built with AI. Gated so quality never slides.',
   description:
-    'Staff .NET engineer, remote. One engineer, an AI agent and a gate that checks quality on every release. Every result public, the worst days included.',
+    "Steven Stout's portfolio: Staff .NET engineer and technical lead, St. Louis area, remote. C#, ASP.NET Core, Azure, React, built with AI behind a quality gate.",
   path: '/',
-  documentTitle: 'Steven Stout, Staff .NET Engineer (C#, Azure)',
+  documentTitle: 'Steven Stout, Staff Software Engineer (.NET, C#, Azure, React)',
 };
 
 /** The review route's head; its title is the preview card's headline too (docs/images/og.mjs reads it here). */
@@ -69,11 +74,13 @@ const REVIEW_AI: Head = {
   path: '/?view=review&for=ai',
 };
 
+/** The blog index; its tab names the topics a search is made of, and the page's own lede (BLOG_LEDE) stays his. */
 const BLOG: Head = {
   title: 'Blog',
   description:
-    'Everything I post on LinkedIn, kept here in full with the code and the live pages it talks about.',
+    'Steven Stout on .NET, C#, Azure, software architecture and building with AI: every LinkedIn post in full, with the code and live pages behind it.',
   path: '/?view=blog',
+  documentTitle: 'Blog on .NET, Azure and building with AI | Steven Stout',
 };
 
 const AUTHOR: Head = {
@@ -112,16 +119,20 @@ function clip(text: string, limit = 160): string {
   return `${cut.slice(0, cut.lastIndexOf(' '))}...`;
 }
 
-/** A post's head: its own title and summary, as an article dated the day it was published. */
+/** An address the API hands out, on the site's own name when it is a path. */
+const absolute = (url: string) => (url.startsWith('/') ? SITE + url : url);
+
+/** A post's head: its own title and summary, as an article dated the day it was published, with its cover. */
 function postHead(post: PostHead): Head {
   const published = post.publishedAt ? new Date(post.publishedAt) : null;
   const day = published && !Number.isNaN(published.getTime()) ? published.toISOString() : null;
+  const cover = post.image?.url ? { cover: absolute(post.image.url) } : {};
   return {
     title: post.title,
     description: clip(post.summary),
     path: `/?view=blog&post=${encodeURIComponent(post.slug)}`,
     // The store keeps no time a post was last changed: a body saved again is the same post, so modified is published.
-    ...(day ? { article: { published: day, modified: day, tags: post.tags ?? [] } } : {}),
+    ...(day ? { article: { published: day, modified: day, tags: post.tags ?? [], ...cover } } : {}),
   };
 }
 
@@ -173,8 +184,9 @@ const attribute = (text: string) =>
 export const AUTHOR_ID = `${SITE}/about#steven-stout`;
 
 /**
- * A post's BlogPosting, as a search engine reads an article: its headline, description, the two days, the picture its
- * preview carries, its own address and its author by the Person's id. Written as JSON with no "<" in it, so no text in
+ * A post's BlogPosting, as a search engine reads an article: its headline, description, the two days, its pictures (the
+ * cover's full size first when it has one, then the card its preview carries; the preview itself keeps the card, since a
+ * portrait slide crops badly in a link preview), its own address and its author by the Person's id. Written as JSON with no "<" in it, so no text in
  * a title can close the script it sits in.
  */
 export function blogPosting(head: Head & { article: Article }, image: string | null): string {
@@ -186,7 +198,7 @@ export function blogPosting(head: Head & { article: Article }, image: string | n
     description: head.description,
     datePublished: head.article.published,
     dateModified: head.article.modified,
-    ...(image ? { image } : {}),
+    ...(image ? { image: head.article.cover ? [head.article.cover, image] : image } : {}),
     url: address,
     mainEntityOfPage: { '@type': 'WebPage', '@id': address },
     author: { '@id': AUTHOR_ID },

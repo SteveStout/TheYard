@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using System.Text.Json;
 
 namespace TheYard.Api.Features.Docs;
 
@@ -20,11 +19,17 @@ public static class AboutPage
     public const string JobTitle = "Staff .NET Engineer";
 
     /// <summary>The tab's title, which is also the headline a search result shows.</summary>
-    public const string Title = "Steven Stout, Staff .NET Engineer";
+    public const string Title = "Steven Stout, Staff .NET Engineer and Software Architect";
 
     /// <summary>What a search result shows under the title: one sentence, under 160 characters.</summary>
     public const string Description =
-        "Steven Stout, Staff .NET engineer: twelve years full stack .NET, seven fully remote, .NET platforms on Azure, and TheYard as the working proof.";
+        "Steven Stout, Staff .NET engineer and software architect, St. Louis area. Twelve years full stack .NET, seven fully remote: C#, ASP.NET Core, Azure and React.";
+
+    /// <summary>The roles line under the title line: what he is, and where he held Lead, two facts a reader can check.</summary>
+    public static readonly string[] Roles = ["Staff Software Engineer and software architect", "Lead Software Engineer at Storee Construction"];
+
+    /// <summary>The line under the roles: the stack he builds in, and where he works from.</summary>
+    public static readonly string[] Stack = ["C#, ASP.NET Core, Azure, SQL Server, Cosmos DB, React, TypeScript", "St. Louis area, fully remote"];
 
     /// <summary>The two profiles that are him, for the page's links and the structured data's sameAs.</summary>
     public static readonly string[] Profiles =
@@ -39,15 +44,6 @@ public static class AboutPage
     /// addendum on the documents). The home page's Person names the same three.
     /// </summary>
     public static readonly string[] SameAs = [.. Profiles, "https://github.com/SteveStout"];
-
-    /// <summary>What he knows, as the structured data's knowsAbout states it: each on his resume and his profile, and the home page's Person says the same.</summary>
-    public static readonly string[] KnowsAbout =
-    [
-        ".NET", "C#", "Azure", "React", "TypeScript", "SQL Server", "Software architecture", "AI-assisted development", "Code quality",
-    ];
-
-    /// <summary>Where he studied, as the structured data's alumniOf names it: on his resume and his profile.</summary>
-    public const string AlumniOf = "University of Missouri";
 
     /// <summary>
     /// The picture beside How I lead, a path the site serves (public/about-lead.svg,
@@ -102,27 +98,7 @@ public static class AboutPage
         string figure = leadImage is null
             ? ""
             : $"<figure class=\"lead-image\"><img src=\"{e(leadImage)}\" alt=\"{e(LeadImageAlt)}\" width=\"960\" height=\"540\" loading=\"lazy\"></figure>";
-        // #region person-json-ld
-        string person = JsonSerializer.Serialize(new Dictionary<string, object>
-        {
-            ["@context"] = "https://schema.org",
-            ["@type"] = "Person",
-            ["@id"] = canonical + "#steven-stout",
-            ["name"] = "Steven Stout",
-            ["jobTitle"] = JobTitle,
-            ["url"] = site + "/",
-            ["sameAs"] = SameAs,
-            ["address"] = new Dictionary<string, string>
-            {
-                ["@type"] = "PostalAddress",
-                ["addressLocality"] = "Saint Charles",
-                ["addressRegion"] = "Missouri",
-                ["addressCountry"] = "US",
-            },
-            ["knowsAbout"] = KnowsAbout,
-            ["alumniOf"] = new Dictionary<string, string> { ["@type"] = "CollegeOrUniversity", ["name"] = AlumniOf },
-        });
-        // #endregion person-json-ld
+        string person = AboutPerson.Json(site, canonical);
         return $$"""
             <!doctype html>
             <html lang="en">
@@ -168,6 +144,12 @@ public static class AboutPage
               .hook-lines li { margin: 0 0 4px; font-size: 18px; font-weight: 600; line-height: 1.4; color: #10495a; }
               .hook-link { font-size: 14px; font-weight: 600; }
               .title { margin: 8px 0 20px; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #10495a; }
+              .facts { margin: -10px 0 20px; font-size: 14px; line-height: 1.5; color: #524b48; }
+              .facts ul { margin: 0 0 2px; padding: 0; list-style: none; }
+              .facts li { display: inline; }
+              .facts li + li::before { content: '\00b7  '; white-space: pre; }
+              .facts-roles { font-weight: 600; color: #3f3a37; }
+              @media (max-width: 639.98px) { .facts li { display: block; } .facts li + li::before { content: none; } }
               p { margin: 0 0 16px; }
               a { color: #12677f; }
               .lead { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid rgba(16, 73, 90, 0.18); }
@@ -210,7 +192,11 @@ public static class AboutPage
             <main>
             <article class="op-glass">
             <h1>Steven Stout</h1>
-            <p class="title">{{e(JobTitle)}}</p>
+            <p class="title" data-mock="about-title">{{e(JobTitle)}}</p>
+            <div class="facts" data-mock="about-facts">
+            <ul class="facts-roles" data-mock="about-roles">{{Items(Roles)}}</ul>
+            <ul data-mock="about-stack">{{Items(Stack)}}</ul>
+            </div>
             {{hook}}
             <p>A Staff .NET engineer who takes work from requirements through production, across front end, back end, database and integrations, and owns it after release. Twelve years full stack .NET and seven fully remote. Most recently the first lead-level engineering hire at Storee, where I set the architecture, built the team, and consolidated four applications onto a single .NET 10 platform on Azure without interrupting production releases.</p>
             <p><a href="/">TheYard</a> is a used-vehicle auction platform I built and run on Azure: 100,000 vehicles, live bidding, and the same build on Azure SQL Database and on Azure Cosmos DB. It is the working proof of how I build: read <a href="/?doc=performance">how it performs</a>, <a href="https://github.com/SteveStout/TheYard/tree/main/docs">the decision records</a> behind each choice, <a href="/api/reference">the API reference</a>, <a href="https://github.com/SteveStout/TheYard/blob/main/data/test-results.json">the test record</a> of the gate every version passes, and <a href="/?doc=incidents">a postmortem</a> when it breaks.</p>
@@ -247,6 +233,10 @@ public static class AboutPage
             </html>
             """;
     }
+
+    /// <summary>Each fact its own list item, one to a source line, so a crawler reads phrases and never one run-on word.</summary>
+    private static string Items(IEnumerable<string> facts) =>
+        string.Join("\n", facts.Select(fact => $"<li>{WebUtility.HtmlEncode(fact)}</li>"));
     // #endregion page
 
     // #region latest-writing

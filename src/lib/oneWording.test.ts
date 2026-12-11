@@ -60,14 +60,18 @@ const site = import.meta.glob(
   }
 );
 const drawn = import.meta.glob(
-  ['../../docs/images/og.mjs', '../../api/TheYard.Api/Features/Docs/AboutPage.cs'],
+  [
+    '../../docs/images/og.mjs',
+    '../../api/TheYard.Api/Features/Docs/AboutPage.cs',
+    '../../api/TheYard.Api/Features/Docs/AboutPerson.cs',
+  ],
   { query: '?raw', import: 'default', eager: true }
 );
 
 describe('the title has one wording', () => {
   it('no page, head, card or crawler file says the old title', () => {
     const files = Object.entries({ ...site, ...render, ...author, ...drawn }) as [string, string][];
-    expect(Object.keys(drawn)).toHaveLength(2);
+    expect(Object.keys(drawn)).toHaveLength(3);
     expect(Object.keys(site)).toContain('../../data/llms.txt');
     expect(Object.keys(site)).toContain('../../tests/e2e/home-look.spec.ts');
     for (const [path, text] of files) expect(OLD_TITLE.test(text), path).toBe(false);
