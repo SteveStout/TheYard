@@ -3,8 +3,8 @@
  *            ADR-082 and ADR-138, the addenda on each page's order): the shared section head, then one glass card with
  *            his photo in a teal ring with a check as one link to his LinkedIn profile and his line under it, beside the
  *            proof (Identity by LinkedIn, the Code row once commits on main are signed, the Running system with the live
- *            version), and one plain line over a gold rule that scrolls on to the next block. On a phone the seal sits
- *            on top and each row is its label, one bold line and its doors.
+ *            version, then Who I am with its door to About Steven), and one plain line over a gold rule that scrolls on
+ *            to the next block. On a phone the seal sits on top and each row is its label, one bold line and its doors.
  * Does not:  Hold a word or a switch (verified.ts does), ask which build runs (App.tsx hands the answer in), or count a
  *            press beyond its data-action: the review route's "opened" and "seen" counts stay as they are.
  * Used by:   Landing.tsx, ReviewPage.tsx.
@@ -44,6 +44,12 @@ const ICONS: Record<VerifiedRow['key'], ReactNode> = {
     </>
   ),
   running: <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />,
+  about: (
+    <>
+      <circle cx="12" cy="8" r="3.6" />
+      <path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6" />
+    </>
+  ),
 };
 
 /** The seal's photo: the head's own two cuts, drawn 120 px inside the ring (86 on a phone). */

@@ -194,7 +194,7 @@ export const SITE_MAP: { sections: readonly SiteSection[]; actions: readonly Sit
       key: 'inventory',
       label: 'Inventory',
       icon: 'inventory',
-      blurb: 'Browse and bid on 100,000 vehicles in live auctions.',
+      blurb: 'The car auction demo: browse and bid on 100,000 vehicles in live auctions.',
       featured: true,
       featuredRank: 3,
       cost: 'Live',

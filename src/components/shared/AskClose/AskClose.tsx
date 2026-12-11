@@ -1,7 +1,7 @@
 /**
  * Does:      Draws the one closing row every public page a reader is sent to ends on (ADR: The sales pages set the site's
  *            look, the addendum on the one close): a glass card holding the question "What has to work, where is it
- *            today, and what does success look like?", its line, and three moves: Book 20 minutes (the filled pill, the
+ *            today, and what does success look like?", its line, and three moves: Talk about a role (the filled pill, the
  *            booking email, which opens the booking sheet too), the gold Resume (PDF) and Message me on LinkedIn (the
  *            outlined pill). The review route draws it with its 06 badge and its send line, the home page with its 08
  *            badge under a heading a screen reader lands on; a blog post and the recommendations page draw it bare.

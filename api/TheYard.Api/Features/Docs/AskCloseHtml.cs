@@ -5,7 +5,7 @@ namespace TheYard.Api.Features.Docs;
 /// <summary>
 /// The site's one closing row, as /about draws it (ADR: The sales pages set the site's look, the addendum on the one
 /// close): a card with the question "What has to work, where is it today, and what does success look like?", its line,
-/// and three moves, Book 20 minutes (the counted redirect to the booking email), the gold Resume (PDF) and Message me on
+/// and three moves, Talk about a role (the counted redirect to the booking email), the gold Resume (PDF) and Message me on
 /// LinkedIn, with one quiet link under them, TheYard on GitHub. The React pages draw the same row from
 /// src/lib/reviewVerdict.ts (AskClose.tsx); the page is not React, so the words are held here and AskCloseHtmlTests
 /// holds them equal to the React ones. Its look is written in the page's own sheet with the site's token values, as the
@@ -17,10 +17,10 @@ public static class AskCloseHtml
     public const string Question = "What has to work, where is it today, and what does success look like?";
 
     /// <summary>The line under the question.</summary>
-    public const string Line = "Book 20 minutes opens an email to me with those three questions in it, and I answer with a time.";
+    public const string Line = "Talk about a role starts an email to me with those three questions in it, and I answer with a time.";
 
     /// <summary>The filled move's words.</summary>
-    public const string Book = "Book 20 minutes";
+    public const string Book = "Talk about a role";
 
     /// <summary>The gold move's words.</summary>
     public const string Resume = "Resume (PDF)";
@@ -31,7 +31,7 @@ public static class AskCloseHtml
     /// <summary>The quiet link under the moves.</summary>
     public const string GitHub = "TheYard on GitHub";
 
-    /// <summary>Book 20 minutes: the counted redirect to an email asking for a time; no page carries the address.</summary>
+    /// <summary>Talk about a role: the counted redirect to an email asking for a time; no page carries the address.</summary>
     public const string BookAddress = "/api/go/book";
 
     /// <summary>The resume itself, the address every Resume (PDF) on the site opens.</summary>

@@ -73,7 +73,7 @@ test.describe('at 390 by 844 each hook sits on the first screen', () => {
     await theLandingHook(page);
   });
 
-  // The first row grew by one button, Book 20 minutes (saleshome1120): the hook still holds at the narrowest phone.
+  // The first row grew by one button, Talk about a role (saleshome1120): the hook still holds at the narrowest phone.
   test('the landing at 360: the name, the claim and the primary move still on the first screen', async ({
     page,
   }) => {

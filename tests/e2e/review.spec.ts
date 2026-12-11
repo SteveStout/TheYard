@@ -111,11 +111,11 @@ test('the close carries no voice, only its buttons, and the close and About both
   );
   await expect(close.locator('[data-mock="section-num"]')).toHaveText('09');
   await expect(close).toContainText(
-    'Book 20 minutes opens an email to me with those three questions in it, and I answer with a time.'
+    'Talk about a role starts an email to me with those three questions in it, and I answer with a time.'
   );
   await expect(close).not.toContainText('That is the work');
   await expect(close.getByTestId('voice')).toHaveCount(0);
-  await expect(close.getByRole('link', { name: 'Book 20 minutes' })).toHaveAttribute(
+  await expect(close.getByRole('link', { name: 'Talk about a role' })).toHaveAttribute(
     'href',
     '/api/go/book'
   );
@@ -129,10 +129,10 @@ test('the close carries no voice, only its buttons, and the close and About both
   );
   await expect(close.getByRole('link', { name: 'Email Steven' })).toHaveCount(0);
   // profile1110-f2: a manager who finished the ten minutes had no link to write to him; About keeps both, in the
-  // site's one closing row, where Book 20 minutes is the email.
+  // site's one closing row, where Talk about a role is the email.
   await page.goto('/about');
   const about = page.getByRole('article');
-  await expect(about.getByRole('link', { name: 'Book 20 minutes' })).toHaveAttribute(
+  await expect(about.getByRole('link', { name: 'Talk about a role' })).toHaveAttribute(
     'href',
     '/api/go/book'
   );
@@ -181,7 +181,7 @@ for (const [width, height] of [
       1
     );
     if (width < 640) {
-      // See the work spans the row and Resume (PDF) shares the next with Book 20 minutes, half each (easyyes1205).
+      // See the work spans the row and Resume (PDF) shares the next with Talk about a role, half each (easyyes1205).
       const next = (await page.getByTestId('review-book').boundingBox())!;
       expect(Math.abs(face.y - next.y), 'on Book’s row').toBeLessThanOrEqual(1);
       expect(Math.abs(face.width - next.width), 'as wide as Book').toBeLessThanOrEqual(1);
@@ -189,7 +189,7 @@ for (const [width, height] of [
       expect(face.y, 'under See the work').toBeGreaterThan(proof.y + proof.height - 1);
       const book = (await page
         .getByTestId('review-close')
-        .getByRole('link', { name: 'Book 20 minutes' })
+        .getByRole('link', { name: 'Talk about a role' })
         .boundingBox())!;
       const end = (await close.boundingBox())!;
       expect(Math.abs(end.width - book.width), 'the close’s row width').toBeLessThanOrEqual(1);
@@ -567,8 +567,8 @@ test('at 390 the short path stacks, and its Quality stop opens the top of Qualit
   await expect(page.getByTestId('review-path-count')).toHaveText('1 of 3 opened.');
 });
 
-// The mirror's honest line opens Quality in place on the slip and the turn and reports its own action; its Book 20
-// minutes is the counted mailto, the same as the verdict's.
+// The mirror's honest line opens Quality in place on the slip and the turn and reports its own action; its Talk about a
+// role is the counted mailto, the same as the verdict's.
 test('the mirror’s slip line lands on the slip and the turn and reports slip', async ({ page }) => {
   const actions: string[] = [];
   await page.route('**/api/review/reached', async (route) => {
@@ -696,7 +696,7 @@ for (const [width, height] of [
     await expect(page.locator('[data-mock="hero-moves"] > a')).toHaveText([
       /^See the work/,
       /Resume \(PDF\)$/,
-      'Book 20 minutes',
+      'Talk about a role',
     ]);
     await expect(page.getByText('One stop. AI-written code slipped', { exact: false })).toHaveCount(
       0
@@ -1077,13 +1077,14 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth
       );
       expect(sideways, `${at}: sideways`).toBeLessThanOrEqual(0);
-      // 3. Height: under 4,450 at 1568 for the verdict, under 4,600 for the mirror (the sales1120 picture: 3,485, with
+      // 3. Height: under 5,250 at 1568 for the verdict, under 5,200 for the mirror (the sales1120 picture: 3,485, with
       // The work's three case cards under the first screen; the profileaudit1127 picture, with Where teams are
       // heading: 3,770; the verified1129 picture, with 01 Verified under the first screen: 4,214 and 4,340; the strengths1201
-      // picture, with 02 Strengths under it: 4,801).
+      // picture, with 02 Strengths under it: 4,801; the identity1210 redraw, with what the site is under the lede and Who
+      // I am in 01 Verified: 5,156).
       if (width === 1568) {
         const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 5200 : 5050);
+        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 5200 : 5250);
       }
       // 3. At 390 with the tour closed: under 7,700 for the verdict, under 8,300 for the mirror (the sales1120 picture:
       // 7,415 with the work's three cards; before them 5,272 and 5,851; the
@@ -1237,7 +1238,7 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
     await expect(dock).toHaveAttribute('data-on', 'false');
     await page.getByTestId('review-path').scrollIntoViewIfNeeded();
     await expect(dock).toHaveAttribute('data-on', 'true');
-    await expect(dock.getByRole('link', { name: 'Book 20 minutes' })).toBeInViewport();
+    await expect(dock.getByRole('link', { name: 'Talk about a role' })).toBeInViewport();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const close = await page.getByTestId('review-close').boundingBox();
     const bar = await dock.boundingBox();
@@ -1256,10 +1257,10 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
   });
 }
 
-// 9. No dead end: every "Book 20 minutes" reports book, follows the counted redirect and opens the sheet, which reads
+// 9. No dead end: every "Talk about a role" reports book, follows the counted redirect and opens the sheet, which reads
 // the address and the message from the site's settings with a copy control for each and the LinkedIn link; Escape,
 // its close and its backdrop close it.
-test('Book 20 minutes opens the booking sheet with the address, the message, copy controls and LinkedIn', async ({
+test('Talk about a role opens the booking sheet with the address, the message, copy controls and LinkedIn', async ({
   page,
   context,
 }) => {
@@ -1285,7 +1286,7 @@ test('Book 20 minutes opens the booking sheet with the address, the message, cop
   await page.getByTestId('review-book').click();
   const sheet = page.getByTestId('book-sheet');
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole('heading', { name: 'Book 20 minutes' })).toBeInViewport();
+  await expect(sheet.getByRole('heading', { name: 'Talk about a role' })).toBeInViewport();
   await expect(sheet.getByTestId('book-sheet-to')).toHaveText(answer.to);
   await expect(sheet.getByTestId('book-sheet-message')).toContainText(`Subject: ${answer.subject}`);
   await expect(sheet.getByRole('link', { name: 'Open my email app' })).toHaveAttribute(
@@ -1303,7 +1304,7 @@ test('Book 20 minutes opens the booking sheet with the address, the message, cop
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   // The close's Book opens it too, and its own X closes it.
-  await page.getByTestId('review-close').getByRole('link', { name: 'Book 20 minutes' }).click();
+  await page.getByTestId('review-close').getByRole('link', { name: 'Talk about a role' }).click();
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(sheet).toBeHidden();

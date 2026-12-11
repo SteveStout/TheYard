@@ -1,6 +1,6 @@
 /**
  * Does:      Draws the phone's one next step on the review route (ADR: The review route gives a reason before it asks,
- *            the addendum on no dead ends), as the whole-page picture draws it: Book 20 minutes and Resume (PDF) fixed
+ *            the addendum on no dead ends), as the whole-page picture draws it: Talk about a role and Resume (PDF) fixed
  *            to the foot of a window under 640, off at load, on once the first screen's buttons have scrolled up out
  *            of the window and off again when they return; never drawn while the booking sheet is open. Its buttons
  *            are the first screen's own: the same addresses and the same actions, the resume the gold button. The home page hands it its own two,

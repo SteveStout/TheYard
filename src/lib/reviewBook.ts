@@ -1,5 +1,5 @@
 /**
- * Does:      Holds what keeps "Book 20 minutes" from being a dead end (ADR: The review route gives a reason before it
+ * Does:      Holds what keeps "Talk about a role" from being a dead end (ADR: The review route gives a reason before it
  *            asks, the addendum on no dead ends): the booking sheet's words, the read of its message and its checks, the
  *            message as one block to copy, the send line's words and the address it shares, and the dock's watch.
  * Does not:  Read anything, open a dialog or touch the clipboard (BookSheet.tsx, ReviewClose.tsx and ReviewDock.tsx
@@ -10,7 +10,7 @@ import { VERDICT } from './reviewVerdict';
 
 /** The booking sheet's words, word for word from the picture. */
 export const SHEET = {
-  title: 'Book 20 minutes',
+  title: VERDICT.book,
   lead: 'Your email app should have opened with this message. If it did not, copy it and send it from any mailbox.',
   to: 'To:',
   open: 'Open my email app',

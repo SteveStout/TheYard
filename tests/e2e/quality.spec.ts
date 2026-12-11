@@ -189,7 +189,7 @@ for (const width of [1440, 390]) {
     );
     const moves = foot.locator('[data-mock="close-moves"] > a');
     await expect(moves).toHaveText([
-      'Book 20 minutes',
+      'Talk about a role',
       /Resume \(PDF\)$/,
       'Message me on LinkedIn',
     ]);

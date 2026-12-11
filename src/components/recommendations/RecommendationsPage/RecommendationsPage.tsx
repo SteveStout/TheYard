@@ -5,7 +5,7 @@
  * recommendation on LinkedIn and the writer's profile. Three tiles above the groups give the count, the years and
  * the vantage points, each group's head carries its count in a badge, and an index of every name sits beside them,
  * folded under its own title on a phone. The last card, That is everyone, leads to the review
- * route and About, and the site's one closing row (AskClose) follows it, its Book 20 minutes opening the booking sheet.
+ * route and About, and the site's one closing row (AskClose) follows it, its Talk about a role opening the booking sheet.
  * Every number and group comes off the wire; this file draws what /api/recommendations answers and works nothing out.
  */
 import { useEffect, useState } from 'react';
@@ -38,7 +38,7 @@ export function RecommendationsPage() {
   const [reading, setReading] = useState<Reading>(
     drawn ? { state: 'ready', answer: drawn } : { state: 'reading' }
   );
-  // Book 20 minutes in the closing row opens the review page's booking sheet beside the email app.
+  // Talk about a role in the closing row opens the review page's booking sheet beside the email app.
   const [booking, setBooking] = useState(false);
   // The names' list on a phone, folded under its title until it is pressed.
   const [namesOpen, setNamesOpen] = useState(false);

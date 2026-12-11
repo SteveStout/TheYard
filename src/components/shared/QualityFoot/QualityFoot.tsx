@@ -1,7 +1,7 @@
 /**
  * Does:      Draws the Quality sheet's foot (ADR-130, the addendum on the panel, the numbers and the foot): one last card
  *            after the numbered ones, the review route's closing question and its line beside the same three moves,
- *            Book 20 minutes, the gold Resume (PDF) and Message me on LinkedIn, each reporting the action its twin on
+ *            Talk about a role, the gold Resume (PDF) and Message me on LinkedIn, each reporting the action its twin on
  *            the review route reports. The close is the sheet's last card: no Where next list sits under it (ADR-132's
  *            addendum, three pages end on their close). While the sheet is open it plays the cards' motions
  *            (watchSeen): each badge's pass of light, the panel's live dot.

@@ -125,7 +125,7 @@ section.roles {
 
 /* From 640 the first screen's four tiles (not the mirror's three, which share .tiles) stand in four columns, and its
    three moves (not the mirror's, which shares .moves) take the same four columns and gap: See the work spans the first
-   two tiles and Resume (PDF) and Book 20 minutes one each, so every button meets a tile's edges, all three the
+   two tiles and Resume (PDF) and Talk about a role one each, so every button meets a tile's edges, all three the
    primary's 48 px, with the icon and the words centred as one group. The padding is even on both sides so the group
    sits in the true middle; the primary's gold ring is a box-shadow and adds no width. */
 @media (min-width: 640px) {

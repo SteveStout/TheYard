@@ -3,7 +3,7 @@
  *            sales pages set the site's look) as the sales1120 picture draws it: the eyebrow, the claim, the lede, the
  *            lead that says what the site is (WhatThisIs, without its doors: the roles card already holds them), four
  *            proof tiles (the team first, two from the record, one live from this build), each a door to its case card,
- *            the first moves in order (See the work, the gold Resume (PDF), Book 20 minutes), the roles card under them
+ *            the first moves in order (See the work, the gold Resume (PDF), Talk about a role), the roles card under them
  *            with its five doors (Recommendations, About Steven, GitHub, LinkedIn, Blog), and at the side the dark live
  *            panel, "TheYard, right now", over the one named quote and the home page head's second voice under it
  *            (levelanchor1208). Every button reports its action; See the work and the tiles' doors scroll down to the

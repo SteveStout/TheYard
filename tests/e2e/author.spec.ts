@@ -108,7 +108,7 @@ test('About Steven opens from the sidebar and from the phone drawer, offers four
   );
   await expect(wide.locator('main h1')).toHaveText("Hi, I'm Steve.");
   await expect.poll(() => partsInOrder(wide)).toEqual(ORDER);
-  // Six ways to reach him under his words: the review route, the gold resume and Book 20 minutes, then LinkedIn,
+  // Six ways to reach him under his words: the review route, the gold resume and Talk about a role, then LinkedIn,
   // GitHub and the blog in the roles row.
   const moves = wide.locator('[data-mock="ctas"] > a, [data-mock="strip"] a');
   // Each button's own words: the PDF mark and the arrow are pictures beside them, not part of the label.
@@ -127,7 +127,7 @@ test('About Steven opens from the sidebar and from the phone drawer, offers four
     .toEqual([
       'Check my work in 2 minutes',
       'Resume (PDF)',
-      'Book 20 minutes',
+      'Talk about a role',
       'LinkedIn',
       'GitHub',
       'Blog',

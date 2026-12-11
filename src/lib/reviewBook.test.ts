@@ -8,10 +8,12 @@ import {
   SHEET,
   shareAddress,
 } from './reviewBook';
+import { VERDICT } from './reviewVerdict';
 
 describe('no dead ends on the review route (ADR: The review route gives a reason before it asks, the addendum on no dead ends)', () => {
   it('words the booking sheet and the send line as the picture does', () => {
-    expect(SHEET.title).toBe('Book 20 minutes');
+    expect(SHEET.title).toBe('Talk about a role');
+    expect(SHEET.title).toBe(VERDICT.book);
     expect(SHEET.lead).toBe(
       'Your email app should have opened with this message. If it did not, copy it and send it from any mailbox.'
     );

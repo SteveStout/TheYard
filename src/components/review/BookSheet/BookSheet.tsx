@@ -1,11 +1,11 @@
 /**
- * Does:      Draws the booking sheet "Book 20 minutes" opens over the page beside the email app (ADR: The review route
+ * Does:      Draws the booking sheet "Talk about a role" opens over the page beside the email app (ADR: The review route
  *            gives a reason before it asks, the addendum on no dead ends), as the whole-page picture draws it: the
  *            sentence, the address and the message read from GET /api/links/book when it opens, "Open my email app",
  *            "Copy the address" and "Copy the message" (each reading "Copied" for two seconds), and the LinkedIn link.
  *            A modal dialog on the document window's model: focus inside, Escape, the backdrop and its X close it.
  * Does not:  Hold the address (the API reads it from the site's settings; no page or bundle carries it) or decide when
- *            it opens (the page does, on every "Book 20 minutes").
+ *            it opens (the page does, on every "Talk about a role").
  * Used by:   ReviewPage.tsx, Landing.tsx, BlogPage.tsx, RecommendationsPage.tsx, AboutPage.tsx.
  */
 import { useEffect, useRef, useState } from 'react';

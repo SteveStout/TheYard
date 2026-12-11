@@ -10,7 +10,7 @@ namespace TheYard.Api.Features.Links;
 /// to a mailto address: "email" (Links:Email), so the email contact links on /about and the review
 /// route's finish panel and the "Where next" footer's contact line are counted too and no drawn page
 /// carries the address (ADR-123's and ADR-108's addenda); and "book" (Links:Book), the review route's
-/// "Book 20 minutes", the same address with the subject and the body of a request for a time, counted
+/// "Talk about a role", the same address with the subject and the body of a request for a time, counted
 /// apart from "email" (ADR-123's addendum on the second actions).
 /// </summary>
 public sealed class ConfiguredLinkTargets : ILinkTargets

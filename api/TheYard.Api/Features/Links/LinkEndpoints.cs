@@ -29,7 +29,7 @@ public static class LinkEndpoints
         app.MapGet("/api/links/book", Book)
             .WithName("GetBookMessage")
             .WithTags("Links")
-            .WithSummary("The address, subject and body Book 20 minutes opens, for the sheet beside the email app")
+            .WithSummary("The address, subject and body Talk about a role opens, for the sheet beside the email app")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         // The page reports its own open: it is served by the rendering service, so a code on its

@@ -8,23 +8,24 @@ import {
   SECTION_NUMBERS,
   START_HERE,
 } from './landingMoves';
-import { CLOSE } from './reviewVerdict';
+import { CLOSE, VERDICT } from './reviewVerdict';
 
 describe('the home page’s own words (ADR-082, the addendum on the home page’s order)', () => {
   it('words the four moves, Start here, the close and the dock as the picture does', () => {
     expect(Object.values(MOVES)).toEqual([
       'Check my work in 2 minutes',
       'Resume (PDF)',
-      'Book 20 minutes',
-      'Browse the live auction',
+      'Talk about a role',
+      'Open the auction demo',
     ]);
     expect(START_HERE).toBe('Start here');
     expect(LANDING_CLOSE).toEqual({
       label: 'Next step',
       number: '11',
       question: 'What has to work, where is it today, and what does success look like?',
-      line: 'Book 20 minutes opens an email to me with those three questions in it, and I answer with a time.',
+      line: 'Talk about a role starts an email to me with those three questions in it, and I answer with a time.',
     });
+    expect(MOVES.book).toBe(VERDICT.book);
     expect(DOCK_REVIEW).toBe('Check my work');
     expect(readAllLine(13)).toBe('All 13 recommendations');
     expect(readAllLine(null)).toBe('All recommendations');

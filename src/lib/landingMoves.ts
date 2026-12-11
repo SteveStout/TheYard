@@ -9,14 +9,17 @@
  * Used by:   Landing.tsx, LandingVoices.tsx, LatestPosts.tsx, NewestPost.tsx, landingMoves.test.ts.
  */
 import { isNew } from './blog';
-import { CLOSE } from './reviewVerdict';
+import { CLOSE, VERDICT } from './reviewVerdict';
 
-/** The first screen's moves, four buttons in the row's order: the primary, the gold resume, the booking and the auction. */
+/**
+ * The first screen's moves, four buttons in the row's order: the primary, the gold resume, the booking (its words the
+ * review route's, written once there) and the auction demo.
+ */
 export const MOVES = {
   primary: 'Check my work in 2 minutes',
   resume: 'Resume (PDF)',
-  book: 'Book 20 minutes',
-  inventory: 'Browse the live auction',
+  book: VERDICT.book,
+  inventory: 'Open the auction demo',
 } as const;
 
 /** The heading over the four doors. */

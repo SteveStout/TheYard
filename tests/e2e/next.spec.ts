@@ -101,7 +101,7 @@ test('a tagged visit carries its code through the footers, and each page it land
  * Where next leads back to the review page; a post and the recommendations page open the review page's booking sheet.
  */
 const QUESTION = 'What has to work, where is it today, and what does success look like?';
-const MOVES = ['Book 20 minutes', 'Resume (PDF)', 'Message me on LinkedIn'];
+const MOVES = ['Talk about a role', 'Resume (PDF)', 'Message me on LinkedIn'];
 /** A landing view numbers its close as its next section (ADR-142): a post's is 02, after "01 The full post". */
 const SPOKES: {
   page: string;
@@ -176,7 +176,7 @@ for (const [width, height] of [
   }
 }
 
-test('Book 20 minutes at a post’s foot and on the recommendations page opens the booking sheet', async ({
+test('Talk about a role at a post’s foot and on the recommendations page opens the booking sheet', async ({
   page,
 }) => {
   await page.route('**/api/go/book', (route) => route.fulfill({ status: 204 }));
@@ -185,7 +185,7 @@ test('Book 20 minutes at a post’s foot and on the recommendations page opens t
     await openTheYard(page, address);
     await page
       .locator('[data-mock="close-moves"]')
-      .getByRole('link', { name: 'Book 20 minutes' })
+      .getByRole('link', { name: 'Talk about a role' })
       .click();
     const sheet = page.getByTestId('book-sheet');
     await expect(sheet).toBeVisible();

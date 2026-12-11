@@ -5,7 +5,7 @@
  *            rule, the role line and his two paragraphs, the three moves, the roles row, and his and Katie's photo as
  *            the side, straight after the title on a phone); then 01 Strengths, the ten the sales pages carry (ADR-142, the
  *            addendum on Strengths); then How I lead, the work and the voices numbered 02 to 04 with the personal rows
- *            between them, the coaching card, Why I write, the couple's photographs and the one close, numbered 05. Book 20 minutes opens the booking sheet beside the email app.
+ *            between them, the coaching card, Why I write, the couple's photographs and the one close, numbered 05. Talk about a role opens the booking sheet beside the email app.
  * Does not:  Hold a word of its own beyond its eyebrow (the document, reviewVerdict.ts and the review parts do), read the
  *            API (useAuthorParts.ts and useReviewReadings.ts do), choose the order or a row's side (aboutOrder.ts does),
  *            or draw the document's colleagues column or its own closing panel: a page has one ask.

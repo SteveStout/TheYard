@@ -4,6 +4,7 @@ import { proofFigures } from './landingProof';
 import type { Recommendation } from './recommendations';
 import { REVIEW_ACTIONS } from './reviewProgress';
 import {
+  CLOSE,
   CLOSE_MOVES,
   leadQuote,
   liveSentence,
@@ -53,7 +54,9 @@ describe('the review route first screen (ADR: The review route gives a reason be
     );
     expect(VERDICT.eyebrow.join(' / ')).toBe('Steven Stout / Staff .NET engineer / Remote');
     expect(VERDICT.primary).toBe('See the work');
-    expect(VERDICT.book).toBe('Book 20 minutes');
+    expect(VERDICT.book).toBe('Talk about a role');
+    // The close's line names the move it explains, in the move's own words, written once.
+    expect(CLOSE.line.startsWith(`${VERDICT.book} `)).toBe(true);
     expect(VERDICT.roles).toBe('Open to remote Staff, Lead and Principal roles.');
     expect(VERDICT.lede).toBe(
       'I set the architecture and hired the team, and I own what ships. 12+ years in C#, .NET, SQL Server, React and Azure. This site is the running system, so you can check my work in two minutes.'
@@ -189,9 +192,9 @@ describe('the review route first screen (ADR: The review route gives a reason be
 });
 
 describe('the close’s three moves, which the Quality sheet’s foot draws too (saleshome1120)', () => {
-  it('are Book 20 minutes, the gold resume and LinkedIn, in that order, each reporting its own action', () => {
+  it('are Talk about a role, the gold resume and LinkedIn, in that order, each reporting its own action', () => {
     expect(CLOSE_MOVES.map((move) => move.label)).toEqual([
-      'Book 20 minutes',
+      'Talk about a role',
       'Resume (PDF)',
       'Message me on LinkedIn',
     ]);
