@@ -1,18 +1,18 @@
 // How the box's two GPUs are named and judged (ADR: The box reports itself, the addendum on the GPUs). nvidia-smi's index
 // order is not stable on this box, so a card is named by its UUID and the role it has there; the cap is the limit the
-// driver enforces now, never the factory ceiling; a reading over two minutes old is stale and never reads fine; and the
-// temperature lines are the box's own, the caps crawl's limit and the guard's trip. Pure: the reading and the clock go
-// in, the name and the level come out.
+// driver enforces now, never the factory limit or the highest cap it accepts; a reading over two minutes old is stale
+// and never reads fine; and the temperature lines are the box's own, the caps crawl's limit and the guard's trip. Pure:
+// the reading and the clock go in, the name and the level come out.
 namespace TheYard.Domain.Features.Admin;
 
 // #region box-gpu-rules
 /// <summary>What a GPU on the box is called and how its reading is judged.</summary>
 public static class BoxGpuRules
 {
-    /// <summary>The hot card: the bottom slot, factory ceiling 245 W, the one the upscaling leans on and the guard watches.</summary>
+    /// <summary>The hot card: the bottom slot, factory limit 245 W, the one the upscaling leans on and the guard watches.</summary>
     public static readonly BoxGpuRole Hot = new("GPU-462a8a8c-9f77-dc4c-de2b-e4f6f5b25b91", "hot", "hot (bottom)");
 
-    /// <summary>The steady card: the top slot, factory ceiling 215 W, the one that drives the desktop and Sunshine.</summary>
+    /// <summary>The steady card: the top slot, factory limit 215 W, the one that drives the desktop and Sunshine.</summary>
     public static readonly BoxGpuRole Steady = new("GPU-c4c738be-b518-0d74-66d4-73ac84e906e9", "steady", "steady (top)");
 
     /// <summary>Both roles, hot first, the order the card lists them in.</summary>

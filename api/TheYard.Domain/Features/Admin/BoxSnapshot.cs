@@ -102,10 +102,11 @@ public sealed record BoxDisk(string Mount, string Device, string Fstype, long Si
 /// <param name="Pstate">Its performance state, P0 to P12.</param>
 /// <param name="Uuid">Its UUID, which names the card whatever slot or index it has; null from an agent before version 3.</param>
 /// <param name="EncoderLoad">Its video encoder's busy share, 0 to 100; null from an agent before version 3.</param>
-/// <param name="PowerMaxLimitW">The highest cap the card allows, its factory ceiling, nvidia-smi's power.max_limit; null before version 3.</param>
+/// <param name="PowerMaxLimitW">The highest cap the driver accepts for the card, nvidia-smi's power.max_limit, not its factory limit; null before version 3.</param>
 /// <param name="ReadAt">When the agent read this card, by the box's clock; null from an agent before version 3, which did not say.</param>
+/// <param name="PowerDefaultLimitW">The card's factory limit, nvidia-smi's power.default_limit; null from an agent before version 4.</param>
 public sealed record BoxGpu(int Index, string Name, double Load, long MemUsedB, long MemTotalB, double Temp, double? SlowdownTemp, double? ShutdownTemp, double? PowerW, double? PowerLimitW, string Pstate,
-    string? Uuid = null, double? EncoderLoad = null, double? PowerMaxLimitW = null, DateTimeOffset? ReadAt = null);
+    string? Uuid = null, double? EncoderLoad = null, double? PowerMaxLimitW = null, DateTimeOffset? ReadAt = null, double? PowerDefaultLimitW = null);
 
 /// <summary>One temperature sensor with its own marks.</summary>
 /// <param name="Sensor">The sensor's name and label.</param>
