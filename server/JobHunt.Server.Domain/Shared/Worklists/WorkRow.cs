@@ -39,7 +39,8 @@ public enum WorkAction
 /// <param name="Remote">An application's READY row read as remote (ApplyBoards.IsRemote), null when unread; no worklist.tsv column.</param>
 /// <param name="InMailOnly">True for an invite row the lane sends as an InMail with no Connect (the invite room is paused, PausedInMail); the worklist.tsv action reads "inmail".</param>
 /// <param name="Note">The reason line the DONE note shows beside the row (a late touch says when its application was sent); no worklist.tsv column.</param>
-public sealed record WorkRow(int Row, string Person, string Company, WorkAction Action, string TextFile, string Code, string Url, string Source, string Avoid = "", string Role = "", ResumeBuild? Resume = null, int Expected = 0, string Pair = "", bool? Remote = null, bool InMailOnly = false, string Note = "");
+/// <param name="Thread">What the tracker says is already in a message row's thread from this side (PersonGate.InviteThread); the worklist.tsv column thread.</param>
+public sealed record WorkRow(int Row, string Person, string Company, WorkAction Action, string TextFile, string Code, string Url, string Source, string Avoid = "", string Role = "", ResumeBuild? Resume = null, int Expected = 0, string Pair = "", bool? Remote = null, bool InMailOnly = false, string Note = "", string Thread = "");
 
 /// <summary>A candidate left out of a worklist, and why.</summary>
 /// <param name="What">The person or company.</param>
@@ -50,7 +51,7 @@ public sealed record Dropped(string What, string Reason);
 public static class WorklistTsv
 {
     /// <summary>The header line.</summary>
-    public const string Header = "row\tperson\tcompany\taction\ttext_file\tcode\turl\tsource\tavoid\trole\tresume\texpected";
+    public const string Header = "row\tperson\tcompany\taction\ttext_file\tcode\turl\tsource\tavoid\trole\tresume\texpected\tthread";
 
     /// <summary>The whole file.</summary>
     /// <param name="rows">The rows.</param>
@@ -59,7 +60,7 @@ public static class WorklistTsv
         var text = new StringBuilder(Header).Append('\n');
         foreach (WorkRow row in rows)
         {
-            text.AppendJoin('\t', row.Row, Cell(row.Person), Cell(row.Company), row.InMailOnly ? "inmail" : row.Action.ToString().ToLowerInvariant(), Cell(row.TextFile), Cell(row.Code), Cell(row.Url), Cell(row.Source), Cell(row.Avoid), Cell(row.Role), Cell(row.Resume?.Path ?? string.Empty), row.Expected > 0 ? row.Expected.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty).Append('\n');
+            text.AppendJoin('\t', row.Row, Cell(row.Person), Cell(row.Company), row.InMailOnly ? "inmail" : row.Action.ToString().ToLowerInvariant(), Cell(row.TextFile), Cell(row.Code), Cell(row.Url), Cell(row.Source), Cell(row.Avoid), Cell(row.Role), Cell(row.Resume?.Path ?? string.Empty), row.Expected > 0 ? row.Expected.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty, Cell(row.Thread)).Append('\n');
         }
         return text.ToString();
     }

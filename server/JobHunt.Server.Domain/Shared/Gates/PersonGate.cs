@@ -118,6 +118,12 @@ public sealed partial class PersonGate
     /// <param name="person">The person.</param>
     public bool OnlyTheInvite(string person) => !Touched(person, TrackerKinds.IsMessage) && !Touched(person, TrackerKinds.WroteIn);
 
+    /// <summary>The thread line for a message row (InviteNote.Line), empty unless the newest invite is all this side sent.</summary>
+    /// <param name="person">The person.</param>
+    public string InviteThread(string person) =>
+        OnlyTheInvite(person) && Name(person) is { Length: > 0 } name && rows.LastOrDefault(row => row.Length >= 7 && TrackerKinds.IsInvite(row) && Name(row[1]) == name) is { } invite
+            ? InviteNote.Line(invite) : string.Empty;
+
     /// <summary>Why this text may not go because the application it speaks of is over or not on file, or null.</summary>
     /// <param name="company">The company.</param>
     /// <param name="text">The drafted text.</param>
