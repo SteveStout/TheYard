@@ -52,4 +52,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '156',
   },
+  adrTheSiteSaysWhatItIsOnItsFirstScreen: {
+    title: 'ADR: The site says what it is on its first screen',
+    menuLabel: 'ADR: The site says what it is on its first screen',
+    url: '/api/docs/adr-the-site-says-what-it-is-on-its-first-screen',
+    kind: 'adr',
+    number: '157',
+  },
 } as const satisfies Record<string, RecordEntry>;

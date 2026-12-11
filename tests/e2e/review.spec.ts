@@ -379,12 +379,13 @@ async function bottomOf(page: Page, testId: string): Promise<number> {
 // the claim, the three tiles, the one quote and both buttons with no scroll, the tour and its ten minutes under the
 // fold, the store bar's one sentence in place of the toggle, the ring and the chips, and the sidebar collapsed on a
 // first visit with Menu, the rail's expand button, opening it. The live tile prints the landing page's own figure.
-test('at 1568 by 772 the first screen gives the reason before the ask, with no scroll and no chrome for the operator', async ({
+// Read at 900 since identity1210: the lead that says what the site is stands between the lede and the tiles.
+test('at 1568 by 900 the first screen gives the reason before the ask, with no scroll and no chrome for the operator', async ({
   page,
 }) => {
   const summary = (await (await page.request.get('/api/tests/summary')).json()) as TestSummary;
   const landing = proofFigures(summary, 0)!.find((figure) => figure.key === 'tests')!.figure;
-  await page.setViewportSize({ width: 1568, height: 772 });
+  await page.setViewportSize({ width: 1568, height: 900 });
   await freshRoute(page);
   await page.addInitScript(() => localStorage.removeItem('theyard.rail'));
   await openTheYard(page, '/?view=review');
@@ -400,10 +401,10 @@ test('at 1568 by 772 the first screen gives the reason before the ask, with no s
     'review-proof',
     'review-book',
   ])
-    expect(await bottomOf(page, shown), shown).toBeLessThanOrEqual(772);
+    expect(await bottomOf(page, shown), shown).toBeLessThanOrEqual(900);
   // The ten-minute ask is the tour's, under the fold; the work is the first section under the first screen.
   const tour = await page.getByTestId('review-tour').boundingBox();
-  expect(tour!.y).toBeGreaterThan(772);
+  expect(tour!.y).toBeGreaterThan(900);
   const work = (await page.getByTestId('review-work').boundingBox())!;
   expect(work.y).toBeGreaterThan(await bottomOf(page, 'review-proof'));
   expect(work.y).toBeLessThan((await page.getByTestId('review-path').boundingBox())!.y);
@@ -897,9 +898,10 @@ test('with motion the comet and the six checks play when their card is seen, and
 // The look is an exit criterion (RULE 82; ADR: The review route gives a reason before it asks, the addendum on one
 // unit): the rules read off the whole-page picture (J:\mentor\reviewscreen\FULLPAGE-METRICS.json holds the numbers
 // behind each), held at every width the picture was measured at, for both addresses. A rule, never a typed figure.
+// 1568 is read at 900 since identity1210: the redraw's first screen, the lead that says what the site is over the tiles.
 const LOOK_WIDTHS = [
   [1920, 1080],
-  [1568, 772],
+  [1568, 900],
   [1440, 900],
   [1280, 800],
   [1024, 768],
@@ -1093,7 +1095,7 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
         // 02 Strengths about 1,500 (the strengths1201 picture).
         expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 11150 : 10550);
       }
-      // 6 and 7. The primary button is on the first screen at 1568 by 772 and at 390 by 844.
+      // 6 and 7. The primary button is on the first screen at 1568 by 900 and at 390 by 844.
       if (width === 1568 || width === 390)
         expect(
           await bottomOf(page, 'review-proof'),
@@ -1108,14 +1110,14 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
   });
 }
 
-// 6. At 1568 by 772 the verdict's primary button is on the first screen, and "01 Verified" is the section under it.
-test('at 1568 by 772 the primary button is on the first screen and Verified comes next', async ({
+// 6. At 1568 by 900 (since identity1210, the lead that says what the site is over the tiles) the verdict's primary button is on the first screen, and "01 Verified" is the section under it.
+test('at 1568 by 900 the primary button is on the first screen and Verified comes next', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1568, height: 772 });
+  await page.setViewportSize({ width: 1568, height: 900 });
   await freshRoute(page);
   await openTheYard(page, '/?view=review');
-  expect(await bottomOf(page, 'review-proof')).toBeLessThanOrEqual(772);
+  expect(await bottomOf(page, 'review-proof')).toBeLessThanOrEqual(900);
   await expect(page.getByRole('heading', { level: 2, name: '01 Verified' })).toBeVisible();
   const work = (await page.getByTestId('review-verified').boundingBox())!;
   expect(work.y - (await bottomOf(page, 'review-proof'))).toBeLessThan(200);

@@ -3,7 +3,7 @@
  *            reader of it: the side nav's NEW POST, the home page's Latest posts band, and the blog page's most-read box,
  *            its count of every post and its chips' labels.
  * Does not:  Send a read or an event (useBlogReport.ts does), or draw anything.
- * Used by:   Shell.tsx, LatestPosts.tsx, BlogPage.tsx, useBlogList.ts, Strengths.tsx.
+ * Used by:   Shell.tsx, LatestPosts.tsx, BlogPage.tsx, useBlogList.ts, Strengths.tsx, NewestPost.tsx, LandingHead.tsx.
  */
 import { useEffect, useState } from 'react';
 import { fetchPosts, isNew, type BlogCard, type BlogList } from '../lib/blog';

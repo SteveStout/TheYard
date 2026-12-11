@@ -3,7 +3,8 @@
  *            on the landing views): a main column and the 344 px side, written with three areas (head, body, side) so a
  *            page says where its side goes on a phone, right after the title ("early", About's photo) or after the body
  *            ("late", the blog's side cards). The head is the eyebrow, the one h1 with the gold rule, and the lede, or a
- *            row a page draws in the lede's place around the same lede (the home page's hello, PageLede). From 1280 the
+ *            row a page draws in the lede's place around the same lede (the home page's hello, PageLede), then what a
+ *            page hands in to stand right after them (the block that says what the site is). From 1280 the
  *            two columns end on one line, and a page may hand in a part that runs the full width under both (ADR: Square
  *            on a desk).
  * Does not:  Hold a word of its own (each page hands in its eyebrow, title, lede, body and side), draw a card's glass
@@ -32,6 +33,7 @@ export function PageHead({
   titleLevel = 'h1',
   lede,
   greeting,
+  framing,
   side,
   sideLabel,
   sideMock = 'page-side',
@@ -59,6 +61,8 @@ export function PageHead({
   lede?: ReactNode;
   /** A row drawn in the lede's place, holding its own PageLede (the home page's photo beside its hello). */
   greeting?: ReactNode;
+  /** What stands right after the lede or the greeting, inside the head: the block that says what the site is. */
+  framing?: ReactNode;
   /** What stands in the 344 px column. */
   side: ReactNode;
   /** When given, the side is an aside a screen reader names by these words. */
@@ -99,6 +103,7 @@ export function PageHead({
         </Title>
         {lede !== undefined && <PageLede>{lede}</PageLede>}
         {greeting}
+        {framing}
       </div>
       <div className={`${styles.body} ${bodyClass}`} data-mock="page-body">
         {children}

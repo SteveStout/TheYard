@@ -1,6 +1,7 @@
 /**
  * Does:      Draws the review route's first screen (ADR: The review route gives a reason before it asks, and ADR: The
- *            sales pages set the site's look) as the sales1120 picture draws it: the eyebrow, the claim, the lede, four
+ *            sales pages set the site's look) as the sales1120 picture draws it: the eyebrow, the claim, the lede, the
+ *            lead that says what the site is (WhatThisIs, without its doors: the roles card already holds them), four
  *            proof tiles (the team first, two from the record, one live from this build), each a door to its case card,
  *            the first moves in order (See the work, the gold Resume (PDF), Book 20 minutes), the roles card under them
  *            with its five doors (Recommendations, About Steven, GitHub, LinkedIn, Blog), and at the side the dark live
@@ -36,6 +37,7 @@ import { PageHead } from '../../shared/PageHead';
 import { PdfMark } from '../../shared/PdfMark';
 import { ProofTile } from '../../shared/ProofTile';
 import { Voice } from '../../shared/Voice';
+import { WhatThisIs } from '../../shared/WhatThisIs';
 import { ReviewLeadQuote } from '../ReviewLeadQuote';
 import { DoorIcon } from './DoorIcon';
 import styles from './ReviewVerdict.module.css';
@@ -79,6 +81,7 @@ export function ReviewVerdict({
       titleId="review-title"
       titleClass={styles.title}
       lede={VERDICT.lede}
+      framing={<WhatThisIs />}
       bodyClass={styles.main}
       sideLabel="Who vouches for him"
       sideMock="hero-side"
