@@ -50,3 +50,7 @@ The presentation only: one words file in `src/lib`, one shared component, one sl
 - [`src/components/landing/NewestPost/NewestPost.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/NewestPost/NewestPost.tsx): the summary and the door.
 - [`src/components/review/ReviewVerdict/ReviewVerdict.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewVerdict/ReviewVerdict.tsx): the lead alone.
 - [`render/render.test.ts`](https://github.com/SteveStout/TheYard/blob/main/render/render.test.ts) and [`src/lib/whatThisIs.test.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/whatThisIs.test.ts): what holds it.
+
+## Addendum, @DATE@ (@VER@): the other three parts land together
+
+The status line above said Who I am, the booking move's new name and the page's own description would land one version each. They land as one: the first of them alone changed 97 lines, and the gate's size floor (`scripts/pr_size.sh`, 100 lines) sends a version that small to ride with the lane's next one. Nothing in the decision changed. What holds the three: `verified.test.ts` (Who I am last in all four switch states, its door inside the site), `verified.spec.ts` (the row, its inside arrow and its press on both pages), `reviewVerdict.test.ts`, `landingMoves.test.ts` and `reviewBook.test.ts` (the label written once in `reviewVerdict.ts` and read by the first move, the sheet and the close's line), `AskCloseHtmlTests` (the About page's close says the same words), and the browser specs that press the booking move by its name.

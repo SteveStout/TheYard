@@ -3,7 +3,8 @@
  *            addendum on Verified), word for word from the whole-page pictures: the title, his line under the seal, the
  *            seal's name for a screen reader, the list's name, the rows with their doors, and the way on. Reads the two
  *            switches from data/verified.json, and builds the rows for any pair of them, so a test holds all four states
- *            without touching the file. Picks the version the Running system row prints: the running API's once it has
+ *            without touching the file. Who I am closes the rows, after the running system, with one door to About
+ *            Steven that stays on the site (ADR: The site says what it is on its first screen). Picks the version the Running system row prints: the running API's once it has
  *            answered with a real one, else the build's own, so the number is there on the first draw.
  * Does not:  Draw anything (components/shared/Verified does), ask the API (useRunningBuild.ts does) or turn a switch on:
  *            the Checkr door waits for a profile address and the Code row for signed commits on main; no React in here.
@@ -11,6 +12,7 @@
  */
 import file from '../../data/verified.json';
 import { LINKS } from '../library/sections';
+import { ABOUT_ADDRESS } from './aboutPage';
 import { stopAddress } from './reviewPath';
 import { LINKEDIN_ADDRESS } from './reviewVerdict';
 
@@ -47,7 +49,7 @@ export const VERIFIED_SWITCHES: VerifiedSwitches = file;
 
 /** One door under a row: its words, where it goes, and whether it leaves the site (a new tab and ↗) or stays (→). */
 export type VerifiedDoor = {
-  key: 'linkedin' | 'checkr' | 'commits' | 'gates';
+  key: 'linkedin' | 'checkr' | 'commits' | 'gates' | 'about';
   label: string;
   href: string;
   outside: boolean;
@@ -55,7 +57,7 @@ export type VerifiedDoor = {
 
 /** One row of the proof: its key, its label, one bold heading, one sentence and its doors. */
 export type VerifiedRow = {
-  key: 'identity' | 'code' | 'running';
+  key: 'identity' | 'code' | 'running' | 'about';
   label: string;
   head: string;
   /** The sentence; for the Running system row, the part after the version's sentence. */
@@ -82,7 +84,19 @@ export function liveVersion(running: RunningVersion, built: string): string {
   return running !== null && REAL_VERSION.test(running.version) ? running.version : built;
 }
 
-/** The rows, top to bottom, for any pair of switches: Identity, then Code when commits are signed, then Running system. */
+/** The last row: who he is, after the proof, with the one door to his About page. */
+const ABOUT: VerifiedRow = {
+  key: 'about',
+  label: 'Who I am',
+  head: 'Staff .NET engineer, twelve years, seven of them remote.',
+  line: 'St. Louis area, Central time. Outside work I build in my garage woodshop and read a lot of Roman history. Katie and I have two rabbits and too many house plants.',
+  doors: [{ key: 'about', label: 'About Steven', href: ABOUT_ADDRESS, outside: false }],
+};
+
+/**
+ * The rows, top to bottom, for any pair of switches: Identity, then Code when commits are signed, then Running system,
+ * then Who I am.
+ */
 export function verifiedRows(
   switches: VerifiedSwitches,
   sentence: string,
@@ -132,5 +146,5 @@ export function verifiedRows(
       { key: 'gates', label: 'See the gates', href: stopAddress('gate', null), outside: false },
     ],
   };
-  return switches.commitsSigned ? [identity, code, running] : [identity, running];
+  return switches.commitsSigned ? [identity, code, running, ABOUT] : [identity, running, ABOUT];
 }

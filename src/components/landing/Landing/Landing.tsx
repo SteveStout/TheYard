@@ -42,7 +42,7 @@ import { STRENGTHS_TITLE_ID } from '../../../lib/strengths';
  * The landing page: what the address opens with no query (ADR-082, the addendum on the home page's order). It opens
  * with the shared page head the review route, About and the blog open with (ADR-142, the addendum on the head with his
  * face; LandingHead): the name line, the review route's claim as the page's one heading, his photo beside his hello,
- * two proof tiles from the record, the four moves (Check my work, the resume, Book 20 minutes, the live auction), and
+ * two proof tiles from the record, the four moves (Check my work, the resume, Talk about a role, the auction demo), and
  * at the side two colleagues over the newest post. Under it 01 Verified, the section both sales pages open with
  * under their first screen (ADR-142, the addendum on Verified): his photo as a seal, Identity by LinkedIn and the
  * running version. Then 02 Strengths, the ten strengths each with its proof and its door (ADR-142, the addendum on

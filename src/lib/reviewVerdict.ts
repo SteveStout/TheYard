@@ -19,7 +19,7 @@ export const VERDICT = {
   lede: 'I set the architecture and hired the team, and I own what ships. 12+ years in C#, .NET, SQL Server, React and Azure. This site is the running system, so you can check my work in two minutes.',
   /** The first move: down the page to the work (sales1120); the proof is TheYard card's first door. */
   primary: 'See the work',
-  book: 'Book 20 minutes',
+  book: 'Talk about a role',
   resume: 'Resume (PDF)',
   quoteLabel: 'Who worked with him says',
   roles: 'Open to remote Staff, Lead and Principal roles.',
@@ -47,7 +47,7 @@ export function restLine(records: number, diagrams: number): string {
 }
 
 /**
- * The close's words: its readout and its two outlined buttons; the filled one is the first screen's "Book 20 minutes".
+ * The close's words: its readout and its two outlined buttons; the filled one is the first screen's "Talk about a role".
  * The question, its line and the three moves are the one closing row's (AskClose.tsx), and /about draws the same words
  * from AskCloseHtml.cs, which AskCloseHtmlTests holds equal to these.
  */
@@ -58,7 +58,7 @@ export const CLOSE = {
   /** "08 Talk": the review route's closing question, the three the booking email asks (sales1120). */
   number: '09',
   question: 'What has to work, where is it today, and what does success look like?',
-  line: 'Book 20 minutes opens an email to me with those three questions in it, and I answer with a time.',
+  line: 'Talk about a role starts an email to me with those three questions in it, and I answer with a time.',
 } as const;
 
 /** "Message me on LinkedIn": Steven's own page, the address the finish panel used. */
@@ -76,7 +76,7 @@ export const PROOF_ADDRESS = `/?doc=${PROOF.doc}`;
 /** The mirror's slip line's address: Quality at the slip and the turn. */
 export const SLIP_ADDRESS = `/?doc=${PROOF.doc}#${PROOF.anchor}`;
 
-/** "Book 20 minutes": the counted redirect to an email asking for a time; no page carries the address. */
+/** "Talk about a role": the counted redirect to an email asking for a time; no page carries the address. */
 export const BOOK_ADDRESS = '/api/go/book';
 
 /** The resume, the address the rail held. */

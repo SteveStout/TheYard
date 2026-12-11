@@ -80,7 +80,7 @@ public sealed class LinkEndpointStatusTests(WebApplicationFactory<Program> facto
     [Fact]
     public async Task The_book_key_is_a_mailto_of_its_own_with_the_request_for_a_time_and_its_open_is_kept_apart_from_email()
     {
-        // The review route's "Book 20 minutes": the visitor's own email app opens with the message ready, and the
+        // The review route's "Talk about a role": the visitor's own email app opens with the message ready, and the
         // click is counted under its own path, apart from the contact line's "email".
         var client = Browser();
         string code = "b" + Guid.NewGuid().ToString("N")[..5];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import file from '../../data/verified.json';
 import { LINKS } from '../library/sections';
+import { ABOUT_ADDRESS } from './aboutPage';
 import { stopAddress } from './reviewPath';
 import { LINKEDIN_ADDRESS } from './reviewVerdict';
 import {
@@ -46,9 +47,9 @@ describe('Verified, the section both sales pages open with', () => {
     expect(IDENTITY_SENTENCE).toBe('LinkedIn verified my government ID.');
   });
 
-  it('draws Identity by LinkedIn alone and Running system when both switches are off', () => {
+  it('draws Identity by LinkedIn alone, Running system and Who I am when both switches are off', () => {
     const rows = verifiedRows(OFF, IDENTITY_SENTENCE, '1.0.5.200');
-    expect(rows.map((row) => row.key)).toEqual(['identity', 'running']);
+    expect(rows.map((row) => row.key)).toEqual(['identity', 'running', 'about']);
     expect(rows[0]).toEqual({
       key: 'identity',
       label: 'Identity',
@@ -71,13 +72,35 @@ describe('Verified, the section both sales pages open with', () => {
     expect(words(rows).join(' ')).not.toMatch(/two companies|Checkr|commit/i);
   });
 
+  it('closes every state with Who I am, the redraw’s words, and one door that stays on the site', () => {
+    const about = {
+      key: 'about',
+      label: 'Who I am',
+      head: 'Staff .NET engineer, twelve years, seven of them remote.',
+      line: 'St. Louis area, Central time. Outside work I build in my garage woodshop and read a lot of Roman history. Katie and I have two rabbits and too many house plants.',
+      doors: [{ key: 'about', label: 'About Steven', href: ABOUT_ADDRESS, outside: false }],
+    };
+    for (const switches of [
+      OFF,
+      { checkrProfile: CHECKR, commitsSigned: false },
+      { checkrProfile: '', commitsSigned: true },
+      { checkrProfile: CHECKR, commitsSigned: true },
+    ]) {
+      const rows = verifiedRows(switches, IDENTITY_SENTENCE, '1');
+      expect(rows.at(-1)).toEqual(about);
+      expect(rows.at(-2)!.key).toBe('running');
+      expect(rows[0]!.key).toBe('identity');
+    }
+    expect(ABOUT_ADDRESS).toBe('/?view=about');
+  });
+
   it('names two companies and adds the Checkr door only once a Checkr profile address is set', () => {
     const rows = verifiedRows(
       { checkrProfile: CHECKR, commitsSigned: false },
       IDENTITY_SENTENCE,
       '1'
     );
-    expect(rows.map((row) => row.key)).toEqual(['identity', 'running']);
+    expect(rows.map((row) => row.key)).toEqual(['identity', 'running', 'about']);
     expect(rows[0]!.head).toBe('Checked by two companies, not by me.');
     expect(rows[0]!.line).toBe(
       'LinkedIn verified my government ID. Checkr matched my photo to my ID.'
@@ -90,7 +113,7 @@ describe('Verified, the section both sales pages open with', () => {
 
   it('adds the Code row between the two only once commits on main are signed, its door from LINKS', () => {
     const rows = verifiedRows({ checkrProfile: '', commitsSigned: true }, IDENTITY_SENTENCE, '1');
-    expect(rows.map((row) => row.key)).toEqual(['identity', 'code', 'running']);
+    expect(rows.map((row) => row.key)).toEqual(['identity', 'code', 'running', 'about']);
     expect(rows[0]!.head).toBe('Checked by LinkedIn, not by me.');
     expect(rows[1]).toEqual({
       key: 'code',
@@ -109,18 +132,19 @@ describe('Verified, the section both sales pages open with', () => {
     expect(LINKS.commits.href).toBe('https://github.com/SteveStout/TheYard/commits/main');
   });
 
-  it('draws all three rows and both identity doors with both switches on', () => {
+  it('draws all four rows and both identity doors with both switches on', () => {
     const rows = verifiedRows(
       { checkrProfile: CHECKR, commitsSigned: true },
       IDENTITY_SENTENCE,
       '1'
     );
-    expect(rows.map((row) => row.key)).toEqual(['identity', 'code', 'running']);
+    expect(rows.map((row) => row.key)).toEqual(['identity', 'code', 'running', 'about']);
     expect(rows.flatMap((row) => row.doors.map((door) => door.key))).toEqual([
       'linkedin',
       'checkr',
       'commits',
       'gates',
+      'about',
     ]);
   });
 

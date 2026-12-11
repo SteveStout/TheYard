@@ -330,8 +330,8 @@ test('the newest-post line is not drawn when the blog has no post', async ({ pag
 });
 
 // The dock: under 640 only, off at load, on once the moves have left the window, and the last section clear of it;
-// the close's Book 20 minutes opens the booking sheet.
-test('on a phone the home page’s dock comes on after the moves, and Book 20 minutes opens the sheet', async ({
+// the close's Talk about a role opens the booking sheet.
+test('on a phone the home page’s dock comes on after the moves, and Talk about a role opens the sheet', async ({
   page,
 }) => {
   await page.route('**/api/go/book', (route) => route.fulfill({ status: 204 }));
@@ -352,7 +352,7 @@ test('on a phone the home page’s dock comes on after the moves, and Book 20 mi
   expect(last!.y + last!.height, 'the last section clears the dock').toBeLessThanOrEqual(
     bar!.y + 1
   );
-  await page.getByTestId('review-close').getByRole('link', { name: 'Book 20 minutes' }).click();
+  await page.getByTestId('review-close').getByRole('link', { name: 'Talk about a role' }).click();
   await expect(page.getByTestId('book-sheet')).toBeVisible();
   await expect(dock).toHaveCount(0);
 });
@@ -401,8 +401,8 @@ for (const [width, height] of [
     await expect(moves).toHaveText([
       /^Check my work in 2 minutes/,
       /Resume \(PDF\)$/,
-      'Book 20 minutes',
-      'Browse the live auction',
+      'Talk about a role',
+      'Open the auction demo',
     ]);
     await expect(moves.nth(2)).toHaveAttribute('href', '/api/go/book');
     await expect(moves.nth(2)).toHaveClass(/op-pill-secondary/);
@@ -464,7 +464,7 @@ for (const [width, height] of [
     );
     await expect(close.getByRole('heading', { level: 2 })).toHaveText('Next step');
 
-    // The first row's Book 20 minutes opens the booking sheet, as the close's does.
+    // The first row's Talk about a role opens the booking sheet, as the close's does.
     await moves.nth(2).click();
     await expect(page.getByTestId('book-sheet')).toBeVisible();
   });

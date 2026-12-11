@@ -35,7 +35,7 @@ public sealed class GoHandler(ILinkTargets targets) : IQueryHandler<GoQuery, Uri
 public sealed record GoQuery(string Key);
 
 /// <summary>
-/// The booking message "Book 20 minutes" opens, in parts the review route's sheet can copy: read from the same
+/// The booking message "Talk about a role" opens, in parts the review route's sheet can copy: read from the same
 /// Links:Book address /api/go/book redirects to, so it shows nothing that redirect does not already send.
 /// </summary>
 /// <param name="To">The address the message goes to.</param>

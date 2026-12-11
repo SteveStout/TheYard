@@ -6,7 +6,7 @@
  *            About carry them), 03 the work's three case cards, 04 the short path's three questions, 05 Where teams are
  *            heading (A1, the case both sales pages carry), 06 the band of six named voices, 07 the blog's three newest
  *            posts, 08 the full tour of seven compact stops, 09 the close as the last section, every section the page's one width; the booking sheet every
- *            "Book 20 minutes" opens, on a phone the dock with the next step once the first screen has gone, and the
+ *            "Talk about a role" opens, on a phone the dock with the next step once the first screen has gone, and the
  *            numbered path once the first move has left the window (PathBar, loaded after the first screen).
  * Does not:  Hold the stops (reviewStops.ts does), the words (reviewVerdict.ts and reviewCases.ts do) or the place
  *            (useReviewProgress.ts keeps it on the browser); the first screen's two answers are read by

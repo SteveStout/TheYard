@@ -73,8 +73,12 @@ for (const width of [390, 1440]) {
       expect(numbered[0]).toBe('verified');
       // The version is the API's, a real one.
       await expect(section.locator('[data-mock="verified-version"]')).toHaveText('1.0.5.250');
-      // Two rows at launch, and nothing of the switched-off parts, in the page or in its source.
-      await expect(section.locator('[data-mock="verified-row"]')).toHaveCount(2);
+      // Three rows with both switches off, Who I am last, and nothing of the switched-off parts, in the page or its source.
+      await expect(section.locator('[data-mock="verified-row"]')).toHaveCount(3);
+      await expect(section.locator('[data-mock="verified-row"]').last()).toHaveAttribute(
+        'data-row',
+        'about'
+      );
       await expect(section.locator('[data-row="code"], [data-door="checkr"]')).toHaveCount(0);
       const html = await page.content();
       expect(html).not.toContain('two companies');
@@ -94,9 +98,13 @@ for (const width of [390, 1440]) {
       await expect(gates).toHaveAttribute('href', '/?view=admin&card=tests');
       expect(await gates.getAttribute('target')).toBeNull();
       await expect(gates.locator('i')).toHaveText('→');
+      const about = section.locator('[data-door="about"]');
+      await expect(about).toHaveAttribute('href', '/?view=about');
+      expect(await about.getAttribute('target')).toBeNull();
+      await expect(about.locator('i')).toHaveText('→');
       const prefix = each.name === 'home' ? 'landing' : 'review';
-      await expect(section.locator('[data-action]')).toHaveCount(4);
-      for (const action of ['seal', 'linkedin', 'gates', 'next'])
+      await expect(section.locator('[data-action]')).toHaveCount(5);
+      for (const action of ['seal', 'linkedin', 'gates', 'about', 'next'])
         await expect(section.locator(`[data-action="${prefix}.verified.${action}"]`)).toHaveCount(
           1
         );

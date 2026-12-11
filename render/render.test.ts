@@ -518,7 +518,7 @@ describe('the rendering service', () => {
     expect(html).toContain('data-testid="landing-name"');
     expect(html).toContain('Built with AI. Gated so quality never slides.');
     expect(html).toContain('Check my work in 2 minutes');
-    expect(html).toContain('Browse the live auction');
+    expect(html).toContain('Open the auction demo');
     // What the site is, under the hello, with its six doors (ADR: The site says what it is on its first screen).
     expect(html).toContain('data-mock="whatthis"');
     expect(html).toContain(escapeHtml(WHAT_THIS_IS.lead));

@@ -5,7 +5,7 @@
  *            the work (ADR: The sidebar, the addendum on About Steven as a page; ADR-142, the addendum on the landing
  *            views).
  * Does not:  Read or render the document (useAuthorParts.ts and author.ts do) or draw anything; no React in here.
- * Used by:   AboutPage.tsx, App.tsx, aboutPage.test.ts.
+ * Used by:   AboutPage.tsx, App.tsx, verified.ts, aboutPage.test.ts.
  */
 
 import { words } from './aboutWeave';

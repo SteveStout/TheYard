@@ -4,7 +4,7 @@
  *            review route's claim as the page's one h1, his photo beside "Hi, I'm Steve.", the block that says what the
  *            site is with its six doors and their live counts (WhatThisIs), three proof tiles, the team
  *            first and the two from the record (each a door to its case on the review route), the four moves (Check my
- *            work, the resume, Book 20 minutes and the live auction, the fourth pill; before the tiles on a phone), and
+ *            work, the resume, Talk about a role and the auction demo, the fourth pill; before the tiles on a phone), and
  *            at the side the two colleagues the head names (voices.ts, hero), the first as the lead quote and the
  *            second as a voice, over the newest post. The primary move's arrow nudges right when the moves are first
  *            seen.

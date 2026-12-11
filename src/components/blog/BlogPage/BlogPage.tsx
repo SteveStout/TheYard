@@ -5,7 +5,7 @@
  *            it, then "01 Latest post" in full and "02 Every post" as short cards, a page more at a time, in the head's
  *            full part (ADR: Square on a desk), then the close as 03; on a post its own title as the h1, its summary, its
  *            panel (the cover, what is in it, All posts), "01 The full post" at its reading width, the posts around it,
- *            the close as 02 (its Book 20 minutes opening the booking sheet) and its Where next. Every filter change
+ *            the close as 02 (its Talk about a role opening the booking sheet) and its Where next. Every filter change
  *            goes through the address, so a view can be linked.
  * Does not:  Read the list or the post itself (useBlogList.ts and useBlogPost.ts do), write the address (useBlogNavigation
  *            does, through onMove and onOpen), or report a read (BlogPostCard does).
@@ -60,7 +60,7 @@ export function BlogPage({
   const all = shared.state === 'ready' ? shared.list : null;
   const filter: BlogFilter = slug === null ? filterFromSearch(query) : NO_FILTER;
   const [when, setWhen] = useState<AskWhen>('now');
-  // Book 20 minutes at a post's foot opens the review page's booking sheet beside the email app.
+  // Talk about a role at a post's foot opens the review page's booking sheet beside the email app.
   const [booking, setBooking] = useState(false);
   // The server's list stands in only for the filter it was drawn for: a post's address can carry a list filter of its own.
   const drawn = isDrawnFor(first?.search, filter) ? first?.blog?.list : null;

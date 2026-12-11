@@ -35,7 +35,7 @@ describe('the closing row', () => {
       'What has to work, where is it today, and what does success look like?'
     );
     expect(CLOSE.line).toBe(
-      'Book 20 minutes opens an email to me with those three questions in it, and I answer with a time.'
+      'Talk about a role starts an email to me with those three questions in it, and I answer with a time.'
     );
     expect(html).toMatch(/^<section[^>]+data-mock="close"/);
     expect(html).toContain('class="op-ask" data-mock="close-ask"');

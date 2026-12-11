@@ -7,7 +7,7 @@ import { openTheYard } from './app';
  * column's last card, the voice under the quote, ends level with the main column's roles row, so no band of empty
  * ground sits under either column, and the quote and the voice share the spare height, so neither stands alone with
  * all of it (levelanchor1208). From 640 the three first moves stand on the four proof tiles' edges: See the work across
- * the first two, Resume (PDF) and Book 20 minutes one each, all three one height, and each button's words (icon and
+ * the first two, Resume (PDF) and Talk about a role one each, all three one height, and each button's words (icon and
  * arrow included) centred in it.
  */
 async function openReview(page: Page, width: number) {
@@ -80,7 +80,7 @@ for (const width of [640, 1280, 1440, 1920]) {
     });
     expect(measured.tiles).toHaveLength(4);
     expect(measured.buttons).toHaveLength(3);
-    // See the work spans the first two tiles; Resume (PDF) and Book 20 minutes stand under one each.
+    // See the work spans the first two tiles; Resume (PDF) and Talk about a role stand under one each.
     const under = [
       [0, 1],
       [2, 2],

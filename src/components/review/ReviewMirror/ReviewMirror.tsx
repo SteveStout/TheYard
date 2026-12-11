@@ -1,8 +1,8 @@
 /**
  * Does:      Draws the review route's second first screen, at /?view=review&for=ai (ADR: The review route gives a reason
  *            before it asks, the addendum on the mirror): written to the hiring manager's own problem with AI-written
- *            code, the answer in his own words, the one primary move to what this version had to pass with Book 20
- *            minutes and the gold resume button beside it, the byline, two record tiles and the live gate panel. Every button reports
+ *            code, the answer in his own words, the one primary move to what this version had to pass with Talk about a
+ *            role and the gold resume button beside it, the byline, two record tiles and the live gate panel. Every button reports
  *            its action; the strip of names under it is the page's own section (ReviewPage.tsx draws it).
  * Does not:  Read the API (useReviewReadings.ts does) or hold the words (reviewMirror.ts does).
  * Used by:   ReviewPage.tsx.
