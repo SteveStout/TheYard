@@ -523,6 +523,15 @@ describe('the rendering service', () => {
     expect(html).toContain('data-mock="whatthis"');
     expect(html).toContain(escapeHtml(WHAT_THIS_IS.lead));
     for (const door of WHAT_THIS_IS_DOORS) expect(html).toContain(escapeHtml(door.label));
+    // Each door's gold square is an element of its own, hidden from a screen reader, its place in the wave beside it.
+    const squares = [...html.matchAll(/<span[^>]*data-mock="whatthis-square"[^>]*>/g)].map(
+      (match) => match[0]
+    );
+    expect(squares).toHaveLength(WHAT_THIS_IS_DOORS.length);
+    squares.forEach((square, index) => {
+      expect(square).toContain('aria-hidden="true"');
+      expect(square).toContain(`--i:${index}`);
+    });
     // Start here: the review route, then the author, the inventory and the resume (ADR-082's addendum).
     const at = [
       'landing-banner-review',

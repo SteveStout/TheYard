@@ -2,8 +2,9 @@
  * Does:      Lays out the block that says what the site is, ported rule by rule from the identity1210 redraw: a glass
  *            tile 16 px under what stands above it, a dark green rule down its left, the lead, and the doors behind
  *            gold squares, in three columns from 1024 px (two rows, a square; the scale's desk step nearest the
- *            redraw's 900) and two below. Under 640 the lines under the labels are not drawn and the tile is a step
- *            tighter, so the first move and the review route's doors stay on a phone's first screen.
+ *            redraw's 900) and two below; the squares wave, one after another, every six seconds, and stand still
+ *            for a reader who asks for less motion. Under 640 the lines under the labels are not drawn and the tile
+ *            is a step tighter, so the first move and the review route's doors stay on a phone's first screen.
  * Does not:  Draw the glass or the gold rule on top (panels.css does, through .op-glass and .op-tile).
  * Used by:   WhatThisIs.tsx.
  */
@@ -47,15 +48,44 @@
   padding-left: 1rem;
 }
 
-/* The gold square before each door. */
-.item::before {
-  content: '';
+/* The gold square before each door, a real element so the browser can count its motion: one after another, 450 ms
+   apart, each turns, grows and flashes gold-light inside the first 14% of a six-second loop, then rests (idmobile1211).
+   The words never move. */
+.square {
   position: absolute;
   left: 0;
   top: 0.5em;
   width: 0.42rem;
   height: 0.42rem;
   background: var(--color-gold);
+  transform-origin: 50% 50%;
+  animation: whatthisWave 6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 450ms);
+}
+
+@keyframes whatthisWave {
+  0%,
+  14%,
+  100% {
+    transform: rotate(0) scale(1);
+    background: var(--color-gold);
+  }
+
+  5% {
+    transform: rotate(45deg) scale(1.25);
+    background: var(--color-gold-light);
+  }
+
+  9% {
+    transform: rotate(90deg) scale(1);
+    background: var(--color-gold);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .square {
+    animation: none;
+  }
 }
 
 .link {
@@ -91,7 +121,11 @@
   /* On a phone the tile is a step tighter, so the review route's six doors stay on its first screen (ADR-154). */
   .block {
     margin-top: var(--space-2);
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .list {
+    gap: var(--space-2) var(--space-3);
   }
 
   .lead {

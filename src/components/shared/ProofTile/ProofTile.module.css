@@ -62,7 +62,7 @@
 @media (max-width: 639.98px) {
   .tile {
     display: grid;
-    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-columns: 76px minmax(0, 1fr);
     column-gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
   }

@@ -1,14 +1,15 @@
 /**
  * Does:      Draws the block that says what the site is, on both sales pages' first screen under the hello or the lede
  *            (ADR: The site says what it is on its first screen), as the identity1210 redraw draws it: one glass tile
- *            with the lead, "What this is:" in bold, and with doors the six doors under it, each a gold square, its
- *            label and the line under it with the page's live counts filled in. A door that leaves the site opens a
- *            new tab. The home page draws the doors; the review route draws the lead alone, its roles row already
- *            holding the doors.
+ *            with the lead, "What this is:" in bold, and with doors the six doors under it, each a gold square (its
+ *            place in the wave handed to the CSS as --i), its label and the line under it with the page's live counts
+ *            filled in. A door that leaves the site opens a new tab. The home page draws the doors; the review route
+ *            draws the lead alone, its roles row already holding the doors.
  * Does not:  Hold a word (whatThisIs.ts does), read an answer (the page hands the counts in) or place itself (PageHead's
  *            framing slot does).
  * Used by:   LandingHead.tsx, ReviewVerdict.tsx.
  */
+import type { CSSProperties } from 'react';
 import {
   doorLine,
   WHAT_THIS_IS,
@@ -39,13 +40,19 @@ export function WhatThisIs({
       </p>
       {doors && (
         <ul className={styles.list} data-mock="whatthis-list">
-          {WHAT_THIS_IS_DOORS.map((door) => (
+          {WHAT_THIS_IS_DOORS.map((door, index) => (
             <li
               key={door.key}
               className={styles.item}
               data-mock="whatthis-item"
               data-key={door.key}
             >
+              <span
+                className={styles.square}
+                data-mock="whatthis-square"
+                aria-hidden="true"
+                style={{ '--i': index } as CSSProperties}
+              />
               <a
                 className={styles.link}
                 href={door.href}

@@ -101,10 +101,11 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
       ).toBeLessThanOrEqual(1);
     // 17. The four moves stand on the proof tiles' left and right edges; from 1280, beside the side, the side ends on
     // the moves' bottom line (squaremoves1201).
-    // The pills themselves, so a row that is wider than its last pill does not pass.
+    // The pills themselves, so a row that is wider than its last pill does not pass; the ones drawn (on a phone the
+    // auction move is not, idmobile1211).
     const proof = (await page.locator('[data-mock="home-proof"]').boundingBox())!;
     const row = (await page.locator('[data-mock="home-moves"]').boundingBox())!;
-    const pills = await boxes(page, '[data-mock="home-moves"] > a');
+    const pills = (await boxes(page, '[data-mock="home-moves"] > a')).filter((pill) => pill.height);
     const left = Math.min(...pills.map((pill) => pill.left));
     const right = Math.max(...pills.map((pill) => pill.right));
     expect(Math.abs(left - proof.x), `${at}: the moves' left edge`).toBeLessThanOrEqual(2);
@@ -124,12 +125,17 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
     expect(sideways, `${at}: sideways`).toBeLessThanOrEqual(0);
-    // 14 and 15. The primary move is on the first screen at 1568 by 900 and at 390 by 844.
+    // 14 and 15. The primary move is on the first screen at 1568 by 900 and at 390 by 844; at 390 the first proof
+    // tile starts on it too (idmobile1211: the moves in two rows, the tile at 806 in its picture, 938 before).
     if (width === 1568 || width === 390)
       expect(
         await bottomOf(page, 'landing-primary'),
         `${at}: the primary move`
       ).toBeLessThanOrEqual(height);
+    if (width === 390)
+      expect(proof.y, `${at}: the first proof tile starts on the first screen`).toBeLessThan(
+        height
+      );
   }
 });
 
@@ -358,7 +364,8 @@ test('on a phone the home page’s dock comes on after the moves, and Talk about
 });
 
 // The sales look on the home page (ADR: The sales pages set the site's look), from the saleshome1120 picture: the first row's
-// four moves in order, each the row's width on a phone; the band is the dark live panel, its head and LIVE tag over
+// four moves in order, on a phone the primary the row's width and Resume and Talk about a role side by side under it,
+// the auction move not drawn (idmobile1211); the band is the dark live panel, its head and LIVE tag over
 // four readings, four across at a desk and two by two on a phone; every section numbered 01 to 08; the close asks the
 // review route's question, its heading for a screen reader still "Next step".
 for (const [width, height] of [
@@ -409,14 +416,31 @@ for (const [width, height] of [
     await expect(moves.nth(3)).toHaveAttribute('href', '/?view=inventory');
     await expect(moves.nth(3)).toHaveClass(/op-pill-secondary/);
     const rowBox = (await row.boundingBox())!;
-    // Each of the four buttons a thumb tall.
-    for (const move of await moves.all()) {
+    // Each button drawn a thumb tall.
+    const drawn = width === 390 ? (await moves.all()).slice(0, 3) : await moves.all();
+    for (const move of drawn) {
       const box = (await move.boundingBox())!;
       expect(box.height, 'a move is a thumb tall').toBeGreaterThanOrEqual(44);
-      if (width === 390)
-        expect(Math.abs(box.width - rowBox.width), 'each move the row’s width').toBeLessThanOrEqual(
-          1
-        );
+    }
+    if (width === 390) {
+      // Two rows: the primary the row's width, the resume and Talk about a role halves of the row under it, side by
+      // side; the auction move stays in the page and is not drawn, the card's Car auction demo door going there.
+      await expect(moves.nth(3)).toBeHidden();
+      const [primary, resume, book] = await Promise.all(
+        drawn.map(async (move) => (await move.boundingBox())!)
+      );
+      expect(
+        Math.abs(primary.width - rowBox.width),
+        'the primary the row’s width'
+      ).toBeLessThanOrEqual(1);
+      expect(Math.abs(resume.y - book.y), 'Resume and Talk on one row').toBeLessThanOrEqual(1);
+      expect(resume.y, 'under the primary').toBeGreaterThanOrEqual(primary.y + primary.height);
+      expect(Math.abs(resume.x - rowBox.x), 'the resume on the left edge').toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(book.x + book.width - (rowBox.x + rowBox.width)),
+        'Talk on the right edge'
+      ).toBeLessThanOrEqual(1);
+      expect(rowBox.height, 'two rows, not four').toBeLessThanOrEqual(110);
     }
     if (width === 1440) {
       // The four buttons share one line under the head's tiles (squaremoves1201).
@@ -469,6 +493,70 @@ for (const [width, height] of [
     await expect(page.getByTestId('book-sheet')).toBeVisible();
   });
 }
+// The six gold squares in what the site is wave forever, one after another (idmobile1211, ADR-157's addendum on the
+// moving squares): each a real element so the browser counts its motion, six seconds a loop, the words still. A reader
+// who asks for less motion sees them stand.
+test('the what-this-is squares keep moving, and the words beside them do not', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    reducedMotion: 'no-preference',
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  await openTheYard(page, '/');
+  const squares = page.locator('[data-mock="whatthis-item"] > [data-mock="whatthis-square"]');
+  await expect(squares).toHaveCount(6);
+  const motion = await squares.evaluateAll((all) =>
+    all.map((square) => {
+      const style = getComputedStyle(square);
+      return {
+        running: square.getAnimations().length,
+        loops: style.animationIterationCount,
+        takes: style.animationDuration,
+        hidden: square.getAttribute('aria-hidden'),
+      };
+    })
+  );
+  for (const square of motion)
+    expect(square).toEqual({ running: 1, loops: 'infinite', takes: '6s', hidden: 'true' });
+  const still = await page
+    .locator('[data-mock="whatthis-item"] a')
+    .evaluateAll((all) => all.map((link) => link.getAnimations({ subtree: true }).length));
+  expect(still).toEqual([0, 0, 0, 0, 0, 0]);
+  await context.close();
+});
+
+test('with reduced motion the what-this-is squares stand still', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openTheYard(page, '/');
+  const squares = page.locator('[data-mock="whatthis-square"]');
+  await expect(squares).toHaveCount(6);
+  expect(
+    await squares.evaluateAll((all) => all.map((square) => square.getAnimations().length))
+  ).toEqual([0, 0, 0, 0, 0, 0]);
+});
+
+// On the narrowest phone the two half-width moves still say their words on one line, inside the pill.
+test('at 360 Resume (PDF) and Talk about a role each sit on one line inside their pill', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await openTheYard(page, '/');
+  for (const id of ['landing-resume', 'landing-book']) {
+    const move = page.getByTestId(id);
+    const fit = await move.evaluate((a) => ({
+      inside: a.scrollWidth <= a.clientWidth,
+      tall: a.clientHeight,
+    }));
+    expect(fit.inside, `${id} fits its pill`).toBe(true);
+    expect(fit.tall, `${id} is one line`).toBeLessThanOrEqual(50);
+  }
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  );
+  expect(sideways, 'nothing scrolls sideways at 360').toBeLessThanOrEqual(0);
+});
 // #endregion home-look
 
 // #region the-dial-the-tiles-the-targets
