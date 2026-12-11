@@ -56,6 +56,9 @@ export function readAllLine(count: number | null): string {
   return count === null ? 'All recommendations' : `All ${count} recommendations`;
 }
 
+/** The way on at the newest post's foot, from 1280 where the card takes the side's spare height. */
+export const NEWEST_DOOR = 'Read the post';
+
 /** The newest post's badge: "New post" while the sidebar's own rule calls it new (under a week old), else "Latest post". */
 export function newestBadge(publishedAt: string | undefined, nowMs: number): string {
   return isNew(publishedAt, nowMs) ? 'New post' : 'Latest post';

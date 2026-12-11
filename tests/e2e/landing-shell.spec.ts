@@ -160,10 +160,10 @@ for (const width of [390, 1440]) {
     expect(photo.y + photo.height).toBeLessThanOrEqual(screen);
     const primary = (await page.getByTestId('landing-primary').boundingBox())!;
     expect(primary.y + primary.height).toBeLessThanOrEqual(screen);
-    // At a desk the whole head, side included, ends above 700 px.
+    // At a desk the whole head, side included, ends on the first screen: the identity1210 redraw's four moves at 828.
     if (width === 1440) {
       const head = (await page.getByTestId('landing-head').boundingBox())!;
-      expect(head.y + head.height).toBeLessThan(700);
+      expect(head.y + head.height).toBeLessThan(screen);
     }
     // The head names its two, What colleagues say its four, and nobody is in both.
     const side = page.locator('[data-mock="hero-side"]');

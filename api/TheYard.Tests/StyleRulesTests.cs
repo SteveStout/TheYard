@@ -396,6 +396,7 @@ public class StyleRulesTests
         ["src/app/App.module.css"] = "the rule under the phone's header, the site name on it, its focus rings",
         ["src/app/InventoryView.module.css"] = "the inventory title's underline, the ring round Load more",
         ["src/components/shared/Verified/Verified.module.css"] = "the thin edge round the Verified seal and its check, and the rule over its way on",
+        ["src/components/shared/WhatThisIs/WhatThisIs.module.css"] = "the small square before each of the six doors under what the site is, as the identity1210 redraw draws them",
         ["src/components/shared/Strengths/Strengths.module.css"] = "the 3 px rule over each strength and its number in the bar's dark tone, about 6 to 1 on white, as the strengths1201 picture draws them",
         ["src/components/layout/SideNav/SideNav.module.css"] = "the rule under the rail's brand block, the site name on it, its focus rings, the Blog row's NEW POST trim",
         ["src/components/landing/PulseBand/PulseBand.module.css"] = "the home page's band on the dark live panel, as the saleshome1120 picture draws it: the light gold marks set through the chart tokens, the gauges' fill and the bars, and the light gold links with their gold underline, never on a light ground",

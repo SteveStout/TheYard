@@ -187,6 +187,7 @@ public static class DocumentationCatalog
         ["adr-the-review-routes-first-screen-holds-every-door"] = "docs/decisions/ADR-154-the-review-routes-first-screen-holds-every-door.md",
         ["adr-square-on-a-desk"] = "docs/decisions/ADR-155-square-on-a-desk.md",
         ["adr-a-decided-no-sends-itself"] = "docs/decisions/ADR-156-a-decided-no-sends-itself.md",
+        ["adr-the-site-says-what-it-is-on-its-first-screen"] = "docs/decisions/ADR-@ADR@-the-site-says-what-it-is-on-its-first-screen.md",
         ["incidents"] = "docs/incidents/INCIDENTS.md",
         ["inc-001-the-share-that-billed-for-looking"] = "docs/incidents/INC-001-the-share-that-billed-for-looking.md",
         ["style-guide"] = "docs/style/STYLE-GUIDE.md",

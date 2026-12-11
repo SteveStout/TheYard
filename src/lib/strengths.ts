@@ -6,7 +6,7 @@
  *            hook's own), the named recommendations from data/recommendations.json, the decision records from the
  *            library, and the published posts from the blog list's total, which the page reads.
  * Does not:  Read the blog (useBlogPosts.ts does) or draw anything (components/shared/Strengths does); no React in here.
- * Used by:   Strengths.tsx, strengths.test.ts.
+ * Used by:   Strengths.tsx, LandingHead.tsx, strengths.test.ts.
  */
 import RELEASES from 'virtual:release-facts';
 import file from '../../data/recommendations.json';

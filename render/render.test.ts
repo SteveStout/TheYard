@@ -6,6 +6,7 @@ import serverSource from './server.mjs?raw';
 import { cutAtRoot, ROOT_END, ROOT_START } from './page';
 import { createRenderer, EDGE_RULE, EDGE_VARY, postFor, RENDERED_HEADER } from './render';
 import { REVIEW_STOPS } from '../src/lib/reviewStops';
+import { WHAT_THIS_IS, WHAT_THIS_IS_DOORS } from '../src/lib/whatThisIs';
 import recommendations from '../data/recommendations.json';
 
 /** Text as React writes it into HTML: the five characters an attribute or a text node escapes. */
@@ -378,6 +379,9 @@ describe('the rendering service', () => {
     // The first screen: the claim, the live tile's figure read here so nothing moves, and the one quote.
     expect(html).toContain('Production .NET that stays up.');
     expect(html).toContain('3,010');
+    // What the site is, the lead alone: the roles row under the moves holds the doors.
+    expect(html).toContain(escapeHtml(WHAT_THIS_IS.lead));
+    expect(html).not.toContain('data-mock="whatthis-item"');
     const henry = recommendations.recommendations.find((entry) => entry.name === 'Henry Crans');
     expect(henry).toBeDefined();
     expect(html).toContain(escapeHtml(henry!.pull));
@@ -515,6 +519,10 @@ describe('the rendering service', () => {
     expect(html).toContain('Built with AI. Gated so quality never slides.');
     expect(html).toContain('Check my work in 2 minutes');
     expect(html).toContain('Browse the live auction');
+    // What the site is, under the hello, with its six doors (ADR: The site says what it is on its first screen).
+    expect(html).toContain('data-mock="whatthis"');
+    expect(html).toContain(escapeHtml(WHAT_THIS_IS.lead));
+    for (const door of WHAT_THIS_IS_DOORS) expect(html).toContain(escapeHtml(door.label));
     // Start here: the review route, then the author, the inventory and the resume (ADR-082's addendum).
     const at = [
       'landing-banner-review',

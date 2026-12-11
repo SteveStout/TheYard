@@ -1,16 +1,20 @@
 /**
  * Does:      Draws the home page's newest post on its first screen, under the chart and its link, as the picture draws
  *            it: one link to the post with its badge ("New post" while it is under a week old, else "Latest post"), its
- *            title and its reading time. Its row keeps its height while the posts are read, so nothing under it moves
- *            when it fills; with no post, or a read that fails, it is not drawn.
- * Does not:  Read the posts on its own (useBlogPosts.ts reads them once for the page, the same read as Latest posts).
+ *            title and its reading time. From 1280, where the side ends on the moves' bottom line and this card takes the
+ *            spare height, it also draws the post's own summary (clamped at eight lines) and "Read the post" at its foot,
+ *            a part of the one link; a post with no summary draws the title and the door only. Its row keeps its height
+ *            while the posts are read, so nothing under it moves when it fills; with no post, or a read that fails, it
+ *            is not drawn.
+ * Does not:  Read the posts on its own (useBlogPosts.ts reads them once for the page, the same read as Latest posts) or
+ *            hold a word (landingMoves.ts does).
  * Used by:   LandingHead.tsx.
  */
 import type { MouseEvent } from 'react';
 import { useBlogPosts } from '../../../hooks/useBlogPosts';
 import { postLink } from '../../../lib/blog';
 import { minutesLine } from '../../../lib/blogFilter';
-import { newestBadge } from '../../../lib/landingMoves';
+import { NEWEST_DOOR, newestBadge } from '../../../lib/landingMoves';
 import styles from './NewestPost.module.css';
 
 export function NewestPost({ onOpenBlog }: { onOpenBlog: (slug: string) => void }) {
@@ -37,6 +41,14 @@ export function NewestPost({ onOpenBlog }: { onOpenBlog: (slug: string) => void 
       <span className={styles.badge}>{newestBadge(post.published_at, posts.readAt)}</span>
       <span className={styles.title}>{post.title}</span>
       <span className={styles.meta}>{minutesLine(post.reading_minutes)}</span>
+      {post.summary.trim() !== '' && (
+        <span className={styles.summary} data-mock="newest-summary">
+          {post.summary}
+        </span>
+      )}
+      <span className={styles.door} data-mock="newest-door">
+        {NEWEST_DOOR} <i aria-hidden="true">→</i>
+      </span>
     </a>
   );
 }

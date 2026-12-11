@@ -1,0 +1,109 @@
+/**
+ * Does:      Lays out the block that says what the site is, ported rule by rule from the identity1210 redraw: a glass
+ *            tile 16 px under what stands above it, a dark green rule down its left, the lead, and the doors behind
+ *            gold squares, in three columns from 1024 px (two rows, a square; the scale's desk step nearest the
+ *            redraw's 900) and two below. Under 640 the lines under the labels are not drawn and the tile is a step
+ *            tighter, so the first move and the review route's doors stay on a phone's first screen.
+ * Does not:  Draw the glass or the gold rule on top (panels.css does, through .op-glass and .op-tile).
+ * Used by:   WhatThisIs.tsx.
+ */
+.block {
+  display: grid;
+  gap: 10px;
+  margin: var(--space-4) 0 0;
+  padding: 14px var(--space-5) 16px;
+  border-left: 3px solid var(--color-green-dark);
+}
+
+.lead {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+
+.lead strong {
+  color: var(--color-heading);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.item {
+  position: relative;
+  min-width: 0;
+  padding-left: 1rem;
+}
+
+/* The gold square before each door. */
+.item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 0.42rem;
+  height: 0.42rem;
+  background: var(--color-gold);
+}
+
+.link {
+  display: grid;
+  gap: 1px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.link strong {
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+.link:hover strong {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.say {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+@media (max-width: 639.98px) {
+  /* On a phone the tile is a step tighter, so the review route's six doors stay on its first screen (ADR-154). */
+  .block {
+    margin-top: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .lead {
+    font-size: var(--text-base);
+    line-height: 1.35;
+  }
+
+  .item {
+    min-height: 24px;
+  }
+
+  .say {
+    display: none;
+  }
+}

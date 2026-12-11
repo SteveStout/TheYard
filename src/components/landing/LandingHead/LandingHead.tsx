@@ -1,25 +1,32 @@
 /**
  * Does:      Draws the home page's head (profileaudit1127, H1 to H4; ADR-082 and ADR-142, the addenda on the head with
  *            his face) through the shared page head the review route, About and the blog open with: the name line, the
- *            review route's claim as the page's one h1, his photo beside "Hi, I'm Steve.", three proof tiles, the team
+ *            review route's claim as the page's one h1, his photo beside "Hi, I'm Steve.", the block that says what the
+ *            site is with its six doors and their live counts (WhatThisIs), three proof tiles, the team
  *            first and the two from the record (each a door to its case on the review route), the four moves (Check my
  *            work, the resume, Book 20 minutes and the live auction, the fourth pill; before the tiles on a phone), and
  *            at the side the two colleagues the head names (voices.ts, hero), the first as the lead quote and the
  *            second as a voice, over the newest post. The primary move's arrow nudges right when the moves are first
  *            seen.
- * Does not:  Read the API (the page hands in the one recommendations answer), hold a word (reviewVerdict.ts,
- *            landingMoves.ts, hello.ts and voices.ts do) or lay out the grid (PageHead does); its title, tiles and side
+ * Does not:  Read the API itself (the page hands in the one recommendations answer, the posts are the page's one read
+ *            and useStoreTotal.ts reads the store's size), hold a word (reviewVerdict.ts, landingMoves.ts, hello.ts,
+ *            whatThisIs.ts and voices.ts do) or lay out the grid (PageHead does); its title, tiles and side
  *            take the review route's own rules (ReviewVerdict.module.css), as the picture draws them.
  * Used by:   Landing.tsx.
  */
 import type { MouseEvent } from 'react';
+import { useBlogPosts } from '../../../hooks/useBlogPosts';
 import { useFirstSeen } from '../../../hooks/useFirstSeen';
+import { useStoreTotal } from '../../../hooks/useStoreTotal';
+import { figures } from '../../../lib/landingProof';
 import { MOVES } from '../../../lib/landingMoves';
 import type { Recommendation } from '../../../lib/recommendations';
 import { REVIEW_ADDRESS } from '../../../lib/reviewStops';
 import { BOOK_ADDRESS, RECORD_TILES, TEAM_TILE, VERDICT } from '../../../lib/reviewVerdict';
 import { plainClick } from '../../../lib/sectionScroll';
+import { BUILD_COUNTS } from '../../../lib/strengths';
 import { VOICES, voiceOf } from '../../../lib/voices';
+import { countWords } from '../../../lib/whatThisIs';
 import { LINKS } from '../../../library/sections';
 import { ReviewLeadQuote } from '../../review/ReviewLeadQuote';
 import verdict from '../../review/ReviewVerdict/ReviewVerdict.module.css';
@@ -27,6 +34,7 @@ import { PageHead } from '../../shared/PageHead';
 import { PdfMark } from '../../shared/PdfMark';
 import { ProofTile } from '../../shared/ProofTile';
 import { Voice } from '../../shared/Voice';
+import { WhatThisIs } from '../../shared/WhatThisIs';
 import { HelloLine } from '../HelloLine';
 import { NewestPost } from '../NewestPost';
 import styles from '../Landing/Landing.module.css';
@@ -62,6 +70,15 @@ export function LandingHead({
   // The holder of the primary move's nudge.
   const [moves] = useFirstSeen<HTMLDivElement>();
   const [lead, voice] = VOICES.hero;
+  // The block's counts, each from an answer the page already reads (the posts once for the page, shared).
+  const posts = useBlogPosts();
+  const vehicles = useStoreTotal();
+  const counts = {
+    recommendations: countWords(recommendations?.length ?? null, figures),
+    posts: countWords(posts.state === 'ready' ? posts.list.total : null, figures),
+    records: countWords(BUILD_COUNTS.records, figures),
+    vehicles,
+  };
   return (
     <PageHead
       testId="landing-head"
@@ -76,6 +93,7 @@ export function LandingHead({
       titleClass={verdict.title}
       titleLevel={titleLevel}
       greeting={<HelloLine />}
+      framing={<WhatThisIs doors counts={counts} />}
       sideLabel="Who vouches for him"
       sideMock="hero-side"
       sideClass={`${verdict.side} ${styles.heroSide}`}

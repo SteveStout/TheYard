@@ -1,7 +1,8 @@
 /**
  * Does:      Lays out the newest post as the home page's picture draws it (its .eh-newpost, ported rule by rule): one
  *            line the width of its column, the badge, the title and the reading time, a thumb tall at least; on a phone
- *            the title takes a row of its own.
+ *            the title takes a row of its own. From 1280, ported from the identity1210 redraw, the card fills the side's
+ *            spare height: the badge and the reading time on one row, the title, the summary and the door at its foot.
  * Does not:  Draw the glass or the gold rule (panels.css does, through .op-glass and .op-tile).
  * Used by:   NewestPost.tsx.
  */
@@ -54,6 +55,58 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
+}
+
+/* The summary and the door are drawn only where the card has the height for them. */
+.summary,
+.door {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .post {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto 1fr auto;
+    align-items: start;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .meta {
+    justify-self: end;
+  }
+
+  .title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .summary {
+    display: -webkit-box;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 8;
+    line-clamp: 8;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  .door {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 4;
+    color: var(--color-accent);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+  }
+
+  .door i {
+    font-style: normal;
+  }
 }
 
 @media (max-width: 639.98px) {

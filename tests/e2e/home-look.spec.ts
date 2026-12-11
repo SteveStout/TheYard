@@ -7,9 +7,10 @@ import { answerBlog, made } from './blogFake';
  * The home page's look is an exit criterion (RULE 82; ADR-082, the addendum on the home page's order): the rules read
  * off its whole-page picture, held at every width the picture was measured at. A rule, never a typed figure.
  */
+// 1568 is read at 900 since identity1210: the redraw's first screen, the block that says what the site is above the moves.
 const WIDTHS = [
   [1920, 1080],
-  [1568, 772],
+  [1568, 900],
   [1440, 900],
   [1280, 800],
   [1024, 768],
@@ -83,11 +84,11 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
       const gap = part.top - parts[index].bottom;
       expect(Math.abs(gap - 20), `${at}: gap above ${index + 2} is ${gap}`).toBeLessThanOrEqual(2);
     }
-    // 13. Height: under 5,000 at 1568 and under 10,100 on a phone (the strengths1201 picture, 02 Strengths under 01
-    // Verified: 4,785 and 9,964; the verified1129 picture before it, 4,176 and 8,248).
+    // 13. Height: under 5,300 at 1568 and under 10,800 on a phone (the identity1210 redraw, what the site is under the
+    // hello and Who I am in 01 Verified: 5,218 and 10,676; the strengths1201 picture before it, 4,785 and 9,964).
     const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-    if (width === 1568) expect(tall, `${at}: page height`).toBeLessThan(5000);
-    if (width === 390) expect(tall, `${at}: page height`).toBeLessThan(10100);
+    if (width === 1568) expect(tall, `${at}: page height`).toBeLessThan(5300);
+    if (width === 390) expect(tall, `${at}: page height`).toBeLessThan(10800);
     // 16. Start here: four doors in one row of one height from 1280; two by two under it.
     const doors = await boxes(page, '[data-testid="landing-start"] li');
     expect(doors).toHaveLength(4);
@@ -123,7 +124,7 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
     expect(sideways, `${at}: sideways`).toBeLessThanOrEqual(0);
-    // 14 and 15. The primary move is on the first screen at 1568 by 772 and at 390 by 844.
+    // 14 and 15. The primary move is on the first screen at 1568 by 900 and at 390 by 844.
     if (width === 1568 || width === 390)
       expect(
         await bottomOf(page, 'landing-primary'),
@@ -291,18 +292,21 @@ test('at 390 the posts and the voices stack, every card shown and the 06 link in
   ).toHaveCount(1);
 });
 
-// 14. At 1568 by 772: the name line, the heading, his photo, the primary move, the lead quote and the newest post are
-// on the first screen (profileaudit1127: the live readings stand under the gate card now).
-test('at 1568 by 772 the first screen says who this is, what he claims, what to press and the newest post', async ({
+// 14. At 1568 by 900: the name line, the heading, his photo, what the site is, the primary move, the lead quote and the
+// newest post are on the first screen (profileaudit1127: the live readings stand under the gate card now; identity1210:
+// the block that says what the site is moved the moves down 112 px, so the first screen is the redraw's 900).
+test('at 1568 by 900 the first screen says who this is, what he claims, what the site is, what to press and the newest post', async ({
   page,
 }) => {
   await answerBlog(page, POSTS);
-  await page.setViewportSize({ width: 1568, height: 772 });
+  await page.setViewportSize({ width: 1568, height: 900 });
   await openTheYard(page, '/');
   for (const shown of ['landing-name', 'landing-primary', 'landing-lead-quote', 'landing-newest'])
-    expect(await bottomOf(page, shown), shown).toBeLessThanOrEqual(772);
+    expect(await bottomOf(page, shown), shown).toBeLessThanOrEqual(900);
+  const what = (await page.locator('[data-mock="whatthis"]').boundingBox())!;
+  expect(what.y + what.height, 'what the site is').toBeLessThanOrEqual(900);
   const photo = (await page.locator('[data-mock="hello"] img').boundingBox())!;
-  expect(photo.y + photo.height, 'his photo').toBeLessThanOrEqual(772);
+  expect(photo.y + photo.height, 'his photo').toBeLessThanOrEqual(900);
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
   await expect(page.getByTestId('landing-name')).toHaveText(
     /Steven Stout\s*\/\s*Staff \.NET engineer\s*\/\s*Remote/
