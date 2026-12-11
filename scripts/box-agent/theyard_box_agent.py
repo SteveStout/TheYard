@@ -10,7 +10,7 @@ connection, behind the operator's key read from a file of mode 600. Standard lib
 """
 import datetime, http.client, json, os, signal, socket, subprocess, sys, time, urllib.parse
 
-VERSION = "3"
+VERSION = "4"
 TICK, SNAPSHOT_EVERY, KEEP_SNAPSHOTS, GPU_EVERY = 2.0, 30, 60, 5
 BACKOFF = [2, 4, 8, 16, 32, 60]
 CONFIG = os.path.expanduser("~/.config/theyard")
@@ -133,13 +133,14 @@ def gpu_marks():
                 marks[index]["slowdown" if "Slowdown" in name else "shutdown"] = float(digits) if digits.replace(".", "").isdigit() else None
     return marks
 
-GPU_QUERY = "uuid,index,utilization.gpu,utilization.encoder,memory.used,memory.total,temperature.gpu,power.draw,power.limit,power.max_limit,pstate,name"
+GPU_QUERY = "uuid,index,utilization.gpu,utilization.encoder,memory.used,memory.total,temperature.gpu,power.draw,power.limit,power.max_limit,pstate,name,power.default_limit"
 
 def parse_gpus(text, marks, read_at):
     """Each card in nvidia-smi's CSV answer to GPU_QUERY, named by its UUID, with the moment it was read.
 
-    power.limit is the cap the driver enforces now (gpucaps moves it); power.max_limit is the card's factory ceiling.
-    The name comes last so a comma in it cannot shift a figure.
+    power.limit is the cap the driver enforces now (gpucaps moves it); power.max_limit is the highest cap the driver
+    accepts; power.default_limit is the card's factory limit. The name comes after the figures and the factory limit is
+    read from the end of the line, so a comma in the name cannot shift a figure; a line without it still parses.
     """
     num = lambda v: float(v) if v.replace(".", "", 1).isdigit() else None
     found = []
@@ -149,10 +150,14 @@ def parse_gpus(text, marks, read_at):
             continue
         i = int(f[1])
         mark = marks[i] if i < len(marks) else {}
-        found.append({"index": i, "uuid": f[0], "name": ", ".join(f[11:]), "load": num(f[2]) or 0.0, "encoder_load": num(f[3]),
+        tail, default = f[11:], None
+        if len(tail) >= 2 and (num(tail[-1]) is not None or tail[-1].startswith("[")):
+            default, tail = num(tail[-1]), tail[:-1]
+        found.append({"index": i, "uuid": f[0], "name": ", ".join(tail), "load": num(f[2]) or 0.0, "encoder_load": num(f[3]),
                       "mem_used_b": int((num(f[4]) or 0) * 1048576), "mem_total_b": int((num(f[5]) or 0) * 1048576),
                       "temp": num(f[6]) or 0.0, "slowdown_temp": mark.get("slowdown"), "shutdown_temp": mark.get("shutdown"),
-                      "power_w": num(f[7]), "power_limit_w": num(f[8]), "power_max_limit_w": num(f[9]), "pstate": f[10], "read_at": read_at})
+                      "power_w": num(f[7]), "power_limit_w": num(f[8]), "power_max_limit_w": num(f[9]),
+                      "power_default_limit_w": default, "pstate": f[10], "read_at": read_at})
     return found
 
 def gpus(marks):

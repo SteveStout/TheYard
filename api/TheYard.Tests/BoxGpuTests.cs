@@ -5,9 +5,10 @@ namespace TheYard.Tests;
 
 /// <summary>
 /// The box's GPUs as the card and the live panel show them (ADR: The box reports itself, the addendum on the GPUs): each
-/// card named by its UUID and its role, never by an index that moves; the cap the driver enforces with the factory
-/// ceiling beside it; when the cards were read, and stale past two minutes or when the agent never said; and the box's
-/// own lines, amber at 75 °C or 85 % of the memory, red at 80 °C or 95 %.
+/// card named by its UUID and its role, never by an index that moves; the cap the driver enforces with the card's factory
+/// limit and the highest cap the driver accepts beside it; when the cards were read, in seconds while fresh and stale past
+/// two minutes or when the agent never said; and the box's own lines, amber at 75 °C or 85 % of the memory, red at 80 °C
+/// or 95 %.
 /// </summary>
 public sealed class BoxGpuTests
 {
@@ -18,16 +19,17 @@ public sealed class BoxGpuTests
     private static readonly DateTimeOffset Read = new(2026, 12, 10, 18, 56, 54, TimeSpan.Zero);
 
     /// <summary>
-    /// Both cards busy, as the version 3 agent parses nvidia-smi's CSV (BoxAgentTests holds the parse): the hot card at index
-    /// 1, 89 %, 57 °C, 226.1 W against its 220 W cap, factory 245 W; the steady card at index 0, 100 %, 60 °C, 161.6 W
-    /// against 160 W, factory 215 W. The load, temperature and draw are guard.log's at that poll.
+    /// Both cards busy, as the version 4 agent parses nvidia-smi's CSV (BoxAgentTests holds the parse): the hot card at index
+    /// 1, 89 %, 57 °C, 226.1 W against its 220 W cap, factory limit 245 W, highest cap 300 W; the steady card at index 0,
+    /// 100 %, 60 °C, 161.6 W against 160 W, factory limit 215 W, highest cap 240 W. The load, temperature and draw are
+    /// guard.log's at that poll.
     /// </summary>
     private static BoxSnapshot Busy() => BoxSamples.Snapshot(Read) with
     {
         Gpus =
         [
-            new(0, "NVIDIA GeForce RTX 2080", 100, 6121L * 1048576, 8192L * 1048576, 60, null, null, 161.6, 160, "P2", BoxGpuRules.Steady.Uuid, 41, 215, Read),
-            new(1, "NVIDIA GeForce RTX 2080", 89, 3027L * 1048576, 8192L * 1048576, 57, null, null, 226.1, 220, "P2", BoxGpuRules.Hot.Uuid, 0, 245, Read),
+            new(0, "NVIDIA GeForce RTX 2080", 100, 6121L * 1048576, 8192L * 1048576, 60, null, null, 161.6, 160, "P2", BoxGpuRules.Steady.Uuid, 41, 240, Read, 215),
+            new(1, "NVIDIA GeForce RTX 2080", 89, 3027L * 1048576, 8192L * 1048576, 57, null, null, 226.1, 220, "P2", BoxGpuRules.Hot.Uuid, 0, 300, Read, 245),
         ],
     };
 
@@ -64,17 +66,60 @@ public sealed class BoxGpuTests
     }
 
     [Fact]
-    public void A_busy_minute_reads_as_busy_with_the_enforced_cap_first_and_the_factory_ceiling_beside_it()
+    public void A_busy_minute_reads_as_busy_with_the_enforced_cap_first_and_the_factory_limit_and_highest_cap_beside_it()
     {
         var row = BoxRows.Gpus(Busy(), Now);
 
         Assert.Equal(["Card", "Load", "Encoder", "Memory", "Temp", "Power", "State"], row.Table!.Columns);
-        Assert.Equal(["hot (bottom) · GPU 1", "89 %", "0 %", "3.0 GiB of 8.0 GiB", "57 °C", "226 W of 220 W cap · factory 245 W", "P2"], Cells(row, 0));
-        Assert.Equal(["steady (top) · GPU 0", "100 %", "41 %", "6.0 GiB of 8.0 GiB", "60 °C", "162 W of 160 W cap · factory 215 W", "P2"], Cells(row, 1));
+        Assert.Equal(["hot (bottom) · GPU 1", "89 %", "0 %", "3.0 GiB of 8.0 GiB", "57 °C", "226 W of 220 W cap · factory 245 W · max 300 W", "P2"], Cells(row, 0));
+        Assert.Equal(["steady (top) · GPU 0", "100 %", "41 %", "6.0 GiB of 8.0 GiB", "60 °C", "162 W of 160 W cap · factory 215 W · max 240 W", "P2"], Cells(row, 1));
         Assert.Equal("as of 12:56:54, 12 s ago", row.Answer);
         Assert.Equal("good", row.Tone);
         Assert.Equal(89, BoxSource.Values(Busy())["gpu_hot"]);
         Assert.Equal(100, BoxSource.Values(Busy())["gpu_steady"]);
+    }
+
+    [Fact]
+    public void Agent_3_sends_no_factory_limit_so_the_highest_cap_reads_max_and_never_factory()
+    {
+        var agent3 = Busy() with { Gpus = [.. Busy().Gpus.Select(gpu => gpu with { PowerDefaultLimitW = null })] };
+        var row = BoxRows.Gpus(agent3, Now);
+
+        Assert.Equal("226 W of 220 W cap · max 300 W", Cells(row, 0)[5]);
+        Assert.Equal("162 W of 160 W cap · max 240 W", Cells(row, 1)[5]);
+    }
+
+    [Fact]
+    public void Each_power_figure_shows_only_when_the_agent_sent_it()
+    {
+        var hot = Busy().Gpus[1];
+
+        Assert.Equal("53 W of 215 W cap", BoxGpuRow.Power(Today().Gpus[0]));
+        Assert.Equal("226 W of 220 W cap · factory 245 W", BoxGpuRow.Power(hot with { PowerMaxLimitW = null }));
+        Assert.Equal("not read", BoxGpuRow.Power(hot with { PowerW = null }));
+    }
+
+    [Fact]
+    public void The_rule_line_names_the_cap_the_factory_limit_and_the_highest_cap()
+    {
+        var row = BoxRows.Gpus(Busy(), Now);
+
+        Assert.EndsWith(
+            "power is the draw against the cap the driver enforces, the factory limit and the highest cap the driver accepts beside it",
+            row.Detail[0].Text,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(119, "as of 12:56:54, 119 s ago", "good")]
+    [InlineData(120, "as of 12:56:54, 120 s ago", "good")]
+    [InlineData(122, "stale, as of 12:56:54, 2 min ago", "warning")]
+    public void A_fresh_reading_says_its_age_in_seconds_and_a_stale_one_in_minutes(int seconds, string answer, string tone)
+    {
+        var row = BoxRows.Gpus(Busy(), Read.AddSeconds(seconds));
+
+        Assert.Equal(answer, row.Answer);
+        Assert.Equal(tone, row.Tone);
     }
 
     [Fact]

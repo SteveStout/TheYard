@@ -82,6 +82,26 @@ public sealed class BoxRoutesTests(BoxRoutesTests.KeyedHost host) : IClassFixtur
     }
 
     [Fact]
+    public async Task The_factory_limit_and_the_highest_cap_an_agent_posts_reach_the_power_cell()
+    {
+        var body = JsonSerializer.SerializeToNode(BoxSamples.Snapshot(DateTimeOffset.UtcNow), Wire)!;
+        foreach (var gpu in body["gpus"]!.AsArray())
+        {
+            bool hot = gpu!["uuid"]!.GetValue<string>() == BoxGpuRules.Hot.Uuid;
+            gpu["power_default_limit_w"] = hot ? 245 : 215;
+            gpu["power_max_limit_w"] = hot ? 300 : 240;
+        }
+        Assert.Equal(200, (int)(await Post(Snapshot, body)).StatusCode);
+
+        using var card = JsonDocument.Parse(await host.CreateClient().GetStringAsync("/api/admin/cloud/box"));
+        var gpus = card.RootElement.GetProperty("rows").EnumerateArray().Single(row => row.GetProperty("key").GetString() == "gpus");
+        var power = gpus.GetProperty("table").GetProperty("rows").EnumerateArray().Select(cells => cells[5].GetProperty("text").GetString()).ToList();
+
+        Assert.EndsWith("cap · factory 245 W · max 300 W", power[0], StringComparison.Ordinal);
+        Assert.EndsWith("cap · factory 215 W · max 240 W", power[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_accepted_box_post_stays_out_of_the_ring_and_the_telemetry_and_a_refused_one_stays_in()
     {
         Assert.True(TheYard.Api.Shared.Activity.RequestRecorder.IsBoxPost("POST", Live, 200));
