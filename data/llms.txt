@@ -1,6 +1,6 @@
 # TheYard, by Steven Stout
 
-> TheYard is a used-vehicle auction platform that Steven Stout, a Staff .NET engineer, built and runs on Azure: 100,000 vehicles, live bidding, and the same build on Azure SQL Database and on Azure Cosmos DB, in .NET 10 and React. Every decision behind it is written down as a record and served from inside the app. Each document below is plain markdown, readable without running the app.
+> TheYard is the portfolio of Steven Stout, a Staff .NET engineer and software architect in the St. Louis area (C#, ASP.NET Core, Azure, SQL Server, React, TypeScript). It is a demo car auction he built and runs on Azure: 100,000 sample vehicles, live bidding, and the same build on Azure SQL Database and on Azure Cosmos DB, in .NET 11 and React. Every decision behind it is written down as a record and served from inside the app. Each document below is plain markdown, readable without running the app.
 
 ## About the author
 

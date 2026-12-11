@@ -116,8 +116,8 @@ on_main=$(git show origin/main:docs/CHANGELOG.md | versions | sed -n 1p)
 echo "version $below to $version, $moved"
 # #endregion the-version
 
-# The resume the site serves is the one locked on 11 December (RESUME-LOCK-2026-12-11.md), drawn with no ligatures.
-echo "dafe6f23da556a1c3ef86547f9224410df3dc6affd0862e7552d91ca5601d95d  api/TheYard.Api/wwwroot/docs/resume.pdf" | sha256sum -c --quiet ||
+# The resume the site serves is the one locked on 12 December (RESUME-LOCK-2026-12-12.md), drawn with no ligatures.
+echo "c4645976c8cd534ac26cb0dd44b799b584e4e2417e1d83086865577a381726f2  api/TheYard.Api/wwwroot/docs/resume.pdf" | sha256sum -c --quiet ||
   refuse "the served resume is not the locked one"
 
 # #region cloud-roles

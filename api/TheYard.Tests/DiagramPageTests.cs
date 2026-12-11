@@ -99,7 +99,9 @@ public class DiagramPageTests(WebApplicationFactory<Program> factory)
         {
             Assert.Contains($"property=\"{property}\"", body);
         }
-        Assert.InRange(AboutPage.Description.Length, 50, 160);
+        // What a search result shows: a title it does not cut, and a description of 120 to 160 characters.
+        Assert.InRange(AboutPage.Title.Length, 1, 65);
+        Assert.InRange(AboutPage.Description.Length, 120, 160);
         Assert.Contains($"href=\"{AskCloseHtml.ResumeAddress}\"", body);
         foreach (string profile in AboutPage.Profiles)
         {
@@ -125,9 +127,9 @@ public class DiagramPageTests(WebApplicationFactory<Program> factory)
         Assert.Equal(AboutPage.SameAs, root.GetProperty("sameAs").EnumerateArray().Select(item => item.GetString()!).ToArray());
         Assert.Equal([.. AboutPage.Profiles, "https://github.com/SteveStout"], AboutPage.SameAs);
         // What he knows and where he studied, both on his resume (ADR: Search engines are told about every post).
-        Assert.Equal(AboutPage.KnowsAbout, root.GetProperty("knowsAbout").EnumerateArray().Select(item => item.GetString()!).ToArray());
+        Assert.Equal(AboutPerson.KnowsAbout, root.GetProperty("knowsAbout").EnumerateArray().Select(item => item.GetString()!).ToArray());
         Assert.Equal("CollegeOrUniversity", root.GetProperty("alumniOf").GetProperty("@type").GetString());
-        Assert.Equal(AboutPage.AlumniOf, root.GetProperty("alumniOf").GetProperty("name").GetString());
+        Assert.Equal(AboutPerson.AlumniOf, root.GetProperty("alumniOf").GetProperty("name").GetString());
         JsonElement address = root.GetProperty("address");
         Assert.Equal("Saint Charles", address.GetProperty("addressLocality").GetString());
         Assert.Equal(new[] { "@type", "addressLocality", "addressRegion", "addressCountry" }, address.EnumerateObject().Select(field => field.Name).ToArray());
@@ -135,6 +137,33 @@ public class DiagramPageTests(WebApplicationFactory<Program> factory)
         string text = Regex.Replace(body, "\"@(context|type|id)\"", "");
         Assert.DoesNotMatch(@"[\w.+-]+@[\w-]+\.[\w.]+", text);
         Assert.DoesNotMatch(@"\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b", body);
+    }
+
+    /// <summary>
+    /// The two facts lines under the title line on /about, as the seo1210 mock draws them: the roles and the stack and
+    /// place, once, each fact its own list item on a line of its own so a crawler reads phrases, and the dot between two
+    /// facts drawn by the stylesheet, never typed.
+    /// </summary>
+    [Fact]
+    public void The_about_page_draws_the_roles_and_the_stack_once_under_the_title_line()
+    {
+        string body = AboutPage.Render("https://theyard.stevenstout.biz");
+
+        Assert.Single(Regex.Matches(body, "data-mock=\"about-facts\""));
+        Assert.Equal(["Staff Software Engineer and software architect", "Lead Software Engineer at Storee Construction"], AboutPage.Roles);
+        Assert.Equal(["C#, ASP.NET Core, Azure, SQL Server, Cosmos DB, React, TypeScript", "St. Louis area, fully remote"], AboutPage.Stack);
+        foreach ((string mock, string[] lines) in new[] { ("about-roles", AboutPage.Roles), ("about-stack", AboutPage.Stack) })
+        {
+            Match list = Regex.Match(body, $"<ul[^>]*data-mock=\"{mock}\">(.*?)</ul>", RegexOptions.Singleline);
+            Assert.True(list.Success, $"/about should draw {mock}");
+            Assert.Equal(lines.Select(WebUtility.HtmlEncode), Regex.Matches(list.Groups[1].Value, "<li>(.*?)</li>").Select(item => item.Groups[1].Value));
+            Assert.Contains("</li>\n<li>", list.Groups[1].Value, StringComparison.Ordinal);
+        }
+        int title = body.IndexOf("data-mock=\"about-title\"", StringComparison.Ordinal);
+        int facts = body.IndexOf("data-mock=\"about-facts\"", StringComparison.Ordinal);
+        int hook = body.IndexOf("<p>A Staff .NET engineer", StringComparison.Ordinal);
+        Assert.True(title > 0 && facts > title && hook > facts, $"title at {title}, facts at {facts}, the opening paragraph at {hook}");
+        Assert.DoesNotContain("\u00b7</li>", body, StringComparison.Ordinal);
     }
 
     /// <summary>
