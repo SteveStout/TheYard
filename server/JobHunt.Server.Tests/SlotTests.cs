@@ -317,7 +317,7 @@ public sealed class SlotTests
         Assert.Contains("Zephyr Labs, Staff Software Engineer - Web", prompt, StringComparison.Ordinal);
         Assert.Contains("\"needs Steve:\"", prompt, StringComparison.Ordinal);
         Assert.DoesNotContain("needs Steve", ClaudeArguments.Prompt(Lane.Apply, "/mnt/j", "/mnt/j/nightly/x", false), StringComparison.Ordinal);
-        Assert.Contains(await ApplyPostings.ReadAsync(morning.Share, Today, default), posting => posting.Source.StartsWith("APPLY-SWEEP-2026-10-28", StringComparison.Ordinal));
+        Assert.Contains(await ApplyPostings.ReadAsync(morning.Share, Today, [], default), posting => posting.Source.StartsWith("APPLY-SWEEP-2026-10-28", StringComparison.Ordinal));
         Assert.DoesNotContain(worklist, line => line.Contains("APPLY-SWEEP", StringComparison.Ordinal));
     }
 

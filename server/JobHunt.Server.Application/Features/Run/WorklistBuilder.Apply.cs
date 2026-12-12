@@ -57,11 +57,11 @@ public sealed partial class WorklistBuilder
 
     private async Task<(List<(Candidate Candidate, Posting Posting)> Candidates, List<Dropped> Dropped, List<Posting> Blockers)> ApplyCandidatesAsync(DayReads reads, string? linkedInClosed, bool dry, CancellationToken ct)
     {
+        var dropped = new List<Dropped>();
         var postings = reads.Role is { } role
             ? [new Posting(role.Company, role.Title, role.Url, string.Empty, role.Path, RunSlot.Day(role.LiveAt).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), await PounceMatchAsync(reads, role, dry, ct))]
-            : await ApplyPostings.ReadAsync(share, reads.Day, ct);
+            : await ApplyPostings.ReadAsync(share, reads.Day, dropped, ct);
 
-        var dropped = new List<Dropped>();
         var blockers = new List<Posting>();
         var candidates = new List<(Candidate Candidate, Posting Posting)>();
         foreach (Posting posting in postings.Where(posting => posting.Link.Trim().Length == 0))

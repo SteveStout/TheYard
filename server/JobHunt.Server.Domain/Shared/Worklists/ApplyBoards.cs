@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace JobHunt.Server.Domain.Shared.Worklists;
@@ -91,6 +92,26 @@ public static partial class ApplyBoards
         return postings;
     }
 
+    /// <summary>The left-out line's name for the scored leads' file when none of its lines read.</summary>
+    public const string LeadsFile = "LEADS.md";
+
+    /// <summary>
+    /// The left-out line for a LEADS.md that holds numbered lines and none in the shape the reader takes
+    /// (rank, company, role, ..., link, cut by pipes): then no scored lead reaches the worklist, and a run that never says
+    /// so reads as a quiet supply. Null when any line reads or none is numbered.
+    /// </summary>
+    /// <param name="leads">nightly/LEADS.md.</param>
+    public static Dropped? Unread(string leads)
+    {
+        string[] numbered = [.. NumberedLine().Matches(leads).Select(line => line.Value)];
+        if (numbered.Length == 0 || LeadLine().IsMatch(leads))
+        {
+            return null;
+        }
+        string shape = numbered.Any(line => line.Contains('|', StringComparison.Ordinal)) ? "not the Company, Role, ..., link shape" : "no pipe cells";
+        return new Dropped(LeadsFile, string.Create(CultureInfo.InvariantCulture, $"{numbered.Length} numbered lines, 0 read ({shape})"));
+    }
+
     /// <summary>The posting's age in days on the given day, or null when its source gives no date it can read.</summary>
     /// <param name="posting">The posting.</param>
     /// <param name="today">The Central day.</param>
@@ -129,6 +150,9 @@ public static partial class ApplyBoards
 
     [GeneratedRegex(@"(?m)^\d+\.\s+(?<company>[^|]+)\|(?<role>[^|]+)\|.*\|\s*(?<link>https://\S+)\s*$")]
     private static partial Regex LeadLine();
+
+    [GeneratedRegex(@"(?m)^\d+\.\s.*$")]
+    private static partial Regex NumberedLine();
 
     [GeneratedRegex(@"account wall|workday|successfactors|icims|taleo", RegexOptions.IgnoreCase)]
     private static partial Regex Wall();
