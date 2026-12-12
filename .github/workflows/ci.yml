@@ -1,11 +1,17 @@
 name: CI
 
-# On every push to main, on a pull request, and by hand. The ship's gate runs
-# these suites on the build machine before it pushes; CI runs them again on a
-# clean GitHub runner, so every commit on main carries a result anybody can
-# read without a login, and a floor only CI measures (the coverage step) goes
-# red on the commit that crossed it rather than weeks later (ADR: The
-# five-minute gate, addendum of 5 October). The deploy does not wait for it.
+# On every push to main, on a pull request, and by hand. The Gate runs these
+# suites on the commit it is about to land; CI runs them again on main's commit,
+# so every commit on main carries a result anybody can read without a login,
+# and a floor only CI measures (the coverage step) goes red on the commit that
+# crossed it rather than weeks later (ADR: The five-minute gate, addendum of
+# 5 October). The deploy does not wait for it.
+# A pull request from a ready/ branch starts the run and every job skips: that
+# commit carries the version, date and record placeholders unfilled, the Gate's
+# cop fills them and every Gate job tests the filled commit on the same push,
+# and the pull request is there for CodeRabbit (ADR: The five-minute gate, the
+# addendum on the ready branch's pull request). A pull request from any other
+# branch runs every job.
 # A push that touches only The Shed under samples/ runs this too: The Shed is
 # built into the same app since 19 October, so its code can break this one's
 # build (ADR: One web app for every .NET process).
@@ -55,12 +61,14 @@ permissions:
 # #endregion action-versions
 
 # #region ci-jobs
-# Six jobs on a pull request: style first, then one per suite, the SQL
-# project behind it, and the job hunt's Function. The suites are separate so a failing
+# Seven jobs: style first, then one per suite, the SQL project, the job hunt's
+# Function and its server, each needing style. The suites are separate so a failing
 # browser test does not hide a failing unit test, and so the slowest one (the
-# end-to-end job, which installs Chrome) does not gate the other two. The
+# end-to-end job, which installs Chrome) does not gate the others. The
 # frontend job also typechecks and builds: a type error should fail before a
-# test does.
+# test does. Style's condition is the one place a run is told to skip: on a
+# ready/ branch's pull request it skips, and every job behind it skips with it,
+# because none carries a condition of its own (CiReadyBranchTests).
 jobs:
   # #region style-job
   # Format drift fails the build rather than getting argued about in review.
@@ -73,6 +81,7 @@ jobs:
   # job already enforces noUnusedLocals and noUnusedParameters, so the linter is
   # not asked to repeat it (ADR-028).
   style:
+    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'ready/')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
