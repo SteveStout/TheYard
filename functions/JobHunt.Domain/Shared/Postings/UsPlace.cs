@@ -24,6 +24,8 @@ public enum Placed
 /// ("UK_Southampton_Office", "Toronto, ON"), and names nothing in the US. A state's code that is also the code of the
 /// country a named city sits in is that country's ("IN - Jaipur" is India, "Tel Aviv, IL" is Israel, "Berlin, DE" is
 /// Germany). A location that lists a US place beside places abroad is a US role: it can be worked from the US place.
+/// A region that joins North America to another ("North &amp; South America", "North and Central America") reads as North
+/// America, which names nothing either way: a US hire can work it.
 /// A location that names nothing either way is abroad only when the posting's own text says where the hire must be and
 /// that place is abroad ("based in Canada") and names no US place the same way.
 /// </summary>
@@ -33,7 +35,7 @@ public static partial class UsPlace
     /// <param name="location">The location as written.</param>
     public static Placed Of(string? location)
     {
-        string where = (location ?? string.Empty).Replace('_', ' ').Trim();
+        string where = WithNorthAmerica().Replace((location ?? string.Empty).Replace('_', ' '), "North America").Trim();
         if (where.Length == 0)
         {
             return Placed.Unplaced;
@@ -104,6 +106,9 @@ public static partial class UsPlace
 
     [GeneratedRegex(@"\b(United States|USA|U\.S\.A?\.?)(?![A-Za-z])|\bUS\b|\bBay Area\b|\bNew York City\b|\bNYC\b|\bWashington,? D\.?C\.?", RegexOptions.IgnoreCase)]
     private static partial Regex UsWords();
+
+    [GeneratedRegex(@"\bNorth\s*(?:&|and|\+|/)\s*(?:South|Central|Latin)\s+America\b", RegexOptions.IgnoreCase)]
+    private static partial Regex WithNorthAmerica();
 
     [GeneratedRegex(@"^(?:U\.?S\.?(?:A\.?)?|United States(?: of America)?)$", RegexOptions.IgnoreCase)]
     private static partial Regex UsCountry();

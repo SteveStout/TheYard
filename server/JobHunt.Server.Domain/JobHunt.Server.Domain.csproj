@@ -18,6 +18,9 @@
     <Compile Include="..\..\functions\JobHunt.Domain\Shared\Companies\Blacklist.cs" Link="Linked\Blacklist.cs" />
     <Compile Include="..\..\functions\JobHunt.Domain\Shared\Companies\ResearchList.cs" Link="Linked\ResearchList.cs" />
     <Compile Include="..\..\functions\JobHunt.Domain\Shared\Postings\RoleTitle.cs" Link="Linked\RoleTitle.cs" />
+    <Compile Include="..\..\functions\JobHunt.Domain\Shared\Postings\PostingLevel.cs" Link="Linked\PostingLevel.cs" />
+    <Compile Include="..\..\functions\JobHunt.Domain\Shared\Postings\SeniorMix.cs" Link="Linked\SeniorMix.cs" />
+    <Compile Include="..\..\functions\JobHunt.Domain\Shared\Pay\PayFloor.cs" Link="Linked\PayFloor.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="JobHunt.Domain.Shared.Companies" />

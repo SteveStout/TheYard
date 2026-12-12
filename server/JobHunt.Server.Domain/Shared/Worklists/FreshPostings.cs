@@ -46,7 +46,8 @@ public static class FreshPostings
             bool fresh = posted.Length >= 10 && DateOnly.TryParseExact(posted[..10], "yyyy-MM-dd", out DateOnly day) && today.DayNumber - day.DayNumber <= FreshDays;
             if (fresh && cells[column["Confirmed"]] == "feed" && cells[column["Hold"]].Trim().Length == 0 && RoleTitle.IsEngineering(cells[column["Title"]]))
             {
-                postings.Add(new Posting(cells[column["Company"]], cells[column["Title"]], cells[column["Url"]], cells[column["BoardKind"]], $"{name}:{i + 1}", posted));
+                postings.Add(new Posting(cells[column["Company"]], cells[column["Title"]], cells[column["Url"]], cells[column["BoardKind"]], $"{name}:{i + 1}", posted,
+                    BandTop: column.TryGetValue("Band", out int band) ? SeniorMix.BandTop(cells[band]) : null));
             }
         }
         return postings;
