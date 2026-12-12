@@ -8,7 +8,8 @@ namespace JobHunt.Application.Features.Jobs;
 /// passed the inbox pass's filter today or yesterday, held to JobsGates against the tracker's SQL copy, the do-not-
 /// apply list and BLACKLIST.md; a description is read only for a posting the other gates passed. An alert lead whose company and title
 /// the scan read tonight is dropped for the posting, which is confirmed. The result is the candidates file, with its
-/// supply line first and every failure at its foot. With the postings tables not yet published it writes from the
+/// supply line first and every failure at its foot. The passed rows keep RULE 76's order (remote first, then
+/// confirmed, then freshness) with the senior third (SeniorMix) laid over it. With the postings tables not yet published it writes from the
 /// alert leads alone and its line says so; a tracker copy that cannot be read falls back to the share's CSV, named on
 /// the line. Each passed posting the scan read has its application form read from its board, four at a time, and
 /// what the form requires that no bank answers goes in its Form cell. A posting the 6 AM apply lane already read closed
@@ -53,6 +54,7 @@ public sealed class JobsPick(IMergeStore store, IJobsPostings postings, ITracker
             .Select(v => v.Failed is null && closed.Contains(JobsFiles.Key(v.Candidate.Url)) ? v with { Failed = JobsFiles.ClosedFailure } : v).ToList();
         var passed = all.Where(v => v.Failed is null).DistinctBy(v => JobsGates.Same(v.Candidate))
             .OrderBy(v => JobsGates.Arrangement(v.Remote)).ThenBy(v => v.Candidate.Confirmed == "feed" ? 0 : 1).ThenBy(v => v.DaysOld).ToList();
+        passed = [.. SeniorMix.Order(passed, v => SeniorMix.Counts(v.Candidate.Title, v.Candidate.BandMax))];
         passed = await FormsAsync(passed, ct);
         var failed = all.Where(v => v.Failed is not null).ToList();
         var seeded = await SeededAsync(ct);

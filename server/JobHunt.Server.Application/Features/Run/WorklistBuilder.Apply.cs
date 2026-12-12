@@ -12,7 +12,8 @@ public sealed record ApplyListRow(string Company, string Title, string Link, int
 
 /// <summary>
 /// The apply worklist, and the same list as the feed reads it before the apply lane runs: one set of gates
-/// (ApplyCandidatesAsync) builds both, so the feed's people are found for exactly the roles the apply lane will work. Each
+/// (ApplyCandidatesAsync) builds both, so the feed's people are found for exactly the roles the apply lane will work. The
+/// list keeps the order its files give and lays the senior third (SeniorMix) over it before the day's room cuts it. Each
 /// application row carries RULE 87's MATCH marker; a pounce role takes the score its feed wrote in candidates.json.
 /// </summary>
 public sealed partial class WorklistBuilder
@@ -101,7 +102,7 @@ public sealed partial class WorklistBuilder
                 candidates.Add((new Candidate(string.Empty, posting.Company, WorkAction.Apply, string.Empty, posting.Link, $"{posting.Source}, {posting.Role}{posted}", posting.Role, Pair: Pairing.ApplicationMark(posting.Match), Remote: posting.Remote), posting));
             }
         }
-        return (candidates, dropped, blockers);
+        return ([.. SeniorMix.Order(candidates, pair => SeniorMix.Counts(pair.Posting.Role, pair.Posting.BandTop))], dropped, blockers);
     }
 
     /// <summary>A caught role never passes the jobs lane: its score is the one its own feed wrote for the company.</summary>

@@ -12,7 +12,8 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="Match">RULE 87's MATCH score, 1 to 10: the READY row's "MATCH:&lt;n&gt;" or the lead's score; null when it has none.</param>
 /// <param name="Manager">The READY row's sentence naming the hiring manager or whom the seat reports to, empty when none.</param>
 /// <param name="Remote">True when the READY row's Notes call the seat remote and never hybrid or onsite, false when they say otherwise, null with no Notes.</param>
-public sealed record Posting(string Company, string Role, string Link, string Board, string Source, string Posted = "", int? Match = null, string Manager = "", bool? Remote = null);
+/// <param name="BandTop">The band's top a year read from the row's Band cell (SeniorMix.BandTop), null when it names none.</param>
+public sealed record Posting(string Company, string Role, string Link, string Board, string Source, string Posted = "", int? Match = null, string Manager = "", bool? Remote = null, int? BandTop = null);
 
 /// <summary>
 /// Reads the postings the apply lane may work: the CONFIRMED LIVE and READY TO APPLY tables of the newest sweeps, and
@@ -47,7 +48,7 @@ public static partial class ApplyBoards
                 continue;
             }
             string[] names = Cells(lines[header]);
-            int company = Array.IndexOf(names, "Company"), role = Array.IndexOf(names, "Role"), board = Array.IndexOf(names, "Board"), link = Array.IndexOf(names, "Link"), posted = Array.IndexOf(names, "Posted"), notes = Array.IndexOf(names, "Notes");
+            int company = Array.IndexOf(names, "Company"), role = Array.IndexOf(names, "Role"), board = Array.IndexOf(names, "Board"), link = Array.IndexOf(names, "Link"), posted = Array.IndexOf(names, "Posted"), notes = Array.IndexOf(names, "Notes"), band = Array.IndexOf(names, "Band");
             if (company < 0 || role < 0 || link < 0)
             {
                 continue;
@@ -59,7 +60,8 @@ public static partial class ApplyBoards
                 {
                     string note = notes >= 0 && cells.Length > notes ? cells[notes] : string.Empty;
                     postings.Add(new Posting(Parenthesis().Replace(cells[company], string.Empty).Trim(), cells[role], cells[link], board >= 0 && cells.Length > board ? cells[board] : string.Empty, $"{name}:{j + 1}", posted >= 0 && cells.Length > posted ? cells[posted] : string.Empty,
-                        Pairing.Match(note), ManagerLine().Match(note) is { Success: true } manager ? manager.Value.Trim() : string.Empty, IsRemote(note)));
+                        Pairing.Match(note), ManagerLine().Match(note) is { Success: true } manager ? manager.Value.Trim() : string.Empty, IsRemote(note),
+                        band >= 0 && cells.Length > band ? SeniorMix.BandTop(cells[band]) : null));
                 }
             }
         }

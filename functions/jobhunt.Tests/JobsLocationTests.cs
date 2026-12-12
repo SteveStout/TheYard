@@ -92,6 +92,8 @@ public sealed class JobsLocationTests
     [InlineData("remote", "Remote - US or Canada")]
     [InlineData("remote", "New Mexico (Remote)")]
     [InlineData("remote", "North America")]
+    [InlineData("remote", "-North & South America")]
+    [InlineData("remote", "North and Central America")]
     public void A_US_place_or_a_remote_role_passes_the_location_gate(string remote, string location) =>
         Assert.Null(JobsGates.LocationFailure(remote, location));
 
@@ -179,6 +181,8 @@ public sealed class JobsLocationTests
     [InlineData("Raleigh; San Francisco; Miami; Austin; Denver", Placed.Us)]
     [InlineData("North America", Placed.Unplaced)]
     [InlineData("Americas", Placed.Unplaced)]
+    [InlineData("-North & South America", Placed.Unplaced)]
+    [InlineData("North and Latin America", Placed.Unplaced)]
     [InlineData("", Placed.Unplaced)]
     public void UsPlace_reads_state_codes_in_any_form_and_lets_an_Indian_city_win_over_Indiana(string location, Placed placed) =>
         Assert.Equal(placed, UsPlace.Of(location));
