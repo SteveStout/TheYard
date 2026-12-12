@@ -11,8 +11,8 @@ namespace JobHunt.Functions.Tests;
 /// <summary>
 /// Filling the day's cap (ADR-118, the addendum on the fit line; Steve 12/9 11:23, "it should always be sending to cold
 /// contacts as well if it doesn't have enough and utilizing Hunter.io"): after the send, the room left under the cap asks
-/// Hunter's domain search to name a leader, half again as many searches as the room, the week's applications with no named
-/// person first, then the companies with a fresh .NET posting, then the book's companies with no person's address. A search
+/// Hunter's domain search to name a leader, up to four searches for each place and no more once the room is full, the
+/// week's applications with no named person first, then the companies with a fresh .NET posting, then the book's companies with no person's address. A search
 /// counts against the same month's cap as the email finder and stops at the same wall. Every person, company and address
 /// here is made up.
 /// </summary>
@@ -75,7 +75,7 @@ public sealed class LeaderSearchTests
     }
 
     [Fact]
-    public async Task Searches_go_in_order_half_again_the_room_and_each_found_leader_becomes_its_kind_of_row()
+    public async Task Searches_go_in_order_until_the_room_is_full_and_each_found_leader_becomes_its_kind_of_row()
     {
         var targets = new Targets(
             new LeaderTarget(LeaderKind.Applied, "Northwind", null, "Staff Software Engineer", null, Eight.AddDays(-2)),
@@ -85,10 +85,10 @@ public sealed class LeaderSearchTests
         var finder = new Leaders();
         var (search, book, root) = Search(targets, finder, 1500);
 
-        string line = await search.RunAsync(2, CancellationToken.None);
+        string line = await search.RunAsync(3, CancellationToken.None);
 
         Assert.Equal(["Northwind", "contoso.com", "fabrikam.com"], finder.Asked);
-        Assert.Equal("domain search: 3 asked for 2 room, 3 found (1 Track A, 1 posted, 1 cold), 0 dropped, 3 of 1500 this month", line);
+        Assert.Equal("domain search: 3 asked for 3 room, 3 found (1 Track A, 1 posted, 1 cold), 0 dropped, 3 of 1500 this month", line);
         var a = book.Leads.Single(l => l.Lead.Track == "A" && l.Lead.AppliedAt is not null);
         Assert.Equal(("track-a/leaders-hunter", "Staff Software Engineer", "https://boards.example.com/northwind/staff"), (a.Run, a.Lead.RoleTitle, a.Lead.PostingUrl));
         var p = book.Leads.Single(l => l.Lead.Track == "A" && l.Lead.AppliedAt is null);
@@ -119,7 +119,7 @@ public sealed class LeaderSearchTests
         File.WriteAllText(Path.Combine(enoughRoot, "leaders", "remote-dotnet-companies.tsv"), List);
 
         await enough.RunAsync(2, CancellationToken.None);
-        Assert.Equal(["contoso.com", "fabrikam.com", "tailspin.com"], full.Asked);
+        Assert.Equal(["contoso.com", "fabrikam.com"], full.Asked);
 
         var shortOf = new Leaders();
         var (search, book, root) = Search(new Targets(new LeaderTarget(LeaderKind.Posted, "Contoso", "contoso.com", "Senior .NET Engineer", "https://boards.example.com/contoso/7", null)), shortOf, 1500);
@@ -138,6 +138,58 @@ public sealed class LeaderSearchTests
         File.WriteAllText(Path.Combine(capRoot, "leaders", "remote-dotnet-companies.tsv"), List);
         await atCap.RunAsync(2, CancellationToken.None);
         Assert.Empty(capped.Asked);
+    }
+
+    [Fact]
+    public async Task A_thin_day_asks_four_times_the_room()
+    {
+        var finder = new Leaders { Every = 4 };
+        var (search, book, _) = Search(Cold(40), finder, 1500);
+
+        string line = await search.RunAsync(7, CancellationToken.None);
+
+        Assert.Equal(28, finder.Asked.Count);
+        Assert.Equal(7, book.Leads.Count);
+        Assert.Equal("domain search: 28 asked for 7 room, 7 found (0 Track A, 0 posted, 7 cold), 0 dropped, 7 of 1500 this month", line);
+    }
+
+    [Fact]
+    public async Task The_pass_stops_asking_once_the_room_is_full()
+    {
+        var finder = new Leaders();
+        var (search, book, _) = Search(Cold(40), finder, 1500);
+
+        string line = await search.RunAsync(7, CancellationToken.None);
+
+        Assert.Equal(7, finder.Asked.Count);
+        Assert.Equal(7, book.Leads.Count);
+        Assert.StartsWith("domain search: 7 asked for 7 room, 7 found", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Four_times_the_room_still_stops_at_the_month_s_cap()
+    {
+        var finder = new Leaders();
+        var (search, _, root) = Search(Cold(40), finder, 10);
+        Directory.CreateDirectory(Path.Combine(root, "campaign", "finder"));
+        File.WriteAllText(Path.Combine(root, "campaign", "finder", "hunter-2026-12.txt"), "8");
+
+        string line = await search.RunAsync(7, CancellationToken.None);
+
+        Assert.Equal(2, finder.Asked.Count);
+        Assert.StartsWith("domain search: 2 asked for 7 room,", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_refusal_on_the_third_ask_stops_the_pass_and_says_why()
+    {
+        var finder = new Leaders { Every = 4, RefuseOn = 3 };
+        var (search, _, _) = Search(Cold(40), finder, 1500);
+
+        string line = await search.RunAsync(7, CancellationToken.None);
+
+        Assert.Equal(3, finder.Asked.Count);
+        Assert.Equal("domain search: 2 asked for 7 room, 0 found (0 Track A, 0 posted, 0 cold), 0 dropped, 0 of 1500 this month, stopped: restricted_account", line);
     }
 
     [Fact]
@@ -229,6 +281,9 @@ public sealed class LeaderSearchTests
         Assert.Equal(0, again.Written);
     }
 
+    private static Targets Cold(int count) =>
+        new([.. Enumerable.Range(1, count).Select(i => new LeaderTarget(LeaderKind.Cold, $"Cold {i}", $"cold{i}.com", null, null, null))]);
+
     private static string Root()
     {
         string root = Path.Combine(Path.GetTempPath(), "leadersearch-" + Guid.NewGuid().ToString("N"));
@@ -270,14 +325,24 @@ public sealed class LeaderSearchTests
 
         public bool Empty { get; init; }
 
+        /// <summary>Names a leader only on every this many asks (the fourth, the eighth ...); 1 names one every time.</summary>
+        public int Every { get; init; } = 1;
+
+        /// <summary>The ask the finder refuses with its wall, or 0 for none.</summary>
+        public int RefuseOn { get; init; }
+
         public string Name => "hunter";
 
         public Task<LeaderAnswer> LeadersAsync(LeaderQuery query, CancellationToken ct)
         {
             string asked = query.Domain ?? query.Company!;
             Asked.Add(asked);
+            if (Asked.Count == RefuseOn)
+            {
+                throw new FinderRefusedException("hunter", "restricted_account", true);
+            }
             string domain = query.Domain ?? asked.ToLowerInvariant() + ".com";
-            return Task.FromResult(Empty ? new LeaderAnswer(null, 0)
+            return Task.FromResult(Empty || Asked.Count % Every != 0 ? new LeaderAnswer(null, 0)
                 : new LeaderAnswer(new FoundLeader("Dana", "Ruiz", "VP of Engineering", $"dana@{domain}", $"https://{domain}/team", domain), 1));
         }
     }
