@@ -5,7 +5,8 @@ namespace JobHunt.Functions.Tests;
 /// <summary>
 /// The resume headline band: build_tailored_resume.py's own cleaning of a posting title and its 48-character limit, so a
 /// READY row whose headline will not build goes to NEEDS STEVE at pick time with "headline: N characters". The titles
-/// and their cleaned headlines are the builder's own answers to --clean.
+/// and their cleaned headlines are the builder's own answers to --clean. The builder's level floor: a headline below Staff
+/// or Lead is not printed (the headline of record stays), so only an empty one holds it.
 /// </summary>
 public sealed class ReadyRowHeadlineTests
 {
@@ -40,9 +41,60 @@ public sealed class ReadyRowHeadlineTests
         Assert.Equal("headline: 73 characters", ResumeHeadline.Hold("Principal Architect (Azure Integration Services and Developer Experience)"));
         Assert.Null(ResumeHeadline.Hold("Staff / Principal Software Engineer – Cloud Platform & SaaS"));
         Assert.Null(ResumeHeadline.Hold(new string('A', 48)));
-        Assert.Equal("headline: 49 characters", ResumeHeadline.Hold(new string('A', 49)));
+        Assert.Null(ResumeHeadline.Hold("STAFF " + new string('A', 42)));
+        Assert.Equal("headline: 49 characters", ResumeHeadline.Hold("STAFF " + new string('A', 43)));
         Assert.Equal("headline: a character outside ASCII", ResumeHeadline.Hold("Ingénieur logiciel principal"));
         Assert.Equal("headline: nothing left once the codes and locations are out", ResumeHeadline.Hold("(Remote)"));
+    }
+
+    [Fact]
+    public void A_headline_below_the_level_floor_is_not_printed_so_only_an_empty_one_is_held()
+    {
+        Assert.Null(ResumeHeadline.Hold("Senior Software Engineer, Payments Platform Reliability and Scale"));
+        Assert.Equal(69, ResumeHeadline.Clean("Senior Software Engineer (Distributed Systems and Developer Platform)").Length);
+        Assert.Null(ResumeHeadline.Hold("Senior Software Engineer (Distributed Systems and Developer Platform)"));
+        Assert.Null(ResumeHeadline.Hold(new string('A', 49)));
+        Assert.Null(ResumeHeadline.Hold("Ingénieur logiciel senior"));
+        Assert.Null(ResumeHeadline.Hold("Leadership Engineer for Distributed Payments Platform Reliability"));
+        Assert.Null(ResumeHeadline.Hold("Senior Software Engineer - Team lead"));
+        Assert.Equal("headline: nothing left once the codes and locations are out", ResumeHeadline.Hold("(Remote)"));
+    }
+
+    [Fact]
+    public void Member_of_Technical_Staff_names_no_level_so_its_long_title_is_not_held_unless_it_names_one()
+    {
+        Assert.Equal(69, ResumeHeadline.Clean("Member of Technical Staff Machine Learning Infrastructure Reliability").Length);
+        Assert.Null(ResumeHeadline.Hold("Member of Technical Staff Machine Learning Infrastructure Reliability"));
+        Assert.Null(ResumeHeadline.Hold("Member of the Technical Staff Machine Learning Infrastructure Platform"));
+        Assert.Equal("headline: 62 characters", ResumeHeadline.Hold("Member of Technical Staff Lead Machine Learning Infrastructure"));
+        Assert.Equal("headline: 57 characters", ResumeHeadline.Hold("Staff Member of Technical Staff Machine Learning Platform"));
+    }
+
+    [Theory]
+    [InlineData("Staff")]
+    [InlineData("Lead")]
+    [InlineData("Principal")]
+    [InlineData("Distinguished")]
+    [InlineData("Fellow")]
+    [InlineData("Architect")]
+    [InlineData("Manager")]
+    [InlineData("Mgr")]
+    [InlineData("Director")]
+    [InlineData("Head")]
+    [InlineData("VP")]
+    [InlineData("AVP")]
+    [InlineData("SVP")]
+    [InlineData("President")]
+    [InlineData("Chief")]
+    [InlineData("CTO")]
+    [InlineData("CIO")]
+    public void Each_level_word_of_the_builder_keeps_a_long_headline_held_for_its_length(string level)
+    {
+        string title = level + " of Engineering for Distributed Payments Platform Reliability";
+        string headline = ResumeHeadline.Clean(title);
+        Assert.True(headline.Length > ResumeHeadline.MaxChars);
+        Assert.Equal($"headline: {headline.Length} characters", ResumeHeadline.Hold(title));
+        Assert.Equal("headline: a character outside ASCII", ResumeHeadline.Hold(level + " Ingénieur"));
     }
 
     [Fact]

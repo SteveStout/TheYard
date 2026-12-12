@@ -9,7 +9,9 @@ namespace JobHunt.Domain.Features.Jobs;
 /// semicolon or a middle dot is kept (the second when the first is a code), and only its first comma part; trailing
 /// code tokens go; the rest is in capitals. The builder stops on an empty headline, on a character outside ASCII and
 /// on one longer than <see cref="MaxChars"/>, and never shortens a title, so each of those holds the row for Steve.
-/// The two patterns are the builder's LOCATION and REQ, character for character.
+/// Its level floor (at_level): a headline below Staff or Lead is not printed, the headline of record stays, so only an
+/// empty one holds the row. The three patterns are the builder's LOCATION, REQ and LEVEL, character for character, and
+/// so is at_level's "Member of Technical Staff", which names no level by itself.
 /// </summary>
 public static partial class ResumeHeadline
 {
@@ -46,10 +48,15 @@ public static partial class ResumeHeadline
     {
         string headline = Clean(title);
         return headline.Length == 0 ? "headline: nothing left once the codes and locations are out"
+            : !AtLevel(headline) ? null
             : headline.Any(ch => ch > '\u007f') ? "headline: a character outside ASCII"
             : headline.Length > MaxChars ? $"headline: {headline.Length} characters"
             : null;
     }
+
+    /// <summary>The builder's at_level: true when a cleaned headline is Staff, Lead or above, so it is printed.</summary>
+    private static bool AtLevel(string headline) =>
+        Level().IsMatch(TechnicalStaff().Replace(headline.ToUpperInvariant(), " "));
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
@@ -65,4 +72,10 @@ public static partial class ResumeHeadline
 
     [GeneratedRegex(@"^(?:#?\s*\d{3,}|[a-z]{0,4}[-_ ]?\d{2,}[a-z0-9-]*|req(?:uisition)?\.?\s*(?:id|#|no\.?)?\s*[:#]?\s*[a-z0-9-]+|job\s*(?:id|#|code)\s*[:#]?\s*[a-z0-9-]+|r\d+|jr\d+|p\d|l\d|ic\d|e\d)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Req();
+
+    [GeneratedRegex(@"\b(?:STAFF|LEAD|PRINCIPAL|DISTINGUISHED|FELLOW|ARCHITECT|MANAGER|MGR|DIRECTOR|HEAD|VP|AVP|SVP|PRESIDENT|CHIEF|CTO|CIO)\b")]
+    private static partial Regex Level();
+
+    [GeneratedRegex(@"\bMEMBER OF (?:THE )?TECHNICAL STAFF\b")]
+    private static partial Regex TechnicalStaff();
 }
