@@ -456,3 +456,15 @@ From this version:
 4. **An unread company is read once.** A reply-lane hold "company unread" for an accepted connection takes the verdict of one profile read (`nightly/accept-employers.tsv`, `EmployerReads`): not a target (no employer, a recruiter, a vendor, a peer below Senior Manager), or a company with no purpose, is retired for good; a company on hiring-signal.tsv or the research list gets SAMPLE 73 Version A, the approved first message for a person not applied to, from the program that morning; a company with an application is held open until the reply lane drafts Version B. Either is the person's one message.
 
 `ResearchRowsTests`, `EmployerReadsTests` and `LeaderSearchTests` hold the fill, the order, the exclusions, the read and the search's order on fakes.
+
+## Addendum, @DATE@ (@VER@): the domain search asks until the room is full
+
+What stopped being true: that the fill to cap asks Hunter for half again as many companies as the room, and that it asks them all even when the room is already full. On 11 December the 08:00 pass had 7 places, asked 11 domains and found 3 leaders, so the campaign sent 4 of its 10 while Hunter stood at 137 of the month's 1,500 searches. Steve's words for the trade (9 December, 11:31 CST): "Your goal is maximizing quantity while I Maxamize quality".
+
+From this version:
+
+1. **Up to four asks a place.** One pass may ask for four times the room (28 for 7 places), because Hunter names a kept leader for about one ask in four. Every other limit holds: the month's cap, a domain asked once a month, a former employer never asked, and the finder's wall stops the pass.
+2. **It stops once the room is full.** The pass asks no more as soon as the leaders it found reach the room, so a good day spends no more searches than places.
+3. **The line keeps its shape.** "domain search: N asked for R room, F found (...), D dropped, U of M this month" is unchanged, because dark_lanes.py and the scorecard read it.
+
+`LeaderSearchTests` holds the four-to-one day, the early stop, the month's cap and the wall on fakes.

@@ -65,7 +65,8 @@ public interface IPostingTexts
 /// <summary>
 /// Filling the day's cap (ADR-118, the addendum on the fit line: the campaign sends to cold contacts when it has too few,
 /// through Hunter). After the send, the room left under today's cap asks
-/// the finder to name a leader, half again as many searches as the room, rounded up: the week's applications with no named
+/// the finder to name a leader, up to four searches for each place in the room and none once the leaders found fill it
+/// (the addendum on filling the room): the week's applications with no named
 /// person first (a Track A row, A v5), then companies with a fresh .NET posting and no lead (a posted row, P v4, email first),
 /// then the book's companies with no person's address and no send in 30 days (a cold row, B v2, which waits for the lead run to
 /// write its WhatTheyDo), then the research list's companies of remote .NET hiring the book does not name (a cold row too). A leader is kept only when the answer holds to the public-page rules (AddressSearch.Refuse) and the
@@ -105,14 +106,17 @@ public sealed partial class LeaderSearch(ILeaderBook book, ILeaderSearch finder,
         return Array.FindIndex(order, pattern => pattern.IsMatch(position));
     }
 
-    /// <summary>Asks for up to half again the room in leaders and answers the part's line, counts only.</summary>
+    /// <summary>The searches one pass may ask for each place in the room: Hunter names a kept leader for about one ask in four.</summary>
+    public const int AsksPerPlace = 4;
+
+    /// <summary>Asks until the leaders found fill the room, at most four searches a place, and answers the part's line, counts only.</summary>
     public async Task<string> RunAsync(int room, CancellationToken ct)
     {
         if (room <= 0)
         {
             return "domain search: no room";
         }
-        int most = (room * 3 + 1) / 2;
+        int most = room * AsksPerPlace;
         var now = time.GetUtcNow();
         var local = CentralClock.Local(now);
         string countPath = AddressSearch.CountPath(finder.Name, local), searchedPath = SearchedPath(finder.Name, local);
@@ -129,7 +133,7 @@ public sealed partial class LeaderSearch(ILeaderBook book, ILeaderSearch finder,
         {
             foreach (var target in await TargetsAsync(now, local, ct))
             {
-                if (asked.Count >= most || used >= MonthCap)
+                if (asked.Count >= most || used >= MonthCap || found.Values.Sum() >= room)
                 {
                     break;
                 }
@@ -184,7 +188,7 @@ public sealed partial class LeaderSearch(ILeaderBook book, ILeaderSearch finder,
     /// <summary>
     /// The book's targets, then the research list's companies the book does not already name (ResearchList), as cold rows:
     /// the list is asked about only when the week's applications, the fresh postings and the book leave the room short,
-    /// because the pass stops at half again the room.
+    /// because the pass stops once the room is full.
     /// </summary>
     private async Task<IReadOnlyList<LeaderTarget>> TargetsAsync(DateTimeOffset now, DateTime local, CancellationToken ct)
     {
