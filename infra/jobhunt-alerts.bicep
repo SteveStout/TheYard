@@ -6,8 +6,9 @@
 // Merger invocation in the last thirty (the merger runs every two minutes, so half an hour without one is a stopped
 // Function, which cannot write its own NOT WORKING line). A failed or blocked run, the silent campaign and the
 // silent network pass no longer mail him: the watch's W12 reads them every quarter hour and its heal ladder
-// fixes them or writes one NOT WORKING line (ADR-139; the year-end plan's 7c). The share's transactions alert
-// is money and stays. The address is a parameter, so it is never written in this public repository.
+// fixes them or writes one NOT WORKING line (ADR-139; the year-end plan's 7c). The share's two alerts, its
+// transactions and the house's SAS downloads from it, are money and stay. The address is a parameter, so it is never
+// written in this public repository.
 
 @description('Where the Function app and its Application Insights component live.')
 param location string = 'centralus'
@@ -18,8 +19,11 @@ param appInsightsName string = 'appi-jobhunt-ss'
 @description('The storage account behind the job-hunt folder, billed per transaction.')
 param storageName string = 'stjobhuntss'
 
-@description('Transactions in an hour on the share above which the alert emails: about four times a quiet hour.')
-param transactionsPerHour int = 20000
+@description('Transactions in an hour on the share above which the alert emails: about four times a busy hour.')
+param transactionsPerHour int = 150000
+
+@description('Bytes downloaded from the share with a SAS in an hour above which the alert emails: 5 GB.')
+param sasEgressBytesPerHour int = 5000000000
 
 @description('The address the alert emails; passed at deploy time, never committed.')
 param alertEmail string
@@ -112,7 +116,7 @@ resource shareTransactions 'Microsoft.Insights/metricAlerts@2018-03-01' = {
   location: 'global'
   tags: tags
   properties: {
-    description: 'More than ${transactionsPerHour} transactions in an hour on the job-hunt share (about four times a quiet hour): something is walking J:.'
+    description: 'More than ${transactionsPerHour} transactions in an hour on the job-hunt share (about four times a busy hour): something is walking J:.'
     severity: 2
     enabled: true
     scopes: [
@@ -142,8 +146,55 @@ resource shareTransactions 'Microsoft.Insights/metricAlerts@2018-03-01' = {
     ]
   }
 }
+// The bill that moved in November was not the calls but the house's downloads past the month's free 100 GB: five
+// single hours carried 11 to 16 GB each, by SAS (the box's mount). This one reads those bytes, the same way.
+resource shareEgress 'Microsoft.Insights/metricAlerts@2018-03-01' = {
+  name: 'alert-jobhunt-share-egress'
+  location: 'global'
+  tags: tags
+  properties: {
+    description: 'More than 5 GB downloaded from the job-hunt share with a SAS in one hour: a search or a copy is reading the whole share. Past the month\'s first 100 GB that is $0.087 a GB.'
+    severity: 2
+    enabled: true
+    scopes: [
+      fileService.id
+    ]
+    evaluationFrequency: 'PT15M'
+    windowSize: 'PT1H'
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [
+        {
+          criterionType: 'StaticThresholdCriterion'
+          name: 'sasEgress'
+          metricNamespace: 'Microsoft.Storage/storageAccounts/fileServices'
+          metricName: 'Egress'
+          dimensions: [
+            {
+              name: 'Authentication'
+              operator: 'Include'
+              values: [
+                'SAS'
+              ]
+            }
+          ]
+          operator: 'GreaterThan'
+          threshold: sasEgressBytesPerHour
+          timeAggregation: 'Total'
+        }
+      ]
+    }
+    autoMitigate: true
+    actions: [
+      {
+        actionGroupId: alertGroup.id
+      }
+    ]
+  }
+}
 // #endregion jobhunt-alerts
 
 output actionGroupId string = alertGroup.id
 output alertRuleId string = deadFunction.id
 output transactionsAlertId string = shareTransactions.id
+output egressAlertId string = shareEgress.id

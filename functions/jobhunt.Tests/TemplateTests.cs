@@ -156,12 +156,32 @@ public sealed partial class TemplateTests
     public void Only_a_stopped_Function_and_the_share_s_bill_mail_him_and_the_watch_reads_the_rest()
     {
         string bicep = File.ReadAllText(Path.Combine(Root(), "infra", "jobhunt-alerts.bicep"));
-        Assert.Equal(["alertGroup", "deadFunction", "shareTransactions"], ResourceNames().Matches(bicep).Select(m => m.Groups[1].Value));
+        Assert.Equal(["alertGroup", "deadFunction", "shareTransactions", "shareEgress"], ResourceNames().Matches(bicep).Select(m => m.Groups[1].Value));
         Assert.DoesNotContain("alert-jobhunt-campaign-silent", bicep, StringComparison.Ordinal);
         Assert.DoesNotContain("alert-jobhunt-network-silent", bicep, StringComparison.Ordinal);
         Assert.DoesNotContain("outcome in (\"failed\", \"blocked\")", bicep, StringComparison.Ordinal);
         Assert.DoesNotContain("success == false", bicep, StringComparison.Ordinal);
         Assert.Contains("[Function(\"Watch\")]", File.ReadAllText(Path.Combine(Root(), "functions", "jobhunt", "WatchTimer.cs")), StringComparison.Ordinal);
+    }
+
+    // An ordinary lane hour is 30,000 to 37,000 calls for under 3 cents, so the line sits at four times a busy hour;
+    // the money in November was the house's SAS downloads past the month's free 100 GB, so the second rule watches those.
+    [Fact]
+    public void The_share_mails_past_150000_calls_an_hour_and_past_5_GB_of_SAS_downloads_an_hour()
+    {
+        string bicep = File.ReadAllText(Path.Combine(Root(), "infra", "jobhunt-alerts.bicep")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Contains("param transactionsPerHour int = 150000\n", bicep, StringComparison.Ordinal);
+        Assert.Contains("param sasEgressBytesPerHour int = 5000000000\n", bicep, StringComparison.Ordinal);
+        string egress = bicep[bicep.IndexOf("resource shareEgress ", StringComparison.Ordinal)..];
+        egress = egress[..egress.IndexOf("\n}\n", StringComparison.Ordinal)];
+        Assert.Contains("name: 'alert-jobhunt-share-egress'", egress, StringComparison.Ordinal);
+        Assert.Contains("metricNamespace: 'Microsoft.Storage/storageAccounts/fileServices'", egress, StringComparison.Ordinal);
+        Assert.Contains("metricName: 'Egress'", egress, StringComparison.Ordinal);
+        Assert.Contains("threshold: sasEgressBytesPerHour", egress, StringComparison.Ordinal);
+        Assert.Matches(@"name: 'Authentication'\s+operator: 'Include'\s+values: \[\s+'SAS'\s+\]", egress);
+        Assert.Contains("windowSize: 'PT1H'", egress, StringComparison.Ordinal);
+        Assert.Contains("evaluationFrequency: 'PT15M'", egress, StringComparison.Ordinal);
+        Assert.Contains("actionGroupId: alertGroup.id", egress, StringComparison.Ordinal);
     }
 
     /// <summary>The app settings the template lists, by name: each a one-line { name: 'X', value: ... } entry.</summary>

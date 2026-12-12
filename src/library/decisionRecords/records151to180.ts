@@ -59,4 +59,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '157',
   },
+  adrTheShareAlertsOnALoopAndOnDownloads: {
+    title: 'ADR: The share alerts on a loop and on downloads',
+    menuLabel: 'ADR: The share alerts on a loop and on downloads',
+    url: '/api/docs/adr-the-share-alerts-on-a-loop-and-on-downloads',
+    kind: 'adr',
+    number: '@ADR@',
+  },
 } as const satisfies Record<string, RecordEntry>;
