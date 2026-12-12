@@ -21,30 +21,16 @@ public static class SheetPlan
     /// <param name="grid">Sheet1 as read, the header row first.</param>
     public static SheetPlanResult Plan(IReadOnlyList<string[]> master, IReadOnlyList<IReadOnlyList<string>> grid)
     {
-        var ordered = master
-            .Where(row => row.Length >= 7 && int.TryParse(row[0].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out _))
-            .OrderBy(row => int.Parse(row[0].Trim(), CultureInfo.InvariantCulture))
-            .ToList();
-        var sheet = grid.Skip(1).Where(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell))).ToList();
+        var ordered = Ordered(master);
+        var sheet = DataRows(grid);
         int n = sheet.Count;
         if (n > ordered.Count)
         {
             return SheetPlanResult.Stop(n, ordered.Count, null, $"the Sheet holds {n} rows and the master {ordered.Count}: the Sheet is ahead of the master, so nothing is added");
         }
-        for (int i = 0; i < n; i++)
+        if (Misaligned(ordered, sheet, new HashSet<int>()) is { } drift)
         {
-            if (Cell(sheet[i], 0) != (i + 1).ToString(CultureInfo.InvariantCulture))
-            {
-                return SheetPlanResult.Stop(n, ordered.Count, null, $"Sheet row {i + 2} has display number '{Cell(sheet[i], 0)}' where {i + 1} belongs: the numbering is not 1..N, so nothing is added");
-            }
-        }
-        for (int i = 0; i < n; i++)
-        {
-            var row = ordered[i];
-            if (!Same(Cell(sheet[i], 1), row[1]) || !Same(Cell(sheet[i], 2), row[2]) || !Same(Cell(sheet[i], 3), row[3]) || !SameDate(Cell(sheet[i], 4), row[4]))
-            {
-                return SheetPlanResult.Stop(n, ordered.Count, null, $"Sheet display {i + 1} ({Cell(sheet[i], 1)}, {Cell(sheet[i], 2)}, {Short(Cell(sheet[i], 3))}, {Cell(sheet[i], 4)}) is not master Count {row[0]} ({row[1]}, {row[2]}, {Short(row[3])}, {row[4]}): the two records have drifted (a row moved out, or one fixed in place in Person, Company, Communication or Date), so nothing is added");
-            }
+            return SheetPlanResult.Stop(n, ordered.Count, null, drift);
         }
         var appends = new List<IReadOnlyList<string>>();
         var counts = new List<string>();
@@ -64,6 +50,46 @@ public static class SheetPlan
         return new SheetPlanResult(n, ordered.Count, appends, counts, null, null);
     }
 
+    /// <summary>The master's data rows that carry a whole-number Count and seven cells, in Count order.</summary>
+    /// <param name="master">The master's data rows (no header).</param>
+    internal static List<string[]> Ordered(IReadOnlyList<string[]> master) => master
+        .Where(row => row.Length >= 7 && int.TryParse(row[0].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out _))
+        .OrderBy(row => int.Parse(row[0].Trim(), CultureInfo.InvariantCulture))
+        .ToList();
+
+    /// <summary>Sheet1's data rows as read, the header and any row with no text in it left out.</summary>
+    /// <param name="grid">Sheet1 as read, the header row first.</param>
+    internal static List<IReadOnlyList<string>> DataRows(IReadOnlyList<IReadOnlyList<string>> grid) =>
+        grid.Skip(1).Where(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell))).ToList();
+
+    /// <summary>
+    /// Why the Sheet's rows do not line up with the master's, or null when they do: the display numbers run 1..N, and every
+    /// Sheet row but the places in <paramref name="skip"/> holds the master row at its place in Person, Company,
+    /// Communication and Date. The Sheet must not be ahead of the master.
+    /// </summary>
+    /// <param name="ordered">The master's rows in Count order.</param>
+    /// <param name="sheet">The Sheet's data rows.</param>
+    /// <param name="skip">Places (0-based) not compared, the rows a fix changed after they were placed.</param>
+    internal static string? Misaligned(List<string[]> ordered, List<IReadOnlyList<string>> sheet, ISet<int> skip)
+    {
+        for (int i = 0; i < sheet.Count; i++)
+        {
+            if (Cell(sheet[i], 0) != (i + 1).ToString(CultureInfo.InvariantCulture))
+            {
+                return $"Sheet row {i + 2} has display number '{Cell(sheet[i], 0)}' where {i + 1} belongs: the numbering is not 1..N, so nothing is added";
+            }
+        }
+        for (int i = 0; i < sheet.Count; i++)
+        {
+            var row = ordered[i];
+            if (!skip.Contains(i) && (!Same(Cell(sheet[i], 1), row[1]) || !Same(Cell(sheet[i], 2), row[2]) || !Same(Cell(sheet[i], 3), row[3]) || !SameDate(Cell(sheet[i], 4), row[4])))
+            {
+                return $"Sheet display {i + 1} ({Cell(sheet[i], 1)}, {Cell(sheet[i], 2)}, {Short(Cell(sheet[i], 3))}, {Cell(sheet[i], 4)}) is not master Count {row[0]} ({row[1]}, {row[2]}, {Short(row[3])}, {row[4]}): the two records have drifted (a row moved out, or one fixed in place in Person, Company, Communication or Date), so nothing is added";
+            }
+        }
+        return null;
+    }
+
     /// <summary>
     /// True when a Communication cell names a channel (LinkedIn, Email, Phone, an ATS and the like) and
     /// is not a sentence (TrackerChannel holds the rule). Anything else stops the append for a person or
@@ -73,10 +99,10 @@ public static class SheetPlan
     public static bool IsChannel(string? cell) => TrackerChannel.IsChannel(cell);
 
     /// <summary>The cell at a column, or empty when the grid's row is shorter.</summary>
-    private static string Cell(IReadOnlyList<string> row, int at) => at < row.Count ? (row[at] ?? string.Empty).Trim() : string.Empty;
+    internal static string Cell(IReadOnlyList<string> row, int at) => at < row.Count ? (row[at] ?? string.Empty).Trim() : string.Empty;
 
     /// <summary>Two cells read as the same text: trimmed, case kept.</summary>
-    private static bool Same(string sheet, string? master) => string.Equals(sheet.Trim(), (master ?? string.Empty).Trim(), StringComparison.Ordinal);
+    internal static bool Same(string sheet, string? master) => string.Equals(sheet.Trim(), (master ?? string.Empty).Trim(), StringComparison.Ordinal);
 
     /// <summary>
     /// Two Date cells read as the same day: the same text, or the same date written M/d/yyyy on one side and

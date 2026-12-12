@@ -208,6 +208,9 @@ public sealed class SheetMirrorAlignmentTests
         public Task<IReadOnlyList<IReadOnlyList<string>>> ReadAsync(CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<IReadOnlyList<string>>>([.. rows]);
 
+        public Task RewriteAsync(int sheetRow, IReadOnlyList<string> cells, CancellationToken ct) =>
+            throw new InvalidOperationException("this test rewrites no row");
+
         public Task AppendAsync(IReadOnlyList<IReadOnlyList<string>> added, CancellationToken ct)
         {
             Appends++;

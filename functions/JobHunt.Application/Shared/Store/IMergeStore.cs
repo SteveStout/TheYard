@@ -32,6 +32,19 @@ public interface IShareReader
 
     Task<byte[]> ReadAsync(string path, CancellationToken ct);
 
+    /// <summary>
+    /// A file's bytes from an offset to its end, empty when the offset is at or past the end. The share asks only for that
+    /// range; a store that cannot reads the file whole and cuts it.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <param name="offset">The first byte wanted.</param>
+    /// <param name="ct">Stops the read.</param>
+    async Task<byte[]> ReadFromAsync(string path, long offset, CancellationToken ct)
+    {
+        byte[] whole = await ReadAsync(path, ct);
+        return offset >= whole.Length ? [] : whole[(int)offset..];
+    }
+
     /// <summary>One file's name, last write and size without its content, or null when it is absent.</summary>
     Task<MergeEntry?> StatAsync(string path, CancellationToken ct);
 

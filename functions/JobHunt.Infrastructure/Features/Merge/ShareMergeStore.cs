@@ -28,6 +28,23 @@ public sealed class ShareMergeStore(ShareClient share, string root, TimeProvider
         return buffer.ToArray();
     }
 
+    /// <inheritdoc />
+    public async Task<byte[]> ReadFromAsync(string path, long offset, CancellationToken ct)
+    {
+        try
+        {
+            var download = await File(path).DownloadAsync(new ShareFileDownloadOptions { Range = new HttpRange(offset) }, ct);
+            using var buffer = new MemoryStream();
+            await download.Value.Content.CopyToAsync(buffer, ct);
+            return buffer.ToArray();
+        }
+        catch (RequestFailedException ex) when (ex.Status == 416)
+        {
+            // The range starts at or past the end: nothing new.
+            return [];
+        }
+    }
+
     public async Task<MergeEntry?> StatAsync(string path, CancellationToken ct)
     {
         try
