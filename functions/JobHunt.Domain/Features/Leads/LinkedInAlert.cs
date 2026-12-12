@@ -8,7 +8,10 @@ namespace JobHunt.Domain.Features.Leads;
 /// "View job:" and the link. The link is cut to its job id, so the tracking parameters never reach a file.
 /// A block that does not read that way is skipped and counted, never guessed. The digest's own header ("Your job
 /// alert for lead dotnet developer in United States") sits on the line above the first job with no link on it, and
-/// is skipped and counted by <see cref="DigestHeaders"/>, never read as the job's first line.
+/// is skipped and counted by <see cref="DigestHeaders"/>, never read as the job's first line. So are the other header
+/// lines a digest carries: the opener ("Hi Steven," over "Cogency Global Inc. is hiring for a ... role. This is based on
+/// your alert for ..."), "New jobs from your other alerts", and each other alert's own header, written with its markup
+/// ("&lt;strong ...&gt;staff engineer&lt;/strong&gt; jobs in United States") under the last section's Edit alert link.
 /// </summary>
 public static partial class LinkedInAlert
 {
@@ -45,7 +48,7 @@ public static partial class LinkedInAlert
     /// <summary>How many digest header lines ("Your job alert for ...") the text holds: each one skipped, none read as a job.</summary>
     public static int DigestHeaders(string text) => (text ?? string.Empty).Split('\n').Count(l => Header().IsMatch(l.Trim()));
 
-    [GeneratedRegex(@"^Your job alert for\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(Your job alert for\b|New jobs from your other alerts\b|Hi [^\s,]+,$|.*\bThis is based on your alert for\b|.*</strong>\s*jobs\b)", RegexOptions.IgnoreCase)]
     private static partial Regex Header();
 
     [GeneratedRegex(@"\n-{10,}\s*\n")]

@@ -77,6 +77,55 @@ public sealed partial class LeadsFixtureTests
         Assert.All(LeadsFilter.Judge(leads, [], [], new DateOnly(2026, 11, 5)), j => Assert.Null(j.Failed));
     }
 
+    [Fact]
+    public void The_other_alerts_sections_and_the_single_job_opener_keep_every_column_in_place()
+    {
+        // The plain text of two digests LinkedIn sent on 12/10 (Gmail 1a260a24fe6f8f6f and 1a262c04d583ed60), their tracking cut.
+        // Each opens "Hi Steven," over "<Company> is hiring for a <Role> role. This is based on your alert for ...", then
+        // "New jobs from your other alerts" and one section per alert under an HTML header line ("<strong ...>staff
+        // engineer</strong> jobs in United States") that follows the last section's Edit alert link. The 12/11 jobs lane
+        // found five rows with the role in Company, that header in Title and the employer in Location, and the apply run a
+        // sixth with "Hi Steven," as its title.
+        var leads = new List<Lead>();
+        int unread = 0;
+        foreach (var (name, id) in new[] { ("linkedin-digest-2026-12-10.txt", "1a260a24fe6f8f6f"), ("linkedin-digest-2026-12-10-b.txt", "1a262c04d583ed60") })
+        {
+            var (found, missed) = LinkedInAlert.Read(Fixture(name), id);
+            leads.AddRange(found);
+            unread += missed;
+        }
+
+        Assert.Equal(0, unread);
+        Assert.Equal(24, leads.Count);
+        Assert.All(leads, lead => Assert.DoesNotMatch(@"<strong|^Hi \w+,$|is hiring for|^New jobs from|\bjobs in\b", lead.Company + "\n" + lead.Title));
+        (string Link, string Company, string Title)[] shifted =
+        [
+            ("4490822347", "Astrana Health", "Staff Software Engineer"),
+            ("4474130071", "Grainger", "Full Stack Tech Lead"),
+            ("4491831416", "AbsenceSoft", "Software Engineer IV/Tech Lead - Platform"),
+            ("4412165121", "NextPatient", "Staff Software Engineer"),
+            ("4491440072", "Affirm", "Manager, Software Engineering (Code Standards)"),
+            ("4484249818", "Cogency Global Inc.", "Development Lead, Platform Modernization"),
+        ];
+        foreach (var (link, company, title) in shifted)
+        {
+            Assert.All(leads.Where(l => l.Link == $"https://www.linkedin.com/jobs/view/{link}/"), l => Assert.Equal((company, title), (l.Company, l.Title)));
+            Assert.Contains(leads, l => l.Link == $"https://www.linkedin.com/jobs/view/{link}/");
+        }
+        Assert.Equal("New Jersey, United States", leads.Single(l => l.Company == "Cogency Global Inc.").Location);
+        var first = leads.Single(l => l.Link == "https://www.linkedin.com/jobs/view/4497481404/");
+        Assert.Equal(("Errikos", "Staff Software Engineering Manager", "Salt Lake City, UT"), (first.Company, first.Title, first.Location));
+    }
+
+    [Fact]
+    public void A_block_with_too_few_lines_under_a_header_is_still_counted_and_skipped()
+    {
+        const string text = "New jobs from your other alerts\n<strong class=\"font-bold\">lead developer</strong> jobs in St Louis\nNextPatient\nView job: https://www.linkedin.com/comm/jobs/view/4412165121/?trackingId=x\n";
+        var (leads, unread) = LinkedInAlert.Read(text, "m");
+        Assert.Empty(leads);
+        Assert.Equal(1, unread);
+    }
+
     [Theory]
     [InlineData("United States", true)]
     [InlineData("US", true)]
