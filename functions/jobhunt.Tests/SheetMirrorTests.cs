@@ -8,7 +8,7 @@ namespace JobHunt.Functions.Tests;
 /// The Sheet mirror (functions/JobHunt.Application/Features/Sheet): which master rows the Sheet lacks and may take, the
 /// stops the records run applied by hand (drift, a broken numbering, a banned row, a sentence in
 /// Communication), the read-back after an append, and the red lines as tests: the grid port has
-/// two methods, no code under Sheet/ can edit, clear or delete, and shadow adds nothing.
+/// three methods, no code under Sheet/ can clear or delete or write a display number, and shadow adds nothing.
 /// Every row here is made up; no row of the real tracker is in this repository.
 /// </summary>
 public sealed class SheetMirrorTests
@@ -191,21 +191,23 @@ public sealed class SheetMirrorTests
         Assert.Equal(mode, SheetMirrorTimer.Mode(value));
 
     [Fact]
-    public void The_grid_port_can_read_and_append_and_nothing_else()
+    public void The_grid_port_can_read_append_and_rewrite_a_row_and_nothing_else()
     {
         var methods = typeof(ISheetGrid).GetMethods(BindingFlags.Public | BindingFlags.Instance).Select(m => m.Name).Order().ToList();
-        Assert.Equal(["AppendAsync", "ReadAsync"], methods);
+        Assert.Equal(["AppendAsync", "ReadAsync", "RewriteAsync"], methods);
     }
 
     [Fact]
-    public void No_code_under_sheet_can_edit_clear_or_delete_a_cell_or_touch_gmail()
+    public void No_code_under_sheet_can_clear_or_delete_a_cell_or_touch_gmail_and_its_one_put_writes_b_to_g()
     {
         string code = SliceCode(TemplateRoot(), "Sheet");
-        foreach (string forbidden in new[] { ":batchUpdate", ":clear", "PutAsync", "DeleteAsync", "HttpMethod.Put", "HttpMethod.Delete", "gmail.googleapis.com", "valueInputOption=USER_ENTERED" })
+        foreach (string forbidden in new[] { ":batchUpdate", ":clear", "DeleteAsync", "HttpMethod.Put", "HttpMethod.Delete", "SendAsync", "gmail.googleapis.com", "valueInputOption=USER_ENTERED" })
         {
             Assert.DoesNotContain(forbidden, code, StringComparison.Ordinal);
         }
         Assert.Contains("insertDataOption=INSERT_ROWS", code, StringComparison.Ordinal);
+        Assert.Single(code.Split("PutAsync(").Skip(1));
+        Assert.Contains("string range = $\"Sheet1!B{sheetRow}:G{sheetRow}\";", code, StringComparison.Ordinal);
     }
 
     private static string Csv(params string[][] rows) => string.Join("\r\n", rows.Select(TrackerCsvText.Line)) + "\r\n";
@@ -240,6 +242,9 @@ public sealed class SheetMirrorTests
 
         public Task<IReadOnlyList<IReadOnlyList<string>>> ReadAsync(CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<IReadOnlyList<string>>>([.. Rows]);
+
+        public Task RewriteAsync(int sheetRow, IReadOnlyList<string> cells, CancellationToken ct) =>
+            throw new InvalidOperationException("this test rewrites no row");
 
         public Task AppendAsync(IReadOnlyList<IReadOnlyList<string>> added, CancellationToken ct)
         {

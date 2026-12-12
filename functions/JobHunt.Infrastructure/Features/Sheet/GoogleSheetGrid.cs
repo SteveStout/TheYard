@@ -6,9 +6,10 @@ namespace JobHunt.Infrastructure.Features.Sheet;
 /// <summary>
 /// Sheet1 of the tracker's Google Sheet through the Sheets REST API, with the same OAuth client and
 /// refresh token the nightly lane holds (ADR-JOBHUNT-001 in the job-hunt folder), set on the Function
-/// out of band and never kept in the repository. Two calls only: spreadsheets.values.get on A:G, and
-/// spreadsheets.values.append with RAW input and INSERT_ROWS. No call here can change a cell that is
-/// already written.
+/// out of band and never kept in the repository. Three calls only: spreadsheets.values.get on A:G,
+/// spreadsheets.values.append with RAW input and INSERT_ROWS, and spreadsheets.values.update with RAW input on
+/// one row's B to G for a row a fix changed in the master. No call here can write column A, clear a cell or
+/// delete a row.
 /// </summary>
 public sealed class GoogleSheetGrid(IHttpClientFactory http, GoogleSheetSettings settings) : ISheetGrid
 {
@@ -37,6 +38,22 @@ public sealed class GoogleSheetGrid(IHttpClientFactory http, GoogleSheetSettings
         using var answer = await client.PostAsync(
             $"https://sheets.googleapis.com/v4/spreadsheets/{settings.SheetId}/values/{Uri.EscapeDataString(Range)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
             JsonContent.Create(new { range = Range, majorDimension = "ROWS", values = rows }), ct);
+        answer.EnsureSuccessStatusCode();
+    }
+
+    /// <inheritdoc />
+    public async Task RewriteAsync(int sheetRow, IReadOnlyList<string> cells, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(sheetRow, 2);
+        if (cells.Count != 6)
+        {
+            throw new ArgumentException($"a rewrite is columns B to G, six cells, not {cells.Count}", nameof(cells));
+        }
+        string range = $"Sheet1!B{sheetRow}:G{sheetRow}";
+        using var client = await ClientAsync(ct);
+        using var answer = await client.PutAsync(
+            $"https://sheets.googleapis.com/v4/spreadsheets/{settings.SheetId}/values/{Uri.EscapeDataString(range)}?valueInputOption=RAW",
+            JsonContent.Create(new { range, majorDimension = "ROWS", values = new[] { cells } }), ct);
         answer.EnsureSuccessStatusCode();
     }
 

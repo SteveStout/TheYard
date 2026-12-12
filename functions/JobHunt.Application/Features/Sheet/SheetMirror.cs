@@ -9,7 +9,10 @@ namespace JobHunt.Application.Features.Sheet;
 /// it stops there, so its plan can be set beside the records run's sheet-plan.tsv; on, it appends the
 /// planned rows, reads the grid back and checks the count, the numbering and every added cell; an append
 /// or read-back that throws is logged as FAILED and the next pass plans from the Sheet as it then reads.
-/// It never edits a cell: the only write it can make to the Sheet is ISheetGrid.AppendAsync.
+/// Before it plans, it reads merge.log's FIXED lines it has not read (SheetFixLog) and, on, writes columns B to G of each
+/// fixed row the Sheet already holds again from the master and reads them back (SheetFixes), so a fix-&lt;Count&gt; file
+/// merged after a row was placed reaches the Sheet too. Those are its only two writes: ISheetGrid.AppendAsync and
+/// ISheetGrid.RewriteAsync; no display number is written, no cell cleared and no row deleted.
 /// </summary>
 public sealed class SheetMirror(IMergeStore store, ISheetGrid grid, TimeProvider time)
 {
@@ -27,10 +30,45 @@ public sealed class SheetMirror(IMergeStore store, ISheetGrid grid, TimeProvider
     /// <param name="ct">Stops the pass.</param>
     public async Task<string> RunAsync(SheetMode mode, CancellationToken ct)
     {
+        // merge.log first, then the master: every fix a FIXED line names is already in the master read after it.
+        var fixLog = new SheetFixLog(store);
+        var fixes = await fixLog.ReadAsync(ct);
         var master = TrackerCsvText.ParseExact(TrackerCsvText.Decode(await store.ReadAsync(MergePaths.Master, ct)));
         var before = await grid.ReadAsync(ct);
-        var plan = SheetPlan.Plan(master, before);
         await store.EnsureFolderAsync(Folder, ct);
+        var fixPlan = SheetFixes.Plan(fixes.Counts, master, before);
+        string fixLine = string.Join(" | ", fixPlan.Mismatches.Select(why => "MISMATCH: " + why));
+        if (fixPlan.Rewrites.Count > 0 && mode == SheetMode.On)
+        {
+            try
+            {
+                foreach (var rewrite in fixPlan.Rewrites)
+                {
+                    await grid.RewriteAsync(rewrite.SheetRow, rewrite.Cells, ct);
+                }
+                before = await grid.ReadAsync(ct);
+                fixLine = Join(SheetFixes.Check(fixPlan.Rewrites, before), fixLine);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The offset is not kept, so the next pass reads the same FIXED lines and rewrites what still differs.
+                await store.AppendAsync(Log, TrackerCsvText.Encode($"{Now():yyyy-MM-dd HH:mm:ss} {(mode == SheetMode.On ? "ON" : "SHADOW")} | FAILED rewriting fixed rows: {ex.GetType().Name}: {ex.Message}; the next pass reads the same fixes again\r\n"), ct);
+                throw;
+            }
+        }
+        else if (fixPlan.Rewrites.Count > 0)
+        {
+            fixLine = Join($"would rewrite {fixPlan.Rewrites.Count} fixed (Counts {string.Join(", ", fixPlan.Rewrites.Select(r => r.Count))})", fixLine);
+        }
+        if (fixPlan.Held is null)
+        {
+            await fixLog.KeepAsync(fixes, ct);
+        }
+        else
+        {
+            fixLine = Join($"fixed rows held, the offset kept for the next pass: {fixPlan.Held}", fixLine);
+        }
+        var plan = SheetPlan.Plan(master, before);
         await store.WriteAsync(LastPlan, TrackerCsvText.Encode(Tsv(plan, mode, Now())), ct);
         string line = $"{(mode == SheetMode.On ? "ON" : "SHADOW")} sheet {plan.SheetRows} master {plan.MasterRows} add {plan.Appends.Count}"
             + (plan.Counts.Count > 0 ? $" (Counts {plan.Counts[0]} to {plan.Counts[^1]})" : "")
@@ -44,12 +82,13 @@ public sealed class SheetMirror(IMergeStore store, ISheetGrid grid, TimeProvider
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // Some, all or none of the rows may have landed. Nothing is sent again here: the next pass reads
-                // the Sheet first and plans from the rows it really holds, so no row can be appended twice.
-                await store.AppendAsync(Log, TrackerCsvText.Encode($"{Now():yyyy-MM-dd HH:mm:ss} {line} | FAILED after the plan: {ex.GetType().Name}: {ex.Message}; the next pass reads the Sheet again before it adds anything\r\n"), ct);
+                // Some, all or none of the rows may have landed. Nothing is sent again here: the next pass reads the Sheet first
+                // and plans from the rows it really holds, so no row can be appended twice.
+                await store.AppendAsync(Log, TrackerCsvText.Encode($"{Now():yyyy-MM-dd HH:mm:ss} {line}{(fixLine.Length > 0 ? " | " + fixLine : "")} | FAILED after the plan: {ex.GetType().Name}: {ex.Message}; the next pass reads the Sheet again before it adds anything\r\n"), ct);
                 throw;
             }
         }
+        line += fixLine.Length > 0 ? " | " + fixLine : "";
         await store.AppendAsync(Log, TrackerCsvText.Encode($"{Now():yyyy-MM-dd HH:mm:ss} {line}\r\n"), ct);
         return line;
     }
@@ -103,6 +142,8 @@ public sealed class SheetMirror(IMergeStore store, ISheetGrid grid, TimeProvider
         }
         return text.ToString();
     }
+
+    private static string Join(string first, string rest) => rest.Length == 0 ? first : first + " | " + rest;
 
     private DateTime Now() => CentralClock.Local(time.GetUtcNow());
 

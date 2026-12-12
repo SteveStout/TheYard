@@ -20,6 +20,9 @@ public sealed class CountingStore(IMergeStore inner) : IMergeStore
     public Task<byte[]> ReadAsync(string path, CancellationToken ct) => Count(inner.ReadAsync(path, ct));
 
     /// <inheritdoc />
+    public Task<byte[]> ReadFromAsync(string path, long offset, CancellationToken ct) => Count(inner.ReadFromAsync(path, offset, ct));
+
+    /// <inheritdoc />
     public Task<MergeEntry?> StatAsync(string path, CancellationToken ct) => Count(inner.StatAsync(path, ct));
 
     /// <inheritdoc />

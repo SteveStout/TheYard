@@ -8440,6 +8440,28 @@
       "prs": [
         475
       ]
+    },
+    {
+      "version": "1.0.5.338",
+      "pr": 476,
+      "sha": "c17a875c",
+      "level": 0,
+      "at": "2026-12-12T05:50:29Z",
+      "waited_seconds": 1807,
+      "review_seconds": null,
+      "conclusion": null,
+      "reviewed": "not reviewed, no completed review inside the ceiling",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 0,
+        "minor": 0,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null
     }
   ]
 }
