@@ -139,7 +139,7 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
             }
             result = await ReadResultAsync(run, start, folder, list, lines, finish);
             sends = await RecordAsync(start, folder, lane.Model, list, result, lines, finish);
-            await InviteAfterword.WriteAsync(share, Seats, start, list, result, sends, lines, finish);
+            list = list with { Dropped = [.. list.Dropped, .. await InviteAfterword.WriteAsync(share, Seats, start, list, result, sends, lines, finish)] };
             if (start.Lane == Lane.Apply)
             {
                 await ApplyAfterword.WriteAsync(share, start, folder, list, result, sends, lines, finish);
