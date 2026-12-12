@@ -58,7 +58,7 @@ public static class RunCard
         if (report.Dry)
         {
             int read = report.Answer?.Rows.Count ?? 0;
-            return $"{word}: dry, {read} of {report.Rows.Count} rows read, {report.Dropped.Count} left out by the gates";
+            return $"{word}: dry, {read} of {report.Rows.Count} rows read, {report.Dropped.Count} left out by the gates{UnreadLeads(report)}";
         }
         var line = new StringBuilder($"{word}: {report.Verified} sent verified of {report.Rows.Count}");
         int claimed = report.Sends.Count - report.Verified;
@@ -86,9 +86,13 @@ public static class RunCard
         {
             line.Append(", cut short, read DONE.md");
         }
-        line.Append($", {report.Dropped.Count} left out");
+        line.Append($", {report.Dropped.Count} left out{UnreadLeads(report)}");
         return report.Recovery is { } recovery ? line.Append($". {recovery}").ToString() : line.ToString();
     }
+
+    /// <summary>The apply line's ", LEADS.md: ..." when the scored leads' file read no line (<see cref="ApplyBoards.Unread"/>), else empty.</summary>
+    private static string UnreadLeads(LaneReport report) =>
+        report.Lane == Lane.Apply && report.Dropped.FirstOrDefault(dropped => dropped.What == ApplyBoards.LeadsFile) is { } unread ? $", {unread.What}: {unread.Reason}" : string.Empty;
 }
 
 /// <summary>

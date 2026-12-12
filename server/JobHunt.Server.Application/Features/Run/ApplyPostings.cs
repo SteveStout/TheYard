@@ -4,7 +4,7 @@ namespace JobHunt.Server.Application.Features.Run;
 /// The postings the morning's apply lane may work: the CONFIRMED LIVE and READY TO APPLY tables of the sweeps written in
 /// the last 21 days, newest first, then the picker's passed rows of the last three days (FreshPostings), and the leads
 /// scored 8 or above. A slot run reads none of them: its one posting is
-/// the caught role's own.
+/// the caught role's own. A LEADS.md none of whose numbered lines read is one left-out line, never a silent empty source.
 /// </summary>
 public static class ApplyPostings
 {
@@ -14,8 +14,9 @@ public static class ApplyPostings
     /// <summary>Every posting the morning's lists put forward, before any gate.</summary>
     /// <param name="share">The share.</param>
     /// <param name="day">The Central day.</param>
+    /// <param name="dropped">Where a LEADS.md none of whose lines read is named (<see cref="ApplyBoards.Unread"/>).</param>
     /// <param name="ct">Stops the reads.</param>
-    public static async Task<List<Posting>> ReadAsync(IShare share, DateOnly day, CancellationToken ct)
+    public static async Task<List<Posting>> ReadAsync(IShare share, DateOnly day, List<Dropped> dropped, CancellationToken ct)
     {
         var postings = new List<Posting>();
         foreach (string pattern in new[] { "JOBS-*.md", "priority-jobs-*.md", "APPLY-SWEEP-*.md" })
@@ -33,7 +34,12 @@ public static class ApplyPostings
                 break;
             }
         }
-        postings.AddRange(ApplyBoards.Scored(await share.ReadAsync("leads/scored.tsv", ct), await share.ReadAsync("nightly/LEADS.md", ct), day));
+        string leads = await share.ReadAsync("nightly/LEADS.md", ct);
+        postings.AddRange(ApplyBoards.Scored(await share.ReadAsync("leads/scored.tsv", ct), leads, day));
+        if (ApplyBoards.Unread(leads) is { } unread)
+        {
+            dropped.Add(unread);
+        }
         return postings;
     }
 
