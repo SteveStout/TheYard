@@ -17,7 +17,8 @@ CONFIG = os.path.expanduser("~/.config/theyard")
 USER_UNITS = ["claude-remote-control.service", "jdrive.service", "theyard-box-agent.service",
               "app-dev.lizardbyte.app.Sunshine.service", "jobhunt-6am.timer", "jobhunt-6am.service",
               "jobhunt-dispatch.service", "jobhunt-leaders.timer", "jobhunt-crosspost.timer",
-              "jobhunt-canary.timer", "jobhunt-restart.timer", "jobhunt-archive.timer", "docker.service"]
+              "jobhunt-canary.timer", "jobhunt-restart.timer", "jobhunt-archive.timer", "jobhunt-netwatch.timer",
+              "jobhunt-blogscan.timer", "jobhunt-outcomes.timer", "msgtext.service", "docker.service"]
 SYSTEM_UNITS = ["tailscaled.service", "ssh.service", "xrdp.service", "unattended-upgrades.service"]
 REAL_FS = {"ext4", "ext3", "xfs", "btrfs", "vfat", "ntfs", "exfat", "f2fs", "zfs"}
 

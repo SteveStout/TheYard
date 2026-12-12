@@ -138,6 +138,43 @@ public sealed class WatchBeatsTests
     }
 
     /// <summary>
+    /// The box agent watches the four units the box gained after its list was last widened (the net watch, the blog scan
+    /// watch, the outcomes pass and the messages lane's text page): none was on the list, so a failed one showed nowhere on
+    /// the box card until a fire check read the agent's dry run.
+    /// </summary>
+    [Theory]
+    [InlineData("jobhunt-netwatch.timer")]
+    [InlineData("jobhunt-blogscan.timer")]
+    [InlineData("jobhunt-outcomes.timer")]
+    [InlineData("msgtext.service")]
+    public void W12_the_box_agent_watches_the_units_the_box_gained_later(string unit)
+    {
+        Assert.Contains($"\"{unit}\"", AgentList("USER_UNITS"), StringComparison.Ordinal);
+        Assert.True(WatchBeats.Unit($"{unit} (user)", unit.EndsWith(".timer", StringComparison.Ordinal) ? "active, waiting" : "active, running").Pass);
+        Assert.False(WatchBeats.Unit($"{unit} (user)", "failed, failed").Pass);
+    }
+
+    /// <summary>
+    /// Every timer the repo ships to the box is on the agent's list, so the next new timer is caught here rather than by a
+    /// fire check.
+    /// </summary>
+    [Fact]
+    public void W12_the_box_agent_watches_every_timer_under_server_systemd()
+    {
+        var timers = Directory.GetFiles(Path.Combine(Repo(), "server", "systemd"), "*.timer").Select(Path.GetFileName).ToList();
+        Assert.NotEmpty(timers);
+        string units = AgentList("USER_UNITS");
+        Assert.All(timers, timer => Assert.Contains($"\"{timer}\"", units, StringComparison.Ordinal));
+    }
+
+    private static string AgentList(string name)
+    {
+        string agent = File.ReadAllText(Path.Combine(Repo(), "scripts", "box-agent", "theyard_box_agent.py"));
+        string units = agent[agent.IndexOf(name + " = [", StringComparison.Ordinal)..];
+        return units[..units.IndexOf(']', StringComparison.Ordinal)];
+    }
+
+    /// <summary>
     /// The box agent reads the Docker the box runs. Rootless Docker replaced the root daemon on 1 December (ADR-152) and
     /// the system docker.service was disabled, so the agent's system read said "inactive, dead" at every tick from 12/1
     /// 07:28 and the watch's W12 failed on a daemon nobody runs (heal-w12-docker-service-20261202).
