@@ -95,22 +95,58 @@ public static class ClaudeRows
         return walls.Count == 0 ? null : walls.Count % 2 == 1 ? walls[walls.Count / 2] : (walls[walls.Count / 2 - 1] + walls[walls.Count / 2]) / 2;
     }
 
+    /// <summary>What a long run with no nightly run of its id is listed as: a usage document carries no outcome.</summary>
+    public const string LongUnreported = "long, ended, its outcome is not reported to this card";
+
+    /// <summary>What a long run whose nightly run came to anything but a failure is listed as.</summary>
+    public const string LongFinished = "long, finished";
+
+    /// <summary>True for a run of today's Central day past the fixed line and over twice its own mode's seven-day median wall.</summary>
+    /// <param name="record">The run.</param>
+    /// <param name="history">The documents the seven-day medians are read from.</param>
+    /// <param name="now">The card's moment.</param>
+    private static bool LongToday(UsageRecord record, IReadOnlyList<UsageRecord> history, DateTimeOffset now) =>
+        // Past the fixed line as well as past twice the mode's median, so a short mode's minute-long run is not long.
+        record.At >= NightlySlots.StartOfCentralDay(now)
+        && record.WallMs / 1000.0 > Math.Max(CloudThresholds.ClaudeRunSeconds, ModeMedianSeconds(history, record.Mode, now) is { } median ? 2 * median : 0);
+
+    /// <summary>What GitHub said each nightly run came to, by its run id; the first listed wins a repeated id.</summary>
+    /// <param name="runs">The nightly reader's runs.</param>
+    private static Dictionary<string, string> CameTo(IReadOnlyList<NightlyRun> runs) =>
+        runs.GroupBy(run => run.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().CameTo, StringComparer.Ordinal);
+
     /// <summary>
-    /// The runs worth a look, by the owner's colour rule (green at rest, amber only for something to act on): a run of
-    /// today's Central day past the fixed line and over twice its own mode's seven-day median wall, or one GitHub ended
-    /// as timed out. A long run on an earlier day is information, listed.
+    /// The runs worth a look, by the owner's colour rule (green at rest, amber only for something to act on): one GitHub
+    /// ended as timed out whatever its wall, or a long run of today whose nightly run failed. A usage document carries no
+    /// outcome, and only a nightly lane's run id names a nightly run, so a long run the card cannot see fail is listed by
+    /// <see cref="LongRuns"/> as information instead.
     /// </summary>
     /// <param name="records">The window's documents.</param>
     /// <param name="history">The documents the seven-day medians are read from.</param>
-    /// <param name="runs">The nightly reader's runs, whose conclusions name a timeout.</param>
+    /// <param name="runs">The nightly reader's runs, whose conclusions name a timeout or a failure.</param>
     /// <param name="now">The card's moment.</param>
     public static IReadOnlyList<UsageRecord> WorthALook(IReadOnlyList<UsageRecord> records, IReadOnlyList<UsageRecord> history, IReadOnlyList<NightlyRun> runs, DateTimeOffset now)
     {
-        var today = NightlySlots.StartOfCentralDay(now);
-        var timedOut = runs.Where(run => run.CameTo == "timed_out").Select(run => run.Id).ToHashSet(StringComparer.Ordinal);
-        // Past the fixed line as well as past twice the mode's median, so a short mode's minute-long run is not amber.
-        return [.. records.Where(record => !record.Dry).Where(record => timedOut.Contains(record.Run)
-            || (record.At >= today && record.WallMs / 1000.0 > Math.Max(CloudThresholds.ClaudeRunSeconds, ModeMedianSeconds(history, record.Mode, now) is { } median ? 2 * median : 0)))];
+        var cameTo = CameTo(runs);
+        // Decided by whether a nightly run with the id is listed, never by the id's shape.
+        return [.. records.Where(record => !record.Dry).Where(record => cameTo.TryGetValue(record.Run, out var came)
+            && (came == "timed_out" || (NightlyRows.Failed.Contains(came) && LongToday(record, history, now))))];
+    }
+
+    /// <summary>
+    /// The long runs of today that are not worth a look, each with the words it is listed in: finished when its nightly
+    /// run came to anything but a failure, its outcome not reported when no nightly run has its id (every box lane).
+    /// </summary>
+    /// <param name="records">The window's documents.</param>
+    /// <param name="history">The documents the seven-day medians are read from.</param>
+    /// <param name="runs">The nightly reader's runs.</param>
+    /// <param name="now">The card's moment.</param>
+    public static IReadOnlyList<(UsageRecord Record, string Words)> LongRuns(IReadOnlyList<UsageRecord> records, IReadOnlyList<UsageRecord> history, IReadOnlyList<NightlyRun> runs, DateTimeOffset now)
+    {
+        var cameTo = CameTo(runs);
+        var look = WorthALook(records, history, runs, now).ToHashSet();
+        return [.. records.Where(record => !record.Dry && !look.Contains(record) && LongToday(record, history, now))
+            .Select(record => (record, cameTo.ContainsKey(record.Run) ? LongFinished : LongUnreported))];
     }
 
     /// <summary>The four rows.</summary>
@@ -124,7 +160,9 @@ public static class ClaudeRows
         var lanes = records.OrderBy(record => record.At).GroupBy(record => record.Lane, StringComparer.Ordinal).ToList();
         var counted = records.Where(record => !record.Dry).ToList();
         var longest = counted.Count == 0 ? null : counted.MaxBy(record => record.WallMs);
-        var look = WorthALook(records, history ?? records, runs, now ?? (records.Count == 0 ? DateTimeOffset.UnixEpoch : records.Max(record => record.At)));
+        var moment = now ?? (records.Count == 0 ? DateTimeOffset.UnixEpoch : records.Max(record => record.At));
+        var look = WorthALook(records, history ?? records, runs, moment);
+        var listed = LongRuns(records, history ?? records, runs, moment);
         bool slow = look.Count > 0;
         bool overLine = longest is not null && longest.WallMs / 1000.0 > CloudThresholds.ClaudeRunSeconds;
         var (lines, matched, missing, unseen) = SlotJoin(records, runs);
@@ -137,8 +175,9 @@ public static class ClaudeRows
             { Source = ClaudeCard.Documents },
             new("runs", "What did the runs cost in tokens?",
                 records.Count == 0 ? "no run reported in the window" : $"{records.Count} {(records.Count == 1 ? "run" : "runs")}, the longest {NightlyRows.Took((longest?.WallMs ?? 0) / 1000)}",
-                [new($"a run is a warning when it is today's, over {CloudThresholds.ClaudeRunSeconds.ToString("N0", CultureInfo.InvariantCulture)} s and over twice its mode's seven-day median wall, or when GitHub timed it out · a long run on an earlier day is listed as information · dry runs are listed and left out of the averages", null),
+                [new($"a run is a warning when GitHub timed it out, or when it is today's, over {CloudThresholds.ClaudeRunSeconds.ToString("N0", CultureInfo.InvariantCulture)} s, over twice its mode's seven-day median wall and its nightly run failed · a long run that finished, or whose lane reports no outcome here, is listed as information · dry runs are listed and left out of the averages", null),
                     .. look.Select(record => new CloudLink($"worth a look: {RunWords(record)}", null)),
+                    .. listed.Select(run => new CloudLink($"{run.Words}: {RunWords(run.Record)}", null)),
                     new("cost is the API-equivalent price of a run billed to the plan, never a bill", null)],
                 records.Count == 0 ? "info" : slow ? "warning" : overLine ? "info" : "good")
             { Table = RunTable(records, repo), Source = ClaudeCard.Documents },
