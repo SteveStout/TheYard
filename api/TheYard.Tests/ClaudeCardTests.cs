@@ -93,19 +93,26 @@ public sealed class ClaudeCardTests
         Assert.Equal("good", calm.View(Inputs(calmMinutes)).Rows.Single(row => row.Key == "runs").Tone);
     }
 
-    [Fact]
-    public void A_run_is_worth_a_look_when_it_is_todays_and_over_twice_its_modes_median_or_github_timed_it_out()
+    /// <summary>A week of 540 s bookkeeping runs, today's 1,300 s run past twice that median and the fixed line, a steady run and a reply.</summary>
+    private static (UsageRecord[] All, UsageRecord Today, UsageRecord Steady, UsageRecord Reply, DateTimeOffset Now) LongDay()
     {
-        // Seven bookkeeping runs of 540 s over the week; today's run of 1,300 s is past twice that median and the fixed line.
         var week = Enumerable.Range(14, 7).Select(day => Doc(day, 8, 0, "bookkeeping", "claude-opus-5-5", 540, 1, 1, 1, 1, 1m)).ToList();
-        var now = Central(21, 13, 0);
         var today = Doc(21, 12, 0, "bookkeeping", "claude-opus-5-5", 1_300, 1, 1, 1, 1, 1m, run: "today-long");
         var steady = Doc(21, 8, 0, "bookkeeping", "claude-opus-5-5", 900, 1, 1, 1, 1, 1m, run: "today-steady");
         var reply = Doc(21, 4, 0, "reply", "claude-opus-5-5", 2_100, 1, 1, 1, 1, 1m, run: "18745020001");
-        UsageRecord[] all = [.. week, today, steady, reply];
+        return ([.. week, today, steady, reply], today, steady, reply, Central(21, 13, 0));
+    }
+
+    [Fact]
+    public void A_long_run_is_worth_a_look_only_when_github_timed_it_out_or_its_nightly_run_failed_and_is_otherwise_listed()
+    {
+        // Today's 1,300 s run is past twice its mode's median and the fixed line, but a usage document carries no outcome:
+        // with no nightly run of its id the card cannot read that it failed, so it is listed as information, never amber.
+        var (all, today, steady, reply, now) = LongDay();
 
         Assert.Equal(540, ClaudeRows.ModeMedianSeconds(all, "bookkeeping", Central(21, 0, 0)));
-        Assert.Equal(["today-long"], ClaudeRows.WorthALook([today, steady], all, [], now).Select(record => record.Run));
+        Assert.Empty(ClaudeRows.WorthALook([today, steady], all, [], now));
+        Assert.Equal([("today-long", ClaudeRows.LongUnreported)], ClaudeRows.LongRuns([today, steady], all, [], now).Select(run => (run.Record.Run, run.Words)));
         // A reply run with no week of replies but its own is judged against itself, and a timeout reads amber whatever its wall.
         Assert.Empty(ClaudeRows.WorthALook([reply], all, [], now));
         // A short mode's minute-long run is twice its median but nowhere near the fixed line, so it is not amber.
@@ -114,8 +121,39 @@ public sealed class ClaudeCardTests
         Assert.Equal(["18745020001"], ClaudeRows.WorthALook([reply], all, [Run("18745020001", 41, 21, 4) with { CameTo = "timed_out" }], now).Select(record => record.Run));
 
         var row = ClaudeRows.Rows([today, steady], [], null, all, now).Single(r => r.Key == "runs");
+        Assert.Equal("info", row.Tone);
+        Assert.StartsWith("long, ended, its outcome is not reported to this card: Oct 21 12:00 Central", row.Detail[1].Text, StringComparison.Ordinal);
+        // The same run whose nightly run GitHub ended as a success finished, and says so.
+        var finished = ClaudeRows.Rows([today, steady], [Run("today-long", 44, 21, 12)], null, all, now).Single(r => r.Key == "runs");
+        Assert.Equal("info", finished.Tone);
+        Assert.StartsWith("long, finished: Oct 21 12:00 Central", finished.Detail[1].Text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("failure")]
+    [InlineData("timed_out")]
+    [InlineData("startup_failure")]
+    public void A_long_run_of_today_whose_nightly_run_failed_is_worth_a_look(string cameTo)
+    {
+        var (all, today, steady, _, now) = LongDay();
+        NightlyRun[] runs = [Run("today-long", 44, 21, 12) with { CameTo = cameTo }];
+        Assert.Equal(["today-long"], ClaudeRows.WorthALook([today, steady], all, runs, now).Select(record => record.Run));
+        Assert.Empty(ClaudeRows.LongRuns([today, steady], all, runs, now));
+        var row = ClaudeRows.Rows([today, steady], runs, null, all, now).Single(r => r.Key == "runs");
         Assert.Equal("warning", row.Tone);
         Assert.StartsWith("worth a look: Oct 21 12:00 Central", row.Detail[1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_card_whose_only_long_run_finished_is_fine_and_amber_when_that_run_failed()
+    {
+        // 06:00 Central on the 22nd, an hour before the card reads: 1,500 s, past the fixed line and twice the week's median with it (692.5 s).
+        var (card, source, minutes) = await Catalogued([.. Ten, Doc(22, 6, 0, "bookkeeping", "claude-opus-5-5", 1_500, 1, 1, 1, 1, 0.01m, run: "18745020009")]);
+        Assert.Equal("claude", card.Key);
+        CloudReport Framed(string cameTo) =>
+            CardFrame.Complete(ClaudeCard.View(Inputs(minutes), source, [Run("18745020009", 49, 22, 6) with { CameTo = cameTo }], null), ClaudeCard.Documents);
+        Assert.Equal("fine", Framed("success").Tone);
+        Assert.Equal("amber", Framed("failure").Tone);
     }
 
     [Fact]
