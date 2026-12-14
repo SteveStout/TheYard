@@ -15,7 +15,7 @@ public interface ILatestPosts
 
 /// <summary>One post as a server-drawn list shows it.</summary>
 /// <param name="Title">Its title.</param>
-/// <param name="Path">Its canonical path, /?view=blog&amp;post=&lt;slug&gt;, the slug escaped.</param>
+/// <param name="Path">Its canonical path, /blog/&lt;slug&gt;, the slug escaped.</param>
 /// <param name="PublishedAt">When it was published.</param>
 /// <param name="Line">Its summary's first sentence, the one line under the title.</param>
 public sealed record LatestPost(string Title, string Path, DateTimeOffset PublishedAt, string Line);

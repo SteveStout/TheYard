@@ -21,7 +21,7 @@ Site: https://theyard.stevenstout.biz/?r=yjbbs9
 GitHub: https://theyard.stevenstout.biz/api/go/github?r=yjbbs9
 LinkedIn: https://theyard.stevenstout.biz/api/go/linkedin?r=yjbbs9
 About: https://theyard.stevenstout.biz/?doc=author&r=yjbbs9
-Blog: https://theyard.stevenstout.biz/?view=blog&r=yjbbs9
+Blog: https://theyard.stevenstout.biz/blog?r=yjbbs9
 Recommendations: https://theyard.stevenstout.biz/api/go/linkedin-recs?r=yjbbs9
 
 Thanks,

@@ -118,7 +118,7 @@ export const ROLE_LINKS = [
     action: 'github',
   },
   { key: 'linkedin', label: 'LinkedIn', href: LINKEDIN_ADDRESS, action: 'linkedin' },
-  { key: 'blog', label: 'Blog', href: '/?view=blog', action: 'blog' },
+  { key: 'blog', label: 'Blog', href: '/blog', action: 'blog' },
 ] as const satisfies readonly { key: string; label: string; href: string; action: ReviewAction }[];
 
 /** A door's key, which names its icon. */

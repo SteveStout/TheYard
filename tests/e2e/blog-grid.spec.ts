@@ -268,7 +268,7 @@ test('the picture opens the viewer at the slide showing, and the motion reports 
   await expect(media).toHaveCount(1);
   await expect(first.locator('[data-mock="media"] img').first()).toHaveAttribute('alt', '');
   await media.click();
-  await expect(page).toHaveURL(/post=grid-post-2&slide=3$/);
+  await expect(page).toHaveURL(/\/blog\/grid-post-2\?slide=3$/);
 });
 
 test('a search keeps what matched and the whole summary on a grid card', async ({ page }) => {
@@ -368,7 +368,7 @@ test('on a phone each card is a short row whose text side opens the post and who
   await expect(pause(page)).toHaveCount(0);
   // The picture is its own target: it opens the slides at the one it shows.
   await first.locator('[data-mock="media"]').click();
-  await expect(page).toHaveURL(/post=grid-post-2&slide=2$/);
+  await expect(page).toHaveURL(/\/blog\/grid-post-2\?slide=2$/);
 });
 
 test('on a phone a press beside a row’s date opens its post', async ({ page }) => {
@@ -378,6 +378,6 @@ test('on a phone a press beside a row’s date opens its post', async ({ page })
   await date.scrollIntoViewIfNeeded();
   const box = (await date.boundingBox())!;
   await page.mouse.click(box.x + box.width + 40, box.y + box.height / 2);
-  await expect(page).toHaveURL(/\?view=blog&post=grid-post-2$/);
+  await expect(page).toHaveURL(/\/blog\/grid-post-2$/);
 });
 // #endregion blog-grid

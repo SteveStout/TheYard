@@ -50,3 +50,7 @@ The host ring: two routes in the Blog slice, the head line and the block in the 
 - [`api/TheYard.Application/Features/Blog/SavePostHandler.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Application/Features/Blog/SavePostHandler.cs): the save and the ping's port.
 - [`render/page.ts`](https://github.com/SteveStout/TheYard/blob/main/render/page.ts): the newest three in the no-JavaScript summary.
 - [`api/TheYard.Tests/BlogScanTests.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Tests/BlogScanTests.cs): the tests that hold it.
+
+## Addendum, 2026-12-29 (1.0.5.426): the feed's addresses
+
+What stopped being true: that the feed, `/about`'s newest posts, the no-JavaScript summary and the ping name a post at `/?view=blog&post=<slug>`. From this version each names `/blog/<slug>` and the blog `/blog` ([ADR: Posts live at /blog/slug](https://theyard.stevenstout.biz/?doc=adr-posts-live-at-blog-slug)); a feed reader may show the posts once more as new, because a guid is the post's address.

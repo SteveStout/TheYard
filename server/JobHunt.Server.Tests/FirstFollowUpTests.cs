@@ -47,7 +47,7 @@ public sealed class FirstFollowUpTests
         GitHub: https://theyard.stevenstout.biz/api/go/github?r=pq7lee
         LinkedIn: https://theyard.stevenstout.biz/api/go/linkedin?r=pq7lee
         About: https://theyard.stevenstout.biz/?doc=author&r=pq7lee
-        Blog: https://theyard.stevenstout.biz/?view=blog&r=pq7lee
+        Blog: https://theyard.stevenstout.biz/blog?r=pq7lee
         Recommendations: https://theyard.stevenstout.biz/api/go/linkedin-recs?r=pq7lee
 
         Thanks,

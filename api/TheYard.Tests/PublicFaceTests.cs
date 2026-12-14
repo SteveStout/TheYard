@@ -382,6 +382,9 @@ public class PublicFaceTests
         string workflow = File.ReadAllText(Path.Combine(Repo.Root(), ".github", "workflows", "blog-post.yml"));
         Assert.Contains($"INDEXNOW_KEY: {key}", workflow, StringComparison.Ordinal);
         Assert.Contains("https://api.indexnow.org/indexnow", workflow, StringComparison.Ordinal);
+        // The post and the blog by the addresses they live at, as IndexNowPing names them (ADR: Posts live at /blog/slug).
+        Assert.Contains("\"urlList\":[\"%s/blog/%s\",\"%s/blog\"]", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("view=blog", workflow, StringComparison.Ordinal);
     }
     // #endregion head
 

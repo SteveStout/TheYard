@@ -80,4 +80,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '160',
   },
+  adrPostsLiveAtBlogSlug: {
+    title: 'ADR: Posts live at /blog/slug',
+    menuLabel: 'ADR: Posts live at /blog/slug',
+    url: '/api/docs/adr-posts-live-at-blog-slug',
+    kind: 'adr',
+    number: '161',
+  },
 } as const satisfies Record<string, RecordEntry>;

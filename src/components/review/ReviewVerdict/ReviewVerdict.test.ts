@@ -41,7 +41,7 @@ describe('the roles card on the review route', () => {
       '/?view=about',
       'https://github.com/SteveStout/TheYard',
       'https://www.linkedin.com/in/stevenwstout/',
-      '/?view=blog',
+      '/blog',
     ]);
     expect(doors.map((door) => /data-door="([^"]+)"/.exec(door[0])![1])).toEqual([
       'recommendations',

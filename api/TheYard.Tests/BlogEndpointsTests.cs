@@ -112,7 +112,7 @@ public sealed class BlogEndpointsTests(BlogEndpointsTests.KeyedHost host) : ICla
         Assert.Equal(HttpStatusCode.OK, feed.StatusCode);
         Assert.Equal("application/rss+xml", feed.Content.Headers.ContentType?.MediaType);
         string rss = await feed.Content.ReadAsStringAsync();
-        Assert.Contains($"/?view=blog&amp;post={slug}</link>", rss, StringComparison.Ordinal);
+        Assert.Contains($"/blog/{slug}</link>", rss, StringComparison.Ordinal);
         Assert.Contains("<category>dotnet</category>", rss, StringComparison.Ordinal);
         var statsAnswer = await client.GetAsync("/api/admin/blog");
         Assert.Equal(HttpStatusCode.OK, statsAnswer.StatusCode);

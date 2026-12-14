@@ -201,14 +201,14 @@ test('an older deck’s baked strip is cropped off its picture, a new deck is dr
   await openBlog(page, 1440);
   const picture = (slug: string) =>
     cards(page)
-      .filter({ has: page.locator(`a[href$="post=${slug}"]`) })
+      .filter({ has: page.locator(`a[href$="/blog/${slug}"]`) })
       .locator('[data-mock="media"] img')
       .first();
   for (const [slug, kind] of [
     ['cqrs-for-beginners', 'strip'],
     ['the-spec-has-to-run', 'teal-band'],
   ]) {
-    const card = cards(page).filter({ has: page.locator(`a[href$="post=${slug}"]`) });
+    const card = cards(page).filter({ has: page.locator(`a[href$="/blog/${slug}"]`) });
     await expect(card).toHaveAttribute('data-strip', kind);
     const drawn = await picture(slug).evaluate((img) => {
       const look = getComputedStyle(img);
@@ -220,7 +220,7 @@ test('an older deck’s baked strip is cropped off its picture, a new deck is dr
     expect(drawn.origin.split(' ')[1]).not.toBe('0px');
   }
   const whole = cards(page).filter({
-    has: page.locator('a[href$="post=ai-is-sanding-the-friction-out-of-work"]'),
+    has: page.locator('a[href$="/blog/ai-is-sanding-the-friction-out-of-work"]'),
   });
   await expect(whole).not.toHaveAttribute('data-strip', /.*/);
   expect(
@@ -235,7 +235,7 @@ test('a post with no cover is the same band over its words, as tall as its row',
 }) => {
   await openBlog(page, 1440);
   const bare = cards(page).filter({
-    has: page.locator('a[href$="post=a-made-up-post-with-no-cover"]'),
+    has: page.locator('a[href$="/blog/a-made-up-post-with-no-cover"]'),
   });
   await expect(bare.locator(':scope > [data-mock="card-head"]:first-child')).toHaveCount(1);
   await expect(bare.locator('[data-mock="media"]')).toHaveCount(0);

@@ -153,11 +153,11 @@ export function readsLine(reads: number): string | null {
 }
 
 /** The blog's own address, every post. */
-export const ALL_POSTS_ADDRESS = '/?view=blog';
+export const ALL_POSTS_ADDRESS = '/blog';
 
 /** A post's address on this site, the one the blog opens it at. */
 export function postLink(slug: string): string {
-  return `${ALL_POSTS_ADDRESS}&post=${encodeURIComponent(slug)}`;
+  return `${ALL_POSTS_ADDRESS}/${encodeURIComponent(slug)}`;
 }
 
 /** The date a post was first on LinkedIn, as the card prints it: "Oct 19, 2026", read in Central time. */

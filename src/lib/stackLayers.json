@@ -56,10 +56,7 @@
           "pill": false
         },
         "version": {
-          "nuget": [
-            "api/TheYard.Api/TheYard.Api.csproj",
-            "Scalar.AspNetCore"
-          ]
+          "nuget": ["api/TheYard.Api/TheYard.Api.csproj", "Scalar.AspNetCore"]
         },
         "proof": "api/TheYard.Api/TheYard.Api.csproj"
       }
@@ -115,10 +112,7 @@
           "pill": true
         },
         "version": {
-          "docker": [
-            "render/Dockerfile",
-            "node"
-          ]
+          "docker": ["render/Dockerfile", "node"]
         },
         "proof": "render/Dockerfile"
       }
@@ -183,10 +177,7 @@
           "text": "live resource"
         },
         "proof": "infra/appservice.bicep",
-        "needs": [
-          "infra/appservice.bicep",
-          "Microsoft.Web/sites@"
-        ]
+        "needs": ["infra/appservice.bicep", "Microsoft.Web/sites@"]
       },
       {
         "tech": "Front Door (written, switched off)",
@@ -213,10 +204,7 @@
           "pill": true
         },
         "version": {
-          "nuget": [
-            "api/TheYard.Api/TheYard.Api.csproj",
-            "Azure.Monitor.OpenTelemetry.AspNetCore"
-          ]
+          "nuget": ["api/TheYard.Api/TheYard.Api.csproj", "Azure.Monitor.OpenTelemetry.AspNetCore"]
         },
         "proof": "api/TheYard.Api/TheYard.Api.csproj"
       },
@@ -228,10 +216,7 @@
           "pill": true
         },
         "version": {
-          "nuget": [
-            "api/TheYard.Api/TheYard.Api.csproj",
-            "Azure.Communication.Email"
-          ]
+          "nuget": ["api/TheYard.Api/TheYard.Api.csproj", "Azure.Communication.Email"]
         },
         "proof": "api/TheYard.Api/TheYard.Api.csproj"
       },
@@ -248,10 +233,7 @@
           "words": "isolated"
         },
         "proof": "functions/jobhunt/JobHunt.Functions.csproj",
-        "needs": [
-          "infra/jobhunt.bicep",
-          "FlexConsumption"
-        ]
+        "needs": ["infra/jobhunt.bicep", "FlexConsumption"]
       },
       {
         "tech": "Bicep for every resource it deploys",
@@ -285,10 +267,7 @@
           "text": "live resource"
         },
         "proof": "netlify.toml",
-        "needs": [
-          "netlify.toml",
-          "edge"
-        ]
+        "needs": ["netlify.toml", "edge"]
       }
     ]
   },
@@ -306,10 +285,7 @@
           "pill": false
         },
         "version": {
-          "nuget": [
-            "api/TheYard.Tests/TheYard.Tests.csproj",
-            "xunit"
-          ]
+          "nuget": ["api/TheYard.Tests/TheYard.Tests.csproj", "xunit"]
         },
         "proof": "api/TheYard.Tests/TheYard.Tests.csproj"
       },
@@ -321,10 +297,7 @@
           "pill": false
         },
         "version": {
-          "nuget": [
-            "api/TheYard.Tests/TheYard.Tests.csproj",
-            "NetArchTest.eNhancedEdition"
-          ]
+          "nuget": ["api/TheYard.Tests/TheYard.Tests.csproj", "NetArchTest.eNhancedEdition"]
         },
         "proof": "api/TheYard.Tests/TheYard.Tests.csproj"
       },
@@ -360,10 +333,7 @@
           "pill": false
         },
         "version": {
-          "npmPair": [
-            "oxlint",
-            "prettier"
-          ]
+          "npmPair": ["oxlint", "prettier"]
         },
         "proof": "package.json"
       },
@@ -378,10 +348,7 @@
           "npm": "@stryker-mutator/core"
         },
         "proof": "package.json",
-        "needs": [
-          "package.json",
-          "@stryker-mutator/core"
-        ]
+        "needs": ["package.json", "@stryker-mutator/core"]
       }
     ]
   },
@@ -415,10 +382,7 @@
           "text": "every push"
         },
         "proof": ".github/workflows/gate.yml",
-        "needs": [
-          ".github/workflows/gate.yml",
-          ""
-        ]
+        "needs": [".github/workflows/gate.yml", ""]
       },
       {
         "tech": "Claude Code on GitHub Actions runs the job hunt's nightly lanes",
@@ -431,10 +395,7 @@
           "text": "4 AM and every 4 h"
         },
         "proof": ".github/workflows/nightly.yml",
-        "needs": [
-          ".github/workflows/nightly.yml",
-          "claude"
-        ]
+        "needs": [".github/workflows/nightly.yml", "claude"]
       }
     ]
   }

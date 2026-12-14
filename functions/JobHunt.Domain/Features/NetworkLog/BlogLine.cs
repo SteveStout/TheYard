@@ -47,7 +47,7 @@ public static partial class BlogLine
     }
 
     /// <summary>The post's address with the row's code on it.</summary>
-    public static string Link(string slug, string code) => $"{Site}/?view=blog&post={slug}&r={code}";
+    public static string Link(string slug, string code) => $"{Site}/blog/{slug}?r={code}";
 
     /// <summary>
     /// True when the 4 AM lane should look for a post and a code for the row: an Open email row with neither stored,

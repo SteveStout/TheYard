@@ -29,7 +29,7 @@ public sealed record SpoolLinks(string Resume, string Site, string GitHub, strin
     public const string Yard = "https://theyard.stevenstout.biz";
 
     /// <summary>The blog, tagged with the code, as make_ref.py prints it.</summary>
-    public static string BlogFor(string code) => $"{Yard}/?view=blog&r={code}";
+    public static string BlogFor(string code) => $"{Yard}/blog?r={code}";
 
     /// <summary>Steve's LinkedIn recommendations through the counted pass-through (ADR-108), tagged with the code.</summary>
     public static string RecommendationsFor(string code) => $"{Yard}/api/go/linkedin-recs?r={code}";

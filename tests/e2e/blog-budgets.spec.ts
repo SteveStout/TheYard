@@ -268,7 +268,7 @@ test('the grid asks for no slide of a card out of view, and at most two of a car
       const box = card.getBoundingClientRect();
       const link = card.querySelector<HTMLAnchorElement>('h3 a');
       return {
-        slug: new URL(link?.href ?? location.href).searchParams.get('post') ?? '',
+        slug: new URL(link?.href ?? location.href).pathname.replace(/^\/blog\/?/, ''),
         inView: box.bottom > 0 && box.top < innerHeight,
       };
     })

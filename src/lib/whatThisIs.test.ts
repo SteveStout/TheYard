@@ -33,7 +33,7 @@ describe('what this is, the block on both sales pages’ first screen', () => {
       WHAT_THIS_IS_DOORS.map((door) => [door.key, door.label, door.href, door.outside])
     ).toEqual([
       ['review', 'Resume and recommendations', '/?view=review', false],
-      ['blog', 'Blog', '/?view=blog', false],
+      ['blog', 'Blog', '/blog', false],
       ['code', 'The code', 'https://github.com/SteveStout/TheYard', true],
       ['auction', 'Car auction demo', '/?view=inventory', false],
       ['azure', 'Azure management demo', '/?view=admin', false],

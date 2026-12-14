@@ -98,10 +98,10 @@ describe('the newest posts in the no-JavaScript summary', () => {
     const html = withLatest(after, cards.slice(0, 3));
     expect(html).not.toContain(LATEST_MARK);
     expect(html).toContain(
-      '<li><a href="/?view=blog&amp;post=newest">Claude &amp; the &lt;eight&gt; steps</a></li>'
+      '<li><a href="/blog/newest">Claude &amp; the &lt;eight&gt; steps</a></li>'
     );
-    expect(html.match(/view=blog&amp;post=/g)).toHaveLength(3);
-    expect(html.indexOf('post=newest')).toBeLessThan(html.indexOf('post=third'));
+    expect(html.match(/href="\/blog\//g)).toHaveLength(3);
+    expect(html.indexOf('/blog/newest')).toBeLessThan(html.indexOf('/blog/third'));
   });
 
   it('leaves the page as it is with no posts or no mark', async () => {

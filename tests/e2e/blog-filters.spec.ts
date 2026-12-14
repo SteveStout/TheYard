@@ -63,11 +63,11 @@ test('a topic chip narrows the list, writes the address, and Back and Forward wa
     .getByTestId('blog-filters')
     .getByRole('button', { name: /^Security/ })
     .click();
-  await expect(page).toHaveURL(/\?view=blog&topic=security$/);
+  await expect(page).toHaveURL(/\/blog\?topic=security$/);
   await expect(page.getByTestId('blog-count')).toHaveText('Showing 1 of 12 posts');
   await expect.poll(() => slugs(page)).toEqual(['Scammers read the job market too']);
   await page.goBack();
-  await expect(page).toHaveURL(/\?view=blog$/);
+  await expect(page).toHaveURL(/\/blog$/);
   await expect(page.getByTestId('blog-count')).toHaveText('Showing 12 of 12 posts');
   await page.goForward();
   await expect(
@@ -145,7 +145,7 @@ test('an empty result says what was asked, and Clear brings every post back', as
     'No post matches "kubernetes" in Security.'
   );
   await page.getByTestId('blog-empty').getByRole('button', { name: 'Clear the filters' }).click();
-  await expect(page).toHaveURL(/\?view=blog$/);
+  await expect(page).toHaveURL(/\/blog$/);
   await expect(page.getByTestId('blog-count')).toHaveText('Showing 12 of 12 posts');
   await expect(page.getByTestId('blog-search')).toHaveValue('');
 });
@@ -256,9 +256,9 @@ for (const width of [1440, 390]) {
     await answerBlog(page, POSTS);
     await openTheYard(page, '/?view=blog');
     for (const [chip, address, shown] of [
-      [/^Architecture/, /\?view=blog&topic=architecture$/, 1],
-      [/^Career/, /\?view=blog&topic=career$/, 8],
-      [/^Microsoft Copilot/, /\?view=blog&keyword=copilot$/, 1],
+      [/^Architecture/, /\/blog\?topic=architecture$/, 1],
+      [/^Career/, /\/blog\?topic=career$/, 8],
+      [/^Microsoft Copilot/, /\/blog\?keyword=copilot$/, 1],
     ] as const) {
       const bar = page.getByTestId('blog-filters');
       if (String(address).includes('keyword')) await showKeywords(page);
@@ -266,7 +266,7 @@ for (const width of [1440, 390]) {
       await expect(page).toHaveURL(address);
       await expect(page.getByTestId('blog-count')).toHaveText(`Showing ${shown} of 12 posts`);
       await page.goBack();
-      await expect(page).toHaveURL(/\?view=blog$/);
+      await expect(page).toHaveURL(/\/blog$/);
       await expect(page.getByTestId('blog-count')).toHaveText('Showing 12 of 12 posts');
       await page.goForward();
       await expect(page).toHaveURL(address);
@@ -275,7 +275,7 @@ for (const width of [1440, 390]) {
       await expect(page.getByTestId('blog-count')).toHaveText(`Showing ${shown} of 12 posts`);
       await expect(bar.getByRole('button', { name: chip })).toHaveAttribute('aria-pressed', 'true');
       await bar.getByRole('button', { name: chip }).click();
-      await expect(page).toHaveURL(/\?view=blog$/);
+      await expect(page).toHaveURL(/\/blog$/);
       await expect(page.getByTestId('blog-count')).toHaveText('Showing 12 of 12 posts');
     }
   });
@@ -298,7 +298,7 @@ for (const width of [1440, 390]) {
         ? card.getByRole('link', { name: 'A career note 2', exact: true })
         : card.getByRole('button', { name: /Read the post/ })
     ).click();
-    await expect(page).toHaveURL(/\?view=blog&post=a-career-note-2$/);
+    await expect(page).toHaveURL(/\/blog\/a-career-note-2$/);
     await expect(page.getByTestId('blog-post')).toContainText('A career note 2');
     await page.goBack();
     await expect(page.getByTestId('blog-count')).toHaveText('Showing 8 of 12 posts');
