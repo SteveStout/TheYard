@@ -122,7 +122,8 @@ public sealed class WatchPass(IMergeStore store, Func<string, string?> setting, 
         string? ci = null;
         if (sha is not null)
         {
-            using var runs = await web.GetAsync($"{Repo}/actions/runs?head_sha={sha}&per_page=30", ct);
+            // ci.yml's own runs: nightly.yml's dispatches run on main's commit too, thirty in a day, and filled the first page of all of them.
+            using var runs = await web.GetAsync($"{Repo}/actions/workflows/ci.yml/runs?head_sha={sha}&per_page=30", ct);
             if (runs is not null && runs.RootElement.TryGetProperty("workflow_runs", out var list))
             {
                 // ci.yml names its run "CI <the commit it tested>" (its run-name); a run named for another commit is not this one's.
