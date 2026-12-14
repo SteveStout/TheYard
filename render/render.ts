@@ -24,6 +24,7 @@ import { isUnknownAddress, NO_INDEX, otherBuildPage, ROBOTS_HEADER } from './pag
 import { docKeyForSlug } from '../src/library/addresses';
 import { DOCS } from '../src/library/documents';
 import { inlineScriptHashes, pageNonce, securityHeaders } from './security';
+import { viewSearch } from '../src/lib/viewAddress';
 
 // #region the-renderer
 /** The build this service was made from; it draws only for an API running the same one. */
@@ -89,7 +90,9 @@ export function createRenderer(
         },
       });
     }
-    const search = new URL(url).search.replace(/^\?/, '');
+    // The views' query: a /blog path reads as the blog's query, so it draws what its query twin draws (viewAddress.ts).
+    const at = new URL(url);
+    const search = viewSearch(at.pathname, at.search);
     const cookie = headers.get('cookie');
     const sameBuild = page.version === own.version && page.commit === own.commit;
     // The first load starts now, beside the read of a named post for the page's head, never after it.

@@ -142,6 +142,25 @@ public sealed class SearchHeadersTests : IDisposable
         Assert.Null(Robots(home));
     }
 
+    [Fact]
+    public async Task The_blog_and_a_post_at_their_paths_answer_the_page_and_the_pictures_stay_the_api_s()
+    {
+        foreach (string path in new[] { "/blog", "/blog/", "/blog/cqrs-for-beginners", "/blog/cqrs-for-beginners?slide=3&r=zj5zah" })
+        {
+            using var answer = await GetAsync(_unnamed, path);
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            Assert.Null(Robots(answer));
+            Assert.Contains("The page the app draws", await answer.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+        // A segment that is not a slug is no page, and a picture's address is the picture route's, never the page.
+        using var notASlug = await GetAsync(_unnamed, "/blog/Not_A_Slug");
+        Assert.Equal(HttpStatusCode.NotFound, notASlug.StatusCode);
+        Assert.Equal("noindex", Robots(notASlug));
+        using var picture = await GetAsync(_unnamed, "/blog/images/0123456789abcdef.png");
+        Assert.Equal(HttpStatusCode.NotFound, picture.StatusCode);
+        Assert.Equal("application/problem+json", picture.Content.Headers.ContentType?.MediaType);
+    }
+
     [Theory]
     [InlineData("/about", HttpStatusCode.OK)]
     [InlineData("/review", HttpStatusCode.MovedPermanently)]

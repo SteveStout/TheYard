@@ -6,4 +6,4 @@
  */
 export { createRenderer, RENDERED_HEADER, type OwnBuild, type Render } from './render';
 export { servedPages } from './page';
-export { robotsFor } from './pageAnswer';
+export { pagePath, robotsFor } from './pageAnswer';

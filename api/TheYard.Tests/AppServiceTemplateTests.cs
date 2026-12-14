@@ -129,6 +129,31 @@ public class AppServiceTemplateTests
     }
 
     [Fact]
+    public void The_edge_sends_the_blog_and_a_post_to_the_renderer_and_never_a_splat_under_blog()
+    {
+        // ADR: Search engines are told about every post, the addendum on one address for one page. The first rule that
+        // matches wins, so the Cosmos DB name's three page rules come before the plain three; a placeholder matches one
+        // segment, so /blog/images/<name> misses them all and reaches the API through netlify.toml.
+        var origin = Regex.Match(Read(".github", "workflows", "deploy-render.yml"), @"^\s{6}ORIGIN: (\S+)\s*$", RegexOptions.Multiline).Groups[1].Value;
+        var rules = Read("edge", "_redirects").Split('\n').Select(line => line.TrimEnd()).Where(line => line.Length > 0 && !line.StartsWith('#')).ToList();
+        string cosmos = "https://theyard-cosmos.stevenstout.biz";
+        string[] pages =
+        [
+            $"{cosmos}/ {origin}/site/cosmos 200!",
+            $"{cosmos}/blog {origin}/site/cosmos/blog 200!",
+            $"{cosmos}/blog/:slug {origin}/site/cosmos/blog/:slug 200!",
+            $"http://theyard-cosmos.stevenstout.biz/* {cosmos}/:splat 301!",
+            $"/ {origin}/site/sql 200!",
+            $"/blog {origin}/site/sql/blog 200!",
+            $"/blog/:slug {origin}/site/sql/blog/:slug 200!",
+        ];
+        int first = rules.IndexOf(pages[0]);
+        Assert.True(first >= 0, "the edge should send the Cosmos DB name's page to the renderer");
+        Assert.Equal(pages, rules.Skip(first).Take(pages.Length));
+        Assert.DoesNotContain(rules, rule => rule.Contains("/blog/*", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void The_template_and_the_deploys_name_the_same_database()
     {
         string template = Read("infra", "appservice.bicep");

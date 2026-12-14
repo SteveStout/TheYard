@@ -5,6 +5,7 @@
  * Used by:   main.tsx.
  */
 import { createRoot, hydrateRoot } from 'react-dom/client';
+import { browserSearch } from './firstAddress';
 import { readFirstLoad } from './firstLoad';
 import { TheYard } from './TheYard';
 
@@ -31,11 +32,12 @@ export function mountTheYard(elementId: string): void {
   const drawn = root.getAttribute('data-drawn');
   root.removeAttribute('data-drawn');
   const firstLoad = drawn === 'server' ? readFirstLoad() : null;
-  if (firstLoad && firstLoad.search === window.location.search.replace(/^\?/, '')) {
+  // The views' query, the path read with it (a post at /blog/<slug>), is what the service drew from.
+  if (firstLoad && firstLoad.search === browserSearch()) {
     hydrateRoot(root, <TheYard firstLoad={firstLoad} />);
     return;
   }
-  if (drawn === 'landing' && window.location.search === '') {
+  if (drawn === 'landing' && browserSearch() === '') {
     hydrateRoot(root, <TheYard />);
     return;
   }

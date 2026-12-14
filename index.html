@@ -32,14 +32,16 @@
     <script>
       (function () {
         var reads = ['/api/auth/me', '/api/bids', '/api/version'];
+        // /blog and /blog/<slug> are the blog (src/lib/viewAddress.ts).
+        var search = location.search;
+        if (/^\/blog(\/[^/]+)?\/?$/.test(location.pathname)) search = '?view=blog';
         // The store list only where the toggle is drawn: the six landing views draw the live sentence in its place.
         var landing =
-          location.search === '' ||
-          /^\?r=[^&]*$/.test(location.search) ||
-          /[?&]view=(review|about|blog|recommendations)(&|$)/.test(location.search);
+          search === '' ||
+          /^\?r=[^&]*$/.test(search) ||
+          /[?&]view=(review|about|blog|recommendations)(&|$)/.test(search);
         if (!landing) reads.push('/api/stores');
-        if (location.search === '')
-          reads.push('/api/health', '/api/tests/summary', '/api/recommendations');
+        if (search === '') reads.push('/api/health', '/api/tests/summary', '/api/recommendations');
         // The build draws the landing page into #root (the note beside it,
         // below). Any other address opens on another view, so that drawing is
         // kept off the screen there until the app replaces it (src/app/mount.tsx).

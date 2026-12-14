@@ -4,7 +4,9 @@ This folder is the edge's rules: a Netlify site that terminates HTTPS for
 theyard.stevenstout.biz and, since 1.0.0.100, for theyard-cosmos.stevenstout.biz,
 a domain alias of the same site (docs/decisions/ADR-069). It forwards the bare
 domain and www to the primary URL with a 301, sends a page on either name to the
-rendering service as that site, and proxies everything else to the one web app
+rendering service as that site (the bare path, the blog at `/blog` and a post at
+`/blog/:slug`, one segment, so a post's pictures under `/blog/images/` still reach
+the API), and proxies everything else to the one web app
 that serves both sites (docs/decisions/ADR-105). The page rules and the 301s are
 in `_redirects`, which Netlify reads first; the two proxy rules are in
 `../netlify.toml`, because only a rule written there can add the `X-Yard-Host`

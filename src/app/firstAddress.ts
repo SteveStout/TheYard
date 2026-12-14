@@ -2,12 +2,14 @@
  * Does:      Reads the address the page opened on into the views it names: the filters, the sort, the vehicle, the Admin
  *            card, the document, the blog, the review route, About Steven and the reset token.
  * Does not:  Keep any of them or write the address bar (useAddressBar.ts does both).
- * Used by:   useAddressBar.ts, loaders.ts, render.ts, heads.ts, pageAnswer.ts, firstAddress.test.ts, pageAnswer.test.ts.
+ * Used by:   App.tsx, mount.tsx, useAddressBar.ts, loaders.ts, render.ts, heads.ts, pageAnswer.ts, firstAddress.test.ts,
+ *            pageAnswer.test.ts, viewAddress.test.ts.
  */
 import { filtersFromSearchParams, opensInventory } from '../lib/inventory';
 import { cardFromAddress, pinFromAddress } from '../lib/workbench';
 import { docKeyForSlug } from '../library/addresses';
 import { FILTER_PARTS } from '../lib/blogFilter';
+import { viewSearch } from '../lib/viewAddress';
 
 // #region first-address
 /**
@@ -95,8 +97,10 @@ export function blogPostFrom(params: URLSearchParams): string | null {
     : null;
 }
 
-/** The query the page opened on: the address bar in a browser, nothing where there is no window. */
+/** The query the page opened on, as the views read it (viewSearch): the address bar's path and query in a browser, nothing where there is no window. */
 export function browserSearch(): string {
-  return typeof window === 'undefined' ? '' : window.location.search;
+  return typeof window === 'undefined'
+    ? ''
+    : viewSearch(window.location.pathname, window.location.search);
 }
 // #endregion first-address

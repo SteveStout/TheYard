@@ -19,7 +19,19 @@ http://www.stevenstout.biz/* https://theyard.stevenstout.biz/:splat 301!
 # to what it proxies, and the web app learns which site a request is for from the
 # X-Yard-Host header those rules add. Until 19 October they were here, one per
 # site, each to a web app of its own.
+#
+# The blog is a page too, at /blog, and a post at /blog/<slug> (ADR: Search
+# engines are told about every post, the addendum on one address for one page).
+# A placeholder matches one segment and never a splat: a post's pictures are at
+# /blog/images/<name>, two segments, which miss these rules and reach the API
+# through netlify.toml as before. A path matches with or without its trailing
+# slash. The Cosmos DB name's rules sit above the plain ones, since the first
+# that matches wins.
 https://theyard-cosmos.stevenstout.biz/ https://app-theyard-render-ss-zmnetj67bn5h2.azurewebsites.net/site/cosmos 200!
+https://theyard-cosmos.stevenstout.biz/blog https://app-theyard-render-ss-zmnetj67bn5h2.azurewebsites.net/site/cosmos/blog 200!
+https://theyard-cosmos.stevenstout.biz/blog/:slug https://app-theyard-render-ss-zmnetj67bn5h2.azurewebsites.net/site/cosmos/blog/:slug 200!
 http://theyard-cosmos.stevenstout.biz/* https://theyard-cosmos.stevenstout.biz/:splat 301!
 / https://app-theyard-render-ss-zmnetj67bn5h2.azurewebsites.net/site/sql 200!
+/blog https://app-theyard-render-ss-zmnetj67bn5h2.azurewebsites.net/site/sql/blog 200!
+/blog/:slug https://app-theyard-render-ss-zmnetj67bn5h2.azurewebsites.net/site/sql/blog/:slug 200!
 # #endregion rules

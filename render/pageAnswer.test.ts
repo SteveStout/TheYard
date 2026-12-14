@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isHome, isUnknownAddress, otherBuildPage, robotsFor, VIEWS } from './pageAnswer';
+import { isHome, isUnknownAddress, otherBuildPage, pagePath, robotsFor, VIEWS } from './pageAnswer';
 import { NOT_FOUND, type ServedPage } from './page';
 import firstAddressSource from '../src/app/firstAddress.ts?raw';
 import inventorySource from '../src/lib/inventory.ts?raw';
@@ -77,6 +77,28 @@ describe('what an address answers besides its drawing', () => {
     expect(screen).not.toContain('landing');
   });
 
+  it('reads the site and the page from the path: the bare one, a site, and the blog under either', () => {
+    expect(pagePath('/')).toEqual({ site: null, path: '/' });
+    expect(pagePath('/site/sql')).toEqual({ site: 'sql', path: '/' });
+    expect(pagePath('/site/cosmos/')).toEqual({ site: 'cosmos', path: '/' });
+    expect(pagePath('/site/sql/blog')).toEqual({ site: 'sql', path: '/blog' });
+    expect(pagePath('/site/cosmos/blog/a-post')).toEqual({ site: 'cosmos', path: '/blog/a-post' });
+    expect(pagePath('/blog')).toEqual({ site: null, path: '/blog' });
+    expect(pagePath('/blog/a-post/')).toEqual({ site: null, path: '/blog/a-post' });
+    // A post's pictures are two segments under /blog and are the API's, never a page here.
+    for (const path of [
+      '/blog/images/a.webp',
+      '/site/sql/blog/images/a.webp',
+      '/api/version',
+      '/site',
+      '/x',
+    ])
+      expect(pagePath(path), path).toBeNull();
+    // The main site's blog is as listable as its home; the bare door is the suite's.
+    expect(robotsFor(pagePath('/site/sql/blog/a-post')!.site, 'sql')).toBeNull();
+    expect(robotsFor(pagePath('/site/cosmos/blog')!.site, 'sql')).toBe('noindex');
+  });
+
   it('keeps every page but the main site, asked by its own path, out of the index', () => {
     expect(robotsFor('sql', 'sql')).toBeNull();
     expect(robotsFor('cosmos', 'sql')).toBe('noindex');
@@ -84,7 +106,7 @@ describe('what an address answers besides its drawing', () => {
     expect(robotsFor('sql', undefined)).toBe('noindex');
     // The door asks it with the site its path names (null for the bare path) and the first name in YARD_SITES.
     expect(serverSource).toContain(
-      'const robots = robotsFor(named ? named[1] : null, sites.keys().next().value);'
+      'const robots = robotsFor(asked.site, sites.keys().next().value);'
     );
     expect(serverSource).toContain("if (robots) response.setHeader('x-robots-tag', robots);");
   });
