@@ -309,12 +309,13 @@ public class PublicFaceTests
     {
         string sitemap = File.ReadAllText(Path.Combine(Repo.Root(), "public", "sitemap.xml"));
         // Each document at its page, /?doc= and its name, which the rendering service draws with the document's own
-        // head; the author's page is About Steven, listed at /?view=about (ADR: Search engines are told about every
-        // post, the addendum on the documents).
+        // head (ADR: Search engines are told about every post, the addendum on the documents). The author's page, About
+        // Steven, is not listed: /about is the page about him, and two pages under two titles is one too many (the
+        // addendum on one address for one page).
         var listed = Regex.Matches(sitemap, @"<loc>https://theyard\.stevenstout\.biz/\?doc=([a-z0-9-]+)</loc>")
             .Select(match => match.Groups[1].Value)
             .ToHashSet(StringComparer.Ordinal);
-        Assert.Contains("<loc>https://theyard.stevenstout.biz/?view=about</loc>", sitemap, StringComparison.Ordinal);
+        Assert.DoesNotContain("<loc>https://theyard.stevenstout.biz/?view=about</loc>", sitemap, StringComparison.Ordinal);
         Assert.DoesNotContain("author", listed);
 
         // Both directions, so a document cannot be added without being listed or listed after it is gone.
@@ -340,10 +341,12 @@ public class PublicFaceTests
         Assert.NotEmpty(diagrams);
         Assert.All(diagrams, name => Assert.True(DocumentationCatalog.Diagrams.ContainsKey(name), $"public/sitemap.xml lists the diagram {name}, which the catalogue does not draw"));
         // The pages a reader is sent to, and the resume at the address the home page links.
-        foreach (string page in new[] { "/?view=about", "/?view=recommendations", "/?view=stack", "/?view=review", "/resume?pdf=1" })
+        foreach (string page in new[] { "/?view=recommendations", "/?view=stack", "/?view=review", "/resume?pdf=1", "/api/reference/" })
         {
             Assert.Contains($"https://theyard.stevenstout.biz{page}", locs);
         }
+        // Every address answers 200 with no redirect: the reference at the address /api/reference sends to.
+        Assert.DoesNotContain("https://theyard.stevenstout.biz/api/reference", locs);
         // Admin's canonical is home and it is the operator's: never listed.
         Assert.DoesNotContain(locs, loc => loc.Contains("view=admin", StringComparison.Ordinal));
         Assert.Equal(locs.Count, locs.Distinct(StringComparer.Ordinal).Count());

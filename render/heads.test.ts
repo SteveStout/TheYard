@@ -176,6 +176,28 @@ describe('home is found by the words a search is made of (ADR: Search engines ar
       '<p style="font-size: 2em; font-weight: 700">TheYard, by Steven Stout</p>'
     );
   });
+
+  // The page's one main is the app's (Shell.tsx); the summary for a reader without JavaScript is a div.
+  it('holds no main of its own, so a drawn page has exactly one', () => {
+    expect(indexHtml).not.toMatch(/<main\b/);
+    expect(/<noscript>\s*<div>/.test(indexHtml)).toBe(true);
+  });
+
+  // ADR: Search engines are told about every post, the addendum on one address for one page.
+  it("keeps a post's own address when its read missed, with the blog's words, and never names another page", () => {
+    const head = headFor('?view=blog&post=a-missed-post&r=zj5zah', [], 13)!;
+    expect(head.path).toBe('/?view=blog&post=a-missed-post');
+    expect(head.title).toBe('Blog');
+    const html = withHead(indexHtml, head);
+    expect(meta(html, /<link rel="canonical" href="([^"]*)"/)).toBe(
+      `${SITE}/?view=blog&amp;post=a-missed-post`
+    );
+    expect(meta(html, /<meta property="og:url" content="([^"]*)"/)).toBe(
+      `${SITE}/?view=blog&amp;post=a-missed-post`
+    );
+    // A value that is not a slug names no post: the blog's own head.
+    expect(headFor('?view=blog&post=Not%20one', [], 13)!.path).toBe('/?view=blog');
+  });
 });
 
 describe("a document's page carries its own head (ADR: Search engines are told about every post, the addendum on the documents)", () => {

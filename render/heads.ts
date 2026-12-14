@@ -5,6 +5,7 @@
  *            document each get their own title, description and address in every tag an unfurler reads, in the pages'
  *            own words (ADR: Search engines are told about every post, the addendum on the documents). Every other
  *            address keeps the head the build wrote.
+ *            A post whose read missed keeps its own address with the blog's words; no content address ever names another.
  * Does not:  Read anything itself (the renderer hands it the posts and the document it keeps and the recommendations'
  *            count), or touch the picture: the preview card stays the one the build draws.
  */
@@ -15,6 +16,7 @@ export const SITE = 'https://theyard.stevenstout.biz';
 import type { BlogImage } from '../src/lib/blog';
 import { DOCS, type DocKey } from '../src/library/documents';
 import { docKeyForSlug } from '../src/library/addresses';
+import { blogPostFrom } from '../src/app/firstAddress';
 import { clipUnder, type DocHead } from './docHead';
 
 /** What a post lends its preview, its hook's first image (ADR-132), and what it lends its article tags. */
@@ -122,6 +124,9 @@ function clip(text: string, limit = 160): string {
 /** An address the API hands out, on the site's own name when it is a path. */
 const absolute = (url: string) => (url.startsWith('/') ? SITE + url : url);
 
+/** A post's own address, the one its canonical link names whether or not its read answered. */
+export const postPath = (slug: string) => `/?view=blog&post=${encodeURIComponent(slug)}`;
+
 /** A post's head: its own title and summary, as an article dated the day it was published, with its cover. */
 function postHead(post: PostHead): Head {
   const published = post.publishedAt ? new Date(post.publishedAt) : null;
@@ -130,7 +135,7 @@ function postHead(post: PostHead): Head {
   return {
     title: post.title,
     description: clip(post.summary),
-    path: `/?view=blog&post=${encodeURIComponent(post.slug)}`,
+    path: postPath(post.slug),
     // The store keeps no time a post was last changed: a body saved again is the same post, so modified is published.
     ...(day ? { article: { published: day, modified: day, tags: post.tags ?? [], ...cover } } : {}),
   };
@@ -166,7 +171,10 @@ export function headFor(
   if (view === 'review') return query.get('for') === 'ai' ? REVIEW_AI : REVIEW;
   if (view === 'blog') {
     const post = posts.find((each) => each.slug === query.get('post'));
-    return post ? postHead(post) : BLOG;
+    if (post) return postHead(post);
+    // A post whose read missed is still that post: the blog's words, under the post's own address, never another page's.
+    const named = blogPostFrom(query);
+    return named === null ? BLOG : { ...BLOG, path: postPath(named) };
   }
   if (view === 'about' || slug === 'author') return AUTHOR;
   if (slug === 'quality') return QUALITY;

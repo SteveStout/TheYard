@@ -8,8 +8,11 @@
   /api/docs/ stays served for AI tools and names that page as its canonical
   (ADR: Search engines are told about every post, the addendum on the
   documents). Every document in the catalogue (DocumentationCatalog.cs) is
-  listed but the author's, whose page is About Steven at /?view=about;
-  PublicFaceTests holds this list to the catalogue in both directions. Every
+  listed but the author's: About Steven is the person /about already lists, so
+  it is not listed twice under two titles. PublicFaceTests holds this list to
+  the catalogue in both directions. Every address here answers 200 with no
+  redirect and names itself as canonical, in the page or in a Link header (the
+  API reference at /api/reference/, which is where /api/reference sends). Every
   diagram the catalogue draws is listed too, at the page it opens on, and the
   resume at the address the home page links. Admin is the operator's and is
   not listed. /about is who built it, for a reader who searched his name. Its
@@ -49,7 +52,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://theyard.stevenstout.biz/api/reference</loc>
+    <loc>https://theyard.stevenstout.biz/api/reference/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1045,11 +1048,6 @@
   </url>
   <url>
     <loc>https://theyard.stevenstout.biz/?doc=document-style</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://theyard.stevenstout.biz/?view=about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

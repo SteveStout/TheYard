@@ -261,10 +261,11 @@
       For a reader that does not run JavaScript, which is most AI tools and some
       crawlers: who built this, what it is, and where the words are, as plain HTML.
       Every link is an address the site serves without the app. The name line is a
-      paragraph at an h1's size, so the page's own title is its one h1.
+      paragraph at an h1's size, so the page's own title is its one h1, and the summary is a
+      div, so the page's one main is the app's.
     -->
     <noscript>
-      <main>
+      <div>
         <p style="font-size: 2em; font-weight: 700">TheYard, by Steven Stout</p>
         <p>
           Steven Stout's portfolio. TheYard is a demo car auction he built and runs on Azure as a
@@ -282,7 +283,7 @@
           <li><a href="https://github.com/SteveStout/TheYard">The code on GitHub</a></li>
           <!-- latest-posts -->
         </ul>
-      </main>
+      </div>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

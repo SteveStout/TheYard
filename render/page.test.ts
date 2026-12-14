@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { KEPT_POSTS, LATEST_LINKS, LATEST_MARK, keptLatest, keptPost, withLatest } from './page';
+import {
+  KEPT_POSTS,
+  LATEST_LINKS,
+  LATEST_MARK,
+  NOT_FOUND,
+  keptLatest,
+  keptPost,
+  withLatest,
+} from './page';
+import type { PostHead } from './heads';
 
 /** A stand-in for fetch that counts its reads per address and answers each post's route with that post, or a 404. */
 function counting() {
@@ -26,10 +35,27 @@ describe('the post heads the renderer keeps (ADR-132)', () => {
   it('reads a post once while its head is fresh, and keeps its first image', async () => {
     const { read, reads } = counting();
     const postAt = keptPost(read);
-    expect((await postAt('https://a.example', 'a-post'))?.image?.url).toBe('/blog/images/a.webp');
+    expect(((await postAt('https://a.example', 'a-post')) as PostHead).image?.url).toBe(
+      '/blog/images/a.webp'
+    );
     await postAt('https://a.example', 'a-post');
     expect(reads.get('https://a.example/api/blog/posts/a-post')).toBe(1);
-    expect(await postAt('https://a.example', 'no-such-post')).toBeNull();
+    expect(await postAt('https://a.example', 'no-such-post')).toBe(NOT_FOUND);
+  });
+
+  // Only the API's 404 says the blog has no such post; a read that missed says nothing, so it is never a 404 page.
+  it('tells a post the API answered 404 for apart from a read that missed, a 5xx or an error', async () => {
+    const answers: Record<string, () => Promise<Response>> = {
+      gone: async () => new Response('{}', { status: 404 }),
+      busy: async () => new Response('', { status: 503 }),
+      broken: async () => {
+        throw new TypeError('fetch failed');
+      },
+    };
+    const postAt = keptPost(((url: string) => answers[url.split('/').pop()!]()) as typeof fetch);
+    expect(await postAt('https://a.example', 'gone')).toBe(NOT_FOUND);
+    expect(await postAt('https://a.example', 'busy')).toBeNull();
+    expect(await postAt('https://a.example', 'broken')).toBeNull();
   });
 
   it('keeps at most KEPT_POSTS heads, dropping the one asked longest ago', async () => {
@@ -54,7 +80,7 @@ describe('the newest posts in the no-JavaScript summary', () => {
     { slug: 'fourth', title: 'Fourth' },
   ];
   const after =
-    '<noscript><main><ul><li>GitHub</li>\n          <!-- latest-posts -->\n        </ul></main></noscript>';
+    '<noscript><div><ul><li>GitHub</li>\n          <!-- latest-posts -->\n        </ul></div></noscript>';
 
   it('reads the blog once a minute and keeps the newest three', async () => {
     let reads = 0;

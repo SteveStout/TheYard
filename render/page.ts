@@ -73,15 +73,22 @@ export function servedPages(read: typeof fetch = fetch) {
   };
 }
 
+/** What the API answered a post's read with when it said the blog has no such post: a 404, and nothing else. */
+export const NOT_FOUND = 'not-found';
+
+/** A post's read: the post, NOT_FOUND when the API answered 404, or null when the read missed. */
+export type PostRead = PostHead | typeof NOT_FOUND | null;
+
 /**
  * The post an address names, as its head and its hook need it (its title, summary and first image), read from its own
  * route at one API origin at most once every fifteen seconds, so a post's link preview carries its own title (ADR:
- * The public face) and its hook draws on the first screen with no read in the browser (ADR-132). Null when the blog
- * does not answer or has no such post: the preview then says what the blog is.
+ * The public face) and its hook draws on the first screen with no read in the browser (ADR-132). NOT_FOUND when the
+ * API answered 404, the one answer that says the blog has no such post; null when the read missed (a timeout, an
+ * error, any other status), which says nothing about the post: the head then keeps the post's own address.
  */
 export function keptPost(read: typeof fetch = fetch) {
-  const kept = new Map<string, { at: number; post: Promise<PostHead | null> }>();
-  return (apiOrigin: string, slug: string): Promise<PostHead | null> => {
+  const kept = new Map<string, { at: number; post: Promise<PostRead> }>();
+  return (apiOrigin: string, slug: string): Promise<PostRead> => {
     const key = `${apiOrigin} ${slug}`;
     const hit = kept.get(key);
     kept.delete(key); // set again below, so the Map's order is the order the posts were last asked in
@@ -94,21 +101,26 @@ export function keptPost(read: typeof fetch = fetch) {
       headers: { 'User-Agent': SELF_READ },
       signal: AbortSignal.timeout(2_000),
     })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.status === 404 ? NOT_FOUND : r.ok ? r.json() : null))
       .then(
         (
-          body: (PostHead & { images?: BlogImage[]; published_at?: string; tags?: string[] }) | null
+          body:
+            | (PostHead & { images?: BlogImage[]; published_at?: string; tags?: string[] })
+            | typeof NOT_FOUND
+            | null
         ) =>
-          body
-            ? {
-                slug: body.slug,
-                title: body.title,
-                summary: body.summary,
-                image: body.images?.[0] ?? null,
-                publishedAt: body.published_at,
-                tags: body.tags ?? [],
-              }
-            : null
+          body === NOT_FOUND
+            ? NOT_FOUND
+            : body
+              ? {
+                  slug: body.slug,
+                  title: body.title,
+                  summary: body.summary,
+                  image: body.images?.[0] ?? null,
+                  publishedAt: body.published_at,
+                  tags: body.tags ?? [],
+                }
+              : null
       )
       .catch(() => null);
     kept.set(key, { at: Date.now(), post });
