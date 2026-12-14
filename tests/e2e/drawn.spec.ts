@@ -137,6 +137,9 @@ const RENDERED = 'http://localhost:5220';
 async function drawnAddresses(page: Page): Promise<Array<{ path: string; carries: string }>> {
   const list = await (await page.request.get('/api/vehicles?view=inventory')).json();
   const vehicle = list.vehicles[0] as { id: string; vin: string };
+  const posts = await (await page.request.get('/api/blog/posts')).json();
+  // The suite's store may hold no post; render.test.ts draws one at its path against a fake API either way.
+  const post = (posts.cards ?? [])[0] as { slug: string } | undefined;
   return [
     {
       path: '/',
@@ -147,6 +150,9 @@ async function drawnAddresses(page: Page): Promise<Array<{ path: string; carries
     { path: '/?doc=readme', carries: 'In plain words' },
     { path: '/?view=blog', carries: 'data-testid="blog-filters"' },
     { path: '/?view=about', carries: 'data-mock="about-page"' },
+    // The blog and a post at their paths draw what their query twins draw (src/lib/viewAddress.ts).
+    { path: '/blog', carries: 'data-testid="blog-filters"' },
+    ...(post ? [{ path: `/blog/${post.slug}`, carries: 'data-testid="blog-post"' }] : []),
   ];
 }
 

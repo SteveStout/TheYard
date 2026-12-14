@@ -2,8 +2,8 @@ namespace TheYard.Api.Shared.Wiring;
 
 /// <summary>
 /// Answers any address that is not an API route or a real file: the React app's page, with a 404 and noindex, because
-/// the client reads its views from the query and has no page at any other path (ADR: Search engines are told about
-/// every post, the addendum on one address for one page). "/" is the file itself and never reaches this.
+/// the client reads its views from the query and has no page at any other path but the blog's (ADR: Search engines are
+/// told about every post, the addendum on one address for one page). "/" is the file itself and never reaches this.
 /// </summary>
 public static class SpaRegistration
 {
@@ -17,6 +17,14 @@ public static class SpaRegistration
         // GET and HEAD only, as a page is: a POST to a path a route answers by GET stays a 405.
         app.MapFallback("{*path:nonfile}", AnswerNoPage).WithMetadata(new HttpMethodMetadata(["GET", "HEAD"]));
         #endregion spa-fallback
+
+        #region blog-paths
+        // The blog at /blog and a post at /blog/<slug> are the client's own addresses (src/lib/viewAddress.ts), answered
+        // with the page at 200 whichever of the app and the edge goes live first. A post's pictures under /blog/images
+        // are routes of their own and win over these; a segment that is not a slug is no page, the 404 above.
+        app.MapFallbackToFile("blog", "index.html");
+        app.MapFallbackToFile("blog/{slug:regex(^[a-z0-9]+(-[a-z0-9]+)*$)}", "index.html");
+        #endregion blog-paths
         return app;
     }
 

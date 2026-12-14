@@ -1,8 +1,8 @@
 /**
  * Does:      Says what a page request answers around its drawing (ADR: Search engines are told about every post, the
  *            addendum on one address for one page): 404 with noindex for an address no page has, the page sent while
- *            the API runs another build, with the address's own head and, off home, nothing in #root, and the robots
- *            header a site's path earns.
+ *            the API runs another build, with the address's own head and, off home, nothing in #root, the site and
+ *            the page a request's path names (/site/<name>/blog/<slug>), and the robots header that path earns.
  * Does not:  Draw, read the API, or choose a head (heads.ts does); the body of a 404 stays the page the app draws.
  * Used by:   render.ts, entry.ts, pageAnswer.test.ts.
  */
@@ -74,6 +74,22 @@ export function otherBuildPage(page: ServedPage, search: string, head: Head | nu
   return `${before}\n    <div id="root"></div>\n    ${page.after}`;
 }
 // #endregion other-build
+
+// #region page-paths
+/** The paths a page is asked on: the bare one or /site/<name>, each alone or with /blog, or /blog/ and one segment. */
+const PAGE_PATH = /^(?:\/site\/([a-z]+))?(\/blog(?:\/[^/]+)?)?\/?$/;
+
+/**
+ * The site a page path names and the page's own path under it, or null when the path is no page of this service's:
+ * /site/sql/blog/<slug> is the sql site's /blog/<slug>, and the bare /blog forms are the first site's, the browser
+ * suite's one-machine door. /blog/images/<name> has two segments and is never a page: the API serves the pictures.
+ * @param pathname the request's path
+ */
+export function pagePath(pathname: string): { site: string | null; path: string } | null {
+  const match = PAGE_PATH.exec(pathname);
+  return match ? { site: match[1] ?? null, path: match[2] ?? '/' } : null;
+}
+// #endregion page-paths
 
 // #region robots
 /**

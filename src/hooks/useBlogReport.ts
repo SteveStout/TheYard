@@ -7,12 +7,16 @@
  */
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { depthsPassed, readReport, sendBlogReport } from '../lib/blog';
+import { viewSearch } from '../lib/viewAddress';
 
 /** Where the visitor arrived from, taken once: the first post opened carries the tagged code and the referrer. */
 let arrival: { search: string; referrer: string } | null =
   typeof window === 'undefined'
     ? null
-    : { search: window.location.search, referrer: document.referrer };
+    : {
+        search: viewSearch(window.location.pathname, window.location.search),
+        referrer: document.referrer,
+      };
 
 /** The posts whose read this page load has sent: one read per post per load, however often its card mounts. */
 const readSent = new Set<string>();

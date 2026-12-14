@@ -11,10 +11,12 @@
  */
 import { useEffect } from 'react';
 import { landOnSection, pendingAnchor } from '../library/pendingAnchor';
+import { viewSearch } from '../lib/viewAddress';
 
 /** Whether the first address opened a document, read once as the module loads, before the address bar is rewritten. */
 const OPENED_A_DOCUMENT =
-  typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('doc');
+  typeof window !== 'undefined' &&
+  new URLSearchParams(viewSearch(window.location.pathname, window.location.search)).has('doc');
 
 /** How long the landing holds the section in place while the page above it is still drawing. */
 const HOLD_MS = 4000;

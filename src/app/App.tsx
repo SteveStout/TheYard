@@ -20,6 +20,7 @@ import { RecommendationsPage } from '../components/recommendations/Recommendatio
 import { StackPage } from '../components/landing/StackPage';
 import { AboutPage } from '../components/about/AboutPage';
 import { VehicleDetail } from '../components/vehicle/VehicleDetail';
+import { browserSearch } from './firstAddress';
 import { useAccount } from './hooks/useAccount';
 import { useAddressBar } from './hooks/useAddressBar';
 import { useInventory } from './hooks/useInventory';
@@ -81,9 +82,9 @@ export default function App() {
     typeof window === 'undefined'
       ? null
       : pageOpenReport(
-          window.location.search,
+          browserSearch(),
           reportPath(
-            window.location.search,
+            browserSearch(),
             address.reviewOpen
               ? REVIEW_REPORT_PATH
               : address.recommendationsOpen
@@ -96,7 +97,7 @@ export default function App() {
   );
   // The code is held for the visit as well, so the "Where next" links carry it (ladder v7b).
   useState(() =>
-    typeof window === 'undefined' ? null : holdCode(window.location.search, sessionOrNull())
+    typeof window === 'undefined' ? null : holdCode(browserSearch(), sessionOrNull())
   );
   useEffect(() => {
     if (openReport !== null)

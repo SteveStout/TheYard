@@ -28,6 +28,7 @@ import {
   readFirstAddress,
 } from '../firstAddress';
 import { landingOf, pageOf } from '../pageOpen';
+import { addressOf } from '../../lib/viewAddress';
 
 // This file is the only code that writes the address bar. Everything else
 // that needs to push or replace an entry asks through the four functions it
@@ -112,11 +113,7 @@ export function useAddressBar() {
       new URLSearchParams(pageQuery).forEach((v, k) => params.set(k, v));
     if (openDocKey) params.set('doc', docSlug(openDocKey));
     const query = params.toString();
-    window.history.replaceState(
-      window.history.state,
-      '',
-      query ? `?${query}` : window.location.pathname
-    );
+    window.history.replaceState(window.history.state, '', addressOf(query));
   }, [
     filters,
     sort,
@@ -145,10 +142,10 @@ export function useAddressBar() {
           setSelectedVehicle(vehicle);
         } else {
           // Unknown id: drop the dead parameter and stay on the list.
-          const params = new URLSearchParams(window.location.search);
+          const params = new URLSearchParams(browserSearch());
           params.delete('vehicle');
           const query = params.toString();
-          window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname);
+          window.history.replaceState(null, '', addressOf(query));
         }
       })
       .catch(() => {
@@ -168,7 +165,7 @@ export function useAddressBar() {
   }, [selectedVehicle]);
   useEffect(() => {
     const onPopState = () => {
-      const params = new URLSearchParams(window.location.search);
+      const params = new URLSearchParams(browserSearch());
       const restored = filtersFromSearchParams(inventoryPart(params));
       setFilters(restored.filters);
       setSort(restored.sort);
@@ -216,14 +213,14 @@ export function useAddressBar() {
   // browser's own API, kept here so this file stays the only writer.
   /** A new entry, so Back returns to the view before it. No query means the bare landing address. */
   const push = (entry: HistoryEntry, params: URLSearchParams | null) =>
-    window.history.pushState(entry, '', params ? `?${params}` : window.location.pathname);
+    window.history.pushState(entry, '', addressOf(params?.toString() ?? ''));
   /** The same entry, holding a new address and a new memory. */
   const replace = (entry: HistoryEntry, params: URLSearchParams) =>
-    window.history.replaceState(entry, '', `?${params}`);
+    window.history.replaceState(entry, '', addressOf(params.toString()));
   /** The same entry, holding only an address: a view closed in place, with nothing behind it to go back to. */
   const replaceQuery = (params: URLSearchParams) => {
     const query = params.toString();
-    window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname);
+    window.history.replaceState(null, '', addressOf(query));
   };
   /** Back one entry, or several at once: Admin leaves past every card it opened. */
   const stepBack = (entries = 1) =>

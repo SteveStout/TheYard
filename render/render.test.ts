@@ -761,3 +761,41 @@ describe('every address declares itself, whatever build the API runs and whateve
   });
 });
 // #endregion one-address-one-page
+
+// #region blog-paths
+/** The first load a page carries, as the browser reads it (src/app/firstLoad.ts). */
+const firstLoadOf = (html: string) =>
+  JSON.parse(/<script[^>]*id="yard-first-load"[^>]*>([\s\S]*?)<\/script>/.exec(html)![1]) as {
+    search: string;
+  };
+
+// ADR: Search engines are told about every post, the addendum on one address for one page.
+describe('the blog at /blog and a post at /blog/<slug>', () => {
+  it('draws a post at its path with its body and the head its query twin has', async () => {
+    const atPath = await page(`blog/${POST.slug}?r=zj5zah`);
+    const atQuery = await page(`?view=blog&post=${POST.slug}&r=zj5zah`);
+    expect(atPath.response.status).toBe(200);
+    expect(atPath.html).toContain('<p>The text.</p>');
+    expect(atPath.html).toContain(`<title>${POST.title} | Steven Stout</title>`);
+    const head = (html: string) => html.slice(0, html.indexOf('<div id="root"'));
+    expect(head(atPath.html)).toBe(head(atQuery.html));
+    // The browser compares this with the address it opened on, read the same way, and takes the page over.
+    expect(firstLoadOf(atPath.html).search).toBe(`view=blog&post=${POST.slug}&r=zj5zah`);
+  });
+
+  it('draws the blog at /blog as ?view=blog draws it, its filter in the query', async () => {
+    const { response, html } = await page('blog?topic=azure');
+    expect(response.status).toBe(200);
+    expect(html).toContain('data-testid="blog-filters"');
+    expect(firstLoadOf(html).search).toBe('view=blog&topic=azure');
+  });
+
+  it('answers 404 with noindex for a post at its path the blog does not have, or a segment that is not a slug', async () => {
+    for (const path of ['blog/no-such-post', 'blog/Not%20One']) {
+      const { response } = await page(path);
+      expect(response.status, path).toBe(404);
+      expect(response.headers.get('X-Robots-Tag'), path).toBe('noindex');
+    }
+  });
+});
+// #endregion blog-paths
