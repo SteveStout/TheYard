@@ -9,7 +9,7 @@ import { getHeapStatistics } from 'node:v8';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { Readable, pipeline } from 'node:stream';
 import { constants, createBrotliCompress, createGzip } from 'node:zlib';
-import { createRenderer, servedPages } from '../dist-render/entry.js';
+import { createRenderer, robotsFor, servedPages } from '../dist-render/entry.js';
 
 // #region settings
 /** Where the service listens: App Service sends the container's traffic to 8080 (WEBSITES_PORT). */
@@ -187,6 +187,9 @@ const server = createServer(async (request, response) => {
         response.writeHead(404, { 'content-type': 'text/plain' });
         return response.end('No such site here.');
       }
+      // Only the main site, asked by its own path, may be listed by a search engine (pageAnswer.ts, robotsFor).
+      const robots = robotsFor(named ? named[1] : null, sites.keys().next().value);
+      if (robots) response.setHeader('x-robots-tag', robots);
       // The site's name is its store's key, named on every read: both sites are one API since 19 October.
       return send(request, response, await render(url.href, headersOf(request), origin, name));
     }

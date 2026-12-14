@@ -302,13 +302,18 @@ describe('the rendering service', () => {
     expect(postFor('view=blog', [POST])).toBeNull();
   });
 
-  it('sends the API page as it is while the API runs another build, so the browser draws it', async () => {
-    const { response, html } = await page(
-      '?view=inventory',
-      fakeApi({ version: '1.0.3.99', commit: 'old' })
-    );
+  it('sends the API page while the API runs another build, so the browser draws it, home as it is', async () => {
+    const other = fakeApi({ version: '1.0.3.99', commit: 'old' });
+    const { response, html } = await page('?view=inventory', other);
     expect(response.headers.get(RENDERED_HEADER)).toBe('other-build 1.0.3.99');
-    expect(html).toBe(PAGE);
+    expect(response.status).toBe(200);
+    // Off home the landing the build drew is left out, so a crawler never reads home's words under this address.
+    expect(html).not.toContain('The landing page the build drew.');
+    expect(html).toContain('<div id="root"></div>');
+    expect(html).toContain('For a reader without JavaScript.');
+    for (const search of ['', '?r=abc123']) {
+      expect((await page(search, fakeApi({ version: '1.0.3.99', commit: 'old' }))).html).toBe(PAGE);
+    }
   });
 
   it('draws the first screen with its figures on the bare address, so a crawler reads numbers and not the placeholder', async () => {
@@ -347,7 +352,9 @@ describe('the rendering service', () => {
     expect(asked.filter((read) => read.url === `${API}/api/docs/readme`).length).toBeGreaterThan(0);
     // The landing drawn behind the window steps its claim down to h2: the document's title is the page's one h1.
     expect(html.match(/<h1\b/g)?.length).toBe(1);
-    expect(html).toMatch(/<h2 id="landing-title"/);
+    // A document's page carries the document and not home's landing, which draws behind the window in the browser.
+    expect(html).not.toContain('data-testid="landing"');
+    expect(html).toContain('data-testid="landing-hold"');
     expect((await page('')).html.match(/<h1\b/g)?.length).toBe(1);
     // A document the API cannot read keeps the catalogue's title, never the build's.
     const unread = await page('?doc=readme', fakeApi(OWN, ['/api/docs/']));
@@ -638,3 +645,119 @@ describe('the rendering service reaches the API only', () => {
   });
 });
 // #endregion api-only
+
+// #region one-address-one-page
+/** The API's page with the two address tags index.html carries, both naming home as the build writes them. */
+const HEADED = PAGE.replace(
+  '<title>TheYard</title>',
+  '<title>TheYard</title><link rel="canonical" href="https://theyard.stevenstout.biz/" />' +
+    '<meta property="og:url" content="https://theyard.stevenstout.biz/" />'
+);
+
+/** The fake API serving HEADED as its page, at a build of its own. */
+function headedApi(build = OWN, broken: string[] = []) {
+  const api = fakeApi(build, broken);
+  const read = (async (input: RequestInfo | URL, init?: RequestInit) =>
+    String(input) === `${API}/` ? new Response(HEADED) : api.read(input, init)) as typeof fetch;
+  return { read, asked: api.asked };
+}
+
+/** The canonical link and og:url a page declares. */
+const addresses = (html: string) =>
+  [
+    /<link rel="canonical" href="([^"]*)"/.exec(html)?.[1],
+    /<meta property="og:url" content="([^"]*)"/.exec(html)?.[1],
+  ].map((address) => address?.replace(/&amp;/g, '&'));
+
+const OTHER = { version: '1.0.3.99', commit: 'old' };
+const SITE = 'https://theyard.stevenstout.biz';
+
+// ADR: Search engines are told about every post, the addendum on one address for one page.
+describe('every address declares itself, whatever build the API runs and whatever a read answers', () => {
+  it('writes a content address its own canonical and og:url while the API runs another build, with #root empty', async () => {
+    const cases = [
+      ['?doc=readme', `${SITE}/?doc=readme`],
+      ['?view=about', `${SITE}/?view=about`],
+      ['?view=blog', `${SITE}/?view=blog`],
+      [`?view=blog&post=${POST.slug}`, `${SITE}/?view=blog&post=${POST.slug}`],
+      [
+        `?view=blog&post=${POST.slug}&r=zj5zah&utm_source=x`,
+        `${SITE}/?view=blog&post=${POST.slug}`,
+      ],
+      ['?view=review&r=abc123', `${SITE}/?view=review`],
+    ];
+    for (const [search, own] of cases) {
+      const { response, html } = await page(search, headedApi(OTHER));
+      expect(response.headers.get(RENDERED_HEADER), search).toBe('other-build 1.0.3.99');
+      expect(addresses(html), search).toEqual([own, own]);
+      expect(html, search).toContain('<div id="root"></div>');
+      expect(html, search).not.toContain('The landing page the build drew.');
+    }
+    // A post's own title goes with it: the head is the drawn page's, read from the same API.
+    expect((await page(`?view=blog&post=${POST.slug}`, headedApi(OTHER))).html).toContain(
+      `<title>${POST.title} | Steven Stout</title>`
+    );
+  });
+
+  it('never answers 404 while the API runs another build: a renderer a build behind does not know what is new', async () => {
+    for (const search of ['?doc=nonsense-xyz', '?view=nonsense', '?view=blog&post=no-such-post']) {
+      const { response } = await page(search, headedApi(OTHER));
+      expect(response.status, search).toBe(200);
+      expect(response.headers.get('X-Robots-Tag'), search).toBeNull();
+    }
+  });
+
+  it("keeps a post's own address when its read misses, and answers 200: a slow read is never a missing post", async () => {
+    const { response, html } = await page(
+      `?view=blog&post=${POST.slug}&r=zj5zah`,
+      headedApi(OWN, [`/api/blog/posts/${POST.slug}`])
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('X-Robots-Tag')).toBeNull();
+    expect(addresses(html)).toEqual([
+      `${SITE}/?view=blog&post=${POST.slug}`,
+      `${SITE}/?view=blog&post=${POST.slug}`,
+    ]);
+  });
+
+  it('answers 404 with noindex for an address no page has, the body still the page the app draws', async () => {
+    for (const search of [
+      '?view=nonsense',
+      '?doc=nonsense-xyz',
+      '?view=blog&post=no-such-post',
+      '?view=blog&post=Not%20A%20Slug',
+      '?view=nonsense&r=abc123',
+    ]) {
+      const { response, html } = await page(search, headedApi());
+      expect(response.status, search).toBe(404);
+      expect(response.headers.get('X-Robots-Tag'), search).toBe('noindex');
+      expect(response.headers.get(RENDERED_HEADER), search).toBe('drawn');
+      expect(html, search).toContain('<div id="root" data-drawn="server">');
+    }
+  });
+
+  it("answers 200 with no robots header on each of the eight views, home, a tagged home, a document and About's old address", async () => {
+    for (const search of [
+      '',
+      '?r=abc123',
+      '?view=about',
+      '?view=account',
+      '?view=admin',
+      '?view=blog',
+      '?view=inventory',
+      '?view=recommendations',
+      '?view=review',
+      '?view=stack',
+      '?doc=readme',
+      '?doc=author',
+      `?view=blog&post=${POST.slug}&r=abc123`,
+      '?view=blog&topic=azure',
+      '?make=Ford',
+    ]) {
+      const { response } = await page(search, headedApi());
+      expect(response.status, search).toBe(200);
+      expect(response.headers.get('X-Robots-Tag'), search).toBeNull();
+    }
+  });
+});
+// #endregion one-address-one-page

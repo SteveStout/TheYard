@@ -46,9 +46,9 @@ public class ServerRenderingReadinessTests
         var draws = code.Where(file => Regex.IsMatch(file.text, @"AddRazorPages|AddRazorComponents|AddControllersWithViews|MapRazorPages|UseSpa\(|UseReactDevelopmentServer")).Select(file => file.path).ToList();
         Assert.True(draws.Count == 0, "the API host draws pages: " + string.Join(", ", draws));
 
-        // The page every app route answers with is the built index.html, as a file.
+        // An address no route has answers the built index.html, as a file, with a 404 (SearchHeadersTests holds what it says).
         string spa = File.ReadAllText(Path.Combine(ApiFolder, "Shared", "Wiring", "SpaRegistration.cs"));
-        Assert.Contains("MapFallbackToFile(", spa, StringComparison.Ordinal);
+        Assert.Contains("SendFileAsync(", spa, StringComparison.Ordinal);
     }
     // #endregion host-draws-no-react
 }

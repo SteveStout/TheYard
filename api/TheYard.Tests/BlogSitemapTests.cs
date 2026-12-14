@@ -82,7 +82,7 @@ public sealed class BlogSitemapTests(BlogSitemapTests.PostsHost host) : IClassFi
         string configured = host.Services.GetRequiredService<CanonicalSite>().Origin;
         Assert.Equal(Site, configured);
         Assert.Contains($"export const SITE = '{configured}';", heads, StringComparison.Ordinal);
-        Assert.Contains("path: `/?view=blog&post=${encodeURIComponent(post.slug)}`", heads, StringComparison.Ordinal);
+        Assert.Contains("postPath = (slug: string) => `/?view=blog&post=${encodeURIComponent(slug)}`", heads, StringComparison.Ordinal);
         Assert.Contains($"path: '{BlogSitemap.BlogPath}'", heads, StringComparison.Ordinal);
     }
 

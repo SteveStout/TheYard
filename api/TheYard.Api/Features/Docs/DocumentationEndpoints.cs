@@ -257,7 +257,7 @@ public static class DocumentationEndpoints
     /// /resume: the door word recorded first, then a browser with no pdf query sent to the review route with the link's
     /// code when it is one, by a temporary redirect so no browser keeps it; the locked PDF for everything else.
     /// </summary>
-    private static Results<RedirectHttpResult, PhysicalFileHttpResult> ResumeAtItsAddress(HttpContext http, HostPaths paths, string? src, string? r, string? pdf)
+    private static Results<RedirectHttpResult, PhysicalFileHttpResult> ResumeAtItsAddress(HttpContext http, HostPaths paths, CanonicalSite site, string? src, string? r, string? pdf)
     {
         http.Items[ResumeDoor.ItemKey] = ResumeDoor.PathFor(src);
         if (pdf is null && AsksForAPage(http.Request))
@@ -265,6 +265,8 @@ public static class DocumentationEndpoints
             return TypedResults.Redirect(LinkCodes.IsOne(r) ? $"/?view=review&r={r}" : "/?view=review");
         }
         http.Response.Headers.ContentDisposition = $"inline; filename=\"{ResumeDoor.FileName}\"";
+        // One address for the file whatever door it was opened by: the one the sitemap lists.
+        http.Response.Headers.Link = $"<{site.Origin}{ResumeDoor.PdfAddress}>; rel=\"canonical\"";
         return TypedResults.PhysicalFile(paths.ResumePath, "application/pdf");
     }
 

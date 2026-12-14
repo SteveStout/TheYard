@@ -54,7 +54,7 @@ export default function App() {
   const go = useNavigation(address, inventory.loadState); // open and close views, move focus, announce
   const build = useRunningBuild(); // the version line, asked of the API
   const now = useNow(1000, useFirstLoad()?.nowMs); // the clock every countdown reads
-  const inBrowser = useInTheBrowser(); // Admin and the account page draw only here, never on a server
+  const inBrowser = useInTheBrowser(); // Admin, the account page and a document's landing draw only here
   // #endregion table-of-contents
 
   // #region fetch-ahead
@@ -105,7 +105,8 @@ export default function App() {
   // #endregion tagged-open
 
   // One view at a time, in this order: Admin, Account, the blog, the review route, the recommendations, the stack,
-  // About Steven, the landing page, then the inventory (loading, unreachable, a vehicle, or the list).
+  // About Steven, the landing page (held empty under a document until the browser has the page), then the inventory
+  // (loading, unreachable, a vehicle, or the list).
   return (
     <Shell
       rail={rail}
@@ -166,6 +167,10 @@ export default function App() {
         <StackPage />
       ) : address.aboutOpen ? (
         <AboutPage />
+      ) : !address.inventoryOpen && address.openDocKey !== null && !inBrowser ? (
+        // A document's page is the document: the landing behind its window draws once in the browser, so the HTML a
+        // crawler reads under a document's address never carries home's words. Main keeps a screen's height meanwhile.
+        <div data-testid="landing-hold" style={{ minHeight: '100vh' }} />
       ) : !address.inventoryOpen ? (
         <Landing
           accountLabel={account.email ?? 'Sign in'}

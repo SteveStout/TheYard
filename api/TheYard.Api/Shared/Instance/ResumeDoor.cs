@@ -19,6 +19,9 @@ public static class ResumeDoor
     /// <summary>The key the handler leaves on the request for the activity hook to record instead of the path.</summary>
     public const string ItemKey = "activity-path";
 
+    /// <summary>The PDF's own address, the one the sitemap lists and every answer of the file names as canonical.</summary>
+    public const string PdfAddress = "/resume?pdf=1";
+
     /// <summary>The prefix every door's path starts with, which the funnel's resume step counts.</summary>
     public const string PathPrefix = "/resume/";
 

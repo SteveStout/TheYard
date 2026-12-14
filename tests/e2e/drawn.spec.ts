@@ -170,6 +170,12 @@ for (const viewport of [
       expect(root, `${path} arrives drawn`).toContain('data-drawn="server"');
       expect(root, `${path} arrives with its view`).toContain(carries);
       expect(html, `${path} carries its first load`).toContain('id="yard-first-load"');
+      // One main on every page: the summary for a reader without JavaScript is a div.
+      expect(html.match(/<main\b/g), `${path} has one main`).toHaveLength(1);
+      if (path.includes('doc=')) {
+        // A document's HTML is the document: home's landing draws behind its window only in the browser.
+        expect(root, `${path} carries no landing`).not.toContain('data-testid="landing"');
+      }
 
       const errors = watchErrors(page);
       await keepTheDrawnNode(page);
@@ -213,6 +219,9 @@ for (const viewport of [
       if (path.includes('doc=')) {
         // Drawn open, then opened again as a modal: the backdrop and Escape work as they always did.
         await expect(page.locator('dialog[open]')).toHaveCount(1);
+        // Once the browser has the page, the landing is behind the window as it always was.
+        await expect(page.getByTestId('landing')).toHaveCount(1);
+        await expect(page.getByTestId('landing-hold')).toHaveCount(0);
         await expect
           .poll(() =>
             page.evaluate(() => document.querySelector('dialog[open]')?.matches(':modal'))
