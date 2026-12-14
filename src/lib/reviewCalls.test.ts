@@ -33,6 +33,8 @@ const POSTS = Object.fromEntries(
 
 /** True when the site opens the address: a post the repository holds, or a document the site serves. */
 function opens(address: string): boolean {
+  const post = /^\/blog\/([^/?#]+)$/.exec(address);
+  if (post) return decodeURIComponent(post[1]) in POSTS;
   const params = new URLSearchParams(address.slice(2));
   if (!address.startsWith('/?')) return false;
   if (params.get('view') === 'blog')
@@ -90,8 +92,8 @@ describe('the Five calls card (ADR-142, the addendum "the calls behind the work"
   it('opens only addresses this site serves, each the proof the picture names', () => {
     const doors = CALL_LIST.map((call) => callHref(call.proof));
     expect(doors).toEqual([
-      '/?view=blog&post=the-thanksgiving-outage-that-took-30-minutes-to-fix',
-      '/?view=blog&post=every-new-client-could-have-needed-its-own-database-none-did',
+      '/blog/the-thanksgiving-outage-that-took-30-minutes-to-fix',
+      '/blog/every-new-client-could-have-needed-its-own-database-none-did',
       '/?doc=adr-the-store-does-the-work',
       '/?doc=adr-blue-green-measured-and-held',
       '/?doc=inc-001-the-share-that-billed-for-looking',

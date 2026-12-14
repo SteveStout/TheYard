@@ -2,7 +2,8 @@
  * Does:      Says what a page request answers around its drawing (ADR: Search engines are told about every post, the
  *            addendum on one address for one page): 404 with noindex for an address no page has, the page sent while
  *            the API runs another build, with the address's own head and, off home, nothing in #root, the site and
- *            the page a request's path names (/site/<name>/blog/<slug>), and the robots header that path earns.
+ *            the page a request's path names (/site/<name>/blog/<slug>), the robots header that path earns, and where
+ *            an old blog address now lives.
  * Does not:  Draw, read the API, or choose a head (heads.ts does); the body of a 404 stays the page the app draws.
  * Used by:   render.ts, entry.ts, pageAnswer.test.ts.
  */
@@ -90,6 +91,29 @@ export function pagePath(pathname: string): { site: string | null; path: string 
   return match ? { site: match[1] ?? null, path: match[2] ?? '/' } : null;
 }
 // #endregion page-paths
+
+// #region moved
+/**
+ * Where an old blog address now lives, or null when it is not one: /?view=blog moves to /blog and
+ * /?view=blog&post=<slug> to /blog/<slug>, by a 301 (ADR: Posts live at /blog/slug). The Location is a path, so each
+ * site's name keeps its own host; view and post leave the query and every other part stays, in its order, so a tagged
+ * link's r= reaches the page that reports it. A post value that is not a slug moves nowhere: it is answer 404's.
+ * @param pathname the page's own path
+ * @param search the address's query, with or without its "?"
+ */
+export function movedTo(pathname: string, search: string): string | null {
+  const query = new URLSearchParams(search.replace(/^\?/, ''));
+  if (pathname !== '/' || query.get('view') !== 'blog') return null;
+  const post = named(query, 'post');
+  const slug = blogPostFrom(query);
+  if (post !== null && slug === null) return null;
+  const rest = new URLSearchParams(
+    [...query].filter(([part]) => part !== 'view' && part !== 'post')
+  );
+  const path = slug === null ? '/blog' : `/blog/${slug}`;
+  return rest.size > 0 ? `${path}?${rest}` : path;
+}
+// #endregion moved
 
 // #region robots
 /**

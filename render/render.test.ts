@@ -231,7 +231,7 @@ describe('the rendering service', () => {
   });
 
   it('says in Server-Timing how long the page itself took to read, by name and milliseconds only (ADR: A rendering service beside the API)', async () => {
-    const { response } = await page('?view=blog');
+    const { response } = await page('blog');
     expect(response.headers.get('Server-Timing')).toMatch(/^shell;dur=\d+(\.\d)?$/);
   });
 
@@ -251,11 +251,11 @@ describe('the rendering service', () => {
       String(input).split('?')[0] === `${API}/api/blog/posts`
         ? new Response(JSON.stringify({ ...LIST, cards: [...LIST.cards, older], total: 2 }))
         : api.read(input, init)) as typeof fetch;
-    const { html } = await page('?view=blog', { read, asked: api.asked });
+    const { html } = await page('blog', { read, asked: api.asked });
     const drawn = html.slice(html.indexOf('<div id="root"'), html.indexOf('id="yard-first-load"'));
     expect(drawn.match(/data-mock="post-title-link"/g)).toHaveLength(2);
     for (const slug of [POST.slug, older.slug]) {
-      expect(drawn).toContain(`href="/?view=blog&amp;post=${slug}"`);
+      expect(drawn).toContain(`href="/blog/${slug}"`);
     }
   });
 
@@ -280,7 +280,7 @@ describe('the rendering service', () => {
       if (init?.signal?.aborted) throw new DOMException('The read was aborted', 'AbortError');
       return api.read(input, init);
     }) as typeof fetch;
-    const { html } = await page(`?view=blog&post=${POST.slug}`, {
+    const { html } = await page(`blog/${POST.slug}`, {
       read: slowList,
       asked: api.asked,
     });
@@ -288,7 +288,7 @@ describe('the rendering service', () => {
   });
 
   it('draws a post address with its page head, the title as the h1, summary and first image, from the posts it read (ADR-132, ADR-142)', async () => {
-    const { html } = await page(`?view=blog&post=${POST.slug}`);
+    const { html } = await page(`blog/${POST.slug}`);
     // The page head: the post itself is drawn whole under it, in "01 The full post", its strip with every slide.
     const start = html.indexOf('data-mock="page-head"');
     const head = html.slice(start, html.indexOf('data-testid="blog-post"', start));
@@ -362,7 +362,7 @@ describe('the rendering service', () => {
   });
 
   it("draws a post's page as an article, its BlogPosting dated by the post", async () => {
-    const { html } = await page(`?view=blog&post=${POST.slug}`);
+    const { html } = await page(`blog/${POST.slug}`);
     const posting = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
     expect(posting).not.toBeNull();
     expect(JSON.parse(posting![1])).toMatchObject({
@@ -678,12 +678,9 @@ describe('every address declares itself, whatever build the API runs and whateve
     const cases = [
       ['?doc=readme', `${SITE}/?doc=readme`],
       ['?view=about', `${SITE}/?view=about`],
-      ['?view=blog', `${SITE}/?view=blog`],
-      [`?view=blog&post=${POST.slug}`, `${SITE}/?view=blog&post=${POST.slug}`],
-      [
-        `?view=blog&post=${POST.slug}&r=zj5zah&utm_source=x`,
-        `${SITE}/?view=blog&post=${POST.slug}`,
-      ],
+      ['blog', `${SITE}/blog`],
+      [`blog/${POST.slug}`, `${SITE}/blog/${POST.slug}`],
+      [`blog/${POST.slug}?r=zj5zah&utm_source=x`, `${SITE}/blog/${POST.slug}`],
       ['?view=review&r=abc123', `${SITE}/?view=review`],
     ];
     for (const [search, own] of cases) {
@@ -694,13 +691,13 @@ describe('every address declares itself, whatever build the API runs and whateve
       expect(html, search).not.toContain('The landing page the build drew.');
     }
     // A post's own title goes with it: the head is the drawn page's, read from the same API.
-    expect((await page(`?view=blog&post=${POST.slug}`, headedApi(OTHER))).html).toContain(
+    expect((await page(`blog/${POST.slug}`, headedApi(OTHER))).html).toContain(
       `<title>${POST.title} | Steven Stout</title>`
     );
   });
 
   it('never answers 404 while the API runs another build: a renderer a build behind does not know what is new', async () => {
-    for (const search of ['?doc=nonsense-xyz', '?view=nonsense', '?view=blog&post=no-such-post']) {
+    for (const search of ['?doc=nonsense-xyz', '?view=nonsense', 'blog/no-such-post']) {
       const { response } = await page(search, headedApi(OTHER));
       expect(response.status, search).toBe(200);
       expect(response.headers.get('X-Robots-Tag'), search).toBeNull();
@@ -709,22 +706,19 @@ describe('every address declares itself, whatever build the API runs and whateve
 
   it("keeps a post's own address when its read misses, and answers 200: a slow read is never a missing post", async () => {
     const { response, html } = await page(
-      `?view=blog&post=${POST.slug}&r=zj5zah`,
+      `blog/${POST.slug}?r=zj5zah`,
       headedApi(OWN, [`/api/blog/posts/${POST.slug}`])
     );
     expect(response.status).toBe(200);
     expect(response.headers.get('X-Robots-Tag')).toBeNull();
-    expect(addresses(html)).toEqual([
-      `${SITE}/?view=blog&post=${POST.slug}`,
-      `${SITE}/?view=blog&post=${POST.slug}`,
-    ]);
+    expect(addresses(html)).toEqual([`${SITE}/blog/${POST.slug}`, `${SITE}/blog/${POST.slug}`]);
   });
 
   it('answers 404 with noindex for an address no page has, the body still the page the app draws', async () => {
     for (const search of [
       '?view=nonsense',
       '?doc=nonsense-xyz',
-      '?view=blog&post=no-such-post',
+      'blog/no-such-post',
       '?view=blog&post=Not%20A%20Slug',
       '?view=nonsense&r=abc123',
     ]) {
@@ -743,15 +737,15 @@ describe('every address declares itself, whatever build the API runs and whateve
       '?view=about',
       '?view=account',
       '?view=admin',
-      '?view=blog',
+      'blog',
       '?view=inventory',
       '?view=recommendations',
       '?view=review',
       '?view=stack',
       '?doc=readme',
       '?doc=author',
-      `?view=blog&post=${POST.slug}&r=abc123`,
-      '?view=blog&topic=azure',
+      `blog/${POST.slug}?r=abc123`,
+      'blog?topic=azure',
       '?make=Ford',
     ]) {
       const { response } = await page(search, headedApi());
@@ -771,23 +765,54 @@ const firstLoadOf = (html: string) =>
 
 // ADR: Search engines are told about every post, the addendum on one address for one page.
 describe('the blog at /blog and a post at /blog/<slug>', () => {
-  it('draws a post at its path with its body and the head its query twin has', async () => {
-    const atPath = await page(`blog/${POST.slug}?r=zj5zah`);
-    const atQuery = await page(`?view=blog&post=${POST.slug}&r=zj5zah`);
+  it('draws a post at its path with its body and its own head, the path its canonical (ADR: Posts live at /blog/slug)', async () => {
+    const atPath = await page(`blog/${POST.slug}?r=zj5zah`, headedApi());
     expect(atPath.response.status).toBe(200);
     expect(atPath.html).toContain('<p>The text.</p>');
     expect(atPath.html).toContain(`<title>${POST.title} | Steven Stout</title>`);
-    const head = (html: string) => html.slice(0, html.indexOf('<div id="root"'));
-    expect(head(atPath.html)).toBe(head(atQuery.html));
+    expect(addresses(atPath.html)).toEqual([
+      `${SITE}/blog/${POST.slug}`,
+      `${SITE}/blog/${POST.slug}`,
+    ]);
+    const posting = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(atPath.html);
+    expect(JSON.parse(posting![1])).toMatchObject({
+      url: `${SITE}/blog/${POST.slug}`,
+      mainEntityOfPage: { '@id': `${SITE}/blog/${POST.slug}` },
+    });
     // The browser compares this with the address it opened on, read the same way, and takes the page over.
     expect(firstLoadOf(atPath.html).search).toBe(`view=blog&post=${POST.slug}&r=zj5zah`);
   });
 
-  it('draws the blog at /blog as ?view=blog draws it, its filter in the query', async () => {
-    const { response, html } = await page('blog?topic=azure');
+  it('draws the blog at /blog with its filter in the query, its canonical /blog', async () => {
+    const { response, html } = await page('blog?topic=azure', headedApi());
     expect(response.status).toBe(200);
     expect(html).toContain('data-testid="blog-filters"');
     expect(firstLoadOf(html).search).toBe('view=blog&topic=azure');
+    expect(addresses(html)).toEqual([`${SITE}/blog`, `${SITE}/blog`]);
+  });
+
+  it('moves every old blog address to its path by a 301, every other part of the query kept in its order', async () => {
+    const moves = [
+      ['?view=blog', '/blog'],
+      ['?view=blog&topic=azure&sort=read', '/blog?topic=azure&sort=read'],
+      [`?view=blog&post=${POST.slug}`, `/blog/${POST.slug}`],
+      [`?view=blog&post=${POST.slug}&r=zj5zah`, `/blog/${POST.slug}?r=zj5zah`],
+      [`?r=zj5zah&view=blog&slide=3&post=${POST.slug}`, `/blog/${POST.slug}?r=zj5zah&slide=3`],
+      // A slug the blog does not have still moves; the new address is the one that answers 404.
+      ['?view=blog&post=no-such-post', '/blog/no-such-post'],
+    ];
+    for (const [old, path] of moves) {
+      for (const api of [headedApi(), headedApi(OTHER)]) {
+        const { response, asked } = await page(old, api);
+        expect(response.status, old).toBe(301);
+        expect(response.headers.get('Location'), old).toBe(path);
+        // Answered before anything is read, and whatever build the API runs.
+        expect(asked, old).toEqual([]);
+      }
+    }
+    // A post value that is not a slug moves nowhere: it is a page no one has.
+    expect((await page('?view=blog&post=Not%20A%20Slug')).response.status).toBe(404);
+    expect((await page('blog/no-such-post')).response.status).toBe(404);
   });
 
   it('answers 404 with noindex for a post at its path the blog does not have, or a segment that is not a slug', async () => {

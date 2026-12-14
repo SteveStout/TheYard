@@ -36,7 +36,7 @@ export function AboutWrite({ write }: { write: Write }) {
         {newest && (
           <a
             className={styles.latest}
-            href={`/?view=blog&post=${newest.slug}`}
+            href={`/blog/${newest.slug}`}
             data-mock="latest-post"
             data-mk="unframed"
             data-testid="about-latest-post"

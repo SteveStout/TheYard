@@ -124,7 +124,7 @@ describe("the review route's work, three case cards (ADR: The sales pages set th
     const doors = caseDoors(withPost);
     expect(doors.at(-1)).toEqual({
       label: 'Read the post',
-      href: '/?view=blog&post=strangler-fig-at-storee',
+      href: '/blog/strangler-fig-at-storee',
       action: 'blog',
       kind: 'post',
       arrow: '→',

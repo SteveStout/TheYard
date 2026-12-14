@@ -47,7 +47,7 @@ export const WHAT_THIS_IS_DOORS: readonly WhatThisIsDoor[] = [
     key: 'blog',
     label: 'Blog',
     line: '{posts} engineering posts, with the code',
-    href: '/?view=blog',
+    href: '/blog',
     outside: false,
   },
   {

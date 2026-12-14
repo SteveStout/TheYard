@@ -74,7 +74,7 @@ test('every post title on the list is a link to its own address that looks like 
   const titles = blog.locator('[data-mock="post-title-link"]');
   await expect(titles).toHaveCount(POSTS.length);
   for (const [index, post] of POSTS.entries()) {
-    await expect(titles.nth(index)).toHaveAttribute('href', `/?view=blog&post=${post.slug}`);
+    await expect(titles.nth(index)).toHaveAttribute('href', `/blog/${post.slug}`);
   }
   // The heading stays a heading, its link inside it, with the heading's own colour and weight and no underline.
   const lead = blog.getByRole('heading', { level: 2, name: 'A made-up newest post' });
@@ -92,11 +92,11 @@ test('every post title on the list is a link to its own address that looks like 
   // A plain click opens the post in this page, as Read the post does: no new document is loaded.
   await page.evaluate(() => ((window as unknown as { stayed?: boolean }).stayed = true));
   await link.click();
-  await expect(page).toHaveURL(/\?view=blog&post=a-made-up-second-post$/);
+  await expect(page).toHaveURL(/\/blog\/a-made-up-second-post$/);
   await expect(page.getByTestId('blog-post')).toContainText('A made-up second post');
   expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(true);
   await page.goBack();
-  await expect(page).toHaveURL(/\?view=blog$/);
+  await expect(page).toHaveURL(/\/blog$/);
   await expect(blog.getByTestId('blog-mini')).toHaveCount(POSTS.length - 1);
 });
 
@@ -116,7 +116,7 @@ test('the Blog row sits third, under Home and the review route, and says NEW POS
   expect(rows[home + 2]).toContain('Blog');
   await expect(rail.getByTestId('rail-new-post')).toHaveText('NEW POST');
   await rail.getByRole('button', { name: /Blog/ }).click();
-  await expect(page).toHaveURL(/\?view=blog$/);
+  await expect(page).toHaveURL(/\/blog$/);
   await expect(page.getByTestId('view-announcement')).toHaveText('Blog');
 });
 
@@ -142,7 +142,7 @@ test('the home page shows the three newest posts, and one opens at its own addre
     .nth(1)
     .getByRole('button', { name: /Read the post/ })
     .click();
-  await expect(page).toHaveURL(/\?view=blog&post=a-made-up-second-post$/);
+  await expect(page).toHaveURL(/\/blog\/a-made-up-second-post$/);
   await expect(page.getByTestId('blog-post')).toContainText('A made-up second post');
   await page.goBack();
   await expect(page.getByTestId('landing')).toBeVisible();
@@ -183,7 +183,7 @@ test('a read and what the reader does are reported: a link in the body, see more
     .getByRole('button', { name: /Read the post/ })
     .click();
   await page.getByRole('button', { name: 'All posts' }).click();
-  await expect(page).toHaveURL(/\?view=blog$/);
+  await expect(page).toHaveURL(/\/blog$/);
 });
 
 // #region blog-holds-still
@@ -272,7 +272,7 @@ for (const [width, address, box] of [
         'How I handle an outage',
       ]);
       await start.locator('[data-mock="start-title"]').nth(n).click();
-      await expect(page).toHaveURL(new RegExp(`\\?view=blog&post=${pick.slug}$`));
+      await expect(page).toHaveURL(new RegExp(`/blog/${pick.slug}$`));
       await expect(page.getByRole('heading', { level: 1, name: pick.title })).toBeVisible();
     }
   });

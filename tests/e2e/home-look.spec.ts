@@ -324,7 +324,7 @@ test('at 1568 by 900 the first screen says who this is, what he claims, what the
   const newest = page.getByTestId('landing-newest');
   await expect(newest).toContainText('New post');
   await expect(newest).toContainText(POSTS[0].title);
-  await expect(newest).toHaveAttribute('href', `/?view=blog&post=${POSTS[0].slug}`);
+  await expect(newest).toHaveAttribute('href', `/blog/${POSTS[0].slug}`);
   await page.getByTestId('landing-primary').click();
   await expect(page).toHaveURL(/\?view=review$/);
 });

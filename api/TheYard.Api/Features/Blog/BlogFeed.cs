@@ -74,14 +74,14 @@ public static class BlogFeed
     /// <param name="posts">The posts, newest first.</param>
     /// <param name="site">The origin the links point at: the Yard site the request arrived on.</param>
     public static string Write(IReadOnlyList<BlogPost> posts, string site) =>
-        Write(posts, site, "TheYard blog, Steven Stout", slug => $"{site}/?view=blog&post={slug}");
+        Write(posts, site, "TheYard blog, Steven Stout", slug => BlogSitemap.PostAddress(site, slug));
 
     private static string Write(IReadOnlyList<BlogPost> posts, string site, string title, Func<string, string> address)
     {
         var channel = new XElement(
             "channel",
             new XElement("title", title),
-            new XElement("link", $"{site}/?view=blog"),
+            new XElement("link", site + BlogSitemap.BlogPath),
             new XElement("description", "Every LinkedIn post Steven Stout publishes, kept in full with the code it talks about."),
             new XElement("language", "en-us"));
         foreach (var post in posts)

@@ -646,12 +646,9 @@ test('the Five calls card ends The work: five doors to their proof, a record ope
       links.map((link) => [link.getAttribute('href'), link.getAttribute('data-action')])
     );
   expect(doors).toEqual([
+    ['/blog/the-thanksgiving-outage-that-took-30-minutes-to-fix', 'review.calls.keyvault'],
     [
-      '/?view=blog&post=the-thanksgiving-outage-that-took-30-minutes-to-fix',
-      'review.calls.keyvault',
-    ],
-    [
-      '/?view=blog&post=every-new-client-could-have-needed-its-own-database-none-did',
+      '/blog/every-new-client-could-have-needed-its-own-database-none-did',
       'review.calls.onedatabase',
     ],
     ['/?doc=adr-the-store-does-the-work', 'review.calls.aicatch'],
@@ -679,7 +676,7 @@ test('the Five calls card ends The work: five doors to their proof, a record ope
   // A post's door opens the blog in place.
   await card.locator('[data-call="onedatabase"] [data-mock="call-door"]').click();
   await expect(page).toHaveURL(
-    /[?&]view=blog&post=every-new-client-could-have-needed-its-own-database-none-did/
+    /\/blog\/every-new-client-could-have-needed-its-own-database-none-did/
   );
   expect(loads).toBe(0);
 
@@ -1316,11 +1313,11 @@ test('every voice is the answer’s own words and opens its card, and the blog r
   }
   await expect(page.getByTestId('review-blog-title')).toHaveText(POSTS.map((post) => post.title));
   await page.getByTestId('review-blog-post').first().click();
-  await expect(page).toHaveURL(/[?&]view=blog&post=a-made-up-newest-post/);
+  await expect(page).toHaveURL(/\/blog\/a-made-up-newest-post/);
   await expect.poll(() => actions).toEqual(['blog']);
   await page.goBack();
   await page.getByTestId('review-blog-all').click();
-  await expect(page).toHaveURL(/\?view=blog$/);
+  await expect(page).toHaveURL(/\/blog$/);
 });
 
 // 7. The dock: under 640 only, off at load, on once the first screen's buttons have left the window, off when they

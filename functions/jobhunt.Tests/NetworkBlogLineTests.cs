@@ -46,7 +46,7 @@ public sealed class NetworkBlogLineTests : IDisposable
 
     [Fact]
     public void The_link_is_the_post_s_address_with_the_row_s_code() =>
-        Assert.Equal("https://theyard.stevenstout.biz/?view=blog&post=the-spec-has-to-run&r=abc123", BlogLine.Link("the-spec-has-to-run", "abc123"));
+        Assert.Equal("https://theyard.stevenstout.biz/blog/the-spec-has-to-run?r=abc123", BlogLine.Link("the-spec-has-to-run", "abc123"));
 
     [Theory]
     [InlineData(17, false)]
@@ -87,8 +87,8 @@ public sealed class NetworkBlogLineTests : IDisposable
     {
         var post = new BlogMention(Linux.Title, BlogLine.Link(Linux.Slug, "abc123"));
         var draft = DraftTemplate.Render("Pat", "the platform consolidation on .NET 10", "Platform role", post);
-        Assert.Contains("about the platform consolidation on .NET 10. Since then I wrote up My first Linux server is my old gaming PC: https://theyard.stevenstout.biz/?view=blog&post=my-first-linux-server-is-my-old-gaming-pc&r=abc123\n\nWould", draft.Text, StringComparison.Ordinal);
-        Assert.Contains("<a href=\"https://theyard.stevenstout.biz/?view=blog&amp;post=my-first-linux-server-is-my-old-gaming-pc&amp;r=abc123\">", draft.Html, StringComparison.Ordinal);
+        Assert.Contains("about the platform consolidation on .NET 10. Since then I wrote up My first Linux server is my old gaming PC: https://theyard.stevenstout.biz/blog/my-first-linux-server-is-my-old-gaming-pc?r=abc123\n\nWould", draft.Text, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"https://theyard.stevenstout.biz/blog/my-first-linux-server-is-my-old-gaming-pc?r=abc123\">", draft.Html, StringComparison.Ordinal);
         Assert.Empty(DraftTemplate.Check(draft));
     }
 
@@ -143,7 +143,7 @@ public sealed class NetworkBlogLineTests : IDisposable
         await rows.UpsertAsync(Row() with { BlogSlug = Linux.Slug, RefCode = "abc123" }, Monday, CancellationToken.None);
         var result = await build.RunAsync(NetworkMode.Shadow, new DateOnly(2026, 11, 9), await rows.OpenAsync(CancellationToken.None), Monday, CancellationToken.None);
         Assert.Equal((1, 1, 1), (result.Due, result.Drafted, result.Posts));
-        Assert.Contains("Since then I wrote up My first Linux server is my old gaming PC: https://theyard.stevenstout.biz/?view=blog&post=", File.ReadAllText(Path.Combine(_root, "networklog", "would-drafts", "2026-11-09.md")), StringComparison.Ordinal);
+        Assert.Contains("Since then I wrote up My first Linux server is my old gaming PC: https://theyard.stevenstout.biz/blog/", File.ReadAllText(Path.Combine(_root, "networklog", "would-drafts", "2026-11-09.md")), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -21,7 +21,7 @@ Site: https://theyard.stevenstout.biz/?r=caw2jq
 GitHub: https://theyard.stevenstout.biz/api/go/github?r=caw2jq
 LinkedIn: https://theyard.stevenstout.biz/api/go/linkedin?r=caw2jq
 About: https://theyard.stevenstout.biz/?doc=author&r=caw2jq
-Blog: https://theyard.stevenstout.biz/?view=blog&r=caw2jq
+Blog: https://theyard.stevenstout.biz/blog?r=caw2jq
 Recommendations: https://www.linkedin.com/in/stevenwstout/details/recommendations
 
 Thanks,

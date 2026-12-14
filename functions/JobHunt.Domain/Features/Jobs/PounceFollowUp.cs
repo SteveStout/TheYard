@@ -108,7 +108,7 @@ public static partial class PounceFollowUp
     /// <param name="code">The code.</param>
     public static string NextLink(int rung, string code) => rung switch
     {
-        1 => $"{Site}/?view=blog&r={code}",
+        1 => $"{Site}/blog?r={code}",
         2 => $"{Site}/?doc=adr-coderabbit-one-rung-at-a-time&r={code}",
         _ => $"{Site}/?doc=author&r={code}",
     };

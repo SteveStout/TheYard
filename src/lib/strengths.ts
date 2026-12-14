@@ -139,7 +139,7 @@ const ITEMS: readonly Strength[] = [
     name: 'Writes clearly',
     proof: '{posts} posts on real engineering problems, in plain words.',
     door: 'Read the blog',
-    href: '/?view=blog',
+    href: '/blog',
   },
 ];
 

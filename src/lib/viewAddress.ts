@@ -4,7 +4,8 @@
  *            service and the first load compare, so the blog at /blog and a post at /blog/<slug> read as their query;
  *            and writes a view's query back as an address.
  * Does not:  Read or write the address bar itself (useAddressBar.ts does), or import anything from React.
- * Used by:   firstAddress.ts, useAddressBar.ts, useBlogReport.ts, useLandOnSection.ts, render.ts, viewAddress.test.ts.
+ * Used by:   firstAddress.ts, useAddressBar.ts, useBlogReport.ts, useLandOnSection.ts, render.ts, viewAddress.test.ts,
+ *            strengths.test.ts.
  */
 
 /** The blog's own path, and a post's under it: one segment, whatever it holds, so a made-up one is a 404 and not home. */
@@ -36,10 +37,19 @@ export function viewSearch(pathname: string, search: string): string {
 }
 
 /**
- * The address a view's query is written at: the query at the site's root, or the root alone when it is empty, so a
- * page opened at a path writes its next address from the root and never keeps the path under another view's query.
+ * The address a view's query is written at: the blog and a post at their paths, /blog and /blog/<slug>, with the rest
+ * of the query after them; any other view's query at the site's root, and the root alone for home, so a page opened at
+ * a path never keeps the path under another view's query.
  * @param query the views' query, with no "?"
  */
 export function addressOf(query: string): string {
-  return query ? `/?${query}` : '/';
+  const params = new URLSearchParams(query);
+  if (params.get('view') !== 'blog') return query ? `/?${query}` : '/';
+  // The blog's own address is its path (ADR: Posts live at /blog/slug): view and post become the path.
+  const post = params.get('post');
+  const rest = new URLSearchParams(
+    [...params].filter(([part]) => part !== 'view' && part !== 'post')
+  );
+  const path = post ? `/blog/${encodeURIComponent(post)}` : '/blog';
+  return rest.size > 0 ? `${path}?${rest}` : path;
 }

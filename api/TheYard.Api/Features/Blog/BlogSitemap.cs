@@ -12,8 +12,8 @@ namespace TheYard.Api.Features.Blog;
 /// </summary>
 public static class BlogSitemap
 {
-    /// <summary>The blog's own address, every post.</summary>
-    public const string BlogPath = "/?view=blog";
+    /// <summary>The blog's own address, every post (ADR: Posts live at /blog/slug).</summary>
+    public const string BlogPath = "/blog";
 
     private static readonly XNamespace Urls = "http://www.sitemaps.org/schemas/sitemap/0.9";
 
@@ -38,10 +38,10 @@ public static class BlogSitemap
             : Results.Text(Write(posts, site.Origin), "application/xml; charset=utf-8");
     }
 
-    /// <summary>A post's canonical address, as the page's head names it: the slug escaped as a query value, never a tagged code.</summary>
+    /// <summary>A post's canonical address, as the page's head names it: the slug escaped as a path segment under the blog, never a tagged code.</summary>
     /// <param name="site">The canonical origin, with no trailing slash.</param>
     /// <param name="slug">The post's slug.</param>
-    public static string PostAddress(string site, string slug) => $"{site}{BlogPath}&post={Uri.EscapeDataString(slug)}";
+    public static string PostAddress(string site, string slug) => $"{site}{BlogPath}/{Uri.EscapeDataString(slug)}";
 
     /// <summary>The sitemap's text: the blog first, dated by its newest post, then each post once, in the order given.</summary>
     /// <param name="posts">The published posts, newest first.</param>

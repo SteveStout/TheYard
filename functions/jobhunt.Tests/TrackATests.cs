@@ -155,7 +155,7 @@ public sealed partial class TrackATests
         var (rows, unread) = TrackAContacts.Parse(string.Join('\t', TrackAContacts.Columns) + "\n" + Contact("Northwind", "northwind.com", "Dana", "Dana Ruiz", "dana@northwind.com") + "\n");
 
         Assert.Equal(0, unread);
-        Assert.Equal(("https://theyard.stevenstout.biz/?view=blog&r=abc123", "https://theyard.stevenstout.biz/api/go/linkedin-recs?r=abc123"), (rows[0].Links!.Blog, rows[0].Links!.Recommendations));
+        Assert.Equal(("https://theyard.stevenstout.biz/blog?r=abc123", "https://theyard.stevenstout.biz/api/go/linkedin-recs?r=abc123"), (rows[0].Links!.Blog, rows[0].Links!.Recommendations));
     }
 
     private static (CampaignVerdict Verdict, RenderedEmail? Email, bool Block) Check(LeadRecord lead) =>

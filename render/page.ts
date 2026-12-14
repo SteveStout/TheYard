@@ -204,7 +204,7 @@ export function withLatest(after: string, posts: LatestLink[]): string {
   const items = posts
     .map(
       (post) =>
-        `<li><a href="/?view=blog&amp;post=${encodeURIComponent(post.slug)}">${escapeHtml(post.title)}</a></li>`
+        `<li><a href="/blog/${encodeURIComponent(post.slug)}">${escapeHtml(post.title)}</a></li>`
     )
     .join('');
   return after.replace(LATEST_MARK, items);

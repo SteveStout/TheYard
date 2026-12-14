@@ -145,7 +145,7 @@ export function AboutPage() {
         >
           <p className={styles.rolesLine}>{VERDICT.roles}</p>
           <ul className={styles.roleLinks}>
-            {[...hero.links, { href: '/?view=blog', label: 'Blog' }].map((link) => (
+            {[...hero.links, { href: '/blog', label: 'Blog' }].map((link) => (
               <li key={link.href}>
                 <a
                   className="op-pill-secondary"

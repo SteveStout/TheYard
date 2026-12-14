@@ -35,7 +35,7 @@
     },
     {
       "page": "post",
-      "path": "/?view=blog&post=",
+      "path": "/blog/",
       "lines": [],
       "source": "The post itself: its title, its summary and its first image, as the blog answers them",
       "chart": null,
@@ -67,7 +67,7 @@
           "label": "Quality on both ends",
           "reason": "What the tests and CodeRabbit each caught, version by version.",
           "minutes": 6,
-          "href": "/?view=blog&post=quality-on-both-ends"
+          "href": "/blog/quality-on-both-ends"
         },
         {
           "label": "About Steven",

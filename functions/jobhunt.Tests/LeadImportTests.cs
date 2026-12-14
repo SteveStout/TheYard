@@ -127,8 +127,8 @@ public sealed class LeadImportTests
         };
 
         Assert.Null(LeadSpool.Refuse(lead, keys));
-        Assert.Null(LeadSpool.Refuse(lead with { Links = links with { Blog = "https://theyard.stevenstout.biz/?view=blog&r=abc123", Recommendations = "https://theyard.stevenstout.biz/api/go/linkedin-recs?r=abc123" } }, keys));
-        Assert.Equal("a link that does not carry the lead's code", LeadSpool.Refuse(lead with { Links = links with { Blog = "https://theyard.stevenstout.biz/?view=blog" } }, keys));
+        Assert.Null(LeadSpool.Refuse(lead with { Links = links with { Blog = "https://theyard.stevenstout.biz/blog?r=abc123", Recommendations = "https://theyard.stevenstout.biz/api/go/linkedin-recs?r=abc123" } }, keys));
+        Assert.Equal("a link that does not carry the lead's code", LeadSpool.Refuse(lead with { Links = links with { Blog = "https://theyard.stevenstout.biz/blog" } }, keys));
         Assert.Equal("a link that does not carry the lead's code", LeadSpool.Refuse(lead with { Links = links with { Recommendations = "https://theyard.stevenstout.biz/api/go/linkedin-recs?r=zzz999" } }, keys));
     }
 

@@ -37,8 +37,8 @@ describe('a link preview says what the page is (ADR-053, the addendum of 1.0.5.4
     ],
     ['?view=review&for=ai', 'Shipping with AI without losing quality', '/?view=review&for=ai'],
     ['?view=review&for=nobody', 'Production .NET that stays up.', '/?view=review'],
-    ['?view=blog', 'Blog', '/?view=blog'],
-    ['?view=blog&post=a-post', 'A post with a title', '/?view=blog&post=a-post'],
+    ['?view=blog', 'Blog', '/blog'],
+    ['?view=blog&post=a-post', 'A post with a title', '/blog/a-post'],
     ['?view=about', 'About Steven', '/?view=about'],
     ['?doc=author', 'About Steven', '/?view=about'],
     ['?doc=quality', 'Quality you can watch', '/?doc=quality'],
@@ -186,17 +186,15 @@ describe('home is found by the words a search is made of (ADR: Search engines ar
   // ADR: Search engines are told about every post, the addendum on one address for one page.
   it("keeps a post's own address when its read missed, with the blog's words, and never names another page", () => {
     const head = headFor('?view=blog&post=a-missed-post&r=zj5zah', [], 13)!;
-    expect(head.path).toBe('/?view=blog&post=a-missed-post');
+    expect(head.path).toBe('/blog/a-missed-post');
     expect(head.title).toBe('Blog');
     const html = withHead(indexHtml, head);
-    expect(meta(html, /<link rel="canonical" href="([^"]*)"/)).toBe(
-      `${SITE}/?view=blog&amp;post=a-missed-post`
-    );
+    expect(meta(html, /<link rel="canonical" href="([^"]*)"/)).toBe(`${SITE}/blog/a-missed-post`);
     expect(meta(html, /<meta property="og:url" content="([^"]*)"/)).toBe(
-      `${SITE}/?view=blog&amp;post=a-missed-post`
+      `${SITE}/blog/a-missed-post`
     );
     // A value that is not a slug names no post: the blog's own head.
-    expect(headFor('?view=blog&post=Not%20one', [], 13)!.path).toBe('/?view=blog');
+    expect(headFor('?view=blog&post=Not%20one', [], 13)!.path).toBe('/blog');
   });
 });
 
@@ -306,7 +304,7 @@ describe('a post is an article (ADR: Search engines are told about every post, t
     const posting = blocks
       .map((block) => JSON.parse(block[1]) as Record<string, unknown>)
       .find((block) => block['@type'] === 'BlogPosting')!;
-    const address = `${SITE}/?view=blog&post=a-post`;
+    const address = `${SITE}/blog/a-post`;
     expect(posting).toEqual({
       '@context': 'https://schema.org',
       '@type': 'BlogPosting',

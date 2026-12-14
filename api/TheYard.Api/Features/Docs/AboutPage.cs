@@ -263,7 +263,7 @@ public static class AboutPage
             <ol class="latest-list">
             {items}
             </ol>
-            <p class="latest-more"><a href="/?view=blog">Every post on the blog</a> &middot; <a href="{FeedLink.Path}">The RSS feed</a></p>
+            <p class="latest-more"><a href="/blog">Every post on the blog</a> &middot; <a href="{FeedLink.Path}">The RSS feed</a></p>
             </section>
             """;
     }
