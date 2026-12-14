@@ -67,7 +67,7 @@ public sealed class WatchBeatsTests
             ["theyard.stevenstout.biz/api/version"] = """{"version": "1.0.5.115", "commit": "b14a232"}""",
             ["theyard-cosmos.stevenstout.biz/api/version"] = """{"version": "1.0.5.114", "commit": "637ddd1"}""",
             ["/commits/main"] = """{"sha": "b14a2325940b556d", "commit": {"committer": {"date": "2026-11-20T14:00:00Z"}}}""",
-            ["/actions/runs"] = """{"workflow_runs": [{"name": "CI", "status": "completed", "conclusion": "success"}]}""",
+            ["/actions/workflows/ci.yml/runs"] = """{"workflow_runs": [{"name": "CI", "status": "completed", "conclusion": "success"}]}""",
             ["/api/admin/cloud/nightly?"] = """{"rows": [{"key": "firing", "tone": "good", "answer": "170 of 170 slots on time"}, {"key": "runs", "tone": "info", "answer": "x"}]}""",
             ["/nightly/runs/CampaignSend"] = """{"rows": [{"at_ms": 2, "when": "08:00", "outcome": "failed"}, {"at_ms": 1, "when": "07:00", "outcome": "success"}]}""",
         };
@@ -101,7 +101,7 @@ public sealed class WatchBeatsTests
                 ["theyard.stevenstout.biz/api/version"] = """{"version": "1.0.5.168", "commit": "b9c4a0b"}""",
                 ["theyard-cosmos.stevenstout.biz/api/version"] = """{"version": "1.0.5.168", "commit": "b9c4a0b"}""",
                 ["/commits/main"] = """{"sha": """ + $"\"{Sha}\"" + """, "commit": {"committer": {"date": "2026-11-20T14:00:00Z"}}}""",
-                ["/actions/runs"] = runs,
+                ["/actions/workflows/ci.yml/runs"] = runs,
             };
             var result = await new WatchPass(s.Store, _ => null, new At(Now), web).RunAsync(WatchMode.Shadow, default);
             return result.Results.Single(r => r.Name == "TheYard up");
@@ -115,6 +115,31 @@ public sealed class WatchBeatsTests
         Assert.False(other.Pass);
         Assert.EndsWith("CI running", other.Number, StringComparison.Ordinal);
         Assert.True((await Site("""{"workflow_runs": [{"name": "CI", "status": "completed", "conclusion": "success"}]}""")).Pass);
+    }
+
+    [Fact]
+    public async Task W9_finds_CI_among_its_own_workflow_runs_when_a_day_of_nightly_runs_fills_the_commit_s_first_page()
+    {
+        // The fixture, heal-w9-theyard-up-20261214: both names and main on 1a81055 from 12/13 02:51, CI green, and W9 read
+        // "CI running" from 23:13 on, because nightly.yml's dispatches ran on main's commit thirty times in a day and the
+        // first page of every run on that commit no longer held the CI run.
+        const string Sha = "1a810559ca8eba16e4d768f42c8e0a517d1044c8";
+        using var s = new Scratch();
+        string nightly = string.Join(", ", Enumerable.Range(0, 30).Select(_ => """{"name": "triage", "status": "completed", "conclusion": "success"}"""));
+        var web = new FakeWeb
+        {
+            ["theyard.stevenstout.biz/api/version"] = """{"version": "1.0.5.343", "commit": "1a81055"}""",
+            ["theyard-cosmos.stevenstout.biz/api/version"] = """{"version": "1.0.5.343", "commit": "1a81055"}""",
+            ["/commits/main"] = """{"sha": """ + $"\"{Sha}\"" + """, "commit": {"committer": {"date": "2026-12-13T02:51:00Z"}}}""",
+            ["/actions/runs?head_sha="] = """{"workflow_runs": [""" + nightly + "]}",
+            ["/actions/workflows/ci.yml/runs?head_sha=" + Sha] = $$"""{"workflow_runs": [{"name": "CI {{Sha}}", "status": "completed", "conclusion": "success"}]}""",
+        };
+
+        var result = await new WatchPass(s.Store, _ => null, new At(Now), web).RunAsync(WatchMode.Shadow, default);
+
+        var site = result.Results.Single(r => r.Name == "TheYard up");
+        Assert.Equal("theyard 1a81055, theyard-cosmos 1a81055, main 1a81055, CI success", site.Number);
+        Assert.True(site.Pass);
     }
 
     /// <summary>
