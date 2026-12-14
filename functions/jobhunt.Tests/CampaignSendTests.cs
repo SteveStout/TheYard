@@ -89,8 +89,8 @@ public sealed class CampaignSendTests
         var email = TemplateRender.Render(template, TemplateRender.Values(Lead(id[0]), Eight), TemplateRender.Optional);
 
         Assert.True(email.Complete, string.Join(", ", email.Blanks));
-        Assert.Contains("\nAbout: https://theyard.stevenstout.biz/?doc=author&r=abc123\nBlog: https://theyard.stevenstout.biz/?view=blog&r=abc123\n", email.Text, StringComparison.Ordinal);
-        Assert.Contains("href=\"https://theyard.stevenstout.biz/?view=blog&amp;r=abc123\"", email.Html, StringComparison.Ordinal);
+        Assert.Contains("\nAbout: https://theyard.stevenstout.biz/?doc=author&r=abc123\nBlog: https://theyard.stevenstout.biz/blog?r=abc123\n", email.Text, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://theyard.stevenstout.biz/blog?r=abc123\"", email.Html, StringComparison.Ordinal);
         string[] labels = [.. System.Text.RegularExpressions.Regex.Matches(email.Html!, "<li><a href=\"[^\"]+[?&;]r=abc123\"><b>([^<]+)</b></a>[^<]*</li>").Select(m => m.Groups[1].Value)];
         Assert.Equal(["Resume", "Site", "GitHub", "LinkedIn", "About", "Blog", "Recommendations"], labels);
         Assert.DoesNotContain(">https://", email.Html, StringComparison.Ordinal);
@@ -122,7 +122,7 @@ public sealed class CampaignSendTests
 
         var values = TemplateRender.Values(banked, Eight);
 
-        Assert.Equal("https://theyard.stevenstout.biz/?view=blog&r=xyz789", values["BlogLink"]);
+        Assert.Equal("https://theyard.stevenstout.biz/blog?r=xyz789", values["BlogLink"]);
         Assert.Equal("https://theyard.stevenstout.biz/api/go/linkedin-recs?r=xyz789", values["RecommendationsLink"]);
         var email = TemplateRender.Render(CampaignTemplate.All.Single(t => t.Id == "B" && t.Version == "v1"), TemplateRender.Values(Lead(edit: b => b.RefCode = null), Eight), TemplateRender.Optional);
         Assert.False(email.Complete);

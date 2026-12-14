@@ -112,3 +112,7 @@ What stopped being true: that every address the site answers names a page of its
 5. **Every sitemap address answers 200 and names itself.** `/?view=about` leaves the sitemap (the page stays; `/about` is the page about him); the API reference is listed at `/api/reference/`, which sends `Link: <.../api/reference/>; rel="canonical"`, and the resume's PDF sends `Link: <.../resume?pdf=1>; rel="canonical"` from every door.
 
 The tests: `render/pageAnswer.test.ts`, the renderer's "every address declares itself" cases in `render/render.test.ts`, `render/heads.test.ts`, `render/page.test.ts`, `SearchHeadersTests`, `PublicFaceTests` and `drawn.spec.ts`.
+
+## Addendum, @DATE@ (@VER@): posts live at /blog/slug
+
+What stopped being true: decision 1, that a post's address is `/?view=blog&post=<slug>` with no `/blog/<slug>` path routes. On 14 December Steve chose clean addresses: a post is `/blog/<slug>` and the blog `/blog`, and the old addresses answer 301 to them from the rendering service. The decision and its reasons are their own record, [ADR: Posts live at /blog/slug](https://theyard.stevenstout.biz/?doc=adr-posts-live-at-blog-slug); the sitemap, llms.txt and the ping above write the new form from this version.

@@ -44,7 +44,7 @@ const THUMB_SIZES = '148px';
 /** The address a copied link carries: the post on the blog, with no tagged code, and a slide when one is named. */
 export function postAddress(slug: string, slide?: number): string {
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  return `${origin}/?view=blog&post=${slug}${slide ? `&slide=${slide}` : ''}`;
+  return `${origin}/blog/${slug}${slide ? `?slide=${slide}` : ''}`;
 }
 
 export function BlogPostCard({

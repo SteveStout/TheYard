@@ -992,6 +992,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-posts-live-at-blog-slug</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://theyard.stevenstout.biz/?doc=incidents</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

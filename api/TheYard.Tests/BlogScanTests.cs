@@ -91,8 +91,8 @@ public sealed class BlogScanTests(BlogSitemapTests.PostsHost host) : IClassFixtu
         Assert.True(why > 0 && latest > why, "Latest writing sits after Why I write");
         Assert.True(latest < about.IndexOf("</article>", StringComparison.Ordinal), "inside the page's one card");
         Assert.Equal(3, about.Split("data-mock=\"latest-post\"").Length - 1);
-        Assert.Contains("<a href=\"/?view=blog&amp;post=the-newest-post\">The newest &amp; best</a><time datetime=\"2026-11-19\">November 19, 2026</time><p>One line.</p>", about, StringComparison.Ordinal);
-        Assert.True(about.IndexOf("post=the-newest-post", StringComparison.Ordinal) < about.IndexOf("post=a-middle-post", StringComparison.Ordinal));
+        Assert.Contains("<a href=\"/blog/the-newest-post\">The newest &amp; best</a><time datetime=\"2026-11-19\">November 19, 2026</time><p>One line.</p>", about, StringComparison.Ordinal);
+        Assert.True(about.IndexOf("/blog/the-newest-post", StringComparison.Ordinal) < about.IndexOf("/blog/a-middle-post", StringComparison.Ordinal));
         Assert.Contains("<a href=\"/feed.xml\">The RSS feed</a>", about, StringComparison.Ordinal);
     }
 
@@ -116,7 +116,7 @@ public sealed class BlogScanTests(BlogSitemapTests.PostsHost host) : IClassFixtu
         }
         var newest = await new LatestPostsReader(new ReadFeedHandler(store)).NewestAsync(5, CancellationToken.None);
 
-        Assert.Equal(["/?view=blog&post=post-07", "/?view=blog&post=post-06", "/?view=blog&post=post-05", "/?view=blog&post=post-04", "/?view=blog&post=post-03"], newest.Select(post => post.Path));
+        Assert.Equal(["/blog/post-07", "/blog/post-06", "/blog/post-05", "/blog/post-04", "/blog/post-03"], newest.Select(post => post.Path));
         Assert.All(newest, post => Assert.Equal("One line.", post.Line));
     }
     // #endregion about-latest
@@ -136,7 +136,7 @@ public sealed class BlogScanTests(BlogSitemapTests.PostsHost host) : IClassFixtu
         Assert.Equal(IndexNowPing.Key, body.RootElement.GetProperty("key").GetString());
         Assert.Equal($"{Site}/{IndexNowPing.Key}.txt", body.RootElement.GetProperty("keyLocation").GetString());
         Assert.Equal(
-            [$"{Site}/?view=blog&post=a-new-post", $"{Site}/?view=blog", $"{Site}/sitemap-blog.xml", $"{Site}/feed.xml"],
+            [$"{Site}/blog/a-new-post", $"{Site}/blog", $"{Site}/sitemap-blog.xml", $"{Site}/feed.xml"],
             body.RootElement.GetProperty("urlList").EnumerateArray().Select(url => url.GetString()));
         Assert.Equal(IndexNowPing.Key, File.ReadAllText(Path.Combine(Repo.Root(), "public", IndexNowPing.Key + ".txt")).Trim());
     }

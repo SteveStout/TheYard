@@ -43,8 +43,18 @@ describe('the address as the views read it', () => {
     );
   });
 
-  it('writes the views query at the root, and the root alone for home', () => {
+  it('writes the blog and a post at their paths, any other view at the root, and the root alone for home', () => {
     expect(addressOf('')).toBe('/');
-    expect(addressOf('view=blog&post=a-post')).toBe('/?view=blog&post=a-post');
+    expect(addressOf('view=about')).toBe('/?view=about');
+    expect(addressOf('doc=readme&view=blog')).toBe('/blog?doc=readme');
+    expect(addressOf('view=blog')).toBe('/blog');
+    expect(addressOf('view=blog&topic=azure&sort=read')).toBe('/blog?topic=azure&sort=read');
+    expect(addressOf('view=blog&post=a-post')).toBe('/blog/a-post');
+    expect(addressOf('view=blog&post=a-post&slide=3')).toBe('/blog/a-post?slide=3');
+    // Read back, a written address is the query it was written from.
+    for (const query of ['view=blog&post=a-post&slide=3', 'view=blog&topic=azure', 'view=about']) {
+      const [path, search = ''] = addressOf(query).split('?');
+      expect(viewSearch(path, search)).toBe(query);
+    }
   });
 });

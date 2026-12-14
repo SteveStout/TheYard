@@ -111,7 +111,7 @@ export function keepGoingTile(key: KeepGoingDoor, counts: KeepGoingCounts): Keep
         title: 'Blog',
         line: filled('{posts} engineering posts, with the code.', counts),
         chip: posts === '' ? null : `${posts} posts`,
-        href: '/?view=blog',
+        href: '/blog',
         icon: 'blog',
       };
   }

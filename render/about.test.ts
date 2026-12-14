@@ -136,7 +136,7 @@ describe('About Steven, drawn whole by the rendering service (ADR: The sidebar, 
     expect(html.match(/data-mock="away-strip"/g)).toHaveLength(1);
     expect(html.match(/data-mock="aside"/g)).toHaveLength(3);
     // Why I write is never an empty box: the server's first draw carries the newest post.
-    expect(html).toContain('href="/?view=blog&amp;post=the-newest-post"');
+    expect(html).toContain('href="/blog/the-newest-post"');
     expect(html).toContain('data-mock="intro-personal"');
     expect(html).not.toContain('author-side');
     expect(html).not.toContain('author-close');

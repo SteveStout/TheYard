@@ -158,11 +158,11 @@ jobs:
         if: ${{ success() }}
         run: |
           [[ "$SLUG" =~ ^[a-z0-9-]+$ ]] || { echo "::warning::a slug is lower-case letters, digits and hyphens: no ping"; exit 0; }
-          body=$(printf '{"host":"theyard.stevenstout.biz","key":"%s","keyLocation":"%s/%s.txt","urlList":["%s/?view=blog&post=%s","%s/?view=blog"]}' \
+          body=$(printf '{"host":"theyard.stevenstout.biz","key":"%s","keyLocation":"%s/%s.txt","urlList":["%s/blog/%s","%s/blog"]}' \
             "$INDEXNOW_KEY" "$SITE" "$INDEXNOW_KEY" "$SITE" "$SLUG" "$SITE")
           code=$(curl -sS -o "$RUNNER_TEMP/indexnow.txt" -w '%{http_code}' --max-time 30 -X POST https://api.indexnow.org/indexnow \
             -H 'Content-Type: application/json; charset=utf-8' --data "$body") || code=000
-          echo "IndexNow answered $code for $SITE/?view=blog&post=$SLUG and $SITE/?view=blog"
+          echo "IndexNow answered $code for $SITE/blog/$SLUG and $SITE/blog"
           case "$code" in
             200 | 202) ;;
             *) echo "::warning::IndexNow answered $code: $(head -c 300 "$RUNNER_TEMP/indexnow.txt" 2> /dev/null)" ;;

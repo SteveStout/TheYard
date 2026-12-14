@@ -55,7 +55,7 @@ public sealed class BlogSitemapTests(BlogSitemapTests.PostsHost host) : IClassFi
 
         Assert.Equal(Urls + "urlset", sitemap.Root!.Name);
         Assert.Equal(
-            ["https://theyard.stevenstout.biz/?view=blog", .. Three.Select(post => $"https://theyard.stevenstout.biz/?view=blog&post={post.Slug}")],
+            ["https://theyard.stevenstout.biz/blog", .. Three.Select(post => $"https://theyard.stevenstout.biz/blog/{post.Slug}")],
             locs);
         Assert.DoesNotContain(locs, loc => loc.Contains("r=", StringComparison.Ordinal));
         string[] days = sitemap.Descendants(Urls + "lastmod").Select(day => day.Value).ToArray();
@@ -67,7 +67,7 @@ public sealed class BlogSitemapTests(BlogSitemapTests.PostsHost host) : IClassFi
     {
         string text = BlogSitemap.Write(Three, Site);
         Assert.StartsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>", text, StringComparison.Ordinal);
-        Assert.Contains("<loc>https://theyard.stevenstout.biz/?view=blog&amp;post=a-middle-post</loc>", text, StringComparison.Ordinal);
+        Assert.Contains("<loc>https://theyard.stevenstout.biz/blog/a-middle-post</loc>", text, StringComparison.Ordinal);
 
         var empty = XDocument.Parse(BlogSitemap.Write([], Site));
         Assert.Single(empty.Descendants(Urls + "url"));
@@ -77,12 +77,12 @@ public sealed class BlogSitemapTests(BlogSitemapTests.PostsHost host) : IClassFi
     [Fact]
     public void The_canonical_site_is_configured_as_the_one_the_page_head_writes()
     {
-        // render/heads.ts writes every canonical link against its SITE and a post's path as /?view=blog&post=<slug>.
+        // render/heads.ts writes every canonical link against its SITE and a post's path as /blog/<slug>.
         string heads = File.ReadAllText(Path.Combine(Repo.Root(), "render", "heads.ts"));
         string configured = host.Services.GetRequiredService<CanonicalSite>().Origin;
         Assert.Equal(Site, configured);
         Assert.Contains($"export const SITE = '{configured}';", heads, StringComparison.Ordinal);
-        Assert.Contains("postPath = (slug: string) => `/?view=blog&post=${encodeURIComponent(slug)}`", heads, StringComparison.Ordinal);
+        Assert.Contains("postPath = (slug: string) => `/blog/${encodeURIComponent(slug)}`", heads, StringComparison.Ordinal);
         Assert.Contains($"path: '{BlogSitemap.BlogPath}'", heads, StringComparison.Ordinal);
     }
 
@@ -113,12 +113,12 @@ public sealed class BlogSitemapTests(BlogSitemapTests.PostsHost host) : IClassFi
         string text = LlmsText.Write(words, Three, Site);
 
         Assert.Contains(
-            "\n\n## Blog\n\n- [The newest & best](https://theyard.stevenstout.biz/?view=blog&post=the-newest-post): One line. And a second.\n",
+            "\n\n## Blog\n\n- [The newest & best](https://theyard.stevenstout.biz/blog/the-newest-post): One line. And a second.\n",
             text,
             StringComparison.Ordinal);
         Assert.True(text.IndexOf("## Blog", StringComparison.Ordinal) < text.IndexOf("## Optional", StringComparison.Ordinal), "Optional stays last");
-        Assert.Contains("post=the-first-post): Two lines about it.\n\n## Optional", text, StringComparison.Ordinal);
-        Assert.Equal(Three.Length, Regex.Matches(text, @"view=blog&post=").Count);
+        Assert.Contains("/blog/the-first-post): Two lines about it.\n\n## Optional", text, StringComparison.Ordinal);
+        Assert.Equal(Three.Length, Regex.Matches(text, @"\(https://[^)]*/blog/").Count);
         Assert.Equal(words, LlmsText.Write(words, [], Site));
         Assert.EndsWith("## Blog\n\n" + LlmsText.Line(Three[2], Site) + "\n", LlmsText.Write("# Only a title\n", [Three[2]], Site), StringComparison.Ordinal);
     }
@@ -127,7 +127,7 @@ public sealed class BlogSitemapTests(BlogSitemapTests.PostsHost host) : IClassFi
     public void A_title_with_brackets_keeps_the_link_whole()
     {
         string line = LlmsText.Line(Post("a-post", DateTimeOffset.UnixEpoch, "Lists [and] links"), Site);
-        Assert.Equal("- [Lists (and) links](https://theyard.stevenstout.biz/?view=blog&post=a-post): Two lines about it.", line);
+        Assert.Equal("- [Lists (and) links](https://theyard.stevenstout.biz/blog/a-post): Two lines about it.", line);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class BlogSitemapTests(BlogSitemapTests.PostsHost host) : IClassFi
         Assert.Equal("text/plain", answer.Content.Headers.ContentType?.MediaType);
         string text = await answer.Content.ReadAsStringAsync();
         Assert.StartsWith("# TheYard, by Steven Stout", text, StringComparison.Ordinal);
-        Assert.Equal(Three.Length, Regex.Matches(text, @"view=blog&post=").Count);
+        Assert.Equal(Three.Length, Regex.Matches(text, @"\(https://[^)]*/blog/").Count);
         Assert.DoesNotContain(Regex.Matches(text, @"\]\((https://[^)]*)\)"), link => Regex.IsMatch(link.Groups[1].Value, @"[?&]r="));
     }
     // #endregion the-index

@@ -81,7 +81,7 @@ const BLOG: Head = {
   title: 'Blog',
   description:
     'Steven Stout on .NET, C#, Azure, software architecture and building with AI: every LinkedIn post in full, with the code and live pages behind it.',
-  path: '/?view=blog',
+  path: '/blog',
   documentTitle: 'Blog on .NET, Azure and building with AI | Steven Stout',
 };
 
@@ -125,7 +125,7 @@ function clip(text: string, limit = 160): string {
 const absolute = (url: string) => (url.startsWith('/') ? SITE + url : url);
 
 /** A post's own address, the one its canonical link names whether or not its read answered. */
-export const postPath = (slug: string) => `/?view=blog&post=${encodeURIComponent(slug)}`;
+export const postPath = (slug: string) => `/blog/${encodeURIComponent(slug)}`;
 
 /** A post's head: its own title and summary, as an article dated the day it was published, with its cover. */
 function postHead(post: PostHead): Head {

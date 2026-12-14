@@ -1316,11 +1316,11 @@ test('every voice is the answer’s own words and opens its card, and the blog r
   }
   await expect(page.getByTestId('review-blog-title')).toHaveText(POSTS.map((post) => post.title));
   await page.getByTestId('review-blog-post').first().click();
-  await expect(page).toHaveURL(/[?&]view=blog&post=a-made-up-newest-post/);
+  await expect(page).toHaveURL(/\/blog\/a-made-up-newest-post/);
   await expect.poll(() => actions).toEqual(['blog']);
   await page.goBack();
   await page.getByTestId('review-blog-all').click();
-  await expect(page).toHaveURL(/\?view=blog$/);
+  await expect(page).toHaveURL(/\/blog$/);
 });
 
 // 7. The dock: under 640 only, off at load, on once the first screen's buttons have left the window, off when they

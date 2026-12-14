@@ -138,7 +138,7 @@ test('About Steven opens from the sidebar and from the phone drawer, offers four
   await expect(moves.nth(2)).toHaveAttribute('href', '/api/go/book');
   await expect(moves.nth(3)).toHaveAttribute('href', 'https://www.linkedin.com/in/stevenwstout');
   await expect(moves.nth(4)).toHaveAttribute('href', 'https://github.com/SteveStout/TheYard');
-  await expect(moves.nth(5)).toHaveAttribute('href', '/?view=blog');
+  await expect(moves.nth(5)).toHaveAttribute('href', '/blog');
   // The review route's three tiles, each door leaving for its case card there.
   const doors = wide.locator('[data-mock="proof"] > li a');
   await expect(doors).toHaveCount(3);

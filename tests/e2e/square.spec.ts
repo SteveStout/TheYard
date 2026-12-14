@@ -196,7 +196,7 @@ test("a post's panel lists its sections, References left out, and a row takes th
   const heading = page.getByTestId('blog-post-body').locator('h3').nth(2);
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
-  await expect(page).toHaveURL(new RegExp(`post=${ONE_LINE.slug}$`));
+  await expect(page).toHaveURL(new RegExp(`/blog/${ONE_LINE.slug}$`));
 });
 
 test('a post with seventeen sections shows eight and says how many more', async ({ page }) => {

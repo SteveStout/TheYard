@@ -1,3 +1,4 @@
+import { viewSearch } from './viewAddress';
 import { describe, expect, it } from 'vitest';
 import file from '../../data/recommendations.json';
 import { docKeyForSlug } from '../library/addresses';
@@ -20,6 +21,9 @@ const VIEWS = ['inventory', 'admin', 'account', 'blog', 'review', 'recommendatio
 /** True when the site opens the address: a view (at a case card's anchor), an Admin card, a document or a diagram. */
 function opens(address: string): boolean {
   if (DIAGRAMS.some((diagram) => diagram.href === address)) return true;
+  // The blog's own address is its path (ADR: Posts live at /blog/slug), read as the views read it.
+  if (address.startsWith('/blog'))
+    return viewSearch(address.split('?')[0], '').startsWith('view=blog');
   if (!address.startsWith('/?')) return false;
   const [query, anchor] = address.slice(2).split('#');
   const params = new URLSearchParams(query);
@@ -120,7 +124,7 @@ describe('the Strengths section (ADR-142, the addendum on Strengths)', () => {
       '/?view=review#case-conway',
       '/?view=admin&card=spend',
       '/?doc=built-with-ai',
-      '/?view=blog',
+      '/blog',
     ]);
     // The check itself refuses what is not served.
     expect(opens('/?view=review#case-nowhere')).toBe(false);

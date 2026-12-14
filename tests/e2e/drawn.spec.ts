@@ -148,9 +148,8 @@ async function drawnAddresses(page: Page): Promise<Array<{ path: string; carries
     { path: '/?view=inventory', carries: 'data-testid="result-count"' },
     { path: `/?vehicle=${vehicle.id}`, carries: vehicle.vin },
     { path: '/?doc=readme', carries: 'In plain words' },
-    { path: '/?view=blog', carries: 'data-testid="blog-filters"' },
     { path: '/?view=about', carries: 'data-mock="about-page"' },
-    // The blog and a post at their paths draw what their query twins draw (src/lib/viewAddress.ts).
+    // The blog and a post at their own paths (ADR: Posts live at /blog/slug).
     { path: '/blog', carries: 'data-testid="blog-filters"' },
     ...(post ? [{ path: `/blog/${post.slug}`, carries: 'data-testid="blog-post"' }] : []),
   ];

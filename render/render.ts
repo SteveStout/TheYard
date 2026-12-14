@@ -20,7 +20,7 @@ import {
   withLatest,
   type ServedPage,
 } from './page';
-import { isUnknownAddress, NO_INDEX, otherBuildPage, ROBOTS_HEADER } from './pageAnswer';
+import { isUnknownAddress, movedTo, NO_INDEX, otherBuildPage, ROBOTS_HEADER } from './pageAnswer';
 import { docKeyForSlug } from '../src/library/addresses';
 import { DOCS } from '../src/library/documents';
 import { inlineScriptHashes, pageNonce, securityHeaders } from './security';
@@ -76,6 +76,14 @@ export function createRenderer(
     return hashed.get(page)!;
   };
   return async (url, headers, apiOrigin, store = null) => {
+    // An old blog address moves to its path before anything is read: it needs no read, and no build has to agree.
+    const moved = movedTo(new URL(url).pathname, new URL(url).search);
+    if (moved) {
+      return new Response(null, {
+        status: 301,
+        headers: { Location: moved, 'Cache-Control': 'no-cache', [RENDERED_HEADER]: 'moved' },
+      });
+    }
     const asked = performance.now();
     const page = await pageAt(apiOrigin);
     // The page's own read is all a header can name: the reads behind the drawing finish after the headers have gone.
@@ -156,7 +164,7 @@ export async function recommendationsCount(
   );
 }
 
-/** The post a ?view=blog&post= address names, as its hook draws it, or null when the address names none the blog has. */
+/** The post a /blog/<slug> address names, as its hook draws it, or null when the address names none the blog has. */
 export function postFor(search: string, posts: readonly PostHead[]): HookPost | null {
   const slug = blogPostFrom(new URLSearchParams(search));
   const post = slug === null ? undefined : posts.find((each) => each.slug === slug);

@@ -25,7 +25,7 @@ test('a slide in the strip opens the viewer there, the arrows turn it, and Escap
   await expect(viewer).toBeVisible();
   await expect(viewer.getByTestId('slide-count')).toHaveText('Slide 2 of 4');
   await expect(viewer.getByTestId('slide-caption')).toHaveText('Slide 2');
-  await expect(page).toHaveURL(new RegExp(`post=${POST.slug}&slide=2$`));
+  await expect(page).toHaveURL(new RegExp(`/blog/${POST.slug}\\?slide=2$`));
   await page.keyboard.press('ArrowRight');
   await expect(viewer.getByTestId('slide-count')).toHaveText('Slide 3 of 4');
   await expect(page).toHaveURL(/slide=3$/);
@@ -37,7 +37,7 @@ test('a slide in the strip opens the viewer there, the arrows turn it, and Escap
   expect(await viewer.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(viewer).toHaveCount(0);
-  await expect(page).toHaveURL(new RegExp(`post=${POST.slug}$`));
+  await expect(page).toHaveURL(new RegExp(`/blog/${POST.slug}$`));
   await expect(thumb).toBeFocused();
 });
 
@@ -58,7 +58,7 @@ test('a deep link opens the viewer on its slide, and the strip on the film shows
   await expect(viewer).toHaveCount(0);
   // The site did not push this entry, so turning a slide must not mark it as one it did: All posts opens the list in place.
   await page.getByRole('button', { name: 'All posts' }).click();
-  await expect(page).toHaveURL(/\?view=blog$/);
+  await expect(page).toHaveURL(/\/blog$/);
   await expect(page.getByTestId('blog-count')).toBeVisible();
 });
 
@@ -159,7 +159,7 @@ test('a post ends with its older and newer posts and up to three related by topi
     'lazy'
   );
   await page.getByTestId('blog-older').click();
-  await expect(page).toHaveURL(/post=the-oldest-post$/);
+  await expect(page).toHaveURL(/\/blog\/the-oldest-post$/);
   await expect(page.getByTestId('blog-older')).toContainText('A post on Linux');
   await expect(page.getByTestId('blog-newer')).toContainText('The middle post');
 });
