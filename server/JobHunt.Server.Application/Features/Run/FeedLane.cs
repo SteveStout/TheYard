@@ -51,7 +51,7 @@ public sealed class FeedLane(IShare share, FeedTools tools, ServerConfig config,
         string folder = RunSlot.RunFolder(start.Day, Lane.Feed, lane.Model, start.Dry, start.Slot);
         string runFolder = share.Full(folder);
         var lines = new List<string>(start.Lines);
-        await WriteApplyListAsync(start, folder, reads, lines, ct);
+        IReadOnlyList<ApplyListRow> applyList = await WriteApplyListAsync(start, folder, reads, lines, ct);
         var request = new ClaudeRequest(ClaudeArguments.For(lane, Lane.Feed, share.Root, runFolder, start.Dry, start.Role), runFolder, $"{runFolder}/stream.jsonl", TimeSpan.FromMinutes(lane.TimeoutMinutes));
         ClaudeRun run = await tools.Claude.RunAsync(request, ct);
         lines.Add($"claude -p exit {run.ExitCode}{(run.TimedOut ? ", killed at the wall-clock limit or by a stop" : string.Empty)}.");
@@ -91,22 +91,52 @@ public sealed class FeedLane(IShare share, FeedTools tools, ServerConfig config,
             }
         }
         await WriteQueueAsync(start, folder, kept, lines, finish);
+        lines.AddRange(Unpaired(applyList, kept, dropped, result));
         await tools.Usage.WriteAsync(run, start, folder, began, lines, finish);
         var report = new LaneReport(Lane.Feed, lane.Model, start.Dry, began, time.GetUtcNow(), start.Before, [], dropped, result, [], lines, null, run.TimedOut || result is null) { Queued = kept.Count, SignedOut = run.SignedOut };
         await share.WriteAsync($"{folder}/DONE.md", DoneNote.Render(report), finish);
         return report;
     }
 
-    private async Task WriteApplyListAsync(LaneStart start, string folder, DayReads reads, List<string> lines, CancellationToken ct)
+    /// <summary>
+    /// RULE 87 item 5's written reason: one line for each apply-list role the run queued nobody at, saying why, so the
+    /// paired count names the cause and never reads a worked role as unworked. The why is a gate's drop of the model's
+    /// person at the company, else the model's own row for the company (FEED-LANE.md input 0 asks "&lt;company&gt;: no
+    /// person found (...)", preferred over its other rows there), else that the model named no row for it.
+    /// </summary>
+    /// <param name="list">The apply list the run wrote.</param>
+    /// <param name="kept">The candidates queued.</param>
+    /// <param name="dropped">What the gates left out.</param>
+    /// <param name="result">The model's result, or null.</param>
+    public static IReadOnlyList<string> Unpaired(IReadOnlyList<ApplyListRow> list, IReadOnlyList<FeedCandidate> kept, IReadOnlyList<Dropped> dropped, LaneResult? result) =>
+        [.. list.Where(role => !kept.Any(candidate => ApplicationCap.Same(candidate.Company ?? string.Empty, role.Company)))
+            .Select(role => $"NO PAIRED PERSON: {role.Company}: {Why(role.Company, dropped, result)} Role: {role.Title}.".ReplaceLineEndings(" "))];
+
+    private static string Why(string company, IReadOnlyList<Dropped> dropped, LaneResult? result)
+    {
+        string[] gated = [.. dropped.Where(drop => drop.What.Split(", ")[^1] is var at && ApplicationCap.Same(at, company)).Select(drop => $"{drop.What} ({drop.Reason})")];
+        if (gated.Length > 0)
+        {
+            return $"the gates left out {string.Join("; ", gated)}.";
+        }
+        string[] said = [.. (result?.Rows ?? []).Select(row => row.Reason ?? string.Empty)
+            .Where(reason => reason.IndexOf(':', StringComparison.Ordinal) is > 0 and var colon && ApplicationCap.Same(reason[..colon], company))
+            .Select(reason => reason[(reason.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim())];
+        string? why = said.FirstOrDefault(reason => reason.StartsWith("no person found", StringComparison.OrdinalIgnoreCase)) ?? said.FirstOrDefault();
+        return why is null ? "the model's result names no row for it." : why.TrimEnd('.') + ".";
+    }
+
+    private async Task<IReadOnlyList<ApplyListRow>> WriteApplyListAsync(LaneStart start, string folder, DayReads reads, List<string> lines, CancellationToken ct)
     {
         if (Applies is null)
         {
-            return;
+            return [];
         }
         IReadOnlyList<ApplyListRow> list = await Applies.ApplyListAsync(start.Role is null ? reads : reads with { Role = start.Role, Slot = start.Slot }, null, start.Dry, ct);
         await share.WriteAsync($"{folder}/apply-list.tsv", WorklistBuilder.ApplyListTsv(list), ct);
         lines.Add($"apply-list.tsv written before the model started: {list.Count} roles the apply lane will work (RULE 87).");
         lines.AddRange(list.Where(row => row.Match is null).Select(row => $"NO MATCH: {row.Company}, {row.Title} has no MATCH score; worked as Tier 3 (RULE 87 check)."));
+        return list;
     }
 
     private async Task WriteQueueAsync(LaneStart start, string folder, IReadOnlyList<FeedCandidate> kept, List<string> lines, CancellationToken ct)

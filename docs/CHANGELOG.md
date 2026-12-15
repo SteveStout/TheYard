@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **1.0.5.347** (2026-12-15): The 6 AM feed note names every apply-list role it queued nobody for, with the model's own reason ("NO PAIRED PERSON: Ripple: no person found ..."), so the paired count says why a worked role has no touch instead of reading it as never worked.
 - **1.0.5.346** (2026-12-14): The site understands `/blog` and `/blog/<slug>`: the edge sends both to the rendering service, which draws them as their query twins with the same head, the page reads a post's path as its query, and the API answers both with the page, while nothing links there yet.
 - **1.0.5.345** (2026-12-14): Every page Google reads names itself: a page drawn while the API runs another build, or whose post read missed, keeps its own canonical, a document's HTML no longer carries home's landing, an address no page has answers 404 with noindex, the azurewebsites and Cosmos DB names are noindex, and every sitemap address answers 200 and names itself.
 - **1.0.5.344** (2026-12-14): The watch reads main's CI from the CI workflow's own runs, so TheYard up passes on a quiet day too, where a day of nightly runs on main's commit pushed the CI run off the first page GitHub answered and W9 read "CI running" with CI green.
