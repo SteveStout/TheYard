@@ -6,9 +6,9 @@
 # serves both sites and The Shed to the new tag (ADR: One web app for every .NET
 # process). Until 19 October Deploy Cosmos and Deploy Shed rolled the other two
 # web apps from the same push; both retired with them. Auth is OIDC: GitHub holds three
-# identifiers as repository variables and two secrets, the session signing key
-# and the operator's key, which the roll hands to the site (ADR: Three readers
-# with no memory of the project).
+# identifiers as repository variables. The site's secrets are in the one Key
+# Vault, and the roll writes references to them, never values (ADR-072, the
+# addendum on the vault).
 name: Deploy
 
 # #region deploy-trigger
@@ -41,13 +41,15 @@ on:
         description: The commit the gate promoted onto main
         required: true
         type: string
-    # The secrets the roll reads, handed over by name, so a call is given nothing else. The LinkedIn app's two
-    # are not required: until they exist the site says LinkedIn posting is not set up.
+    # The secrets the run reads, handed over by name, so a call is given nothing else. Only the edge step's Netlify
+    # token is read; the site's secrets are vault references the roll writes (ADR-072, the addendum on the vault).
+    # The other four names stay declared and optional, read by nothing, so the gate's call that still passes them
+    # stays valid after the repository secrets behind them are deleted.
     secrets:
       YARD_AUTH_SIGNING_KEY:
-        required: true
+        required: false
       ADMIN_KEY:
-        required: true
+        required: false
       NETLIFY_TOKEN:
         required: true
       LINKEDIN_CLIENT_ID:
@@ -107,6 +109,8 @@ jobs:
       # (ADR: The SQL Server backend, addendum of 14 September).
       SQL_DB: sqldb-theyard-ss-basic
       MI_CLIENT_ID: 2888a6ca-be1c-46a5-a1de-c666b1d193e5
+      # The one Key Vault the site's secrets live in (infra/keyvault.bicep). A name, not a secret.
+      VAULT: kv-theyard-ss
     steps:
       # #region compute-version
       # Pin to the exact commit the gate tested and pushed, not wherever main has moved since.
@@ -197,18 +201,12 @@ jobs:
 
       # #region roll
       # A web app's settings live on the web app, so a roll is two calls: the
-      # four values the template does not hold, then the image
+      # settings the template does not hold or that point at the vault, then the image
       # (ADR: One plan, two sites). Both answer with -o none, because the first
       # would otherwise print every setting the site holds into this log. The
       # plan, the sites and every other setting are infra/appservice.bicep, and
       # a roll changes none of them.
       - name: Roll the site
-        env:
-          YARD_AUTH_SIGNING_KEY: ${{ secrets.YARD_AUTH_SIGNING_KEY }}
-          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
-          NETLIFY_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
-          LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
-          LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
         run: |
           # Resource Manager sometimes answers a write with a gateway error (BadGatewayConnection on
           # 1.0.3.182's roll of the SQL site); each write is tried three times, a minute apart, before
@@ -243,43 +241,33 @@ jobs:
             YARD_SQL="Server=tcp:${SQL_SERVER}.database.windows.net,1433;Initial Catalog=${SQL_DB};Encrypt=True;TrustServerCertificate=False;Authentication=Active Directory Managed Identity;User Id=${MI_CLIENT_ID};"
           fi
           # #region secrets
-          # The session signing key and the operator's key, from the repository
-          # secrets of the same names, handed to the step through env and written
-          # to a file by python, so neither is ever part of a command line and
-          # neither appears in a log: GitHub masks them, and the settings call
-          # prints nothing. A value this job does not hold is left out, and the
-          # site keeps what it has: the template's placeholder on a new site,
-          # which the app reads as "no key", or the last roll's value
-          # (ADR: Three readers with no memory of the project; ADR: Site
-          # activity, and the line an address does not cross).
+          # The site's secrets are in the one Key Vault (ADR-072, the addendum on the vault): the roll writes a
+          # reference to each, @Microsoft.KeyVault(VaultName=...;SecretName=...), and App Service resolves it as the
+          # web app's own identity. No value passes through this job, so none can reach a log. A reference the
+          # platform cannot resolve, or whose secret does not exist yet (the LinkedIn app's two until the hookup),
+          # reads as unset in the process (Shared/Wiring/VaultReferences.cs): the card that reads it says it is not
+          # set up, and the keys it guards admit nobody (ADR: Three readers with no memory of the project).
           CONN="$CONN" YARD_SQL="$YARD_SQL" python3 - "$RUNNER_TEMP/settings.json" <<'PY'
           import json, os, sys
           wanted = {
               "APPLICATIONINSIGHTS_CONNECTION_STRING": os.environ.get("CONN", ""),
               "ConnectionStrings__YardSql": os.environ.get("YARD_SQL", ""),
-              "Auth__SigningKey": os.environ.get("YARD_AUTH_SIGNING_KEY", ""),
-              "Admin__Key": os.environ.get("ADMIN_KEY", ""),
           }
-          # The Netlify token is optional: the edge card says in a sentence when
-          # it is missing, so an unset secret is a plain line here, not a warning
-          # (ADR: One frame for every resource).
-          # The LinkedIn app's two values are optional too: until they exist the LinkedIn
-          # posting card says "Not set up yet" (ADR: LinkedIn posting through the
-          # self-serve API).
-          optional = {
-              "Netlify__Token": os.environ.get("NETLIFY_TOKEN", ""),
-              "LinkedIn__ClientId": os.environ.get("LINKEDIN_CLIENT_ID", ""),
-              "LinkedIn__ClientSecret": os.environ.get("LINKEDIN_CLIENT_SECRET", ""),
+          vault = os.environ["VAULT"]
+          references = {
+              "Auth__SigningKey": "auth-signing-key",
+              "Admin__Key": "admin-key",
+              "Netlify__Token": "netlify-token",
+              "LinkedIn__ClientId": "linkedin-client-id",
+              "LinkedIn__ClientSecret": "linkedin-client-secret",
           }
-          held = [{"name": name, "value": value, "slotSetting": False} for name, value in {**wanted, **optional}.items() if value]
+          held = [{"name": name, "value": value, "slotSetting": False} for name, value in wanted.items() if value]
+          held += [{"name": setting, "value": f"@Microsoft.KeyVault(VaultName={vault};SecretName={secret})", "slotSetting": False} for setting, secret in references.items()]
           for name, value in wanted.items():
               if not value:
                   print(f"::warning::{name} is not held by this job; the site keeps the value it has")
-          for name, value in optional.items():
-              if not value:
-                  print(f"{name} is not set; the card that reads it says so")
           json.dump(held, open(sys.argv[1], "w", encoding="utf-8"))
-          print(f"{len(held)} of {len(wanted) + len(optional)} values go to the site (values masked)")
+          print(f"{len(held)} settings go to the site, {len(references)} of them references to {vault}")
           PY
           # #endregion secrets
           if [ "$(cat "$RUNNER_TEMP/settings.json")" != "[]" ]; then

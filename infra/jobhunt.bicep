@@ -8,13 +8,18 @@
 //     soft delete kept 14 days; the daily snapshot is taken by the Function;
 //   - the Function app on Flex Consumption and its plan;
 //   - Application Insights (appi-jobhunt-ss) on TheYard's Log Analytics workspace;
-//   - one user-assigned identity with ONE role: Storage File Data SMB Share
-//     Contributor on the share. functions/jobhunt/role-check.ps1 reads its
+//   - one user-assigned identity with four roles: Storage File Data SMB Share
+//     Contributor on the share; Storage Blob Data Owner and Storage Table Data
+//     Contributor on the account, which the host and the deployment container
+//     are reached with; and Key Vault Secrets User on the one vault
+//     (keyvault-jobhunt.bicep). functions/jobhunt/role-check.ps1 reads its
 //     assignments and fails on any other.
 //
-// The Function reaches storage with the account key held in its own app
-// settings, so the identity needs no blob or queue role; that is what keeps it
-// at one assignment.
+// The Function's secrets are Key Vault references (ADR-072, the addendum on the
+// vault): no app setting holds an account key or a token. The host's storage
+// and the deployment container are reached as the identity; the share, which
+// Azure Files serves to the SDK by connection string, has its connection string
+// in the vault, written there from the account key by this template.
 //
 // HOW THIS IS DEPLOYED. Incremental mode, always:
 //
@@ -37,6 +42,11 @@ param logWorkspaceId string = '/subscriptions/df3b718c-6d99-4904-8102-6f865941f6
 
 var smbShareContributor = '0c867c2a-1d8c-454a-a3db-ab2ea1bdc8bb'
 var blobDataContributor = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+// The host's two documented roles on its own storage account when AzureWebJobsStorage is an identity connection
+// (Microsoft Learn, "Create a function app that connects to Azure services using identities"): Blob Data Owner, which
+// covers the deployment container's Blob Data Contributor too, and Table Data Contributor for the host's diagnostic events.
+var blobDataOwner = 'b7e6dc6d-f1e8-4753-8033-0f276bb0955b'
+var tableDataContributor = '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
 var deployContainer = 'deploy'
 var tags = { owner: 'SS', lane: 'jobhunt-cloud-native' }
 
@@ -143,6 +153,44 @@ resource shareRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
+resource hostBlobRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(storage.id, identity.id, blobDataOwner)
+  scope: storage
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', blobDataOwner)
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource hostTableRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(storage.id, identity.id, tableDataContributor)
+  scope: storage
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', tableDataContributor)
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// The one vault (infra/keyvault.bicep) lives in TheYard's resource group; the Function's identity reads its secrets,
+// and the share's connection string is written there from the account key, so a redeploy keeps the two in step.
+@description('The one Key Vault every app secret lives in (infra/keyvault.bicep).')
+param vaultName string = 'kv-theyard-ss'
+
+@description('The vault\'s resource group.')
+param vaultGroup string = 'RG-THEYARD-SS'
+
+module vaultAccess 'keyvault-jobhunt.bicep' = {
+  name: 'jobhunt-vault-access'
+  scope: resourceGroup(vaultGroup)
+  params: {
+    vaultName: vaultName
+    principalId: identity.properties.principalId
+    shareConnection: storageConnection
+  }
+}
+
 // The Function's telemetry: every function's invocations, failures and logs, in TheYard's workspace.
 resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
   name: 'appi-jobhunt-ss'
@@ -187,14 +235,17 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
   properties: {
     serverFarmId: plan.id
     httpsOnly: true
+    // The identity every @Microsoft.KeyVault reference below is resolved as; without it a user-assigned app's
+    // references read as their own text.
+    keyVaultReferenceIdentity: identity.id
     functionAppConfig: {
       deployment: {
         storage: {
           type: 'blobContainer'
           value: '${storage.properties.primaryEndpoints.blob}${deployContainer}'
           authentication: {
-            type: 'StorageAccountConnectionString'
-            storageAccountConnectionStringName: 'DEPLOYMENT_STORAGE_CONNECTION_STRING'
+            type: 'UserAssignedIdentity'
+            userAssignedIdentityResourceId: identity.id
           }
         }
       }
@@ -208,15 +259,25 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
     // (ADR: The tracker merger runs in Azure).
     siteConfig: {
       appSettings: [
-        { name: 'AzureWebJobsStorage', value: storageConnection }
-        { name: 'DEPLOYMENT_STORAGE_CONNECTION_STRING', value: storageConnection }
-        { name: 'JOBHUNT_SHARE_CONNECTION', value: storageConnection }
+        // The host's storage as the identity, no key (Microsoft Learn, "App settings reference for Azure Functions").
+        { name: 'AzureWebJobsStorage__accountName', value: storage.name }
+        { name: 'AzureWebJobsStorage__credential', value: 'managedidentity' }
+        { name: 'AzureWebJobsStorage__clientId', value: identity.properties.clientId }
+        // Every secret is a reference to the one vault (ADR-072, the addendum on the vault), so a redeploy keeps them
+        // all; a reference the platform cannot resolve reads as unset in the worker (functions/jobhunt/VaultReferences.cs).
+        { name: 'JOBHUNT_SHARE_CONNECTION', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=jobhunt-storage-connection)' }
+        { name: 'GMAIL_CLIENT_ID', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=gmail-client-id)' }
+        { name: 'GMAIL_CLIENT_SECRET', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=gmail-client-secret)' }
+        { name: 'GMAIL_REFRESH_TOKEN', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=gmail-refresh-token)' }
+        { name: 'NIGHTLY_GITHUB_TOKEN', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=nightly-github-token)' }
+        { name: 'HUNTER_KEY', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=hunter-key)' }
+        // The Google search finder's key: unset until the secret exists, which the finder reads as off.
+        { name: 'SERPAPI_KEY', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=serpapi-key)' }
         { name: 'JOBHUNT_SHARE_NAME', value: shareName }
         // Application Insights for every function in the app (the host reads it; no code does).
         { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsights.properties.ConnectionString }
         // The 4:00 AM reply lane and the four-hour records run, both on in Azure. NIGHTLY_GITHUB_TOKEN
-        // is set out of band with az functionapp config appsettings set, never here; this list
-        // replaces the app's settings on a redeploy, so set the token again after one.
+        // is the vault reference above.
         { name: 'NIGHTLY_DISPATCH', value: 'on' }
         { name: 'BOOKKEEPING_DISPATCH', value: 'on' }
         { name: 'NIGHTLY_REPO', value: 'SteveStout/TheYard' }
@@ -234,8 +295,8 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // The Sheet mirror (functions/JobHunt.Application/Features/Sheet): 'shadow' writes its plan to the share and adds
         // nothing; 'on' appends the master's missing rows to the Sheet and checks the read-back; anything else is off.
         // On since 12/1 (Steve 11:51 CST: "On and make sure no bugs"): the mirror is the only writer of
-        // new rows to Sheet1, so a redeploy keeps it on. The Google client, its refresh token and the Sheet's id are set
-        // out of band.
+        // new rows to Sheet1, so a redeploy keeps it on. The Google client and its refresh token are vault references
+        // above; the Sheet's id is set out of band.
         { name: 'SHEET_MIRROR', value: 'on' }
         // The watch (functions/jobhunt/WatchTimer.cs, at 13, 28, 43 and 58 past): 'shadow' reads every test's real source and
         // writes J:\dispatch\WATCH.md, healing nothing; 'on' also runs the heal ladder; anything else is off.
@@ -307,6 +368,7 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
     }
     // #endregion jobhunt-settings
   }
+  dependsOn: [hostBlobRole, hostTableRole, vaultAccess]
 }
 
 output shareUnc string = '\\\\${storage.name}.file.${environment().suffixes.storage}\\${shareName}'

@@ -160,15 +160,17 @@ public class PromoteWorkflowTests
     }
 
     /// <summary>
-    /// Deploy is handed the secrets it reads, by name: the three it needs, and the LinkedIn app's two, which are not
-    /// required until they exist; Deploy Render, which reads none, is handed nothing.
+    /// Deploy is handed the secrets it reads, by name: the edge step's Netlify token, the one it needs. The site's own
+    /// secrets are vault references the roll writes (ADR-072, the addendum on the vault), so the other four names stay
+    /// declared and optional, read by nothing, and the call stays valid once the repository secrets behind them are
+    /// gone; Deploy Render, which reads none, is handed nothing.
     /// </summary>
     [Fact]
     public void Each_deploy_is_handed_only_the_secrets_it_reads()
     {
         string called = Job("deploy");
-        string[] names = ["YARD_AUTH_SIGNING_KEY", "ADMIN_KEY", "NETLIFY_TOKEN"];
-        string[] optional = ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"];
+        string[] names = ["NETLIFY_TOKEN"];
+        string[] optional = ["YARD_AUTH_SIGNING_KEY", "ADMIN_KEY", "LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"];
         foreach (string name in names)
         {
             Assert.Contains($"      {name}: ${{{{ secrets.{name} }}}}", called, StringComparison.Ordinal);

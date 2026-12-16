@@ -7,6 +7,7 @@
 
 #region composition
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.DropUnresolvedVaultReferences(Console.Error);                // Shared/Wiring/VaultReferences.cs
 var paths = HostPaths.Find(builder.Environment.ContentRootPath);                    // Shared/Wiring/HostPaths.cs
 var build = new BuildInfo(builder.Configuration["APP_VERSION"] ?? "dev", builder.Configuration["APP_COMMIT"] ?? "local");
 var identity = HostIdentity.From(builder.Configuration);                           // Shared/Instance/HostIdentity.cs

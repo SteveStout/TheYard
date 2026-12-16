@@ -10,7 +10,7 @@
     },
     {
       "figure": "Azure",
-      "words": "9 Bicep files"
+      "words": "11 Bicep files"
     },
     {
       "figure": "11",
@@ -281,7 +281,7 @@
             "text": "CloudFormation or CDK",
             "pill": true
           },
-          "version": "9 Bicep files",
+          "version": "11 Bicep files",
           "style": "service",
           "proof": {
             "label": "infra/",

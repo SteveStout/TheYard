@@ -39,9 +39,9 @@ application that cannot change its own schema cannot be made to.
 **Passwords are hashed by ASP.NET Core Identity and never stored.** The session
 is a JWT this service signs and reads itself, carried in an httpOnly cookie, so a
 script on the page cannot read it and cannot be tricked into sending it elsewhere
-(ADR: Accounts and per-user bids). The key it signs with is a repository secret
-the deploy hands the web app at roll time; a container given none invents
-one and logs that it did, and every session ends with it. A session is a year
+(ADR: Accounts and per-user bids). The key it signs with is a Key Vault secret
+the web app reads as its own identity; a container given none, or a reference
+the vault did not resolve, invents one and logs that it did, and every session ends with it. A session is a year
 long and is re-issued once a day while it is in use, so a login lasts a year
 past the last visit and a sign-out still ends it at once (the accounts record's
 addendum of 13 September). A password reset link is minted by the operator behind
@@ -91,8 +91,9 @@ page and the message goes to Application Insights
 caller's data, with one deliberate exception below.
 
 **No secret is in the repository.** Not the connection string, not the
-Application Insights key, not the JWT signing key, which lives in GitHub's
-secret store and the container's environment and nowhere else. The build has
+Application Insights key, not the JWT signing key, which lives in one Azure
+Key Vault that the web app reads as its own identity, and nowhere else (ADR:
+The code is public and the secrets are not, the addendum on the vault). The build has
 no credential in it, and CI has no Azure credential at all, which is also why
 the coverage number has the shape it does (ADR: Counting what the tests
 cover).

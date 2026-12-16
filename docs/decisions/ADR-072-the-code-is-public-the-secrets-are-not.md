@@ -150,3 +150,28 @@ The only ring involved is the host Api, where the Composition steps read Admin:K
 
 ```live path=.github/workflows/deploy.yml region=secrets
 ```
+
+## Addendum, 2026-12-16 (1.0.5.348): the vault
+
+**What changed.** The vault this record named as the next size up arrived: one Azure Key Vault, `kv-theyard-ss` (infra/keyvault.bicep), in RG-THEYARD-SS, centralus, standard tier, Azure RBAC for data access and no access policies, soft delete kept 90 days, public network access on because neither app has a virtual network. Every app secret of the site and of the job hunt's Function is a secret there, and each app setting that carried one holds a reference instead, `@Microsoft.KeyVault(VaultName=kv-theyard-ss;SecretName=<name>)`, which App Service resolves as the app's own user-assigned identity (`keyVaultReferenceIdentity` on each app). Each identity holds Key Vault Secrets User on the vault and nothing wider.
+
+**Why now.** The record's own trigger was a secret living outside the one deploy step, and that had been true several times over: the Function's Gmail client and refresh token, its dispatch token and its Hunter key were set by hand on the app, outside every template, so a redeploy of infra/jobhunt.bicep dropped them; its storage settings carried the account key three times; the Google search finder was about to add a SerpApi key. The owner asked for the vault before that key, and for the whole codebase rather than that one key.
+
+**The secrets and where each went.**
+
+- **The site:** `Auth__SigningKey`, `Admin__Key` and `Netlify__Token` are references to auth-signing-key, admin-key and netlify-token; `LinkedIn__ClientId` and `LinkedIn__ClientSecret` are references to linkedin-client-id and linkedin-client-secret, which do not exist until the LinkedIn hookup.
+- **The Function's hand-set secrets:** the Gmail client id, secret and refresh token, the dispatch token and the Hunter key are references to gmail-client-id, gmail-client-secret, gmail-refresh-token, nightly-github-token and hunter-key, and are in the template now, so a redeploy keeps them.
+- **The share:** `JOBHUNT_SHARE_CONNECTION` is a reference to jobhunt-storage-connection, which infra/keyvault-jobhunt.bicep writes from the account key at deploy time, because the SDK reaches Azure Files here by connection string.
+- **The finder's key:** `SERPAPI_KEY` is a reference to serpapi-key, absent until the key is bought, so it reads as unset.
+- **The host's storage:** `AzureWebJobsStorage` is gone. In its place are the account name, `managedidentity` as the credential and the identity's client id: the identity-based host connection Microsoft Learn documents ("App settings reference for Azure Functions"; "Create a function app that connects to Azure services using identities"). The identity holds the two roles those pages name on the account, Storage Blob Data Owner and Storage Table Data Contributor.
+- **The deployment container:** `DEPLOYMENT_STORAGE_CONNECTION_STRING` is gone; the Flex Consumption deployment storage is reached as the user-assigned identity ("Create and manage function apps in a Flex Consumption plan"), under the same Blob Data Owner role.
+
+Application Insights' connection string and the two database connection strings stay as they are: the first is an ingestion address, the other two name an identity and hold no password.
+
+**An unresolved reference reads as unset.** App Service hands a setting whose reference it cannot resolve to the process as the reference's own text, and that text is in this public repository. Read as a value it would be an operator key anybody holds and a signing key anybody can sign with, the one outcome this record exists to prevent. So both hosts clear such a value before anything reads it: the site's `VaultReferences` lays an empty value over it in configuration, and the Function's clears the variable. A vault that cannot be read makes the site smaller, the same rule as a missing secret, and never opens it.
+
+**What stays in GitHub.** The roll writes references, never values, and the roll step is handed no repository secret. YARD_AUTH_SIGNING_KEY is deleted from the repository once the site has run on the references through a full roll. ADMIN_KEY stays: blog-post.yml presents it as a client of the site, so it is the pipeline's credential as well as the site's. NETLIFY_TOKEN stays for the edge step. The nightly workflow's own run secrets (the Gmail client for its runs, the storage key, THEYARD_ADMIN_KEY) are credentials of the GitHub runs, not app settings, and stay. deploy.yml keeps the retired names declared and optional so the gate's call that still passes them stays valid.
+
+**Rotation** is now a new secret version in the vault and a restart of the app, never a roll; a rotation that changes a value GitHub also holds (the admin key, the Netlify token) changes both. Purge protection is off: turning it on cannot be undone, so it is a later choice of its own.
+
+**What holds it.** `VaultSecretsTests` reads every template and workflow: no app setting value is built from an account key or a secure parameter, no step that writes app settings is handed a repository secret, every secret on the list is a reference to its named secret, the vault is RBAC with soft delete and no purge protection, and each app names its identity for references. `VaultReferencesTests` and the Function's `VaultReferenceTests` hold the unset rule in each host.
