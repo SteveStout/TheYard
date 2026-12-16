@@ -32,10 +32,10 @@ public static partial class PoliteNo
     /// <summary>The classes these texts answer.</summary>
     public static readonly IReadOnlyList<DeclineClass> Classes = [DeclineClass.Pitch, DeclineClass.Repeat, DeclineClass.InPerson, DeclineClass.Rate];
 
-    /// <summary>Whether a class is sent in these texts on a channel: P, R and H on both, B on LinkedIn only (email B stays DECLINE-v2).</summary>
+    /// <summary>Whether a class is sent in these texts: P, R and H on both channels; B goes out in LOWBALL-v1 on both (Lowball).</summary>
     /// <param name="kind">The class.</param>
     /// <param name="linkedIn">True for LinkedIn.</param>
-    public static bool Covers(DeclineClass kind, bool linkedIn) => kind is DeclineClass.Pitch or DeclineClass.Repeat or DeclineClass.InPerson || (linkedIn && kind == DeclineClass.Rate);
+    public static bool Covers(DeclineClass kind, bool linkedIn) => kind is DeclineClass.Pitch or DeclineClass.Repeat or DeclineClass.InPerson;
 
     /// <summary>The paragraphs between the first name and the sign-off.</summary>
     /// <param name="r">The request, its class one of <see cref="Classes"/>.</param>

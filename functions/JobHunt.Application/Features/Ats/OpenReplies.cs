@@ -5,7 +5,7 @@ namespace JobHunt.Application.Features.Ats;
 /// <summary>
 /// One conversation, one item: the reply items still open for each person, so a second message from someone whose
 /// item is open joins that item instead of queuing its own. Open means a marker queued in the last day with no placed,
-/// stale or skipped file. A person is the address, or on a LinkedIn relay (whose address is LinkedIn's, the same for
+/// stale or skipped file, whose lane has not closed (Closed). A person is the address, or on a LinkedIn relay (whose address is LinkedIn's, the same for
 /// everyone) the display name. Outlook's mail and its "Canceled:" calendar twin, twelve seconds apart in two threads,
 /// are the case it was built for. The share is listed once a pass, and only when a message is about to be queued.
 /// </summary>
@@ -56,6 +56,16 @@ public sealed class OpenReplies(IShareReader store)
         $"\n--- also from the same person, to answer in the same draft: message {reply.Id}, thread {reply.ThreadId}, received {reply.At:O}, subject \"{reply.Subject}\" ---\n"
         + (reply.Text.Length > ReplyDraft.TextCap ? reply.Text[..ReplyDraft.TextCap] : reply.Text) + "\n";
 
+    /// <summary>
+    /// Whether the item's lane already closed: its DONE note is in the folder and no later item (a held decline's draft or a
+    /// refused draft's fix) is waiting on it. A message joined to a closed item is never read, so it gets its own item.
+    /// </summary>
+    /// <param name="id">The item's message id.</param>
+    /// <param name="names">The folder's file names.</param>
+    public static bool Closed(string id, IReadOnlySet<string> names) =>
+        names.Any(n => n.EndsWith($"-{id}-DONE.md", StringComparison.Ordinal))
+        && !names.Contains($"{id}.decline.held") && !names.Contains($"{id}.refused");
+
     /// <summary>The open markers of the last day, by person, from one listing of the folder.</summary>
     private async Task<Dictionary<string, string>> ReadAsync(DateTimeOffset now, CancellationToken ct)
     {
@@ -65,7 +75,7 @@ public sealed class OpenReplies(IShareReader store)
         foreach (var entry in entries.Where(e => e.Name.EndsWith(".md", StringComparison.Ordinal) && e.LastWritten >= now - Span).OrderByDescending(e => e.Name, StringComparer.Ordinal))
         {
             string id = entry.Name[..^".md".Length];
-            if (!ReplyDraftRow.IsMessageId(id) || ReplyDraftRow.FromFiles(id, names) != ReplyDraftRow.Queued)
+            if (!ReplyDraftRow.IsMessageId(id) || ReplyDraftRow.FromFiles(id, names) != ReplyDraftRow.Queued || Closed(id, names))
             {
                 continue;
             }

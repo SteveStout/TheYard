@@ -46,6 +46,15 @@ public sealed record DeclineRequest(DeclineClass Class, string Role, string Firs
     /// <summary>H: the place as the sender writes it.</summary>
     public string Place { get; init; } = "";
 
+    /// <summary>B: the pay exactly as the sender wrote it ("$60 an hour", "$130K to $160K"), copied from the quote.</summary>
+    public string Figure { get; init; } = "";
+
+    /// <summary>B: the sentence of the message stating days in person or on site, copied exactly, or empty.</summary>
+    public string Onsite { get; init; } = "";
+
+    /// <summary>B on LinkedIn: true when the item read a message of Steve's in the conversation (email reads its thread itself).</summary>
+    public bool SteveWrote { get; init; }
+
     /// <summary>LinkedIn: the conversation's address as the drafter read it, for the box's sending lane.</summary>
     public string ThreadUrl { get; init; } = "";
 
@@ -59,7 +68,7 @@ public sealed record DeclineRequest(DeclineClass Class, string Role, string Firs
 
     /// <summary>
     /// The file read, or null when it does not read: a JSON object with class "A", "B", "P", "R", "H" or "C", first_name and
-    /// quote, each a non-empty string; role for A and B; offer for P; channel, reason and earlier for R; place for H (days
+    /// quote, each a non-empty string; role for A and B, and figure for B (onsite and steve_wrote when they apply); offer for P; channel, reason and earlier for R; place for H (days
     /// a number, or none); for C the thread fields too. A drafter's file naming C is not read: only the pass hands a
     /// message over as RED.
     /// </summary>
@@ -74,6 +83,7 @@ public sealed record DeclineRequest(DeclineClass Class, string Role, string Firs
             JsonElement v = default;
             bool has(string name) => root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out v);
             string Field(string name) => has(name) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : string.Empty;
+            bool steve = has("steve_wrote") && (v.ValueKind == JsonValueKind.True || (v.ValueKind == JsonValueKind.String && string.Equals(v.GetString(), "true", StringComparison.OrdinalIgnoreCase)));
             int days = has("days") && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) ? n
                 : int.TryParse(Field("days"), NumberStyles.None, CultureInfo.InvariantCulture, out int m) ? m : 0;
             DeclineClass? kind = Field("class").ToUpperInvariant() switch
@@ -91,6 +101,7 @@ public sealed record DeclineRequest(DeclineClass Class, string Role, string Firs
                 DeclineClass.Pitch => Field("offer").Length > 0,
                 DeclineClass.Repeat => Field("channel").Length > 0 && Field("reason").Length > 0 && Field("earlier").Length > 0,
                 DeclineClass.InPerson => Field("place").Length > 0 && days is >= 0 and <= 5,
+                DeclineClass.Rate => Field("role").Length > 0 && Field("figure").Length > 0,
                 null => false,
                 _ => Field("role").Length > 0,
             };
@@ -100,6 +111,7 @@ public sealed record DeclineRequest(DeclineClass Class, string Role, string Firs
                     Subject = Field("subject"), InReplyTo = Field("in_reply_to"), Thread = Field("thread"), To = Field("to"), Name = Field("name"),
                     Offer = Field("offer"), Channel = Field("channel"), Reason = Field("reason"), Condition = Field("condition"), Earlier = Field("earlier"),
                     Days = days, Place = Field("place"), ThreadUrl = Field("thread_url"),
+                    Figure = Field("figure"), Onsite = Field("onsite"), SteveWrote = steve,
                 }
                 : null;
         }

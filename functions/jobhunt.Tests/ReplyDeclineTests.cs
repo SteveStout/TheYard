@@ -32,7 +32,7 @@ public sealed class ReplyDeclineTests
 
     private const string ADecline = "{\"class\":\"A\",\"role\":\"Senior Rust Engineer\",\"first_name\":\"Pat\",\"quote\":\"We have a 6 month contract for a Senior Rust Engineer to build GPU kernels.\"}";
 
-    private const string BDecline = "{\"class\":\"B\",\"role\":\"Java Developer\",\"first_name\":\"Lou\",\"quote\":\"The Java Developer contract pays $65 an hour c2c.\"}";
+    private const string BDecline = "{\"class\":\"B\",\"role\":\"Java Developer\",\"first_name\":\"Lou\",\"quote\":\"The Java Developer contract pays $65 an hour c2c.\",\"figure\":\"$65 an hour\"}";
 
     private const string Draft = "OBJECTIVE: a reply\nPat,\n\nThank you for reaching out.\n\nThanks,\nSteve\n";
 
@@ -82,7 +82,7 @@ public sealed class ReplyDeclineTests
         Assert.Contains(ReplyDraft.DeclineStep, scratch.Text(ReplyDraft.ReadyPath(mail.Id)), StringComparison.Ordinal);
         Assert.Contains("REPLY_DECLINE is shadow", scratch.Text(ReplyDraft.ReadyPath(mail.Id)), StringComparison.Ordinal);
         string html = scratch.Text(DeclineLedger.WouldHtml(new DateOnly(2026, 12, 8), mail.Id));
-        Assert.Contains(kind == "A" ? DeclineTemplate.OffTargetLine : DeclineTemplate.RateLine, html, StringComparison.Ordinal);
+        Assert.Contains(kind == "A" ? DeclineTemplate.OffTargetLine : Lowball.FigureLine("$65 an hour"), html, StringComparison.Ordinal);
         Assert.Single(DeclineLedger.Read(scratch.Text(DeclineLedger.WouldPath(new DateOnly(2026, 12, 8)))));
         Assert.Single(drafts.Made);
         Assert.Equal(1, second.Declined);
@@ -168,7 +168,7 @@ public sealed class ReplyDeclineTests
         { "Steve wrote in the thread", "A", "Pat Lane <pat@gridwise.test>", "We have a 6 month contract for a Senior Rust Engineer to build GPU kernels.", "Steve has written in the thread" },
         { "a call on the tracker", "A", "Kai Ford <kai@ledgerline.test>", "We have a 6 month contract for a Senior Rust Engineer to build GPU kernels.", "a call, interview or submittal on the tracker" },
         { "an on-target title", "A.NET", "Pat Lane <pat@gridwise.test>", "We have a 6 month contract for a Senior Rust Engineer to build GPU kernels.", "class A: the title holds a target word" },
-        { "on target at the floor", "B", "Lou Park <lou@northgate.test>", "The base is $185,000 a year.", "class B: the salary is not under the floor" },
+        { "on target at the floor", "B", "Lou Park <lou@northgate.test>", "The base is $185,000 a year.", "class B: the stated pay is not under the ask" },
         { "a blacklisted sender", "A", "Vic Example <vic@quarryhire.test>", "We have a 6 month contract for a Senior Rust Engineer to build GPU kernels.", "blacklisted" },
         { "a machine sender", "A", "Jobs <noreply@gridwise.test>", "We have a 6 month contract for a Senior Rust Engineer to build GPU kernels.", "not a person" },
         { "a quote not in the message", "A", "Pat Lane <pat@gridwise.test>", "We want Rust.", "class A: the quote is not in the message" },
@@ -184,7 +184,7 @@ public sealed class ReplyDeclineTests
         var mails = new[] { new Mail("m0", "t-steve", Steve, "Rust contract", Now.AddDays(-1), "Hi"), new Mail("m9", thread, from, "Contract", Now, RustText + "\nThe base is $185,000 a year.") };
         var declines = new ReplyDeclines(scratch.Store, new Inbox(mails), on: true) { Mail = sender, SentBox = sender };
         string role = kind == "A.NET" ? "Senior .NET Engineer" : "Senior Rust Engineer";
-        var request = new DeclineRequest(kind == "B" ? DeclineClass.Rate : DeclineClass.OffTarget, role, "Pat", quote);
+        var request = new DeclineRequest(kind == "B" ? DeclineClass.Rate : DeclineClass.OffTarget, role, "Pat", quote) { Figure = kind == "B" ? "$185,000" : "" };
         var to = new ThreadReply(thread, Mail1Address(from), "Re: Contract", "", "");
         var result = await declines.TryAsync(new DeclineTarget("m9", to, from.Split(" <")[0], mails[1].Text, request), Now, CancellationToken.None);
 

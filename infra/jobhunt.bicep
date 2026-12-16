@@ -359,6 +359,10 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // site, pay under the floor) in POLITENO-v1 for the box's LinkedIn sending lane; anything else is shadow, which
         // writes the would-send to inbox-pass/would-declines and drafts as before.
         { name: 'LINKEDIN_DECLINE', value: 'shadow' }
+        // LOWBALL_REPLY (ReplyDeclines): 'on' sends a below-range reply (stated pay under his ask) in LOWBALL-v1 on a
+        // channel whose own switch is on, door open, in a thread he has written in too; anything else is shadow, which
+        // writes the would-send and drafts as before.
+        { name: 'LOWBALL_REPLY', value: 'shadow' }
         // DRAFT_SWEEP (DraftSweepPass): 'on' deletes a Gmail draft the Function placed itself once it is dead (a machine
         // recipient, seven days unsent, a note to Steve, or a thread he answered) and nobody edited it; anything else is
         // shadow, which writes inbox-pass/would-retire/<day>.tsv and deletes nothing.

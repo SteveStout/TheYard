@@ -982,6 +982,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-a-below-range-reply-keeps-the-door-open</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://theyard.stevenstout.biz/?doc=incidents</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

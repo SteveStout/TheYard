@@ -2,7 +2,7 @@ namespace JobHunt.Application.Features.Ats;
 
 /// <summary>
 /// What the decided nos read from the share, each once a pass and only when a decline reaches the gates: the tracker,
-/// BLACKLIST.md, targeting-criteria.md's target words, standard-answers.md's W2 hourly figure, responders.md, the codes
+/// BLACKLIST.md, targeting-criteria.md's target words, standard-answers.md's W2 hourly figure, FIT-NUMBERS.md's ask, responders.md, the codes
 /// taken, and the ledger (every day's file of a mode's folder), which a send this pass adds to.
 /// </summary>
 /// <param name="store">The job-hunt share.</param>
@@ -22,6 +22,7 @@ public sealed class DeclineInputs(IMergeStore store)
     private HashSet<string>? taken;
     private readonly Dictionary<bool, List<DeclineEntry>> ledgers = [];
     private string? responders;
+    private PayAsk? ask;
 
     /// <summary>The tracker's rows; an absent tracker has none.</summary>
     public async Task<IReadOnlyList<string[]>> TrackerAsync(CancellationToken ct) =>
@@ -45,6 +46,9 @@ public sealed class DeclineInputs(IMergeStore store)
         }
         return hourly;
     }
+
+    /// <summary>His ask from FIT-NUMBERS.md, the hourly ask falling back to the W2 figure standard-answers.md banks; read once a pass.</summary>
+    public async Task<PayAsk> AskAsync(CancellationToken ct) => ask ??= PayAsk.Read(await TextAsync(PayAsk.File, ct), await HourlyAsync(ct));
 
     /// <summary>responders.md's text, for the named-referral gate; empty when it is not there.</summary>
     public async Task<string> RespondersAsync(CancellationToken ct) => responders ??= await TextAsync(PoliteNoRules.Responders, ct);

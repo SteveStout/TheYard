@@ -202,7 +202,9 @@ public sealed partial class ReplyDrafts(IMergeStore store, IInboxReader inbox, I
                 }
                 log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} would screen {message.Id}: {verdict.Reason} (REPLY_SCREEN shadow), the pass carries on as before\n");
             }
-            if (!job && notice is null)
+            // Mail from an unknown address that states pay under his ask is read for a below-range reply, never drafted.
+            bool lowball = !job && notice is null && Declines is not null && LowballRules.BelowAsk($"{message.Subject}\n{message.Text}", await Declines.AskAsync(ct));
+            if (!job && notice is null && !lowball)
             {
                 await EnsureFolderAsync(ct);
                 await store.WriteAsync(ReplyDraft.SkippedPath(message.Id), TrackerCsvText.Encode($"{now:O}\n"), ct);
@@ -232,7 +234,7 @@ public sealed partial class ReplyDrafts(IMergeStore store, IInboxReader inbox, I
             // means the item is in the queue.
             await EnsureFolderAsync(ct);
             await store.EnsureFolderAsync(ReplyDraft.Ready, ct);
-            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now, call: change?.Class, decline: Declines is null ? null : new DeclineAsk(Declines.On, await Declines.TargetsAsync(ct)) { LinkedInOn = Declines.LinkedInOn }, only: !job || notice is not null)), ct);
+            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now, call: change?.Class, decline: Declines is null ? null : new DeclineAsk(Declines.On, await Declines.TargetsAsync(ct)) { LinkedInOn = Declines.LinkedInOn, LowballOn = Declines.LowballOn, Ask = await Declines.AskAsync(ct) }, only: !job || notice is not null)), ct);
             await store.WriteAsync(ReplyDraft.MarkerTempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.MarkerText(reply, now, verdict.Flags)), ct);
             await store.ReplaceAsync(ReplyDraft.MarkerTempPath(reply.Id), ReplyDraft.Marker(reply.Id), ct);
             await store.ReplaceAsync(ReplyDraft.TempPath(reply.Id), ReplyDraft.ReadyPath(reply.Id), ct);

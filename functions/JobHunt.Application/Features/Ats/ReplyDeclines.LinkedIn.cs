@@ -12,6 +12,20 @@ public sealed partial class ReplyDeclines
     /// <summary>True when LINKEDIN_DECLINE reads on: a LinkedIn no is queued for the box; false, shadow, writes the would-send.</summary>
     public bool LinkedInOn { get; init; }
 
+    /// <summary>True when LOWBALL_REPLY reads on: a below-range reply (class B) goes out on a channel that is on; false, shadow, writes the would-send.</summary>
+    public bool LowballOn { get; init; }
+
+    /// <summary>The LOWBALL_REPLY switch.</summary>
+    public const string LowballSetting = "LOWBALL_REPLY";
+
+    /// <summary>Whether a message's no goes out: its channel's switch, and for a below-range reply LOWBALL_REPLY too.</summary>
+    /// <param name="target">The message and its request.</param>
+    public bool LiveFor(DeclineTarget target) =>
+        OnFor(ReplyDraft.IsLinkedIn(target.To.To)) && (target.Request.Class != DeclineClass.Rate || LowballOn);
+
+    /// <summary>His ask from FIT-NUMBERS.md, for the pass's cue on an unknown sender's mail.</summary>
+    public Task<PayAsk> AskAsync(CancellationToken ct) => inputs.AskAsync(ct);
+
     /// <summary>Queued for the box's LinkedIn sending lane this pass.</summary>
     public int Queued { get; private set; }
 
@@ -19,10 +33,30 @@ public sealed partial class ReplyDeclines
     /// <param name="linkedIn">True for LinkedIn.</param>
     public bool OnFor(bool linkedIn) => linkedIn ? LinkedInOn : on;
 
-    /// <summary>The text's version a ledger letter is sent in: P, R and H, and every LinkedIn no, POLITENO-v1; else DECLINE-v2.</summary>
+    /// <summary>The text's version a ledger letter is sent in: B, LOWBALL-v1 on both channels; P, R and H, and every other LinkedIn no, POLITENO-v1; else DECLINE-v2.</summary>
     /// <param name="letter">The class's letter.</param>
     /// <param name="linkedIn">True for LinkedIn.</param>
-    public static string VersionOf(string letter, bool linkedIn) => linkedIn || letter is "P" or "R" or "H" ? PoliteNo.Version : DeclineTemplate.Version;
+    public static string VersionOf(string letter, bool linkedIn) => letter == "B" ? Lowball.Version : linkedIn || letter is "P" or "R" or "H" ? PoliteNo.Version : DeclineTemplate.Version;
+
+    /// <summary>The text, its checks and, for email, the mail: B in LOWBALL-v1, P, R and H in POLITENO-v1, A and C in DECLINE-v2.</summary>
+    private static (string Text, IReadOnlyList<string> Checks, DeclineMail? Mail) Render(DeclineTarget t, bool linkedIn, bool lowball, bool steve, string code)
+    {
+        var request = t.Request;
+        if (lowball)
+        {
+            var lowMail = linkedIn ? null : Lowball.Email(request, steve, t.To.Subject, code);
+            string lowText = lowMail?.Text ?? Lowball.LinkedIn(request, steve, code);
+            return (lowText, Lowball.Check(lowText, request, code), lowMail);
+        }
+        if (linkedIn)
+        {
+            string text = PoliteNo.LinkedIn(request);
+            return (text, PoliteNo.Covers(request.Class, true) ? PoliteNo.Check(text, request, "") : [], null);
+        }
+        bool polite = PoliteNo.Covers(request.Class, false);
+        var mail = polite ? PoliteNo.Email(request, t.To.Subject, code) : DeclineTemplate.Render(request.Class, request.FirstName, request.Role, t.To.Subject, code);
+        return (mail.Text, polite ? PoliteNo.Check(mail.Text, request, code) : DeclineTemplate.Check(mail, request.Class, code), mail);
+    }
 
     /// <summary>A LinkedIn no's ledger address: the person's name, so one no a person ever holds across relays.</summary>
     /// <param name="name">The display name.</param>
@@ -37,7 +71,7 @@ public sealed partial class ReplyDeclines
         return request.Class switch
         {
             DeclineClass.OffTarget => linkedIn ? "class A: email only" : DeclineRules.OffTarget(request, t.Text, await inputs.TargetsAsync(ct)),
-            DeclineClass.Rate => DeclineRules.Rate(request, t.Text, await inputs.HourlyAsync(ct)),
+            DeclineClass.Rate => LowballRules.Below(request, t.Text, await inputs.AskAsync(ct)),
             DeclineClass.Pitch => PoliteNoRules.Pitch(request, t.Text),
             DeclineClass.Repeat => PoliteNoRules.Repeat(request, t.Text, t.Name, companies, tracker, day),
             DeclineClass.InPerson => PoliteNoRules.InPerson(request, t.Text),
