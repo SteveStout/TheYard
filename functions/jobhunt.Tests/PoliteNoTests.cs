@@ -82,12 +82,11 @@ public sealed class PoliteNoTests
     }
 
     [Fact]
-    public void Rate_on_LinkedIn_uses_B_s_sentence_in_P_s_shape_and_an_email_no_keeps_the_one_portfolio_link()
+    public void Rate_goes_out_in_LOWBALL_on_both_channels_and_an_email_no_keeps_the_one_portfolio_link()
     {
-        var rate = new DeclineRequest(DeclineClass.Rate, "Java Developer", "Lou", "The Java Developer contract pays $65 an hour c2c.");
-        Assert.Equal("Lou,\n\nThanks for connecting and for reaching out. The rate is below my range, so I will pass on this one.\n\nHave a wonderful week,\nSteve", PoliteNo.LinkedIn(rate));
-        Assert.True(PoliteNo.Covers(DeclineClass.Rate, linkedIn: true));
+        Assert.False(PoliteNo.Covers(DeclineClass.Rate, linkedIn: true));
         Assert.False(PoliteNo.Covers(DeclineClass.Rate, linkedIn: false));
+        Assert.Equal((Lowball.Version, Lowball.Version), (ReplyDeclines.VersionOf("B", true), ReplyDeclines.VersionOf("B", false)));
         var mail = PoliteNo.Email(Pitch(), "Your plan", "abc123");
         Assert.Equal("Dale,\n\nThanks for connecting and for reaching out. I am not looking for a financial advisor right now, so I will pass.\n\nPortfolio\nhttps://theyard.stevenstout.biz/?view=review&r=abc123\n\nHave a wonderful week,\nSteve", mail.Text);
         Assert.Equal("Re: Your plan", mail.Subject);

@@ -13,7 +13,11 @@ namespace JobHunt.Domain.Features.Ats;
 /// <param name="Status">pending, retry, sent, missed, held or would.</param>
 /// <param name="MessageId">The sent message's Gmail id, or empty.</param>
 /// <param name="Code">The send's code.</param>
-public sealed record DeclineEntry(DateTimeOffset At, string Id, string Thread, string Address, string Name, string Company, string Class, string Status, string MessageId, string Code);
+public sealed record DeclineEntry(DateTimeOffset At, string Id, string Thread, string Address, string Name, string Company, string Class, string Status, string MessageId, string Code)
+{
+    /// <summary>A below-range reply's figure as the sender wrote it, the eleventh cell; empty for every other class.</summary>
+    public string Figure { get; init; } = "";
+}
 
 /// <summary>
 /// REPLY_DECLINE and the files a decided no leaves. On sends; anything else, unset included, is shadow, which writes the
@@ -80,13 +84,14 @@ public static class DeclineLedger
     /// <param name="e">The entry.</param>
     public static string Line(DeclineEntry e) =>
         string.Join('\t', new[] { e.At.ToString("O", CultureInfo.InvariantCulture), e.Id, e.Thread, e.Address, e.Name, e.Company, e.Class, e.Status, e.MessageId, e.Code }
+            .Concat(e.Figure.Length > 0 ? [e.Figure] : [])
             .Select(c => (c ?? string.Empty).Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '))) + "\n";
 
     /// <summary>The ledger's lines that read.</summary>
     /// <param name="text">One or more ledger files' text.</param>
     public static IReadOnlyList<DeclineEntry> Read(string text) =>
         [.. (text ?? string.Empty).Split('\n').Select(l => l.TrimEnd('\r').Split('\t')).Where(c => c.Length >= 10)
-            .Select(c => DateTimeOffset.TryParse(c[0], CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? new DeclineEntry(at, c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9]) : null)
+            .Select(c => DateTimeOffset.TryParse(c[0], CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? new DeclineEntry(at, c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9]) { Figure = c.Length > 10 ? c[10] : "" } : null)
             .OfType<DeclineEntry>()];
 
     /// <summary>Each id's newest line.</summary>
@@ -124,6 +129,18 @@ public sealed record DeclineCase(string Id, string Address, string Subject, stri
 
     /// <summary>True when the person is a named referral or a friend (PoliteNoRules.Referral).</summary>
     public bool Referral { get; init; }
+
+    /// <summary>True for a below-range reply (class B, LOWBALL-v1), whose gates differ: Steve's own message is fine, one a thread a figure.</summary>
+    public bool Lowball { get; init; }
+
+    /// <summary>A below-range reply's thread: the Gmail thread for email; for LinkedIn the person's key is the thread.</summary>
+    public string Thread { get; init; } = "";
+
+    /// <summary>A below-range reply's figure top, for the one-a-figure rule.</summary>
+    public int Top { get; init; }
+
+    /// <summary>A below-range reply's person as the ledger names them, so one figure is answered once across both channels.</summary>
+    public string Person { get; init; } = "";
 }
 
 /// <summary>
@@ -142,6 +159,11 @@ public static class DeclineGates
         string address = c.Address.Trim().ToLowerInvariant();
         var gone = DeclineLedger.Gone(c.Ledger).Where(e => e.Id != c.Id).ToList();
         string company = c.Company.Trim().ToLowerInvariant();
+        if (c.Lowball)
+        {
+            return LowballFirst(c, address, gone);
+        }
+        gone = [.. gone.Where(e => e.Class != "B")];
         return (c.LinkedIn ? null : ReplySender.Of(address, c.Subject) ?? (Mail.IsMachine(address) ? "a machine address" : null)) is { } machine ? $"not a person: {machine}"
             : !c.LinkedIn && ReplyDraft.IsLinkedIn(address) ? "a LinkedIn relay"
             : c.Blacklisted ? "blacklisted"
@@ -155,6 +177,35 @@ public static class DeclineGates
             : c.ClassReason is { } why ? why
             : c.Checks.Count > 0 ? $"check: {string.Join(", ", c.Checks)}"
             : gone.Count(e => DateOnly.FromDateTime(CentralClock.Local(e.At)) == c.Day) >= DeclineLedger.Most ? $"the day's {DeclineLedger.Most} are gone"
+            : c.LinkedIn ? null : c.NoEmailDay;
+    }
+
+    /// <summary>The reason a below-range reply gets nothing at all: its figure, or a higher one, already went in this thread.</summary>
+    public const string SameFigure = "a below-range reply for this figure already went in this thread";
+
+    /// <summary>
+    /// A below-range reply's gates (LOWBALL-v1): a person, not a relay, not blacklisted, no call, interview or submittal
+    /// with the sender, no live process at the company, not a named referral or friend, then one a thread a figure (the
+    /// same or a lower figure gets nothing, in that thread or to that person on the other channel; a new, higher one under
+    /// the ask gets one more), the class check, the render's
+    /// check, at most eight a Central day across both channels, and the no-email day. A thread Steve has written in is fine.
+    /// </summary>
+    private static string? LowballFirst(DeclineCase c, string address, List<DeclineEntry> gone)
+    {
+        var mine = gone.Where(e => e.Class == "B").ToList();
+        string person = PoliteNoRules.Person(c.Person);
+        bool same = mine.Any(e => ((c.LinkedIn ? e.Address == address : e.Thread == c.Thread) || (person.Length > 0 && PoliteNoRules.Person(e.Name) == person))
+            && (LowballRules.Top(e.Figure)?.Top ?? int.MaxValue) >= c.Top);
+        return (c.LinkedIn ? null : ReplySender.Of(address, c.Subject) ?? (Mail.IsMachine(address) ? "a machine address" : null)) is { } machine ? $"not a person: {machine}"
+            : !c.LinkedIn && ReplyDraft.IsLinkedIn(address) ? "a LinkedIn relay"
+            : c.Blacklisted ? "blacklisted"
+            : c.History ? "a call, interview or submittal on the tracker"
+            : c.LiveProcess ? $"a live process at the company in {PoliteNoRules.Days} days"
+            : c.Referral ? "a named referral or a friend"
+            : c.ClassReason is { } why ? why
+            : same ? SameFigure
+            : c.Checks.Count > 0 ? $"check: {string.Join(", ", c.Checks)}"
+            : mine.Count(e => DateOnly.FromDateTime(CentralClock.Local(e.At)) == c.Day) >= LowballRules.Most ? $"the day's {LowballRules.Most} below-range replies are gone"
             : c.LinkedIn ? null : c.NoEmailDay;
     }
 }

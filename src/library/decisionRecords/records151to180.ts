@@ -66,4 +66,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '158',
   },
+  adrABelowRangeReplyKeepsTheDoorOpen: {
+    title: 'ADR: A below-range reply keeps the door open',
+    menuLabel: 'ADR: A below-range reply keeps the door open',
+    url: '/api/docs/adr-a-below-range-reply-keeps-the-door-open',
+    kind: 'adr',
+    number: '@ADR@',
+  },
 } as const satisfies Record<string, RecordEntry>;

@@ -23,6 +23,9 @@ public enum DeclineOutcome
     /// <summary>The ledger already holds it.</summary>
     Already,
 
+    /// <summary>A below-range reply whose figure already went in its thread: nothing is sent and nothing is drafted.</summary>
+    Quiet,
+
     /// <summary>A LinkedIn no checked and written for the box's sending lane, which sends it and writes the sent line.</summary>
     Queued,
 }
@@ -85,7 +88,7 @@ public sealed partial class ReplyDeclines(IMergeStore store, IInboxReader inbox,
     /// <param name="now">The pass's clock.</param>
     /// <param name="ct">The pass's cancellation.</param>
     public async Task<DeclineResult> TryAsync(DeclineTarget target, DateTimeOffset now, CancellationToken ct) =>
-        DeclineLedger.Latest(await inputs.LedgerAsync(OnFor(ReplyDraft.IsLinkedIn(target.To.To)), ct)).TryGetValue(target.Id, out var seen) && seen.Status != DeclineLedger.Held
+        DeclineLedger.Latest(await inputs.LedgerAsync(LiveFor(target), ct)).TryGetValue(target.Id, out var seen) && seen.Status != DeclineLedger.Held
             ? new DeclineResult(DeclineOutcome.Already, "already in the ledger", DeclineTemplate.Letter(target.Request.Class))
             : await GoAsync(target, now, false, ct);
 
@@ -132,54 +135,47 @@ public sealed partial class ReplyDeclines(IMergeStore store, IInboxReader inbox,
         string letter = DeclineTemplate.Letter(request.Class);
         string relay = t.To.To.Trim().ToLowerInvariant();
         bool linkedIn = ReplyDraft.IsLinkedIn(relay);
-        bool live = OnFor(linkedIn);
+        bool lowball = request.Class == DeclineClass.Rate;
+        bool live = LiveFor(t);
         string address = linkedIn ? Key(t.Name, request) : relay;
         var tracker = await inputs.TrackerAsync(ct);
         var companies = ReplyScreen.Companies(relay, t.Name, tracker);
         string company = ReplyScreen.CompanyOf(relay, t.Name, companies);
         var blacklist = await inputs.BlacklistAsync(ct);
         bool blacklisted = blacklist.HitAddress(relay) is not null || companies.Any(c => blacklist.Hit(c, t.Name) is not null);
-        // A LinkedIn thread is not in Gmail: the item read it live and writes the file only when Steve never wrote in it.
-        bool steve = !linkedIn && (await inbox.ThreadSendersAsync(t.To.Thread, ct)).Any(from => global::JobHunt.Domain.Shared.Mail.Mail.Address(from) == HumanMail.Steve);
+        // A LinkedIn thread is not in Gmail: the item read it live; for a below-range reply its file says whether Steve wrote in it.
+        bool steve = linkedIn ? request.SteveWrote : (await inbox.ThreadSendersAsync(t.To.Thread, ct)).Any(from => global::JobHunt.Domain.Shared.Mail.Mail.Address(from) == HumanMail.Steve);
         string? classWhy = await ClassAsync(t, linkedIn, companies, tracker, day, ct);
-        string code = linkedIn ? "" : RefCodes.New(await inputs.TakenAsync(ct));
-        string text;
-        IReadOnlyList<string> checks;
-        DeclineMail? mail = null;
-        if (linkedIn)
-        {
-            text = PoliteNo.LinkedIn(request);
-            checks = PoliteNo.Covers(request.Class, true) ? PoliteNo.Check(text, request, "") : [];
-        }
-        else
-        {
-            mail = PoliteNo.Covers(request.Class, false) ? PoliteNo.Email(request, t.To.Subject, code) : DeclineTemplate.Render(request.Class, request.FirstName, request.Role, t.To.Subject, code);
-            text = mail.Text;
-            checks = PoliteNo.Covers(request.Class, false) ? PoliteNo.Check(mail.Text, request, code) : DeclineTemplate.Check(mail, request.Class, code);
-        }
+        string code = linkedIn && !lowball ? "" : RefCodes.New(await inputs.TakenAsync(ct));
+        var (text, checks, mail) = Render(t, linkedIn, lowball, steve, code);
         var outgoing = mail is null ? null : new OutgoingMail(address, mail.Subject, mail.Text, mail.Html) { ThreadId = t.To.Thread, InReplyTo = t.To.InReplyTo.Length > 0 ? t.To.InReplyTo : null };
         var ledger = await inputs.LedgerAsync(live, ct);
-        string? why = DeclineGates.First(new DeclineCase(t.Id, address, t.To.Subject, company, blacklisted, steve, DeclineRules.History(relay, t.Name, tracker), classWhy,
-            checks, ledger, day, on && outgoing is not null ? Mail?.HeldReason(outgoing) : null)
+        string? why = DeclineGates.First(new DeclineCase(t.Id, address, t.To.Subject, company, blacklisted, !lowball && steve, DeclineRules.History(relay, t.Name, tracker), classWhy,
+            checks, ledger, day, live && outgoing is not null ? Mail?.HeldReason(outgoing) : null)
         {
             LinkedIn = linkedIn, LiveProcess = PoliteNoRules.LiveProcess(companies, tracker, day), Referral = PoliteNoRules.Referral(t.Name, await inputs.RespondersAsync(ct), tracker),
+            Lowball = lowball, Thread = t.To.Thread, Top = LowballRules.Top(request.Figure, request.Quote)?.Top ?? 0, Person = Person(request, t.Name),
         });
+        if (why == DeclineGates.SameFigure)
+        {
+            return new DeclineResult(DeclineOutcome.Quiet, why, letter);
+        }
         if (why is not null)
         {
             Held++;
             return new DeclineResult(DeclineOutcome.Held, why, letter);
         }
         string status = !live ? DeclineLedger.Would : linkedIn ? DeclineLedger.Queued : retry ? DeclineLedger.Retry : DeclineLedger.Pending;
-        var entry = new DeclineEntry(now, t.Id, t.To.Thread, address, Person(request, t.Name), company, letter, status, "", code);
+        var entry = new DeclineEntry(now, t.Id, t.To.Thread, address, Person(request, t.Name), company, letter, status, "", code) { Figure = lowball ? request.Figure.Trim() : "" };
         if (linkedIn)
         {
             return await QueueAsync(entry, text, live, day, ct);
         }
-        if (!on)
+        if (!live)
         {
             await store.EnsureFolderAsync($"{DeclineLedger.WouldFolder}/{day:yyyy-MM-dd}", ct);
             await store.WriteAsync(DeclineLedger.WouldHtml(day, t.Id), TrackerCsvText.Encode($"<!-- {VersionOf(letter, false)} ({letter}, {DeclineTemplate.Label(request.Class)}) to {address}, subject {mail!.Subject}, would send {CentralClock.Local(now):yyyy-MM-dd HH:mm} Central -->\n{mail.Html}\n"), ct);
-            await AppendAsync(entry, ct);
+            await AppendAsync(entry, false, ct);
             Would++;
             return new DeclineResult(DeclineOutcome.Would, "would send (shadow)", letter);
         }
@@ -223,7 +219,8 @@ public sealed partial class ReplyDeclines(IMergeStore store, IInboxReader inbox,
         var local = CentralClock.Local(sent.At);
         var inv = CultureInfo.InvariantCulture;
         string label = DeclineTemplate.LabelOf(sent.Class);
-        string note = $"SENT by {DeclineLedger.Lane} {local.ToString("h:mm tt", inv)} CST {local.ToString("M/d", inv)}: polite no {VersionOf(sent.Class, false)} ({sent.Class}, {label}), Gmail msg {sent.MessageId}, thread {sent.Thread}, code {sent.Code}, read back in Sent.";
+        string what = sent.Class == "B" ? $"below-range reply {Lowball.Version} (B, their figure \"{sent.Figure}\")" : $"polite no {VersionOf(sent.Class, false)} ({sent.Class}, {label})";
+        string note = $"SENT by {DeclineLedger.Lane} {local.ToString("h:mm tt", inv)} CST {local.ToString("M/d", inv)}: {what}, Gmail msg {sent.MessageId}, thread {sent.Thread}, code {sent.Code}, read back in Sent.";
         string stamp = sent.At.UtcDateTime.ToString("yyyyMMdd-HHmmss", inv) + "Z";
         await store.EnsureFolderAsync(AtsSweep.Spool, ct);
         await store.WriteAsync($"{AtsSweep.Spool}/{stamp}-replydecline-{sent.Id}.csv", TrackerCsvText.Encode(

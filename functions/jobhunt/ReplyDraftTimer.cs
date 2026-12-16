@@ -35,6 +35,7 @@ namespace JobHunt.Functions;
 /// anything else is shadow, which writes the would-send and drafts as before; the run line counts declined or
 /// would_decline. LINKEDIN_DECLINE picks the LinkedIn half's mode the same way: "on", with POUNCE_RUN live, queues a
 /// LinkedIn polite no in POLITENO-v1 for the box's sending lane (inbox-pass/linkedin-declines); anything else is shadow.
+/// LOWBALL_REPLY adds the below-range replies (class B, LOWBALL-v1) on a channel that is on; anything else is shadow.
 /// DRAFT_SWEEP picks the sweep's mode (DraftSweep): "on" deletes a dead draft; anything else, unset
 /// included, is shadow, which writes inbox-pass/would-retire/&lt;day&gt;.tsv and deletes nothing; the run line counts retired
 /// or would_retire, kept, gone and sweep_failed on the hour's firing. With CALL_WATCH on, OUTCOMES on and CAMPAIGN_SQL set, a cancel whose
@@ -87,6 +88,7 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             var declines = new ReplyDeclines(share, gmail, declineOn)
             {
                 LinkedInOn = DeclineLedger.Mode(Environment.GetEnvironmentVariable(DeclineLedger.LinkedInSetting)) == DeclineLedger.On && gmailDrafts is not null,
+                LowballOn = DeclineLedger.Mode(Environment.GetEnvironmentVariable(ReplyDeclines.LowballSetting)) == DeclineLedger.On,
                 Mail = sender is null ? null : new NoEmailDayGate(sender, await NoEmailDayGate.ReadAsync(store, ct), time, HumanMail.Steve),
                 SentBox = sender,
             };

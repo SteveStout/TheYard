@@ -1,0 +1,51 @@
+# ADR: A below-range reply keeps the door open
+
+Status: accepted, @DATE@, at @VER@. Ships with LOWBALL_REPLY in shadow in the template; the lane that landed it set it on, on Steve's words of 12/16 15:58 CST.
+
+## Reading list
+
+1. [ADR: A decided no sends itself](https://theyard.stevenstout.biz/?doc=adr-a-decided-no-sends-itself): the gates, the ledger, the send and its record that this reply reuses, and class B, which this replaces.
+2. [ADR: The reply pass screens before it drafts](https://theyard.stevenstout.biz/?doc=adr-the-reply-pass-screens-before-it-drafts): the screen whose red verdict still holds a reply back.
+
+## In plain words
+
+When a recruiter states pay under Steve's ask, he answers it himself today, even though the answer is always the same: thank you, the figure is below my range, here is what I am looking for. He asked for those replies to go out by themselves, with the door kept open instead of "I will pass". Now a message whose stated pay tops out under his ask ($180,000 base, or $100 an hour on a contract, both read from FIT-NUMBERS.md) gets one fixed reply on email or LinkedIn, in a thread he has written in too: their figure as they wrote it, his targets, his portfolio and resume, and one question that asks to be kept in mind. A top at or above the ask still reaches his card.
+
+## Context
+
+Class B of the decided nos read the floor ($170,000), went only to a first touch, and said "so I will pass on this one". On 12/16 three below-range answers still waited on Steve: a LinkedIn contract rate that came in after he asked the range, a range an agency sent back after he asked, and a first email from an agency no tracker row knew. He had raised his line to the ask and wanted the door left open, and he wanted the sweeps running six to eight times a day (they run every five minutes on email and hourly on LinkedIn).
+
+## Decision
+
+1. **One fixed text, LOWBALL-v1, on both channels.** The first name; "Thank you for getting the details so quickly." in a thread he has written in, else "Thank you for thinking of me for the <role> role."; "The <their figure> sits below my range.", the figure exactly as the sender wrote it and never a number of his; "I am targeting remote Staff and Lead roles, and I am also open to engineering management."; the portfolio line in bold (Unicode sans-serif bold on LinkedIn, a b tag in email) with the one review link under the send's code; "Is it a bad idea to keep me in mind when one of those crosses your desk?"; "Have a wonderful week," and "Steve". When the message states days in person, "How much flexibility is there to make this one fully remote?" follows the figure line and the keep-in-mind question goes, so the reply asks one question. It never says "pass".
+2. **The drafter classifies, code checks.** The item writes the class, the quote, the figure, the role, the in-person sentence and, on LinkedIn, whether Steve wrote in the conversation. Code finds the quote in the message and the figure in the quote, parses the figure itself (`$60/hour`, `$130K-$160K`, `165K`), and refuses it unless its top and every pay figure the quote states sit under the ask for their unit. The item's pay screen no longer closes a stated-pay PAY SKIP as screened: it goes on to this class.
+3. **What still holds it for his send:** a call, interview or submittal with the sender on the tracker; a live process at the company in 60 days (a call, interview, phone or scheduled screen, or submittal); a named referral or friend; a red screen. BLACKLIST.md gets no reply at all.
+4. **Limits.** One reply a thread a figure: the same figure, or a lower one, gets nothing at all (no draft either), and a new, higher figure still under the ask gets one more. At most eight a Central day across both channels, counted apart from the other polite nos. Every send is verified (Sent for email; a fresh reload and a copy count for LinkedIn), with a tracker row the same minute, and the card's tally line is "Below-range replies sent (n): name, company".
+5. **Mail from an unknown address** that states pay and every figure in it under the ask gets a decline-only item instead of a skip; anything else from an unknown address is skipped as before.
+6. **The switch.** LOWBALL_REPLY: on sends on a channel whose own switch (REPLY_DECLINE, LINKEDIN_DECLINE) is on; anything else is shadow, which writes the would-send and drafts as before. The health route lists it.
+
+## What holds it
+
+`LowballTests`: a LinkedIn rate with days on site after Steve wrote is queued with the flexibility line; an email range after Steve asked is sent and read back; a first touch at $170K thanks them for the role; a top at or above the ask (180K plus a bonus, $185,000, $100/hr) is never class B; an interview at the company 20 days ago holds it; the same figure in the same thread gets nothing and a higher one gets one more; the ninth of a day is held; every rendered text has no dash, no number of his, no "pass", one question, the portfolio line and the link; the ask is read from FIT-NUMBERS.md; the card line; a closed item takes no second message; an unknown sender stating pay under the ask gets an item. Every name in them is invented.
+
+## Consequences
+
+- Steve no longer reads a reply whose only content is "that is below my range". What reaches him is one card line.
+- A recruiter who comes back with a higher figure still under the ask is answered again, so a negotiation can move without him until it reaches his number, and then it is his.
+
+## What would change it
+
+Steve rewording the text: LOWBALL-v2, a new constant. His ask moving: FIT-NUMBERS.md and PayFloor change together, and this reads the file. Eight reached most days: the cap is his to raise.
+
+## Where it sits
+
+The text, the figure parse and the gates are pure Domain code in the Ats slice (`Lowball`, `LowballRules`, `DeclineGates`), the reads and the send stay in `ReplyDeclines`, and the box's LinkedIn sender (J:\dispatch\politeno) types the queued text as before.
+
+## Files
+
+- [`functions/JobHunt.Domain/Features/Ats/Lowball.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Ats/Lowball.cs) - LOWBALL-v1 and its check
+- [`functions/JobHunt.Domain/Features/Ats/LowballRules.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Ats/LowballRules.cs) - the ask, the figure parse and the class check
+- [`functions/JobHunt.Domain/Features/Ats/DeclineLedger.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Ats/DeclineLedger.cs) - the figure on the ledger and the gates
+- [`functions/JobHunt.Application/Features/Ats/ReplyDeclines.LinkedIn.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Ats/ReplyDeclines.LinkedIn.cs) - LOWBALL_REPLY and the render
+- [`functions/JobHunt.Application/Features/Ats/OpenReplies.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Ats/OpenReplies.cs) - a closed item takes no second message
+- [`functions/jobhunt.Tests/LowballTests.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/jobhunt.Tests/LowballTests.cs) - the test

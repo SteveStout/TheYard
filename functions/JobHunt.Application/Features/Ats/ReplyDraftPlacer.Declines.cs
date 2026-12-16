@@ -14,13 +14,14 @@ public sealed partial class ReplyDraftPlacer
     private async Task<bool> DeclineAsync(string id, bool drafted, StringBuilder log, DateTimeOffset now, CancellationToken ct)
     {
         bool linkedIn = ReplyDraft.ReadMarker(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct))) is { } to && ReplyDraft.IsLinkedIn(to.To);
-        bool on = Declines!.OnFor(linkedIn);
+        var target = await DeclineTargetAsync(id, ct);
+        bool on = target is null ? Declines!.OnFor(linkedIn) : Declines!.LiveFor(target);
         if (!on && !drafted && !linkedIn)
         {
             return true;  // shadow: the item drafts too; the would-send is written beside its draft
         }
         await ensureFolder(ct);
-        if (await DeclineTargetAsync(id, ct) is not { } target)
+        if (target is null)
         {
             if (on)
             {
@@ -28,7 +29,7 @@ public sealed partial class ReplyDraftPlacer
             }
             return on;
         }
-        return await AfterDeclineAsync(id, target.To.Thread, await Declines.TryAsync(target, now, ct), log, now, ct, linkedIn);
+        return await AfterDeclineAsync(id, target.To.Thread, await Declines.TryAsync(target, now, ct), log, now, ct, linkedIn, on);
     }
 
     /// <summary>
@@ -50,17 +51,22 @@ public sealed partial class ReplyDraftPlacer
                 continue;
             }
             await ensureFolder(ct);
-            await AfterDeclineAsync(id, null, result, log, now, ct);
+            await AfterDeclineAsync(id, null, result, log, now, ct, false, declines.On);
         }
     }
 
-    private async Task<bool> AfterDeclineAsync(string id, string? thread, DeclineResult result, StringBuilder log, DateTimeOffset now, CancellationToken ct, bool linkedIn = false)
+    private async Task<bool> AfterDeclineAsync(string id, string? thread, DeclineResult result, StringBuilder log, DateTimeOffset now, CancellationToken ct, bool linkedIn, bool on)
     {
         string at = CentralClock.Local(now).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string what = $"{ReplyDeclines.VersionOf(result.Class, linkedIn)} ({result.Class})";
-        bool on = Declines!.OnFor(linkedIn);
+        string setting = result.Class == "B" ? ReplyDeclines.LowballSetting : linkedIn ? DeclineLedger.LinkedInSetting : DeclineLedger.Setting;
         switch (result.Outcome)
         {
+            case DeclineOutcome.Quiet:
+                await store.WriteAsync(ReplyDraft.SkippedPath(id), TrackerCsvText.Encode($"quiet {what}: {result.Reason} {now:O}\n"), ct);
+                await NoteAsync(new ReplyDraftRow(id, thread, ReplyDraftRow.Skipped, ReplyDraft.Clip($"no reply: {result.Reason}")), now, ct);
+                log.Append($"{at} no reply for {id}: {result.Reason}; nothing sent, no draft\n");
+                return true;
             case DeclineOutcome.Queued:
                 await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"declined {what} queued for LinkedIn {now:O}\n"), ct);
                 await NoteAsync(new ReplyDraftRow(id, thread, ReplyDraftRow.Placed, ReplyDraft.Clip($"declined: {what}, queued for the box's LinkedIn lane")), now, ct);
@@ -72,7 +78,7 @@ public sealed partial class ReplyDraftPlacer
                 log.Append($"{at} sent the polite no {what} for {id}, read back in Sent; no draft\n");
                 return true;
             case DeclineOutcome.Would:
-                log.Append($"{at} would send the polite no {what} for {id} ({(linkedIn ? DeclineLedger.LinkedInSetting : DeclineLedger.Setting)} shadow); the draft is placed as today\n");
+                log.Append($"{at} would send the polite no {what} for {id} ({setting} shadow); the draft is placed as today\n");
                 return false;
             case DeclineOutcome.Pending:
                 log.Append($"{at} sent the polite no {what} for {id}, not in Sent yet; the next pass settles it\n");
@@ -82,7 +88,7 @@ public sealed partial class ReplyDraftPlacer
             default:
                 if (!on)
                 {
-                    log.Append($"{at} would hold the polite no for {id}: {result.Reason} ({(linkedIn ? DeclineLedger.LinkedInSetting : DeclineLedger.Setting)} shadow); the draft is placed as today\n");
+                    log.Append($"{at} would hold the polite no for {id}: {result.Reason} ({setting} shadow); the draft is placed as today\n");
                     return false;
                 }
                 await HoldDeclineAsync(id, result.Reason, log, now, ct);
