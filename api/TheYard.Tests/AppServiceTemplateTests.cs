@@ -169,12 +169,17 @@ public class AppServiceTemplateTests
     {
         string template = Read("infra", "main.bicep");
 
-        // What runs is the module, and the module is given every secret the
-        // template was given, so a deployment of it cannot blank a site.
+        // What runs is the module, and the module is given the image and the telemetry address the template
+        // was given, so a deployment of it cannot blank a site; its secrets are vault references and pass
+        // through no parameter (ADR-072, the addendum on the vault).
         Assert.Contains("module compute 'appservice.bicep'", template, StringComparison.Ordinal);
-        foreach (string parameter in new[] { "appImage", "appInsightsConnectionString", "authSigningKey", "adminKey" })
+        foreach (string parameter in new[] { "appImage", "appInsightsConnectionString" })
         {
             Assert.Contains($"{parameter}: {parameter}", template, StringComparison.Ordinal);
+        }
+        foreach (string parameter in new[] { "authSigningKey", "adminKey" })
+        {
+            Assert.DoesNotContain(parameter, template, StringComparison.Ordinal);
         }
 
         // Front Door is refused by the subscription this runs on, and a

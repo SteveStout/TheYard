@@ -50,13 +50,6 @@ param appImage string
 @secure()
 param appInsightsConnectionString string
 
-@description('The session signing key the web app signs sessions with')
-@secure()
-param authSigningKey string
-
-@description('The operator key for the Admin tab keyed rows')
-@secure()
-param adminKey string
 
 @description('The image the rendering service runs, registry/theyard-render:tag. Every roll sets it; a deployment is told what is running.')
 param renderImage string
@@ -85,8 +78,20 @@ module compute 'appservice.bicep' = {
     skuName: skuName
     appImage: appImage
     appInsightsConnectionString: appInsightsConnectionString
-    authSigningKey: authSigningKey
-    adminKey: adminKey
+  }
+  dependsOn: [vault]
+}
+
+// The one Key Vault every app secret lives in (ADR-072, the addendum on the vault), with read on its secrets for the
+// web app's identity. The job hunt Function's read is granted by its own template (jobhunt.bicep, keyvault-jobhunt.bicep).
+resource siteIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
+  name: 'id-theyard-ss'
+}
+
+module vault 'keyvault.bicep' = {
+  name: 'vault'
+  params: {
+    readerPrincipalIds: [siteIdentity.properties.principalId]
   }
 }
 

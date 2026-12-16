@@ -318,23 +318,25 @@ public class DeployWorkflowTests
     // #endregion one-web-app
 
     /// <summary>
-    /// The LinkedIn app's two values reach the site as optional settings (ADR: LinkedIn posting through the self-serve
-    /// API): handed to the roll step by name, written by the python block's optional list and never its wanted one, so a
-    /// roll before they exist neither warns nor fails and the card says "Not set up yet".
+    /// The LinkedIn app's two values reach the site as references to the vault (ADR: LinkedIn posting through the
+    /// self-serve API, and ADR-072's addendum on the vault): the roll writes them whether or not the secrets exist, and
+    /// one whose secret is missing reads as unset, so a roll before the hookup neither warns nor fails and the card
+    /// says "Not set up yet". The roll step is handed no repository secret, and the names the gate still passes stay
+    /// declared and optional so its call stays valid.
     /// </summary>
     [Fact]
-    public void The_LinkedIn_app_s_two_values_are_optional_settings_the_roll_carries_when_they_exist()
+    public void The_LinkedIn_app_s_two_values_are_references_the_roll_writes_before_they_exist()
     {
-        string workflow = File.ReadAllText(Path.Combine(Repo.Root(), ".github", "workflows", "deploy.yml"));
+        string workflow = File.ReadAllText(Path.Combine(Repo.Root(), ".github", "workflows", "deploy.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
         int roll = workflow.IndexOf("- name: Roll the site", StringComparison.Ordinal);
         string step = workflow[roll..workflow.IndexOf("#endregion secrets", roll, StringComparison.Ordinal)];
-        foreach (var (secret, setting) in new[] { ("LINKEDIN_CLIENT_ID", "LinkedIn__ClientId"), ("LINKEDIN_CLIENT_SECRET", "LinkedIn__ClientSecret") })
+        Assert.DoesNotContain("${{ secrets.", step, StringComparison.Ordinal);
+        foreach (var (secret, setting, name) in new[] { ("LINKEDIN_CLIENT_ID", "LinkedIn__ClientId", "linkedin-client-id"), ("LINKEDIN_CLIENT_SECRET", "LinkedIn__ClientSecret", "linkedin-client-secret") })
         {
-            Assert.Contains($"{secret}: ${{{{ secrets.{secret} }}}}", step, StringComparison.Ordinal);
             Assert.Contains($"      {secret}:\n        required: false", workflow, StringComparison.Ordinal);
-            int optional = step.IndexOf("optional = {", StringComparison.Ordinal);
-            Assert.True(step.IndexOf($"\"{setting}\": os.environ.get(\"{secret}\", \"\")", StringComparison.Ordinal) > optional && optional > step.IndexOf("wanted = {", StringComparison.Ordinal),
-                $"{setting} belongs in the optional list, after wanted");
+            Assert.Contains($"\"{setting}\": \"{name}\",", step, StringComparison.Ordinal);
         }
+        Assert.Contains("      YARD_AUTH_SIGNING_KEY:\n        required: false", workflow, StringComparison.Ordinal);
+        Assert.Contains("      ADMIN_KEY:\n        required: false", workflow, StringComparison.Ordinal);
     }
 }

@@ -20,7 +20,7 @@ Nothing goes dark when anything fails: the browser route stays as the floor, and
 ## Context
 
 - A blog post already keeps one LinkedInUrl, unique, with a `?pending=<slug>` placeholder until the post is live.
-- The site's secrets reach the App Service at roll time from GitHub repository secrets (deploy.yml, the Roll the site step). No Key Vault is read anywhere.
+- The site's secrets reach the App Service at roll time from GitHub repository secrets (deploy.yml, the Roll the site step). No Key Vault is read anywhere. (Until the addendum on the vault: they are references to one Key Vault now.)
 - A self-serve app holds `openid profile w_member_social`. The Comments API's permission table names `w_member_social_feed` for a member's comment, which a self-serve app does not get; that the versioned `/rest` routes take a self-serve token is listed by the Posts and Documents pages and is proven for this app only by the first live calls.
 
 ## Decision
@@ -74,3 +74,7 @@ In the Blog slice of the onion, because it reads and writes blog posts and a sli
 - [`api/TheYard.Api/Features/Blog/LinkedIn/LinkedInPostEndpoints.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Api/Features/Blog/LinkedIn/LinkedInPostEndpoints.cs) - save, dry run, publish and settle
 - [`.github/workflows/deploy.yml`](https://github.com/SteveStout/TheYard/blob/main/.github/workflows/deploy.yml) - the two optional settings
 - [`api/TheYard.Tests/LinkedInPublishTests.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Tests/LinkedInPublishTests.cs) - the tests
+
+## Addendum, @DATE@ (@VER@): the app's two values are vault secrets
+
+Decision 2 named GitHub repository secrets and "Not Key Vault". The site's secrets moved to the one vault (ADR-072, the addendum on the vault), and the LinkedIn app's two values go with them: the roll writes `LinkedIn__ClientId` and `LinkedIn__ClientSecret` as references to the secrets `linkedin-client-id` and `linkedin-client-secret` in `kv-theyard-ss`. Until those secrets exist the references cannot resolve, and an unresolved reference reads as unset, so the card still says "Not set up yet" and a roll neither warns nor fails. The hookup therefore adds the two values to the vault, not to GitHub, and a restart of the web app picks them up with no roll.

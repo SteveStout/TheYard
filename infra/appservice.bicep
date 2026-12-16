@@ -56,13 +56,8 @@ param appInsightsName string = 'appi-theyard-ss'
 @secure()
 param appInsightsConnectionString string
 
-@description('The session signing key, so a roll does not end every session')
-@secure()
-param authSigningKey string
-
-@description('The operator key for the Admin tab keyed rows')
-@secure()
-param adminKey string
+@description('The one Key Vault the web app\'s secrets are read from as its identity (infra/keyvault.bicep). The signing key, the operator key, the Netlify token and the LinkedIn app\'s two values are references to it, never values (ADR-072, the addendum on the vault).')
+param vaultName string = 'kv-theyard-ss'
 
 // #region plan-naming
 var suffix = uniqueString(resourceGroup().id)
@@ -140,6 +135,9 @@ resource site 'Microsoft.Web/sites@2023-12-01' = [
     properties: {
       serverFarmId: plan.id
       httpsOnly: true
+      // The identity every @Microsoft.KeyVault reference below is resolved as; a web app that runs as a
+      // user-assigned identity reads its references as their own text without it.
+      keyVaultReferenceIdentity: identity.id
       // No affinity cookie. App Service adds one to every response by default,
       // to pin a visitor to one of several instances; there is one instance, and
       // a cookie on every response is a cookie the edge has to carry and a
@@ -167,8 +165,13 @@ resource site 'Microsoft.Web/sites@2023-12-01' = [
           // settings the code reads and the deploy writes.
           { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
           { name: 'ConnectionStrings__YardSql', value: sqlConnection }
-          { name: 'Auth__SigningKey', value: authSigningKey }
-          { name: 'Admin__Key', value: adminKey }
+          // The secrets, as references to the one vault, which deploy.yml writes the same way at every roll. One the
+          // platform cannot resolve reads as unset in the process (Shared/Wiring/VaultReferences.cs).
+          { name: 'Auth__SigningKey', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=auth-signing-key)' }
+          { name: 'Admin__Key', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=admin-key)' }
+          { name: 'Netlify__Token', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=netlify-token)' }
+          { name: 'LinkedIn__ClientId', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=linkedin-client-id)' }
+          { name: 'LinkedIn__ClientSecret', value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=linkedin-client-secret)' }
           { name: 'Cosmos__AccountEndpoint', value: 'https://cosmos-theyard-ss.documents.azure.com:443/' }
           { name: 'Cosmos__Database', value: 'theyard' }
           { name: 'Cosmos__Credential', value: 'managed-identity' }

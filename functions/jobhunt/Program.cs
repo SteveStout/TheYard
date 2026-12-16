@@ -14,6 +14,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
+// A Key Vault reference the platform could not resolve reads as unset, never as its own public text (VaultReferences.cs).
+foreach (string unresolved in VaultReferences.Drop(Environment.GetEnvironmentVariables(), name => Environment.SetEnvironmentVariable(name, null)))
+{
+    Console.Error.WriteLine($"vault: {unresolved} is a Key Vault reference the platform did not resolve, so it reads as unset");
+}
+
 var host = new HostBuilder()
     .ConfigureFunctionsWorkerDefaults()
     .ConfigureLogging(logging => LogLevels.Apply(logging))
