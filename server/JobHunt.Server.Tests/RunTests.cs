@@ -1231,11 +1231,11 @@ public sealed class RunTests
 
         Assert.Equal(0, probe.Calls);
         Assert.DoesNotContain(Closed, morning.Share.Files.Keys);
-        Assert.Contains("messages: held, invites lane did not finish clean, read its DONE note", output, StringComparison.Ordinal);
+        Assert.Contains("messages: held, invites lane " + BrowserStop.Down, output, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task A_second_freeze_the_same_run_closes_LinkedIn_and_the_probe_runs_once()
+    public async Task A_second_freeze_the_same_run_runs_the_probe_once_and_ends_the_run_without_closing_LinkedIn()
     {
         string tracker = Fixture.Read("tracker.csv").TrimEnd() + "\n2999,Ann Example,AccuLynx,LinkedIn,10/27/2026,,\"SCOPED CONNECTION REQUEST SENT by Claude. Profile linkedin.com/in/annexample75\"\n";
         Morning morning = null!;
@@ -1246,18 +1246,18 @@ public sealed class RunTests
 
         Assert.Equal(1, probe.Calls);
         Assert.Contains(morning.Claude.Requests, request => IsLane(request, Lane.Messages));
-        Assert.Equal("messages lane did not finish clean, read its DONE note\n", morning.Share.Files[Closed]);
+        Assert.DoesNotContain(Closed, morning.Share.Files.Keys);
     }
 
     [Fact]
-    public async Task A_freeze_answer_that_leaves_rows_out_closes_LinkedIn_and_never_runs_the_probe()
+    public async Task A_freeze_answer_that_leaves_rows_out_holds_the_rest_never_runs_the_probe_and_writes_no_mark()
     {
         Morning morning = FrozenInvites((m, request) => Froze(m, request, listed: 1));
         var probe = new FakeBrowserCheck(true, "the browser probe passed at 06:21");
         await morning.Lanes(browser: probe).ExecuteAsync(new RunOptions(false, null), default);
 
         Assert.Equal(0, probe.Calls);
-        Assert.Contains(Closed, morning.Share.Files.Keys);
+        Assert.DoesNotContain(Closed, morning.Share.Files.Keys);
         Assert.True(MessagesHeld(morning));
     }
 }

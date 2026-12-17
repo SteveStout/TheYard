@@ -31,7 +31,7 @@ public sealed class FeedCheck(IShare share, IClaudeCli claude, ServerConfig conf
     private const string Chrome = "mcp__claude-in-chrome__";
 
     /// <summary>The answers of a read that never reached LinkedIn: the browser was down, or the read gave no result.</summary>
-    public static IReadOnlyList<string> Unread { get; } = [Met + "browser_down", NoResult];
+    public static IReadOnlyList<string> Unread { get; } = [BrowserStop.FeedDown, NoResult];
 
     private static readonly string[] StopWords =
     [
@@ -67,7 +67,9 @@ public sealed class FeedCheck(IShare share, IClaudeCli claude, ServerConfig conf
     public async Task<string?> ProblemAsync(LaneStart start, CancellationToken ct)
     {
         (string folder, string? problem) = await ReadAsync(start, "feedread.jsonl", ct);
-        string said = problem is null ? "clean, so LinkedIn stays open and the messages lane runs" : $"{problem}; LinkedIn is closed for the day as before";
+        string said = problem is null ? "clean, so LinkedIn stays open and the messages lane runs"
+            : problem == BrowserStop.FeedDown ? $"{problem}; the rest of this run is held, and LinkedIn is not closed for the day: a down browser is not LinkedIn's stop"
+            : $"{problem}; LinkedIn is closed for the day as before";
         await share.AppendAsync($"{folder}/DONE.md", string.Create(CultureInfo.InvariantCulture, $"\nFeed read after the run (feedread.jsonl): {said}.\n"), ct);
         return problem;
     }

@@ -69,6 +69,13 @@ public sealed record LaneReport(
         Answer is { StopCondition: "browser_down" } answer && !CutShort && answer.Rows.Count >= Rows.Count
         && !answer.Rows.Any(row => row.Outcome == "blocked" || OffTheList(row));
 
+    /// <summary>
+    /// True when the lane's own answer is browser_down with no row blocked and no send on a row the worklist never held,
+    /// whatever else it lists: the page stopped answering and LinkedIn named nothing, so the run ends without closing the day.
+    /// </summary>
+    public bool BrowserDown =>
+        Answer is { StopCondition: "browser_down" } answer && !answer.Rows.Any(row => row.Outcome == "blocked" || OffTheList(row));
+
     /// <summary>The card's note when the lane froze and a passing browser check let the next LinkedIn lanes run; null otherwise.</summary>
     public string? Recovery { get; init; }
 
