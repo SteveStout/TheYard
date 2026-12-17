@@ -76,3 +76,11 @@ What stopped being true: that LinkedIn's notice mail is enough to know who wrote
 5. **A pair of rates is one figure.** "$42 per hour on W2 or $53 per hour on C2C" ran past the figure's forty characters, so that no would have been held; a figure is now up to sixty, and one written in capitals reads in lower case in the reply.
 
 Held by `LinkedInInboxTests`.
+
+## Addendum, @DATE@ (@VER@): what the read of the unread conversations settles
+
+The review of the version before this one found five gaps, all closed before the switch was turned on. A number of ten digits or more was read as pay and overflowed, which stopped the whole reply pass for email too; a bare number of a million or more is now no pay figure, and one with a dollar sign is above the ask. A pass that stopped after the marker and before the item is finished by the next. What shadow set aside is read again, by the same rules, by the first pass with the switch on, and a message older than two days is left for Steve. A long conversation is cut at its start, so its newest words are always in the marker, and newest words too long for it are left for Steve. The run's count says `inbox_queued` only when the pass is live.
+
+One wording above was too wide: the screen this source runs is BLACKLIST.md's, as it is for LinkedIn's notices. A carried red verdict and the red flag score are the item's own first step, the fit line and the red flag line, which close it as screened.
+
+Held by the cases added to `LinkedInInboxTests`.

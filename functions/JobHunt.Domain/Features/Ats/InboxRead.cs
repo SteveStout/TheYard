@@ -37,6 +37,12 @@ public sealed partial record InboxRead(string Id, string Person, string Company,
     /// <summary>The most files one pass reads.</summary>
     public const int Most = 10;
 
+    /// <summary>How old a message may be and still get its no from here.</summary>
+    public static readonly TimeSpan Window = TimeSpan.FromDays(2);
+
+    /// <summary>The most of their newest words the item can be shown whole, with the sender's line above them inside the marker's cap.</summary>
+    public const int NewestCap = ReplyDraft.TextCap - 500;
+
     /// <summary>The file the box writes.</summary>
     /// <param name="id">The box's id.</param>
     public static string Path(string id) => $"{Folder}/{id}.json";
@@ -64,8 +70,8 @@ public sealed partial record InboxRead(string Id, string Person, string Company,
     /// <param name="ask">His ask.</param>
     public bool AtAsk(PayAsk ask) => LowballRules.Figures($"{Subject}\n{Newest}").Count > 0 && !LowballRules.BelowAsk($"{Subject}\n{Newest}", ask);
 
-    /// <summary>The message as the reply pass carries it: LinkedIn's notice address, the person's name, and the conversation's address, which says it was already read.</summary>
-    public WaitingReply Reply() => new(Id, Thread, ReplyDraft.NoticeAddress, Person, Subject.Length > 0 ? Subject : "LinkedIn message", At, Text) { Url = Url };
+    /// <summary>The message as the reply pass carries it: LinkedIn's notice address, the person's name, and the conversation's address, which says it was already read. A long one keeps its end, where the newest words are.</summary>
+    public WaitingReply Reply() => new(Id, Thread, ReplyDraft.NoticeAddress, Person, Subject.Length > 0 ? Subject : "LinkedIn message", At, Text.Length > ReplyDraft.TextCap ? Text[^ReplyDraft.TextCap..] : Text) { Url = Url };
 
     /// <summary>One line of the would list: when, the id, the person, the firm, when they wrote, and the first of their words.</summary>
     /// <param name="now">The pass's clock.</param>

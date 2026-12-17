@@ -27,6 +27,10 @@ public sealed class LinkedInInbox(IMergeStore store, ReplyDeclines declines, Rep
     public async Task<IReadOnlyList<WaitingReply>> ReadAsync(StringBuilder log, DateTimeOffset now, CancellationToken ct)
     {
         var queue = new List<WaitingReply>();
+        if (on)
+        {
+            await ReturnShadowAsync(ct);
+        }
         var files = (await store.ListFilesAsync(InboxRead.Folder, ct)).Where(f => f.Name.EndsWith(".json", StringComparison.Ordinal))
             .OrderBy(f => f.LastWritten).ThenBy(f => f.Name, StringComparer.Ordinal).Take(InboxRead.Most);
         foreach (var file in files)
@@ -59,6 +63,15 @@ public sealed class LinkedInInbox(IMergeStore store, ReplyDeclines declines, Rep
         return queue;
     }
 
+    /// <summary>Puts back what shadow set aside, so the pass that turns the switch on reads it by the same rules.</summary>
+    private async Task ReturnShadowAsync(CancellationToken ct)
+    {
+        foreach (var file in (await store.ListFilesAsync(InboxRead.ShadowFolder, ct)).Where(f => f.Name.EndsWith(".json", StringComparison.Ordinal) && InboxRead.IsId(f.Name[..^".json".Length])))
+        {
+            await store.ReplaceAsync($"{InboxRead.ShadowFolder}/{file.Name}", $"{InboxRead.Folder}/{file.Name}", ct);
+        }
+    }
+
     /// <summary>Conversations that became items, or in shadow would have.</summary>
     public int Found { get; private set; }
 
@@ -87,6 +100,14 @@ public sealed class LinkedInInbox(IMergeStore store, ReplyDeclines declines, Rep
         {
             return "pay at or above the ask, left unread for Steve";
         }
+        if (now - read.At > InboxRead.Window)
+        {
+            return "older than two days, left unread for Steve";
+        }
+        if (read.Newest.Length > InboxRead.NewestCap)
+        {
+            return "too long to read whole, left unread for Steve";
+        }
         var message = new InboxMessage(read.Id, read.Thread, $"\"{read.Person.Replace("\"", "", StringComparison.Ordinal)}\" <{ReplyDraft.NoticeAddress}>", read.Subject, read.At, read.Newest);
         var (judged, verdict) = await screen.JudgeAsync(message, false, ct);
         return !verdict.Screened ? null : $"screened: {verdict.Reason}; {await screen.RecordAsync(read.Id, judged, verdict, now, ct)}";
@@ -95,14 +116,15 @@ public sealed class LinkedInInbox(IMergeStore store, ReplyDeclines declines, Rep
     /// <summary>The item that already has this message: its own marker, or a LinkedIn notice's for the same person that came with it or after it.</summary>
     private async Task<string?> CoveredAsync(InboxRead read, DateTimeOffset now, CancellationToken ct)
     {
+        if (await store.ExistsAsync(ReplyDraft.Marker(read.Id), ct))
+        {
+            // A pass that stopped after the marker left the item under its other name: queue it again, over itself.
+            return await store.ExistsAsync(ReplyDraft.TempPath(read.Id), ct) ? null : "already an item";
+        }
         string person = PoliteNoRules.Person(read.Person);
         var markers = (await store.ListFilesAsync(ReplyDraft.Folder, ct)).Where(f => f.Name.EndsWith(".md", StringComparison.Ordinal) && f.LastWritten >= now - OpenReplies.Span * 2);
         foreach (string id in markers.Select(f => f.Name[..^".md".Length]).Where(ReplyDraftRow.IsMessageId).Order(StringComparer.Ordinal))
         {
-            if (id == read.Id)
-            {
-                return "already an item";
-            }
             var waiting = ReplyDraft.ReadWaiting(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct)));
             if (waiting is not null && ReplyDraft.IsLinkedIn(waiting.To) && PoliteNoRules.Person(waiting.Name) == person && waiting.At >= read.At - Slack)
             {

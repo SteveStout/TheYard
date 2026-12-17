@@ -226,6 +226,78 @@ public sealed class LinkedInInboxTests
         Assert.Single(scratch.Text(ReplyDraft.Log).Split('\n'), l => l.Contains($"linkedin inbox {Id}: the file does not read", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("Call me on 8329530711. " + Rate, 1)]
+    [InlineData("We are a $3,000,000,000 a year business. " + Rate, 0)]
+    public async Task A_number_too_large_for_pay_never_stops_the_pass(string newest, int queued)
+    {
+        using var scratch = Folder();
+        Spool(scratch, Conversation(newest: newest));
+
+        Assert.Equal(queued, (await PassAsync(scratch)).Inbox);
+        Assert.True(scratch.Has(InboxRead.DonePath(Id)));
+    }
+
+    [Fact]
+    public async Task A_conversation_shadow_set_aside_is_read_again_once_the_switch_is_on()
+    {
+        using var scratch = Folder();
+        Spool(scratch, Conversation());
+        await PassAsync(scratch, on: false);
+
+        Assert.Equal(1, (await PassAsync(scratch, minutes: 5)).Inbox);
+        Assert.True(scratch.Has(ReplyDraft.ReadyPath(Id)));
+        Assert.False(scratch.Has(InboxRead.ShadowPath(Id)));
+        Assert.Equal(0, (await PassAsync(scratch, minutes: 10)).Inbox);
+    }
+
+    [Fact]
+    public async Task A_message_older_than_two_days_is_left_for_Steve()
+    {
+        using var scratch = Folder();
+        Spool(scratch, Conversation(at: "2026-12-15T15:00:00+00:00"));
+
+        Assert.Equal(0, (await PassAsync(scratch)).Inbox);
+        Assert.Contains("older than two days, left unread for Steve", scratch.Text(ReplyDraft.Log), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_pass_that_stopped_between_the_marker_and_the_item_is_finished_by_the_next()
+    {
+        using var scratch = Folder();
+        Spool(scratch, Conversation());
+        await PassAsync(scratch);
+        scratch.Write(ReplyDraft.TempPath(Id), scratch.Text(ReplyDraft.ReadyPath(Id)));
+        File.Delete(Path.Combine(scratch.Root, ReplyDraft.ReadyPath(Id)));
+        Spool(scratch, Conversation());
+
+        Assert.Equal(1, (await PassAsync(scratch, minutes: 5)).Inbox);
+        Assert.True(scratch.Has(ReplyDraft.ReadyPath(Id)));
+        Assert.False(scratch.Has(ReplyDraft.TempPath(Id)));
+        Assert.True(scratch.Has(InboxRead.DonePath(Id)));
+    }
+
+    [Fact]
+    public async Task A_long_conversation_keeps_its_newest_words_in_the_marker()
+    {
+        using var scratch = Folder();
+        string old = string.Concat(Enumerable.Repeat("an older message of theirs. ", 300));
+        Spool(scratch, Conversation().Replace("\"text\":\"", "\"text\":\"" + old, StringComparison.Ordinal));
+
+        Assert.Equal(1, (await PassAsync(scratch)).Inbox);
+        Assert.Contains(Rate, scratch.Text(ReplyDraft.Marker(Id)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Newest_words_too_long_for_the_marker_are_left_for_Steve()
+    {
+        using var scratch = Folder();
+        Spool(scratch, Conversation(newest: Rate + string.Concat(Enumerable.Repeat(" and more words", 300))));
+
+        Assert.Equal(0, (await PassAsync(scratch)).Inbox);
+        Assert.Contains("too long to read whole, left unread for Steve", scratch.Text(ReplyDraft.Log), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_health_route_lists_LINKEDIN_INBOX_READ_shadow_until_it_says_on()
     {
