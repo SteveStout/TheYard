@@ -201,6 +201,24 @@ public sealed class TodayCardDayTests
         Assert.DoesNotContain("heal-ladder-product-readings", card, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void The_whole_card_with_the_unblock_list_and_the_floors_passes_W14_and_prints_three()
+    {
+        // The list's count and top three lead the card in place of the JOBS rows, and a
+        // ranked line that reads as a road is left out.
+        const string list = "UNBLOCK: 4 applications need you\n\n1. Acme, Staff Engineer: create the account https://acme.example/1\n"
+            + "2. Beta, Manager: Proposed: queue it https://beta.example/2\n3. Gamma, Lead: sign in https://gamma.example/3\n"
+            + "4. Delta, Staff: the CAPTCHA https://delta.example/4\n5. Echo, Staff: sign in https://echo.example/5\n";
+        string card = TodayCard.Render(Day() with { UnblockList = list, SentYesterday = "SENT YESTERDAY: invites 14/14 || TODAY BY 16:00: invites 14 | email 10" });
+
+        Assert.Equal("0 lines outside his two jobs", WatchJudge.Reached(card).Number);
+        Assert.Contains("UNBLOCK: 4 applications need you (J:\\UNBLOCK-LIST.md)\n\n- 1. Acme", card, StringComparison.Ordinal);
+        Assert.Contains("- 4. Delta", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("Echo", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("Beta", card, StringComparison.Ordinal);
+        Assert.Contains("TODAY BY 16:00: invites 14", card, StringComparison.Ordinal);
+    }
+
     private static readonly DateTime Thursday1210 = new(2026, 12, 10, 7, 30, 0);
 
     private const string Run1210 = "nightly/2026-12-10/0400-reply-opus-5-5";

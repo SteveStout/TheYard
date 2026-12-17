@@ -104,8 +104,10 @@ public sealed class PairTouchTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task A_poster_block_whose_application_did_not_send_goes_out_naming_no_role_and_leading_with_check_my_work()
+    public async Task A_poster_block_whose_application_has_not_gone_in_names_its_role_the_day_it_is_ready_and_never_says_applied()
     {
+        // RULE 87 item 1 as Steve amended it 12/17 13:23: the touch goes the day the role is READY, whether or not the
+        // application is in, so a role blocked on him still gets its manager note.
         (Morning morning, DayReads reads) = await DayAsync();
         reads = reads with { Rows = [.. reads.Rows.Where(row => !row[6].Contains("pomelo-care", StringComparison.Ordinal))] };
         reads = reads with { Rows = [.. reads.Rows, ["4099", "NA", "Pomelo Care", "Ashby", "11/20/2026", "", "APPLICATION SUBMITTED by Claude. Page https://jobs.ashbyhq.com/pomelo-care/older-role."]] };
@@ -114,9 +116,29 @@ public sealed class PairTouchTests(ITestOutputHelper output)
         Worklist list = await new JobLinks(new Titles(), new FakeProse()).ApplyAsync(reads, builder.InvitesAsync(reads, 14, dry: true, default), default);
 
         WorkRow kevin = Assert.Single(list.Rows, r => r.Person == "Kevin Hobson");
+        string note = list.Texts[kevin.Row];
+        Assert.Contains("I saw your Staff Engineering Manager, Security posting", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("older-role", note, StringComparison.Ordinal);
+        Assert.False(JobLinkNote.SaysApplied(note, "Staff Engineering Manager, Security"));
+        Assert.Contains(JobLinkNote.CheckLine + " theyard.stevenstout.biz/?view=review&r=", note, StringComparison.Ordinal);
+        Assert.Equal("Staff Engineering Manager, Security", kevin.Role);
+        Assert.Equal(JobLinkNote.Expected(note), kevin.Expected);
+        Assert.Empty(kevin.Pair);
+    }
+
+    [Fact]
+    public async Task A_poster_block_whose_posting_the_board_no_longer_lists_goes_out_naming_no_role()
+    {
+        (Morning morning, DayReads reads) = await DayAsync();
+        reads = reads with { Rows = [.. reads.Rows.Where(row => !row[6].Contains("pomelo-care", StringComparison.Ordinal))] };
+        var builder = new WorklistBuilder(morning.Share, morning.Minter, new FakeProse(), morning.Resumes, morning.Config);
+        morning.Config.DryRows = 20;
+        Worklist list = await new JobLinks(new Gone(), new FakeProse()).ApplyAsync(reads, builder.InvitesAsync(reads, 14, dry: true, default), default);
+
+        WorkRow kevin = Assert.Single(list.Rows, r => r.Person == "Kevin Hobson");
         Assert.DoesNotContain("I saw your", list.Texts[kevin.Row], StringComparison.Ordinal);
         Assert.Contains(JobLinkNote.CheckLine + " theyard.stevenstout.biz/?view=review&r=", list.Texts[kevin.Row], StringComparison.Ordinal);
-        Assert.Empty(kevin.Pair);
+        Assert.Empty(kevin.Role);
     }
 
     [Fact]
@@ -258,6 +280,12 @@ public sealed class PairTouchTests(ITestOutputHelper output)
         string tsv = morning.Share.Files.Single(file => file.Key.EndsWith("-feed-opus-5-5/apply-list.tsv", StringComparison.Ordinal)).Value;
         Assert.StartsWith(WorklistBuilder.ApplyListHeader + "\n", tsv, StringComparison.Ordinal);
         Assert.Equal(list.Count + 1, tsv.TrimEnd().Split('\n').Length);
+    }
+
+    /// <summary>A board that lists none of the postings any more.</summary>
+    internal sealed class Gone : IPostingCheck
+    {
+        public Task<string?> LiveTitleAsync(string url, CancellationToken ct) => Task.FromResult<string?>(null);
     }
 
     internal sealed class Titles : IPostingCheck

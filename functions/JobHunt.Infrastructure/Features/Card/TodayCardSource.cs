@@ -90,6 +90,7 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             Signal = (await TextAsync(TodayCard.SignalPath, ct)).Split('\n')[0].Trim(),
             Reconnects = await TextAsync(TodayCard.ReconnectsPath(DateOnly.FromDateTime(local)), ct),
             Unblock = await UnblockAsync(DateOnly.FromDateTime(local), tracker, ct),
+            UnblockList = await TextAsync(TodayUnblock.ListPath, ct),
             Tracker = tracker,
             Bookings = Bookings(await CalendarWeek.ReadRangeAsync(http, now.AddDays(-2), now.AddDays(30), false, ct)),
             Listed = await TextAsync(TodayDrafts.Path, ct),

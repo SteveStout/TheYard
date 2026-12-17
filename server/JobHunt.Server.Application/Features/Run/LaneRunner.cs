@@ -67,7 +67,7 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
     {
         foreach (string day in await share.FoldersAsync("nightly", "20*", ct))
         {
-            var folders = (await share.FoldersAsync(day, $"{RunSlot.Hour}-{RunSlot.Word(start.Lane)}-*", ct)).Concat(await share.FoldersAsync(day, $"{RunSlot.Pounce}*-{RunSlot.Word(start.Lane)}-*", ct));
+            var folders = (await share.FoldersAsync(day, $"{RunSlot.Hour}-{RunSlot.Word(start.Lane)}-*", ct)).Concat(await share.FoldersAsync(day, $"{RunSlot.Pounce}*-{RunSlot.Word(start.Lane)}-*", ct)).Concat(await share.FoldersAsync(day, $"{RunSlot.Floor}*-{RunSlot.Word(start.Lane)}-*", ct));
             foreach (string folder in folders)
             {
                 if (folder.EndsWith("-dry", StringComparison.Ordinal))

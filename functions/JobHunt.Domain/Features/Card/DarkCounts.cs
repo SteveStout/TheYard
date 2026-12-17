@@ -46,7 +46,7 @@ public static partial class DarkCounts
 
     /// <summary>
     /// The card's first line: each lane's count against its target, **DARK** before a lane at 0, then the week's booked
-    /// calls; or the bold UNKNOWN line when the file is missing, has no written time, or is older than <see cref="Stale"/>.
+    /// calls, then after " || " the day's floors when the file carries a <see cref="Floors"/> line; or the bold UNKNOWN line when the file is missing, has no written time, or is older than <see cref="Stale"/>.
     /// </summary>
     /// <param name="text">The count file's text, or null when it is not on the share.</param>
     /// <param name="now">When the card is drawn.</param>
@@ -73,8 +73,12 @@ public static partial class DarkCounts
         {
             parts.Insert(Lanes.Length - 1, $"paired {Mark(p.N, p.Cap)}{p.N}/{p.Cap}");
         }
-        return Opening + string.Join(" | ", parts) + $" | interviews booked this week {booked}/{BookedTarget}";
+        string floors = FloorLine().Match(text) is { Success: true } floor ? " || " + floor.Value.Trim() : string.Empty;
+        return Opening + string.Join(" | ", parts) + $" | interviews booked this week {booked}/{BookedTarget}" + floors;
     }
+
+    /// <summary>The opening of the day's floors line dark_lanes.py writes, drawn beside the counts when the file is fresh.</summary>
+    public const string Floors = "TODAY BY 16:00: ";
 
     /// <summary>
     /// The reconnect source's report line when the count file carries one and is fresh: dark_lanes.py writes it on Thu 12/24 and
@@ -97,6 +101,9 @@ public static partial class DarkCounts
 
     [GeneratedRegex(@"^(?<lane>[a-z]+): yesterday (?<n>\d+)/(?<cap>\d+|\?) \|", RegexOptions.Multiline)]
     private static partial Regex Count();
+
+    [GeneratedRegex(@"^TODAY BY 16:00: [^\r\n]+", RegexOptions.Multiline)]
+    private static partial Regex FloorLine();
 
     [GeneratedRegex(@"^Reconnect: \d+ sent, \d+ replies, \d+ calls booked since \d{1,2}/\d{1,2}; \d+ left\r?$", RegexOptions.Multiline)]
     private static partial Regex ReportLine();

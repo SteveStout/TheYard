@@ -38,6 +38,22 @@ public static class RunSlot
     /// <summary>The start of a slot that runs the program for one caught role; the posting's key follows it.</summary>
     public const string Pounce = "pounce-";
 
+    /// <summary>The start of the floor check's slot; the hour and minute it ran follow it, floor-1200.</summary>
+    public const string Floor = "floor-";
+
+    /// <summary>
+    /// The lanes the floor check's slot reruns when the day is under its floor: the invites lane (RULE 87's paired touches
+    /// first, as in the morning) and the messages lane. Each continues from its next worklist row, because the worklist
+    /// leaves out what the tracker shows sent; every ceiling and gate is the morning's.
+    /// </summary>
+    public static readonly IReadOnlyList<Lane> FloorOrder = [Lane.Invites, Lane.Messages];
+
+    /// <summary>True for floor- and a clock time of four digits, floor-1200.</summary>
+    /// <param name="slot">A slot name.</param>
+    public static bool IsFloor(string slot) =>
+        slot.StartsWith(Floor, StringComparison.Ordinal) && slot.Length == Floor.Length + 4 && slot[Floor.Length..].All(char.IsAsciiDigit)
+        && int.Parse(slot.AsSpan(Floor.Length, 2), CultureInfo.InvariantCulture) < 24 && int.Parse(slot.AsSpan(Floor.Length + 2, 2), CultureInfo.InvariantCulture) < 60;
+
     /// <summary>The canary's slot: a dry run of one lane on one row, its folders and card apart from the morning's.</summary>
     public const string Canary = "canary";
 
@@ -132,10 +148,10 @@ public static class RunSlot
     /// <param name="dry">True for a dry run.</param>
     public static string Card(DateOnly day, string slot, bool dry = false) => $"{DayFolder(day)}/{slot}-card{(dry ? "-dry" : string.Empty)}.md";
 
-    /// <summary>True for the morning's slot or pounce- and a posting key of digits, the only names a folder may carry.</summary>
+    /// <summary>True for the morning's slot, pounce- and a posting key of digits, or a floor slot, the only names a folder may carry.</summary>
     /// <param name="slot">A slot name from the command line.</param>
     public static bool IsSlot(string slot) =>
-        slot == Hour || (slot.StartsWith(Pounce, StringComparison.Ordinal) && slot.Length is > 7 and <= 26 && slot[Pounce.Length..].All(char.IsAsciiDigit));
+        slot == Hour || IsFloor(slot) || (slot.StartsWith(Pounce, StringComparison.Ordinal) && slot.Length is > 7 and <= 26 && slot[Pounce.Length..].All(char.IsAsciiDigit));
 
     /// <summary>
     /// True from 05:30 to 07:00 Central, when the morning's run owns the browser and no slot run starts, and from as far
