@@ -42,18 +42,21 @@ public sealed class BoardScanCarryTests
         Assert.False(CentralClock.IsCarryHour(OneAm.AddHours(5)));
         Assert.Equal(OneAm, CentralClock.ScanStart(Carry));
         Assert.Equal(OneAm, CentralClock.ScanStart(OneAm.AddHours(1)));
+        // 14 March 2027: 1 AM was standard time (07:00 UTC) and 3 AM is daylight time (08:00 UTC).
+        Assert.Equal(new DateTimeOffset(2027, 3, 14, 7, 0, 0, TimeSpan.Zero), CentralClock.ScanStart(new DateTimeOffset(2027, 3, 14, 8, 0, 0, TimeSpan.Zero)));
     }
 
     [Fact]
-    public void A_night_that_read_under_80_percent_is_one_DARK_line_once_the_8_AM_pass_has_written()
+    public void A_night_that_read_under_80_percent_is_one_DARK_line_from_6_AM_in_time_for_the_7_30_card()
     {
         const string night = "2026-12-17 01:08:00 scan: 200 boards, 199 answered, 900 postings, 40 .NET\r\n"
             + "2026-12-18 01:08:12 scan: 200 boards, 120 answered, 900 postings, 40 .NET, 80 left at the 8-minute budget | boards: none | seeded | pages\r\n"
             + "2026-12-18 02:08:01 scan carry: 80 of 200 boards unread tonight, 30 answered, 100 postings, 4 .NET\r\n";
         const string eight = "2026-12-18 08:01:10 campaign: 3 eligible, 3 sent of 10\r\n";
 
-        Assert.Null(ScanCover.Line(night, Day));
-        string line = ScanCover.Line(night + eight, Day)!;
+        Assert.Null(ScanCover.Line(night, Day, 5));
+        Assert.Equal(ScanCover.Line(night, Day, 6), ScanCover.Line(night + eight, Day, 5));
+        string line = ScanCover.Line(night, Day, 7)!;
         Assert.Equal(DarkLanes.Prefix + "The night's board scan read 150 of 200 boards (75%), under 80%. Why: 50 boards were left at the 8-minute budget or did not answer. "
             + "Fix: the unread boards are read first at the next 1 AM scan, and its carry hours, 2 to 5 AM, read on past the budget.", line);
         Assert.Null(ScanCover.Line(night + "2026-12-18 03:08:01 scan carry: 50 of 200 boards unread tonight, 10 answered, 9 postings, 0 .NET\r\n" + eight, Day));
@@ -64,11 +67,17 @@ public sealed class BoardScanCarryTests
     [Fact]
     public void The_dark_lines_carry_the_scan_s_line()
     {
-        string log = "2026-12-18 01:08:12 scan: 100 boards, 50 answered, 9 postings, 1 .NET, 50 left at the 8-minute budget\r\n2026-12-18 08:00:40 campaign: 0 eligible, 0 sent of 10\r\n";
-        var reads = new DarkReads(string.Empty, new Dictionary<string, string>(), [], string.Empty, string.Empty, log, new HashSet<string>(), new HashSet<string>());
+        string log = "2026-12-18 01:08:12 scan: 100 boards, 50 answered, 9 postings, 1 .NET, 50 left at the 8-minute budget\r\n";
+        var reads = new DarkReads(string.Empty, new Dictionary<string, string>(), [], string.Empty, string.Empty, log, new HashSet<string>(), new HashSet<string>()) { Hour = 7 };
 
         Assert.Contains(DarkLanes.Lines(reads, Day), l => l.StartsWith(DarkLanes.Prefix + "The night's board scan read 50 of 100 boards (50%)", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData("3 of 9 boards unread tonight, 3 answered, 2 postings, 0 .NET, postings blocked: no_postings", "blocked")]
+    [InlineData("FAILED: every board skipped, 3 of 9 boards unread tonight, 3 answered", "failed")]
+    [InlineData("3 of 9 boards unread tonight, 3 answered, 2 postings, 0 .NET, postings_seen 2", "success")]
+    public void A_carry_line_comes_to_the_same_outcome_the_1_AM_line_would(string scan, string outcome) => Assert.Equal(outcome, BoardScanTimer.Outcome(scan));
 
     private static BoardPosting Job(string title) => new(title, "text", new DateOnly(2026, 12, 1)) { Id = title, Url = "https://x/" + title, Location = "Remote" };
 

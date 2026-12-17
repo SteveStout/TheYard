@@ -29,7 +29,11 @@ public sealed record DarkReads(
     IReadOnlySet<string> Queued,
     IReadOnlySet<string> Proposed,
     string SignIn = "",
-    string Waiting = "");
+    string Waiting = "")
+{
+    /// <summary>The Central hour of the tick, which says whether the night's board scan is judged yet (<see cref="ScanCover"/>).</summary>
+    public int Hour { get; init; }
+}
 
 /// <summary>
 /// The dark-lane alarm: a lane that sends nothing must reach Steve as a failure, not as a routine count. For each
@@ -82,7 +86,7 @@ public static partial class DarkLanes
     /// <param name="reads">What the share holds.</param>
     /// <param name="today">The Central day.</param>
     public static IReadOnlyList<string> Lines(DarkReads reads, DateOnly today) =>
-        [.. new[] { SignInLine(reads.SignIn), RemoteControlLine(reads.SignIn) }.Concat(Lanes.Select(l => Line(l, reads, today))).Append(ScanCover.Line(reads.PassLog, today)).OfType<string>()];
+        [.. new[] { SignInLine(reads.SignIn), RemoteControlLine(reads.SignIn) }.Concat(Lanes.Select(l => Line(l, reads, today))).Append(ScanCover.Line(reads.PassLog, today, reads.Hour)).OfType<string>()];
 
     /// <summary>The sign-in's line when SIGN-IN.md reads "State: expired", else null.</summary>
     /// <param name="signIn">SIGN-IN.md's text, or empty.</param>
