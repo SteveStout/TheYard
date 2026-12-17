@@ -26,7 +26,11 @@ public sealed record ThreadReply(string Thread, string To, string Subject, strin
 /// <param name="Text">The body as plain text, which the item drafts the reply to.</param>
 /// <param name="MessageId">Its Message-ID header, or empty.</param>
 /// <param name="References">Its References header, or empty.</param>
-public sealed record WaitingReply(string Id, string ThreadId, string To, string Name, string Subject, DateTimeOffset At, string Text, string MessageId = "", string References = "");
+public sealed record WaitingReply(string Id, string ThreadId, string To, string Name, string Subject, DateTimeOffset At, string Text, string MessageId = "", string References = "")
+{
+    /// <summary>A LinkedIn conversation's address when the box already read it (InboxRead), so its item opens no browser; empty for a message Gmail holds.</summary>
+    public string Url { get; init; } = "";
+}
 
 /// <summary>
 /// A reply reaches Steve with a draft: a message a person wrote on a job thread (one whose writer's address, or work
@@ -178,6 +182,7 @@ public static partial class ReplyDraft
     /// </summary>
     public static string MarkerText(WaitingReply reply, DateTimeOffset now, IReadOnlyList<string>? flags = null) =>
         $"id={reply.Id}\nthread={reply.ThreadId}\nto={reply.To}\nname={reply.Name.Replace('\n', ' ')}\nsubject={ReplySubject(reply.Subject)}\nin_reply_to={reply.MessageId}\nreferences={$"{reply.References} {reply.MessageId}".Trim()}\nreceived={reply.At:O}\nqueued={now:O}\n"
+        + (reply.Url.Length > 0 ? $"thread_url={reply.Url}\n" : "")
         + (flags is { Count: > 0 } ? $"flags={string.Join(" ", flags)}\n" : "") + "---\n"
         + (reply.Text.Length > TextCap ? reply.Text[..TextCap] : reply.Text) + "\n";
 
@@ -206,7 +211,7 @@ public static partial class ReplyDraft
         string body = text.Replace("\r", "", StringComparison.Ordinal);
         int dashes = body.IndexOf("\n---\n", StringComparison.Ordinal);
         return ReadMarker(text) is { } to && fields.TryGetValue("id", out var id) && DateTimeOffset.TryParse(fields.GetValueOrDefault("received", ""), CultureInfo.InvariantCulture, DateTimeStyles.None, out var at)
-            ? new WaitingReply(id, to.Thread, to.To, fields.GetValueOrDefault("name", ""), to.Subject, at, dashes < 0 ? string.Empty : body[(dashes + 5)..].TrimEnd(), to.InReplyTo)
+            ? new WaitingReply(id, to.Thread, to.To, fields.GetValueOrDefault("name", ""), to.Subject, at, dashes < 0 ? string.Empty : body[(dashes + 5)..].TrimEnd(), to.InReplyTo) { Url = fields.GetValueOrDefault("thread_url", "") }
             : null;
     }
 

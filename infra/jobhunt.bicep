@@ -367,6 +367,10 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // thread "Polite no sent", once Sent shows the no; never archives or deletes. Anything else is shadow, which logs
         // what it would mark.
         { name: 'MARK_READ_ON_DECLINE', value: 'shadow' }
+        // LINKEDIN_INBOX_READ (LinkedInInbox): 'on' queues a decline-only item for an unread LinkedIn conversation the box read
+        // in its own Chrome and spooled, so a message LinkedIn sent no Gmail notice of still gets its decided no; anything
+        // else is shadow, which lists it in inbox-pass/would-inbox/<day>.tsv and queues nothing.
+        { name: 'LINKEDIN_INBOX_READ', value: 'shadow' }
         // DRAFT_SWEEP (DraftSweepPass): 'on' deletes a Gmail draft the Function placed itself once it is dead (a machine
         // recipient, seven days unsent, a note to Steve, or a thread he answered) and nobody edited it; anything else is
         // shadow, which writes inbox-pass/would-retire/<day>.tsv and deletes nothing.

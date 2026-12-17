@@ -38,6 +38,8 @@ namespace JobHunt.Functions;
 /// LOWBALL_REPLY adds the below-range replies (class B, LOWBALL-v2 on email, v1 on LinkedIn) on a channel that is on; anything else is shadow.
 /// MARK_READ_ON_DECLINE marks the message an emailed no answered read and labels its thread "Polite no sent", after the send is read back;
 /// anything else is shadow, which only logs what it would mark.
+/// LINKEDIN_INBOX_READ picks the second LinkedIn source: "on", with POUNCE_RUN live, queues a decline-only item for an unread conversation the
+/// box read and spooled (inbox-pass/linkedin-inbox); anything else is shadow, which lists it in inbox-pass/would-inbox; the run line counts inbox_queued or would_inbox.
 /// DRAFT_SWEEP picks the sweep's mode (DraftSweep): "on" deletes a dead draft; anything else, unset
 /// included, is shadow, which writes inbox-pass/would-retire/&lt;day&gt;.tsv and deletes nothing; the run line counts retired
 /// or would_retire, kept, gone and sweep_failed on the hour's firing. With CALL_WATCH on, OUTCOMES on and CAMPAIGN_SQL set, a cancel whose
@@ -95,7 +97,8 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
                 SentBox = sender,
                 Marks = sender is not null && DeclineLedger.Mode(Environment.GetEnvironmentVariable(DeclineLedger.MarkSetting)) == DeclineLedger.On ? new DeclineMarks(gmailDrafts!) : null,
             };
-            var pass = await new ReplyDrafts(share, gmail, drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail, Calls = calls, Declines = declines }.RunAsync(ct);
+            bool inboxOn = DeclineLedger.Mode(Environment.GetEnvironmentVariable(InboxRead.Setting)) == DeclineLedger.On;
+            var pass = await new ReplyDrafts(share, gmail, drafts, time) { InboxOn = inboxOn, Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail, Calls = calls, Declines = declines }.RunAsync(ct);
             backfilled |= rows is { Broken: false };
             // After the reply drafts are placed, the drop folder's requests, live only: one listing a pass.
             var drop = await new DraftDropPass(share, gmail, gmailDrafts is null ? null : new DropDrafts(gmailDrafts)).RunAsync(time.GetUtcNow(), ct);
@@ -107,7 +110,7 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             {
                 log.LogWarning(failed, "reply drafts: a SQL call failed, so this firing decided from its files");
             }
-            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened).Count(watchOn ? "call_changes" : "would_call_changes", pass.CallChanges).Count(declineOn ? "declined" : "would_decline", pass.Declined).Count("marked", declines.Marked);
+            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened).Count(watchOn ? "call_changes" : "would_call_changes", pass.CallChanges).Count(declineOn ? "declined" : "would_decline", pass.Declined).Count("marked", declines.Marked).Count(inboxOn ? "inbox_queued" : "would_inbox", pass.Inbox);
             if (gmailDrafts is not null)
             {
                 run.Count("drop_placed", drop.Placed).Count("drop_refused", drop.Refused).Count("drop_deleted", drop.Deleted).Count("drop_wrapped", drop.Wrapped);
