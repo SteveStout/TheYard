@@ -188,7 +188,7 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
             lines.Add($"{missing.Count} sends in progress.tsv were not reported as sent; they stand UNVERIFIED.");
         }
         var kept = result.Rows.Where(reported => missing.All(row => row.Row != reported.Row));
-        return result with { Rows = [.. kept, .. missing], LiveInviteCount = start.LiveCount ?? result.LiveInviteCount };
+        return result with { BlockedSeen = result.Rows.Any(row => row.Outcome == "blocked"), Rows = [.. kept, .. missing], LiveInviteCount = start.LiveCount ?? result.LiveInviteCount };
     }
 
     private async Task<IReadOnlyList<RowResult>> ProgressAsync(string folder, List<string> lines, CancellationToken ct)

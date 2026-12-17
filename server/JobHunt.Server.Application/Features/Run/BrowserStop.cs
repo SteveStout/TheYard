@@ -22,9 +22,16 @@ public static class BrowserStop
     /// <summary>The feed read's answer when the browser was down, at the end of an invites stop.</summary>
     public const string FeedDown = "the feed read met browser_down";
 
-    /// <summary>True when the stop is the browser alone, so the day's mark is not written.</summary>
+    /// <summary>The stop of a lane that did not finish clean.</summary>
+    /// <param name="lane">The lane.</param>
+    public static string Unclean(Lane lane) => $"{RunSlot.Word(lane)} lane did not finish clean, read its DONE note";
+
+    /// <summary>
+    /// True when the stop is the browser alone, so the day's mark is not written. The line is matched whole, as the code
+    /// above writes it: a stop can carry words read off a page after its own, and those words never reopen a day.
+    /// </summary>
     /// <param name="stop">The stop line.</param>
     public static bool Is(string? stop) =>
-        stop is not null && (stop == Recount || stop.Contains(ProbeFailed, StringComparison.Ordinal)
-            || stop.Contains(Down, StringComparison.Ordinal) || stop.EndsWith("; " + FeedDown, StringComparison.Ordinal));
+        stop is not null && (stop == Recount || stop == $"{Unclean(Lane.Invites)}; {FeedDown}"
+            || RunSlot.Order.Any(lane => stop == $"{RunSlot.Word(lane)} lane {Down}" || stop.StartsWith($"{RunSlot.Word(lane)} lane {ProbeFailed}: ", StringComparison.Ordinal)));
 }
