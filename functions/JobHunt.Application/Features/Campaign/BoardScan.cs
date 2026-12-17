@@ -10,12 +10,19 @@ namespace JobHunt.Application.Features.Campaign;
 /// written on first sight or a new hash only. Without the tables the scan marks the companies as before and its
 /// line says the postings are blocked. About 2 % of the Function's free grant a month at two hundred companies.
 /// The boards are read least recently scanned first and the scan stops starting boards at <see cref="Budget"/>, so
-/// a long night ends inside the host's ten minutes and the next night begins where it stopped.
+/// a long night ends inside the host's ten minutes; with <see cref="Since"/> set (the carry hours, 2 to 5 AM) it reads only
+/// the boards not read since then, so the night reads on from where the 1 AM scan stopped.
 /// </summary>
 public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeProvider time, IPostingBook? postings = null)
 {
     /// <summary>How long the scan keeps starting boards; under the host's ten-minute limit with room for the rest of the hour's work.</summary>
     public TimeSpan Budget { get; init; } = TimeSpan.FromMinutes(8);
+
+    /// <summary>
+    /// Null for the 1 AM scan, which reads every board; else the night's start, and the scan reads only the boards not read
+    /// since it, and its line opens "&lt;n&gt; of &lt;all&gt; boards unread tonight".
+    /// </summary>
+    public DateTimeOffset? Since { get; init; }
 
     /// <summary>The waits before a board's second and third tries after a write that may pass on a later try.</summary>
     public static readonly IReadOnlyList<TimeSpan> Waits = [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15)];
@@ -27,7 +34,8 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
     public async Task<string> RunAsync(CancellationToken ct)
     {
         long started = time.GetTimestamp();
-        var all = await companies.BoardsAsync(ct);
+        var every = await companies.BoardsAsync(ct);
+        IReadOnlyList<BoardCompany> all = Since is { } since ? [.. every.Where(c => c.ScannedAt is not { } at || at < since)] : every;
         bool keep = postings is not null && await postings.ReadyAsync(ct);
         int answered = 0, dotNet = 0, read = 0;
         var tally = new Tally();
@@ -69,7 +77,7 @@ public sealed class BoardScan(ICompanyBook companies, IBoardReader boards, TimeP
                 skipped.Add($"{company.Kind} {company.Token} ({error})");
             }
         }
-        string line = $"{all.Count} boards, {answered} answered, {read} postings, {dotNet} .NET" + (left > 0 ? $", {left} left at the {Budget.TotalMinutes:0}-minute budget" : "");
+        string line = (Since is null ? $"{all.Count} boards" : $"{all.Count} of {every.Count} boards unread tonight") + $", {answered} answered, {read} postings, {dotNet} .NET" + (left > 0 ? $", {left} left at the {Budget.TotalMinutes:0}-minute budget" : "");
         return (skipped.Count > 0 && skipped.Count == answered ? "FAILED: every board skipped, " : "") + line + (postings is null ? "" : keep
             ? $", postings_first_seen_24h {tally.FirstSeenDay}, postings_seen {tally.Seen}, postings_new {tally.New}, postings_changed {tally.Changed}, postings_closed {tally.Closed}, postings_failed {tally.Failed}"
             : ", postings blocked: no_postings") + Skipped(skipped);

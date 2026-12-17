@@ -43,6 +43,15 @@ public static class CentralClock
     public static bool IsScanHour(DateTimeOffset utcNow) => Local(utcNow).Hour == 1;
 
     /// <summary>
+    /// The scan's carry hours, 2 to 5 AM Central: the board scan reads on there, from the boards the 1 AM scan left at its
+    /// budget, so a long watchlist is read the same night and still long before the 8 AM send.
+    /// </summary>
+    public static bool IsCarryHour(DateTimeOffset utcNow) => Local(utcNow).Hour is >= 2 and <= 5;
+
+    /// <summary>The instant the night's scan began: 1 AM Central on the Central day of <paramref name="utcNow"/>.</summary>
+    public static DateTimeOffset ScanStart(DateTimeOffset utcNow) => utcNow - (Local(utcNow) - Local(utcNow).Date.AddHours(1));
+
+    /// <summary>
     /// The night's picker's hour: the 2 o'clock hour in Central, after the 1 AM scan and before the 4 AM reply lane, so
     /// the jobs file is on the share well before 5 AM. Not a slot in NightlySlots: the Admin card judges a month of
     /// firings against that table, and the picker is the clock's own work in an hour the table does not name.

@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **1.0.5.358** (2026-12-17): The job hunt's nightly board scan reads on from 2 to 5 AM over the boards its 1 AM hour left unread, and a night that read under 80% of its boards is one line on the not-working list and the morning card.
 - **1.0.5.357** (2026-12-17): The job hunt's floor check can rerun the invites and messages lanes at noon and 4 PM, a manager note names a ready role before its application is in, the morning card shows the day's floors and the top of the unblock list, and a no-role first email is built behind a switch that stays off.
 - **1.0.5.356** (2026-12-17): The job hunt's morning run no longer closes LinkedIn for the whole day when the box's browser is down: the rest of that run waits, and the next run does the day's work, while a checkpoint, CAPTCHA, sign-in, restriction or the weekly limit still closes it.
 - **1.0.5.355** (2026-12-17): The job hunt's read of LinkedIn's unread conversations finishes what a stopped pass began, reads again what shadow set aside once the switch is on, keeps a long conversation's newest words, leaves one older than two days or too long to read whole for Steve, and no longer lets a phone number or a company's revenue in a message stop the reply pass.
