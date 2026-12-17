@@ -23,10 +23,12 @@ public sealed class BrowserDownNeverClosesTests
     private static bool IsInvites(ClaudeRequest request) => IsLane(request, Lane.Invites) && !request.Arguments[1].Contains("section Recount", StringComparison.Ordinal);
 
     /// <summary>A morning with a follow-up waiting for the messages lane, whose invites run answers <paramref name="invites"/> and whose feed read answers <paramref name="feed"/>.</summary>
-    private static Morning With(ClaudeRun invites, ClaudeRun feed)
+    private static Morning With(ClaudeRun invites, ClaudeRun feed) => With(() => invites, feed);
+
+    private static Morning With(Func<ClaudeRun> invites, ClaudeRun feed)
     {
         string tracker = Fixture.Read("tracker.csv").TrimEnd() + "\n2999,Ann Example,AccuLynx,LinkedIn,10/27/2026,,\"SCOPED CONNECTION REQUEST SENT by Claude. Profile linkedin.com/in/annexample75\"\n";
-        var morning = new Morning(request => IsFeedRead(request) ? feed : IsInvites(request) ? invites : new ClaudeRun(0, false, ResultLine.Empty), tracker);
+        var morning = new Morning(request => IsFeedRead(request) ? feed : IsInvites(request) ? invites() : new ClaudeRun(0, false, ResultLine.Empty), tracker);
         morning.Share.Files["nightly/2026-10-27/0400-reply-opus-5-5/drafts/li-followup-acculynx.txt"] = "Ann,\n\nThanks for connecting. My work: theyard.stevenstout.biz/?r=[code]\n\nWould it be a bad idea to take a look?\n\nThanks,\nSteve\n";
         return morning;
     }
@@ -91,6 +93,35 @@ public sealed class BrowserDownNeverClosesTests
         Assert.Equal("invites lane did not finish clean, read its DONE note; the feed read met checkpoint\n", morning.Share.Files[Closed]);
     }
 
+    [Fact]
+    public async Task A_send_off_the_list_closes_the_day_though_the_feed_read_met_browser_down()
+    {
+        // No result, and progress.tsv names a row the worklist never held: nobody knows what that run did on LinkedIn.
+        Morning morning = null!;
+        morning = With(() => Progress(morning, "77\tsent\tJo Stranger\n", new ClaudeRun(1, false, null)), new ClaudeRun(0, false, ResultLine.With(Answer("browser_down"))));
+        await morning.Lanes(feedRead: true).ExecuteAsync(new RunOptions(false, null), default);
+
+        Assert.Equal("invites lane did not finish clean, read its DONE note\n", morning.Share.Files[Closed]);
+        Assert.Contains("the feed read met browser_down; LinkedIn is closed for the day as before", morning.Share.Files[InvitesDone], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_row_the_model_called_blocked_closes_the_day_though_progress_holds_a_send_on_it()
+    {
+        const string blocked = """{"rows":[{"row":1,"outcome":"blocked","reason":"a restriction notice","person":null,"title":null,"profile_url":null,"evidence":null}],"live_invite_count":null,"stop_condition":"browser_down","stop_detail":null,"stop_screenshot":null}""";
+        Morning morning = null!;
+        morning = With(() => Progress(morning, "1\tsent\tJo Example\n", new ClaudeRun(0, false, ResultLine.With(blocked))), new ClaudeRun(0, false, ResultLine.With(Answer("none"))));
+        await morning.Lanes(feedRead: true).ExecuteAsync(new RunOptions(false, null), default);
+
+        Assert.Equal("invites lane did not finish clean, read its DONE note\n", morning.Share.Files[Closed]);
+    }
+
+    private static ClaudeRun Progress(Morning morning, string lines, ClaudeRun run)
+    {
+        morning.Share.Files[InvitesDone.Replace("DONE.md", "progress.tsv", StringComparison.Ordinal)] = lines;
+        return run;
+    }
+
     [Theory]
     [InlineData("stop condition browser_down on the recount", true)]
     [InlineData("invites lane froze and the browser probe after it failed: no Linux browser", true)]
@@ -99,6 +130,9 @@ public sealed class BrowserDownNeverClosesTests
     [InlineData("invites lane did not finish clean, read its DONE note; the feed read gave no result", false)]
     [InlineData("invites lane did not finish clean, read its DONE note; the feed read met checkpoint", false)]
     [InlineData("the feed lane met checkpoint: Let's do a quick security check", false)]
+    [InlineData("network lane met checkpoint: the page says it met browser_down and named nothing else", false)]
+    [InlineData("the feed lane met checkpoint: verify; the feed read met browser_down", false)]
+    [InlineData("network lane met restriction: it froze and the browser probe after it failed", false)]
     [InlineData(null, false)]
     public void Only_the_browser_s_own_stops_are_browser_stops(string? stop, bool browser) => Assert.Equal(browser, BrowserStop.Is(stop));
 }

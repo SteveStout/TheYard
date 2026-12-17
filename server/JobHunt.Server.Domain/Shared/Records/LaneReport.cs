@@ -55,7 +55,7 @@ public sealed record LaneReport(
     /// nothing and is not a stop LinkedIn put on the account.
     /// </summary>
     public bool ClosesLinkedIn =>
-        CutShort || Answer is null ? Rows.Count > 0 : Answer.StopCondition != "none" || Answer.Rows.Any(row => row.Outcome == "blocked" || OffTheList(row)) || Answer.Rows.Count < Rows.Count;
+        CutShort || Answer is null ? Rows.Count > 0 : Answer.StopCondition != "none" || NamesLinkedIn || Answer.Rows.Count < Rows.Count;
 
     /// <summary>
     /// True when the lane read the page and reported that the browser stopped answering, and nothing else: the stop is
@@ -67,14 +67,19 @@ public sealed record LaneReport(
     /// </summary>
     public bool IsFreeze =>
         Answer is { StopCondition: "browser_down" } answer && !CutShort && answer.Rows.Count >= Rows.Count
-        && !answer.Rows.Any(row => row.Outcome == "blocked" || OffTheList(row));
+        && !NamesLinkedIn;
 
     /// <summary>
     /// True when the lane's own answer is browser_down with no row blocked and no send on a row the worklist never held,
     /// whatever else it lists: the page stopped answering and LinkedIn named nothing, so the run ends without closing the day.
     /// </summary>
-    public bool BrowserDown =>
-        Answer is { StopCondition: "browser_down" } answer && !answer.Rows.Any(row => row.Outcome == "blocked" || OffTheList(row));
+    public bool BrowserDown => Answer is { StopCondition: "browser_down" } && !NamesLinkedIn;
+
+    /// <summary>
+    /// True when the run holds evidence about LinkedIn itself, whatever the browser did: a row the model called blocked, or a
+    /// send on a row the worklist never held. A down browser explains neither, so the day closes.
+    /// </summary>
+    public bool NamesLinkedIn => Answer is { } answer && (answer.BlockedSeen || answer.Rows.Any(row => row.Outcome == "blocked" || OffTheList(row)));
 
     /// <summary>The card's note when the lane froze and a passing browser check let the next LinkedIn lanes run; null otherwise.</summary>
     public string? Recovery { get; init; }

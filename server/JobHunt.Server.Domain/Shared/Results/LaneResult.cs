@@ -47,6 +47,10 @@ public sealed record LaneResult(
     [property: JsonPropertyName("stop_detail")] string? StopDetail,
     [property: JsonPropertyName("stop_screenshot")] string? StopScreenshot)
 {
+    /// <summary>True when the model called a row blocked, kept here because a send in progress.tsv on the same row takes that row's place.</summary>
+    [JsonIgnore]
+    public bool BlockedSeen { get; init; }
+
     /// <summary>True when a stop condition fired that ends both LinkedIn lanes for the day.</summary>
     public bool StopsLinkedIn => StopCondition is "weekly_limit" or "checkpoint" or "captcha" or "sign_in" or "restriction";
 

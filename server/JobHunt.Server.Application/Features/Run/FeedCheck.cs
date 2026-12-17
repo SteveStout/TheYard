@@ -63,12 +63,13 @@ public sealed class FeedCheck(IShare share, IClaudeCli claude, ServerConfig conf
 
     /// <summary>Null when the feed read clean; otherwise what the read met. The line goes into the run's DONE note.</summary>
     /// <param name="start">The invites lane's start.</param>
+    /// <param name="named">True when the run holds a blocked row or a send off its list, which a down browser does not explain.</param>
     /// <param name="ct">Stops the read.</param>
-    public async Task<string?> ProblemAsync(LaneStart start, CancellationToken ct)
+    public async Task<string?> ProblemAsync(LaneStart start, bool named, CancellationToken ct)
     {
         (string folder, string? problem) = await ReadAsync(start, "feedread.jsonl", ct);
         string said = problem is null ? "clean, so LinkedIn stays open and the messages lane runs"
-            : problem == BrowserStop.FeedDown ? $"{problem}; the rest of this run is held, and LinkedIn is not closed for the day: a down browser is not LinkedIn's stop"
+            : problem == BrowserStop.FeedDown && !named ? $"{problem}; the rest of this run is held, and LinkedIn is not closed for the day: a down browser is not LinkedIn's stop"
             : $"{problem}; LinkedIn is closed for the day as before";
         await share.AppendAsync($"{folder}/DONE.md", string.Create(CultureInfo.InvariantCulture, $"\nFeed read after the run (feedread.jsonl): {said}.\n"), ct);
         return problem;
