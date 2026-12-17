@@ -80,7 +80,7 @@ public sealed class ReplyScreenPass(IMergeStore store, IInboxReader inbox, IMess
             rowed.Add(["NA", .. row]);
             done = $"row {name}; ";
         }
-        done += archive is null ? "not archived: no archive this pass" : await archive.ArchiveAsync(id, ct) ? "archived" : "archive FAILED: INBOX still on it";
+        done += InboxRead.IsId(id) ? "left unread on LinkedIn" : archive is null ? "not archived: no archive this pass" : await archive.ArchiveAsync(id, ct) ? "archived" : "archive FAILED: INBOX still on it";
         await store.EnsureFolderAsync("inbox-pass/screened", ct);
         await store.AppendAsync(ReplyScreen.ScreenedPath(day), TrackerCsvText.Encode(ReplyScreen.Line(id, m, v, done)), ct);
         return done;

@@ -64,3 +64,15 @@ Held by `LowballEmailTests`, `DeclineHeldTests`, and the cases added to `PoliteN
 ## Addendum, 2026-12-17 (1.0.5.353): a step that happened counts in any words
 
 The review of the version before this one, and a read of every tracker row, found steps the new reading missed: "had a quick call yesterday", "phone screening happened", "after the interview process", "interview rounds booked for Tuesday". Nobody on the tracker had lost a hold to it, and each now counts, as does any call whose sentence says it was had, joined or spoken on. Three smaller things moved with it: a held no whose draft Gmail refuses is tried again the next pass instead of being marked done, a send missed twice is recorded as missed only once its text for Steve is built, and "remote 2 days a week and onsite 3 days a week" reads as three days on site. With LOWBALL_REPLY in shadow a drafter may still call a figure below his range, as shadow promises. Held by the cases added to `PoliteNoTests`, `DeclineHeldTests` and `LowballEmailTests`.
+
+## Addendum, @DATE@ (@VER@): LinkedIn's unread conversations are read at the source
+
+What stopped being true: that LinkedIn's notice mail is enough to know who wrote. On 12/17 an InMail stated an hourly rate under the ask with days on site and Steve had to answer it himself. LinkedIn sends every first InMail's mail from `inmail-hit-reply@linkedin.com`, which the pass drops as a machine's address, and it mails nothing at all for a message he opens on his phone before the batch goes, so no first InMail had ever become an item.
+
+1. **The box reads, the Function decides.** Once an hour the box opens the unread conversations in its own Chrome, at most ten, and writes one file each to `inbox-pass/linkedin-inbox`. It picks no class and sends nothing. Each pass settles every file once: a file that does not read, a blacklisted person or firm, a person whose message an item already covers, pay at or above the ask, and a sender the reply screen holds get one log line and no item.
+2. **Decline-only, the same path.** What is left becomes the decline-only item a notice would have made, except that its text is already in the marker, so the item opens no browser. The class checks, the gates, the caps, the ledger and the box's sender are the ones above, unchanged.
+3. **Not a no means unread.** The box sets a conversation it opened back to unread. Nothing about one marks it read but a sent no, and a no that a gate or a class check holds leaves one log line and no draft, because the conversation itself is still waiting for him in LinkedIn.
+4. **LINKEDIN_INBOX_READ** is on or shadow, and the health route reads it. Shadow lists what it would queue in `inbox-pass/would-inbox` and sets the file aside, so turning the switch on can read it again. The template keeps it in shadow.
+5. **A pair of rates is one figure.** "$42 per hour on W2 or $53 per hour on C2C" ran past the figure's forty characters, so that no would have been held; a figure is now up to sixty, and one written in capitals reads in lower case in the reply.
+
+Held by `LinkedInInboxTests`.

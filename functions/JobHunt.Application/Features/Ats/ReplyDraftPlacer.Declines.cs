@@ -120,7 +120,7 @@ public sealed partial class ReplyDraftPlacer
             log.Append($"{at} decline held for {id}: {reason}; the marker does not read, so no draft\n");
             return;
         }
-        if (await StaleAsync(to.Thread, ct) is { } stale)
+        if (!InboxRead.IsId(id) && await StaleAsync(to.Thread, ct) is { } stale)
         {
             await store.WriteAsync(DeclineRequest.HeldPath(id), held, ct);
             await store.WriteAsync(ReplyDraft.StalePath(id), TrackerCsvText.Encode($"{stale} {now:O}\n"), ct);
@@ -148,6 +148,14 @@ public sealed partial class ReplyDraftPlacer
         if (ReplyDraft.ReadWaiting(marker) is not { } waiting)
         {
             log.Append($"{at} decline held for {id}: {reason}; the marker does not read, so no draft item\n");
+            return;
+        }
+        if (InboxRead.IsId(id))
+        {
+            // A conversation the box read is never drafted: an item that did would open it, and opening marks it read.
+            await store.WriteAsync(ReplyDraft.SkippedPath(id), TrackerCsvText.Encode($"not a decided no: {reason} {now:O}\n"), ct);
+            await NoteAsync(new ReplyDraftRow(id, waiting.ThreadId, ReplyDraftRow.Skipped, ReplyDraft.Clip($"not a decided no: {reason}")), now, ct);
+            log.Append($"{at} no item for {id}: {reason}; left unread for Steve\n");
             return;
         }
         await store.EnsureFolderAsync(ReplyDraft.Ready, ct);

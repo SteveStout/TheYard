@@ -26,6 +26,12 @@ public sealed partial class ReplyDeclines
     /// <summary>His ask from FIT-NUMBERS.md, for the pass's cue on an unknown sender's mail.</summary>
     public Task<PayAsk> AskAsync(CancellationToken ct) => inputs.AskAsync(ct);
 
+    /// <summary>Whether BLACKLIST.md names a person or their firm, for a message that has no address of its own.</summary>
+    /// <param name="company">The firm their headline names, or empty.</param>
+    /// <param name="person">The person's name.</param>
+    /// <param name="ct">The pass's cancellation.</param>
+    public async Task<bool> BlacklistedAsync(string company, string person, CancellationToken ct) => (await inputs.BlacklistAsync(ct)).Hit(company, person) is not null;
+
     /// <summary>What an item's decided-no step is told: the switches, the target words and his ask.</summary>
     /// <param name="ct">The pass's cancellation.</param>
     public async Task<DeclineAsk> AskForItemAsync(CancellationToken ct) =>

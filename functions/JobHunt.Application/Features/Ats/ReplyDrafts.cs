@@ -30,6 +30,9 @@ public sealed record ReplyDraftPass(int Read, int Waiting, int Queued, int Alrea
 
     /// <summary>Decided nos sent and read back, or in shadow written as would-sends.</summary>
     public int Declined { get; init; }
+
+    /// <summary>Unread LinkedIn conversations the box read that became items, or in shadow would have.</summary>
+    public int Inbox { get; init; }
 }
 
 /// <summary>
@@ -89,6 +92,9 @@ public sealed partial class ReplyDrafts(IMergeStore store, IInboxReader inbox, I
 
     /// <summary>The decided nos (ReplyDeclines): the item's decline step, a red message as class C, a decline file before its draft.</summary>
     public ReplyDeclines? Declines { get; init; }
+
+    /// <summary>True when LINKEDIN_INBOX_READ reads on: an unread conversation the box read becomes a decline-only item. False, shadow: it is only listed.</summary>
+    public bool InboxOn { get; init; }
 
     /// <summary>One pass: queue an item for each waiting message, then place the drafts the items wrote.</summary>
     public async Task<ReplyDraftPass> RunAsync(CancellationToken ct)
@@ -228,22 +234,13 @@ public sealed partial class ReplyDrafts(IMergeStore store, IInboxReader inbox, I
                 continue;
             }
             waiting++;
-            // The item first, under a name the dispatcher does not read, then the marker, written aside and renamed over its
-            // name in one step, then the item's rename: a pass that stops before the marker is in place starts over, and one
-            // that stops after it finds the item waiting and renames it, once. The row comes last, so a queued row always
-            // means the item is in the queue.
-            await EnsureFolderAsync(ct);
-            await store.EnsureFolderAsync(ReplyDraft.Ready, ct);
-            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now, call: change?.Class, decline: Declines is null ? null : await Declines.AskForItemAsync(ct), only: !job || notice is not null)), ct);
-            await store.WriteAsync(ReplyDraft.MarkerTempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.MarkerText(reply, now, verdict.Flags)), ct);
-            await store.ReplaceAsync(ReplyDraft.MarkerTempPath(reply.Id), ReplyDraft.Marker(reply.Id), ct);
-            await store.ReplaceAsync(ReplyDraft.TempPath(reply.Id), ReplyDraft.ReadyPath(reply.Id), ct);
-            await NoteAsync(new ReplyDraftRow(reply.Id, reply.ThreadId, ReplyDraftRow.Queued), now, ct);
+            await QueueAsync(reply, change?.Class, !job || notice is not null, verdict.Flags, now, ct);
             withRow.Add(reply.Id);
             people.Add(reply);
             queued++;
             log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} queued {ReplyDraft.ReadyPath(reply.Id)} ({(drafts is null ? "dry" : "live")})\n");
         }
+        int inboxed = Declines is null ? 0 : await InboxAsync(new LinkedInInbox(store, Declines, screen, InboxOn && drafts is not null), log, now, ct);
         if (drafts is not null)
         {
             await placer.SettleDeclinesAsync(drafts, log, now, ct);
@@ -259,9 +256,9 @@ public sealed partial class ReplyDrafts(IMergeStore store, IInboxReader inbox, I
         }
         if (Rows is null)
         {
-            return new ReplyDraftPass(read, waiting, queued, already, placed, skipped) { Screened = screen.Screened, CallChanges = Calls?.Found ?? 0, Declined = Declines?.Count ?? 0 };
+            return new ReplyDraftPass(read, waiting, queued, already, placed, skipped) { Screened = screen.Screened, CallChanges = Calls?.Found ?? 0, Declined = Declines?.Count ?? 0, Inbox = inboxed };
         }
         Rows.Settle(window.Select(w => w.Id).Distinct(StringComparer.Ordinal).Count(withRow.Contains));
-        return new ReplyDraftPass(read, waiting, queued, already, placed, skipped, Rows.Rows, Rows.Mismatch, Rows.SqlErrors, screen.Screened) { CallChanges = Calls?.Found ?? 0, Declined = Declines?.Count ?? 0 };
+        return new ReplyDraftPass(read, waiting, queued, already, placed, skipped, Rows.Rows, Rows.Mismatch, Rows.SqlErrors, screen.Screened) { CallChanges = Calls?.Found ?? 0, Declined = Declines?.Count ?? 0, Inbox = inboxed };
     }
 }

@@ -215,7 +215,7 @@ public static partial class Lowball
     private static partial Regex FirstName();
 
     /// <summary>Their figure: a short line holding a digit, no question, no brace, no line break.</summary>
-    [GeneratedRegex(@"^(?=.*\d)[^\n?{}\[\]]{2,40}$")]
+    [GeneratedRegex(@"^(?=.*\d)[^\n?{}\[\]]{2,60}$")]
     private static partial Regex FigureShape();
 
     /// <summary>A role title as a sender writes one: letters, digits and a few joining marks, up to eighty characters.</summary>
