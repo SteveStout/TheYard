@@ -251,6 +251,7 @@ public sealed partial class ReplyDrafts(IMergeStore store, IInboxReader inbox, I
         int placed = drafts is null ? 0
             : Rows is { Broken: false } && settled is not null ? await placer.FromRowsAsync(drafts, log, names, now, ct)
             : await placer.FromFilesAsync(drafts, log, now, ct);
+        placed += placer.HeldPlaced;
         if (log.Length > 0)
         {
             await EnsureFolderAsync(ct);

@@ -187,9 +187,9 @@ public static partial class Lowball
         foreach (Match m in Days().Matches(r.Onsite ?? string.Empty))
         {
             string after = (r.Onsite ?? string.Empty)[(m.Index + m.Length)..];
-            if (AwayNext().IsMatch(after))
+            if (AwayNext().IsMatch(after) || AwayBefore().IsMatch((r.Onsite ?? string.Empty)[..m.Index]))
             {
-                continue;  // "1 day remote": the days at home are not the days on site
+                continue;  // "1 day remote", "remote 2 days": the days at home are not the days on site
             }
             string word = m.Groups["n"].Value.ToLowerInvariant();
             int n = char.IsDigit(word[0]) ? word[0] - '0' : Array.IndexOf(Numbers, word);
@@ -236,6 +236,9 @@ public static partial class Lowball
 
     [GeneratedRegex(@"^\s*(?:(?:a|per|/|each)\s*week\s*)?(?:of\s+)?(?:remote|from home|at home|wfh)\b", RegexOptions.IgnoreCase)]
     private static partial Regex AwayNext();
+
+    [GeneratedRegex(@"\b(?:remote|from home|at home|wfh)\s*:?\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex AwayBefore();
 
     [GeneratedRegex(@"\b(?:too low|below|under your|lower than|less than)\b", RegexOptions.IgnoreCase)]
     private static partial Regex TooLow();

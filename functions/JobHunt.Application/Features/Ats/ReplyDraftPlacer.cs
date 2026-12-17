@@ -158,7 +158,7 @@ public sealed partial class ReplyDraftPlacer(IMergeStore store, IInboxReader inb
             log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} not placed the draft for {id}: {why}\n");
             return false;
         }
-        if ((reply.Refused ?? (Declines is { } nos && nos.OnFor(ReplyDraft.IsLinkedIn(to.To)) && ReplyDraftBody.FreeDecline(reply.Prose) ? ReplyDraftBody.FreeNo : null)) is { } refused)
+        if ((reply.Refused ?? (Declines is { } nos && nos.OnFor(ReplyDraft.IsLinkedIn(to.To)) && ReplyDraftBody.FreeDecline(reply.Prose, nos.LowballOn) ? ReplyDraftBody.FreeNo : null)) is { } refused)
         {
             await RefuseAsync(id, marker, to, refused, log, now, ct);
             return false;
