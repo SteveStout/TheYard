@@ -107,7 +107,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
             closed = $"a gate could not be read: {failure.Message}";
         }
         closed ??= await guards.Desktop.EnsureChromeAsync(ct) ?? await BrowserWait.AfterBootAsync(guards, run, ct);
-        string? linkedInStop = await share.ExistsAsync(RunSlot.LinkedInClosed(day), ct) ? (await share.ReadAsync(RunSlot.LinkedInClosed(day), ct)).Trim() : null;
+        string? linkedInStop = await new ClosedDay(share, work.AfterInvites, guards.Time).StopAsync(run, async token => closed ?? await SecondDriverAsync(token) ?? await ladder.BeforeAsync(token), ct);
         foreach (Lane lane in lanes)
         {
             if (await AlreadyRanAsync(lane, run, ct))
