@@ -69,6 +69,31 @@ public sealed partial class PounceTickTests
         Assert.Equal(1L, handed.Counts["handed"]);
     }
 
+    [Theory]
+    [InlineData("https://www.okta.com/company/careers/job-listing/?gh_jid=8458121", "okta", "8458121", "https://job-boards.greenhouse.io/embed/job_app?for=okta&token=8458121")]
+    [InlineData("https://copilotiq.com/careers/?gh_jid=5324699007", "copilotiq", "5324699007", "https://job-boards.greenhouse.io/embed/job_app?for=copilotiq&token=5324699007")]
+    [InlineData("https://job-boards.greenhouse.io/onestream/jobs/4533401009", "onestream", "4533401009", "https://job-boards.greenhouse.io/onestream/jobs/4533401009")]
+    public async Task A_role_whose_board_sends_the_applicant_to_the_company_s_site_is_handed_off_with_the_form_the_box_can_fill(string url, string token, string id, string handed)
+    {
+        using var scratch = new Scratch();
+        var postings = new Postings();
+        postings.Add(1, Role() with { Url = url, BoardToken = token, PostingId = id }, Now.AddMinutes(-20), Now.AddMinutes(-31), "C# on .NET and Azure");
+        var tick = await new PounceTick(scratch.Store, postings, new Tracker(), new Book(postings), new Fixed(Now)).RunAsync(false, CancellationToken.None);
+        await PounceHandoffs.WriteAsync(scratch.Store, tick.Passed, PounceHandoff.Live, CancellationToken.None);
+
+        Assert.Contains($"\"url\":\"{handed}\"", scratch.Text("nightly/pounce/20261111-160500Z-1.json"), StringComparison.Ordinal);
+        Assert.Contains(handed, scratch.Text("dispatch/ready/10-pounce-1.md"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_fresh_read_takes_the_board_s_own_id_where_its_reader_looks_for_it()
+    {
+        string sql = (string)typeof(SqlPounceBook).Assembly.GetType("JobHunt.Infrastructure.Features.Jobs.PounceSql", throwOnError: true)!
+            .GetField("Fresh", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetRawConstantValue()!;
+        string[] columns = [.. sql[(sql.IndexOf("SELECT", StringComparison.Ordinal) + 6)..sql.IndexOf("FROM", StringComparison.Ordinal)].Split(',', StringSplitOptions.TrimEntries)];
+        Assert.Equal(("p.[BoardToken]", "p.[Country]", "p.[PostingId]"), (columns[2], columns[16], columns[17]));
+    }
+
     [Fact]
     public void A_role_passed_where_its_run_could_reach_the_morning_waits_for_seven_and_one_passed_by_day_does_not()
     {

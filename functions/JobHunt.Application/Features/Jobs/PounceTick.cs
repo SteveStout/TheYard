@@ -6,6 +6,7 @@ namespace JobHunt.Application.Features.Jobs;
 /// gets its row, passed or not, with the instant it went live; every passed role still untouched inside the 14-day
 /// watch is looked for a first touch in the tracker rows and campaign emails since the oldest of them went live; and on
 /// the tick that asks, one line for each of the last seven Central days. It sends nothing and touches no one. The
+/// role it passes is handed on with the address its form is at (JobsFiles.ApplyUrl), as the night's picker writes it. The
 /// whole tracker is read only on a tick with a fresh posting (RULE 50 and applied-already need it), the tracker rows
 /// since the oldest open role only on a tick with one, and a quiet tick reads neither.
 /// </summary>
@@ -78,7 +79,7 @@ public sealed class PounceTick(IMergeStore store, IJobsPostings postings, ITrack
             }
             var (live, known) = PounceClock.LiveAt(f.PublishedAt, f.FirstSeenAt);
             failed = failed is { Length: > 300 } ? failed[..300] : failed;
-            judged.Add((new PounceRole(f.Key, candidate.Company, live, known, f.FirstSeenAt, now, failed, verdict.BandFlag, PounceClock.BudgetFlag(live, today), f.CompanyKey), candidate.Title, candidate.Url));
+            judged.Add((new PounceRole(f.Key, candidate.Company, live, known, f.FirstSeenAt, now, failed, verdict.BandFlag, PounceClock.BudgetFlag(live, today), f.CompanyKey), candidate.Title, JobsFiles.ApplyUrl(candidate)));
         }
         return judged;
     }
