@@ -126,6 +126,13 @@ public static partial class LowballRules
         return null;
     }
 
+    /// <summary>The request with a client the message does not name, or one no plain company name, left out: the text then names the role.</summary>
+    /// <param name="request">The drafter's request.</param>
+    /// <param name="text">The message's text.</param>
+    public static DeclineRequest Named(DeclineRequest request, string text) =>
+        request.Client.Trim() is { Length: > 0 } client && ((text ?? string.Empty).Contains(client, StringComparison.OrdinalIgnoreCase) && ClientShape().IsMatch(client))
+            ? request : request with { Client = "" };
+
     private static bool Under((int Top, bool Hourly) pay, PayAsk ask) => pay.Hourly ? ask.Hourly is { } h && pay.Top < h : pay.Top < ask.Salary;
 
     private static decimal Amount(string digits, bool thousands) =>
@@ -133,6 +140,10 @@ public static partial class LowballRules
 
     [GeneratedRegex(@"(?<![\w$.,])(?<d>\$\s?)?(?<a>\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:\s*(?<ak>[kK])\b)?(?:\s*(?:-|to|\u2013)\s*\$?\s?(?<b>\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:\s*(?<bk>[kK])\b)?)?(?<unit>\s*(?:/\s*(?:hr|hour|h)\b|per\s+hour|an\s+hour|an\s+hr|hourly|/\s*(?:yr|year)\b|per\s+year|a\s+year|annually|annual))?(?!\s*%)", RegexOptions.IgnoreCase)]
     private static partial Regex Figure();
+
+    /// <summary>A company as a sender writes it: letters, digits and a few joining marks, up to sixty characters.</summary>
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9 .&/,'\-]{1,59}$")]
+    private static partial Regex ClientShape();
 
     [GeneratedRegex(@"\b(?:hr|hour|hourly)\b", RegexOptions.IgnoreCase)]
     private static partial Regex HourWord();

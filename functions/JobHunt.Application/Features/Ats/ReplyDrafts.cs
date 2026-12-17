@@ -234,7 +234,7 @@ public sealed partial class ReplyDrafts(IMergeStore store, IInboxReader inbox, I
             // means the item is in the queue.
             await EnsureFolderAsync(ct);
             await store.EnsureFolderAsync(ReplyDraft.Ready, ct);
-            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now, call: change?.Class, decline: Declines is null ? null : new DeclineAsk(Declines.On, await Declines.TargetsAsync(ct)) { LinkedInOn = Declines.LinkedInOn, LowballOn = Declines.LowballOn, Ask = await Declines.AskAsync(ct) }, only: !job || notice is not null)), ct);
+            await store.WriteAsync(ReplyDraft.TempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.Item(reply, drafts is not null, now, call: change?.Class, decline: Declines is null ? null : await Declines.AskForItemAsync(ct), only: !job || notice is not null)), ct);
             await store.WriteAsync(ReplyDraft.MarkerTempPath(reply.Id), TrackerCsvText.Encode(ReplyDraft.MarkerText(reply, now, verdict.Flags)), ct);
             await store.ReplaceAsync(ReplyDraft.MarkerTempPath(reply.Id), ReplyDraft.Marker(reply.Id), ct);
             await store.ReplaceAsync(ReplyDraft.TempPath(reply.Id), ReplyDraft.ReadyPath(reply.Id), ct);
@@ -246,7 +246,7 @@ public sealed partial class ReplyDrafts(IMergeStore store, IInboxReader inbox, I
         }
         if (drafts is not null)
         {
-            await placer.SettleDeclinesAsync(log, now, ct);
+            await placer.SettleDeclinesAsync(drafts, log, now, ct);
         }
         int placed = drafts is null ? 0
             : Rows is { Broken: false } && settled is not null ? await placer.FromRowsAsync(drafts, log, names, now, ct)

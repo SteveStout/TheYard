@@ -82,12 +82,12 @@ public sealed class LowballTests
         Assert.Equal(DeclineOutcome.Sent, result.Outcome);
         var mail = Assert.Single(sender.Sent);
         string code = DeclineLedger.Read(scratch.Text(DeclineLedger.SentPath(Day)))[^1].Code;
-        Assert.Equal($"Ravi,\n\nThank you for getting the details so quickly.\n\nThe $130K-$160K sits below my range.\n\nI am targeting remote Staff and Lead roles, and I am also open to engineering management.\n\nMy portfolio and resume are here.\nhttps://theyard.stevenstout.biz/?view=review&r={code}\n\n{Lowball.KeepInMind}\n\nHave a wonderful week,\nSteve", mail.Text);
+        Assert.Equal($"Ravi,\n\nGood afternoon!\n\nThank you for getting the range and for being straight with me. $130K-$160K sits below my range.\n\n{Lowball.KeepWorking} {Lowball.RemoteTargets}\n\n{Lowball.NextOne}\n\nMy portfolio and resume are here.\nhttps://theyard.stevenstout.biz/?view=review&r={code}\n\nHave a wonderful week,\nSteve", mail.Text);
         Assert.Contains("<div><b>My portfolio and resume are here.</b></div>", mail.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("google.com/url", mail.Html, StringComparison.Ordinal);
         Assert.Equal("t1", mail.ThreadId);
         string row = File.ReadAllText(Directory.GetFiles(Path.Combine(scratch.Root, "inbox", "tracker-inbox"))[0]);
-        Assert.Contains("below-range reply LOWBALL-v1", row, StringComparison.Ordinal);
+        Assert.Contains("below-range reply LOWBALL-v2", row, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class LowballTests
         var result = await Declines(scratch, sender, new Inbox()).TryAsync(Email("e1", "t1", "ravi.moss@corvane.test", "Ravi Moss", request.Quote, request), Now, CancellationToken.None);
 
         Assert.Equal(DeclineOutcome.Sent, result.Outcome);
-        Assert.StartsWith("Ravi,\n\nThank you for thinking of me for the Senior Software Engineer role.\n\nThe $170K sits below my range.", sender.Sent[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("Ravi,\n\nGood afternoon!\n\nThank you for thinking of me for the Senior Software Engineer role. $170K sits below my range.", sender.Sent[0].Text, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -183,7 +183,7 @@ public sealed class LowballTests
     [MemberData(nameof(Texts))]
     public void Every_rendered_text_has_no_dash_no_number_of_his_no_pass_one_question_and_the_portfolio_link(DeclineRequest request, bool steve)
     {
-        foreach (string text in new[] { Lowball.LinkedIn(request, steve, "abc123"), Lowball.Email(request, steve, "Hi", "abc123").Text })
+        foreach (string text in new[] { Lowball.LinkedIn(request, steve, "abc123"), Lowball.Email(request, steve, "Hi", "abc123", Now).Text })
         {
             Assert.Empty(Lowball.Check(text, request, "abc123"));
             Assert.DoesNotContain('\u2014', text);

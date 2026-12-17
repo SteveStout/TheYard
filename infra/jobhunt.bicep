@@ -363,6 +363,10 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // channel whose own switch is on, door open, in a thread he has written in too; anything else is shadow, which
         // writes the would-send and drafts as before.
         { name: 'LOWBALL_REPLY', value: 'shadow' }
+        // MARK_READ_ON_DECLINE (ReplyDeclines.Marks): 'on' marks the message an emailed no answered read and labels its
+        // thread "Polite no sent", once Sent shows the no; never archives or deletes. Anything else is shadow, which logs
+        // what it would mark.
+        { name: 'MARK_READ_ON_DECLINE', value: 'shadow' }
         // DRAFT_SWEEP (DraftSweepPass): 'on' deletes a Gmail draft the Function placed itself once it is dead (a machine
         // recipient, seven days unsent, a note to Steve, or a thread he answered) and nobody edited it; anything else is
         // shadow, which writes inbox-pass/would-retire/<day>.tsv and deletes nothing.

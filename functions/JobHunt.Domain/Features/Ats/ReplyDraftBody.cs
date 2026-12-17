@@ -39,6 +39,9 @@ public static partial class ReplyDraftBody
     /// <summary>No sign-off word, or the line after it is not exactly the name.</summary>
     public const string SignOffWrong = "sign-off";
 
+    /// <summary>A no or a below-range reply a drafter wrote in its own words: those go out only in their class's fixed text.</summary>
+    public const string FreeNo = "a no in free text; write its decline file, the Function reads the gates and the words are fixed";
+
     /// <summary>The name every email signs.</summary>
     public const string Name = "Steve";
 
@@ -74,6 +77,13 @@ public static partial class ReplyDraftBody
     /// <summary>True when a bracketed note to Steve or an OBJECTIVE line sits in the text; the drop folder (DraftDrop) refuses on the same two.</summary>
     /// <param name="text">The body as it would be placed.</param>
     public static bool HoldsNote(string text) => Note().IsMatch(text) || Objective().IsMatch(text);
+
+    /// <summary>
+    /// Whether a draft's own words are a no or a below-range reply: "I will pass", "going to pass", "pass on this one" (never
+    /// "pass it along" or "pass my resume to"), or a figure called below his range.
+    /// </summary>
+    /// <param name="prose">The draft's prose.</param>
+    public static bool FreeDecline(string prose) => Passing().IsMatch(prose ?? string.Empty) || BelowRange().IsMatch(prose ?? string.Empty);
 
     /// <summary>
     /// The mail for a draft that may be placed: its prose with the one link carrying the code after the drafter's lead-in
@@ -121,6 +131,12 @@ public static partial class ReplyDraftBody
 
     [GeneratedRegex(@"stevenstout\.biz|linkedin\.com/in/stevenwstout|google\.com/url", RegexOptions.IgnoreCase)]
     private static partial Regex TypedLink();
+
+    [GeneratedRegex(@"\b(?:will|going to|have to|need to|must|should)\s+pass\b(?!\s+(?:it|them|that|along|your|my|his|her|their|you)\b)|\bpass(?:ing)?\s+on\s+(?:this|that|the|it)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Passing();
+
+    [GeneratedRegex(@"\b(?:is|sits|are|falls|comes in)\s+(?:below|under)\s+my\s+range\b", RegexOptions.IgnoreCase)]
+    private static partial Regex BelowRange();
 
     [GeneratedRegex(@"\*\*([^*\n]+)\*\*")]
     private static partial Regex Bold();

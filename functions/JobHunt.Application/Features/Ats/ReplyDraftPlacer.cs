@@ -80,7 +80,7 @@ public sealed partial class ReplyDraftPlacer(IMergeStore store, IInboxReader inb
                 continue;
             }
             if (Declines is not null && names.Contains($"{id}.decline.json") && !names.Contains($"{id}.decline.held") && names.Contains($"{id}.md")
-                && await DeclineAsync(id, names.Contains($"{id}.draft.md"), log, now, ct))
+                && await DeclineAsync(writer, id, names.Contains($"{id}.draft.md"), log, now, ct))
             {
                 continue;
             }
@@ -118,7 +118,7 @@ public sealed partial class ReplyDraftPlacer(IMergeStore store, IInboxReader inb
             string id = file.Name[..^".decline.json".Length];
             if (!names.Contains($"{id}.decline.held") && !names.Contains($"{id}.placed") && !names.Contains($"{id}.stale") && names.Contains($"{id}.md"))
             {
-                await DeclineAsync(id, names.Contains($"{id}.draft.md"), log, now, ct);
+                await DeclineAsync(writer, id, names.Contains($"{id}.draft.md"), log, now, ct);
             }
         }
         foreach (MergeEntry file in listed.Where(f => f.Name.EndsWith(".draft.md", StringComparison.Ordinal)).OrderBy(f => f.Name, StringComparer.Ordinal))
@@ -158,15 +158,21 @@ public sealed partial class ReplyDraftPlacer(IMergeStore store, IInboxReader inb
             log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} not placed the draft for {id}: {why}\n");
             return false;
         }
-        if (reply.Refused is { } refused)
+        if ((reply.Refused ?? (Declines is { } nos && nos.OnFor(ReplyDraft.IsLinkedIn(to.To)) && ReplyDraftBody.FreeDecline(reply.Prose) ? ReplyDraftBody.FreeNo : null)) is { } refused)
         {
             await RefuseAsync(id, marker, to, refused, log, now, ct);
             return false;
         }
-        bool linkedIn = ReplyDraft.IsLinkedIn(to.To);
         string? code = reply.NoLinks ? null : RefCodes.New(taken ??= await codes.TakenAsync(ct));
-        var mail = ReplyDraftBody.Mail(reply, code);
-        if (code is not null)
+        await PutAsync(writer, id, marker, to, ReplyDraftBody.Mail(reply, code), code, log, now, ct);
+        return true;
+    }
+
+    /// <summary>A reply's mail into its thread's drafts, or on a LinkedIn relay made ready to paste, with its code spooled, its placed file and its row.</summary>
+    private async Task PutAsync(IReplyDraftWriter writer, string id, string marker, ThreadReply to, ReplyMail mail, string? code, StringBuilder log, DateTimeOffset now, CancellationToken ct)
+    {
+        bool linkedIn = ReplyDraft.IsLinkedIn(to.To);
+        if (!string.IsNullOrEmpty(code))
         {
             string person = ReplyDraft.MarkerFields(marker).GetValueOrDefault("name") is { Length: > 0 } name ? name : to.To;
             await codes.SpoolAsync(code, person, "", linkedIn ? "LinkedIn" : "Email", to.Thread, ReplyDraft.CodeLane, now, ct);
@@ -177,7 +183,7 @@ public sealed partial class ReplyDraftPlacer(IMergeStore store, IInboxReader inb
             await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"{ReplyDraft.LinkedInReady} {now:O}\n"), ct);
             await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Placed, ReplyDraft.LinkedInReady), now, ct);
             log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} {ReplyDraft.LinkedInReady} for {id} at {ReplyDraft.LinkedInPath(id)}, no Gmail draft\n");
-            return true;
+            return;
         }
         string draftId = await writer.CreateDraftAsync(to, mail, ct);
         await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"{draftId} {now:O}\n"), ct);
@@ -185,7 +191,6 @@ public sealed partial class ReplyDraftPlacer(IMergeStore store, IInboxReader inb
         await store.AppendAsync(CallWatchPass.PlacedPath, TrackerCsvText.Encode($"{draftId}\t{DraftDrop.Hash(CallWatchPass.Normal(mail.Html))}\t{id}\n"), ct);
         await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Placed, DraftId: draftId), now, ct);
         log.Append($"{CentralClock.Local(now):yyyy-MM-dd HH:mm} placed the draft for {id} in its thread, not sent\n");
-        return true;
     }
 
     /// <summary>
@@ -201,11 +206,15 @@ public sealed partial class ReplyDraftPlacer(IMergeStore store, IInboxReader inb
             string closed = $"not placed: {reason}";
             await store.WriteAsync(ReplyDraft.StalePath(id), TrackerCsvText.Encode($"{closed} {now:O}\n"), ct);
             await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Stale, closed), now, ct);
-            log.Append($"{at} {closed}, the draft for {id} was refused a second time and closes; nothing reaches the card\n");
+            if (reason == ReplyDraftBody.FreeNo && ReplyDraft.ReadWaiting(marker) is { } unwritten && await store.ExistsAsync(ReplyDraft.Card, ct))
+            {
+                await store.AppendAsync(ReplyDraft.Card, TrackerCsvText.Encode(ReplyDraft.UnwrittenLine(unwritten)), ct);
+            }
+            log.Append($"{at} {closed}, the draft for {id} was refused a second time and closes; nothing reaches the card but a line for a no\n");
             return;
         }
         await store.EnsureFolderAsync(ReplyDraft.Ready, ct);
-        await store.WriteAsync(ReplyDraft.FixTempPath(id), TrackerCsvText.Encode(ReplyDraft.Item(waiting, live: true, now, reason)), ct);
+        await store.WriteAsync(ReplyDraft.FixTempPath(id), TrackerCsvText.Encode(ReplyDraft.Item(waiting, live: true, now, reason, decline: reason == ReplyDraftBody.FreeNo && Declines is { } nos ? await nos.AskForItemAsync(ct) : null)), ct);
         await store.ReplaceAsync(ReplyDraft.FixTempPath(id), ReplyDraft.FixReadyPath(id), ct);
         await store.ReplaceAsync(ReplyDraft.DraftPath(id), ReplyDraft.RefusedPath(id), ct);
         await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Queued, $"needs fix: {reason}"), now, ct);

@@ -52,6 +52,9 @@ public sealed record DeclineRequest(DeclineClass Class, string Role, string Firs
     /// <summary>B: the sentence of the message stating days in person or on site, copied exactly, or empty.</summary>
     public string Onsite { get; init; } = "";
 
+    /// <summary>B: the company the role is at, as the thread writes it ("Fenn/Morrow"), or empty.</summary>
+    public string Client { get; init; } = "";
+
     /// <summary>B on LinkedIn: true when the item read a message of Steve's in the conversation (email reads its thread itself).</summary>
     public bool SteveWrote { get; init; }
 
@@ -68,7 +71,7 @@ public sealed record DeclineRequest(DeclineClass Class, string Role, string Firs
 
     /// <summary>
     /// The file read, or null when it does not read: a JSON object with class "A", "B", "P", "R", "H" or "C", first_name and
-    /// quote, each a non-empty string; role for A and B, and figure for B (onsite and steve_wrote when they apply); offer for P; channel, reason and earlier for R; place for H (days
+    /// quote, each a non-empty string; role for A and B, and figure for B (onsite, client and steve_wrote when they apply); offer for P; channel, reason and earlier for R; place for H (days
     /// a number, or none); for C the thread fields too. A drafter's file naming C is not read: only the pass hands a
     /// message over as RED.
     /// </summary>
@@ -111,7 +114,7 @@ public sealed record DeclineRequest(DeclineClass Class, string Role, string Firs
                     Subject = Field("subject"), InReplyTo = Field("in_reply_to"), Thread = Field("thread"), To = Field("to"), Name = Field("name"),
                     Offer = Field("offer"), Channel = Field("channel"), Reason = Field("reason"), Condition = Field("condition"), Earlier = Field("earlier"),
                     Days = days, Place = Field("place"), ThreadUrl = Field("thread_url"),
-                    Figure = Field("figure"), Onsite = Field("onsite"), SteveWrote = steve,
+                    Figure = Field("figure"), Onsite = Field("onsite"), Client = Field("client"), SteveWrote = steve,
                 }
                 : null;
         }

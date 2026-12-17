@@ -82,7 +82,7 @@ public sealed class ReplyDeclineTests
         Assert.Contains(ReplyDraft.DeclineStep, scratch.Text(ReplyDraft.ReadyPath(mail.Id)), StringComparison.Ordinal);
         Assert.Contains("REPLY_DECLINE is shadow", scratch.Text(ReplyDraft.ReadyPath(mail.Id)), StringComparison.Ordinal);
         string html = scratch.Text(DeclineLedger.WouldHtml(new DateOnly(2026, 12, 8), mail.Id));
-        Assert.Contains(kind == "A" ? DeclineTemplate.OffTargetLine : Lowball.FigureLine("$65 an hour"), html, StringComparison.Ordinal);
+        Assert.Contains(kind == "A" ? DeclineTemplate.OffTargetLine : "$65 an hour sits below my range.", html, StringComparison.Ordinal);
         Assert.Single(DeclineLedger.Read(scratch.Text(DeclineLedger.WouldPath(new DateOnly(2026, 12, 8)))));
         Assert.Single(drafts.Made);
         Assert.Equal(1, second.Declined);
@@ -145,22 +145,22 @@ public sealed class ReplyDeclineTests
     }
 
     [Fact]
-    public async Task On_a_held_no_becomes_a_draft_item_once_and_nothing_is_sent()
+    public async Task On_a_held_no_goes_to_Drafts_in_its_own_text_once_and_nothing_is_sent()
     {
         using var scratch = Folder();
         var sender = new Sender();
+        var drafts = new Drafts();
         var steve = Rust with { Id = "m0", From = Steve, At = Now.AddDays(-1) };
         await Pass(scratch, [steve, Rust], on: true, sender).RunAsync(CancellationToken.None);
         scratch.Write(ReplyDraft.Marker("m1"), ReplyDraft.MarkerText(new WaitingReply("m1", "t1", "pat@gridwise.test", "Pat Lane", "Rust contract", Rust.At, RustText), Now));
         scratch.Write(DeclineRequest.Path("m1"), ADecline);
-        await Pass(scratch, [steve, Rust], on: true, sender, at: Now.AddMinutes(5)).RunAsync(CancellationToken.None);
+        await Pass(scratch, [steve, Rust], on: true, sender, at: Now.AddMinutes(5), drafts: drafts).RunAsync(CancellationToken.None);
 
         Assert.Empty(sender.Sent);
         Assert.Contains("Steve has written in the thread", scratch.Text(DeclineRequest.HeldPath("m1")), StringComparison.Ordinal);
-        string item = scratch.Text(ReplyDraft.HeldReadyPath("m1"));
-        Assert.Contains("## Decline held", item, StringComparison.Ordinal);
-        Assert.DoesNotContain(ReplyDraft.DeclineStep, item, StringComparison.Ordinal);
-        Assert.Contains("Lane: replydraft-m1-draft", item, StringComparison.Ordinal);
+        Assert.Single(drafts.Made);
+        Assert.False(scratch.Has(ReplyDraft.HeldReadyPath("m1")));
+        Assert.Contains(DeclineTemplate.OffTargetLine, scratch.Text(ReplyDraft.HeldNotePath("m1", Now.AddMinutes(5))), StringComparison.Ordinal);
     }
 
     public static TheoryData<string, string, string, string, string> NeverCases => new()

@@ -8,10 +8,10 @@ public sealed partial class ReplyDraftPlacer
     /// <summary>
     /// One message whose item wrote a decline file. Email in shadow waits for the item's draft, writes the would-send, and
     /// answers false so the draft is placed as today; a LinkedIn no in shadow is written at once, since a decline-only item
-    /// drafts nothing. On sends it (email) or queues it for the box (LinkedIn), or, held, writes the message again as a
-    /// draft item; it answers true, so no draft is placed beside it this pass.
+    /// drafts nothing. On sends it (email) or queues it for the box (LinkedIn), or, held, puts the class's own text in
+    /// Drafts for Steve's send; it answers true, so no drafter's draft is placed beside it this pass.
     /// </summary>
-    private async Task<bool> DeclineAsync(string id, bool drafted, StringBuilder log, DateTimeOffset now, CancellationToken ct)
+    private async Task<bool> DeclineAsync(IReplyDraftWriter writer, string id, bool drafted, StringBuilder log, DateTimeOffset now, CancellationToken ct)
     {
         bool linkedIn = ReplyDraft.ReadMarker(TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct))) is { } to && ReplyDraft.IsLinkedIn(to.To);
         var target = await DeclineTargetAsync(id, ct);
@@ -29,15 +29,15 @@ public sealed partial class ReplyDraftPlacer
             }
             return on;
         }
-        return await AfterDeclineAsync(id, target.To.Thread, await Declines.TryAsync(target, now, ct), log, now, ct, linkedIn, on);
+        return await AfterDeclineAsync(writer, id, target.To.Thread, await Declines.TryAsync(target, now, ct), log, now, ct, linkedIn, on);
     }
 
     /// <summary>
     /// The decided nos still pending from earlier passes, `on` only: one read back is stamped and closes its message, a
-    /// retry that went is pending again, and a second miss or a gate that holds the retry becomes the draft item. A RED
+    /// retry that went is pending again, and a second miss or a gate that holds the retry becomes the class's text in Drafts. A RED
     /// one has no item and is only logged.
     /// </summary>
-    public async Task SettleDeclinesAsync(StringBuilder log, DateTimeOffset now, CancellationToken ct)
+    public async Task SettleDeclinesAsync(IReplyDraftWriter writer, StringBuilder log, DateTimeOffset now, CancellationToken ct)
     {
         if (Declines is not { On: true } declines)
         {
@@ -51,11 +51,11 @@ public sealed partial class ReplyDraftPlacer
                 continue;
             }
             await ensureFolder(ct);
-            await AfterDeclineAsync(id, null, result, log, now, ct, false, declines.On);
+            await AfterDeclineAsync(writer, id, null, result, log, now, ct, false, declines.On);
         }
     }
 
-    private async Task<bool> AfterDeclineAsync(string id, string? thread, DeclineResult result, StringBuilder log, DateTimeOffset now, CancellationToken ct, bool linkedIn, bool on)
+    private async Task<bool> AfterDeclineAsync(IReplyDraftWriter writer, string id, string? thread, DeclineResult result, StringBuilder log, DateTimeOffset now, CancellationToken ct, bool linkedIn, bool on)
     {
         string at = CentralClock.Local(now).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string what = $"{ReplyDeclines.VersionOf(result.Class, linkedIn)} ({result.Class})";
@@ -75,7 +75,7 @@ public sealed partial class ReplyDraftPlacer
             case DeclineOutcome.Sent:
                 await store.WriteAsync(ReplyDraft.PlacedPath(id), TrackerCsvText.Encode($"declined {what} {now:O}\n"), ct);
                 await NoteAsync(new ReplyDraftRow(id, thread, ReplyDraftRow.Placed, ReplyDraft.Clip($"declined: {what}, read back in Sent")), now, ct);
-                log.Append($"{at} sent the polite no {what} for {id}, read back in Sent; no draft\n");
+                log.Append($"{at} sent the polite no {what} for {id}, read back in Sent; {result.Mark}; no draft\n");
                 return true;
             case DeclineOutcome.Would:
                 log.Append($"{at} would send the polite no {what} for {id} ({setting} shadow); the draft is placed as today\n");
@@ -91,12 +91,48 @@ public sealed partial class ReplyDraftPlacer
                     log.Append($"{at} would hold the polite no for {id}: {result.Reason} ({setting} shadow); the draft is placed as today\n");
                     return false;
                 }
+                if (result.Reply is { } reply)
+                {
+                    await PlaceHeldAsync(writer, id, what, result.Reason, reply, log, now, ct);
+                    return true;
+                }
                 await HoldDeclineAsync(id, result.Reason, log, now, ct);
                 return true;
         }
     }
 
-    /// <summary>A decided no held in `on`: the message is written again as a draft item, once, and the row stays queued for its draft.</summary>
+    /// <summary>
+    /// A decided no a gate held in `on`: the class's own checked text goes into the thread's drafts (a LinkedIn one is made
+    /// ready to paste) for Steve's send, with the gate named in its DONE note and on TODAY.md. No drafter writes it again. A
+    /// thread he has answered, or that holds another draft, gets none.
+    /// </summary>
+    private async Task PlaceHeldAsync(IReplyDraftWriter writer, string id, string what, string reason, HeldReply reply, StringBuilder log, DateTimeOffset now, CancellationToken ct)
+    {
+        string at = CentralClock.Local(now).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        string marker = TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct));
+        await store.WriteAsync(DeclineRequest.HeldPath(id), TrackerCsvText.Encode($"{reason} {now:O}\n"), ct);
+        if (ReplyDraft.ReadMarker(marker) is not { } to || ReplyDraft.ReadWaiting(marker) is not { } waiting)
+        {
+            log.Append($"{at} decline held for {id}: {reason}; the marker does not read, so no draft\n");
+            return;
+        }
+        if (await StaleAsync(to.Thread, ct) is { } stale)
+        {
+            await store.WriteAsync(ReplyDraft.StalePath(id), TrackerCsvText.Encode($"{stale} {now:O}\n"), ct);
+            await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Stale, stale), now, ct);
+            log.Append($"{at} decline held for {id}: {reason}; no draft, {stale}\n");
+            return;
+        }
+        log.Append($"{at} decline held for {id}: {reason}; its own text, {what}, goes to Drafts for Steve's send\n");
+        await PutAsync(writer, id, marker, to, new ReplyMail(reply.Text, reply.Mail?.Html ?? ""), reply.Code, log, now, ct);
+        await store.WriteAsync(ReplyDraft.HeldNotePath(id, now), TrackerCsvText.Encode(ReplyDraft.HeldNote(waiting, what, reason, reply.Text)), ct);
+        if (await store.ExistsAsync(ReplyDraft.Card, ct))
+        {
+            await store.AppendAsync(ReplyDraft.Card, TrackerCsvText.Encode(ReplyDraft.HeldLine(waiting, what, reason)), ct);
+        }
+    }
+
+    /// <summary>A no that is no decided no after all (its class or render check failed): the message is written again as a draft item, once, and the row stays queued for its draft.</summary>
     private async Task HoldDeclineAsync(string id, string reason, StringBuilder log, DateTimeOffset now, CancellationToken ct)
     {
         string at = CentralClock.Local(now).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);

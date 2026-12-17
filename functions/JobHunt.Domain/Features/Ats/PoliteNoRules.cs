@@ -77,36 +77,60 @@ public static partial class PoliteNoRules
 
     /// <summary>
     /// Whether the tracker shows a live process at the company: a row of the same company, under 60 days old, whose
-    /// Communication or Notes says call, interview, phone screen or submittal.
+    /// Communication or Notes shows a real step (Engaged). A row of the thread the no answers never counts: a no is not
+    /// held by the conversation it closes, only by another role or thread at the company (for an agency, the agency).
     /// </summary>
     /// <param name="companies">The sender's companies.</param>
     /// <param name="tracker">The tracker's rows.</param>
     /// <param name="day">The Central day.</param>
-    public static bool LiveProcess(IReadOnlyList<string> companies, IReadOnlyList<string[]> tracker, DateOnly day) =>
+    /// <param name="thread">The thread the no answers, as the tracker's notes name it; empty counts every row.</param>
+    public static bool LiveProcess(IReadOnlyList<string> companies, IReadOnlyList<string[]> tracker, DateOnly day, string thread = "") =>
         tracker.Where(r => r.Length >= 7 && companies.Any(c => c.Trim().Length > 0 && Shared.Applications.ApplicationCap.Same(r[2], c)))
             .Where(r => DateOnly.TryParse(r[4].Trim(), CultureInfo.GetCultureInfo("en-US"), DateTimeStyles.None, out var when) && day.DayNumber - when.DayNumber <= Days)
+            .Where(r => thread.Trim().Length == 0 || !r[6].Contains(thread.Trim(), StringComparison.OrdinalIgnoreCase))
             .Any(r => Engaged(r[3]) || Engaged(r[6]));
 
     /// <summary>
     /// Whether a tracker cell says a call, an interview, a phone screen or a submittal happened or is booked: a match the
     /// same clause says there is none of ("hold any submittal", "no call", "asked for a call", "before any interview") does
-    /// not count.
+    /// not count, nor does a question about their interview process, the records lane's "no row from a named person" list,
+    /// "Steve's call" or "the hiring call", or a call only proposed ("Schedule a phone call", "a bad time for a call?", "a
+    /// call may take a week") in a sentence that never says it was booked, accepted or held.
     /// </summary>
     /// <param name="cell">The Communication or Notes cell.</param>
     public static bool Engaged(string cell)
     {
-        string text = cell ?? string.Empty;
+        string text = (cell ?? string.Empty).Replace("(a reply, a screen, a call or an interview)", string.Empty, StringComparison.OrdinalIgnoreCase);
         foreach (Match m in EngagedWord().Matches(text))
         {
             string before = text[Math.Max(0, m.Index - 40)..m.Index];
             int cut = before.LastIndexOfAny(['.', ';', ',', '(', ')', '|']);
-            if (!Negated().IsMatch(cut >= 0 ? before[(cut + 1)..] : before))
+            if (!Negated().IsMatch(cut >= 0 ? before[(cut + 1)..] : before) && !OnlyWords(text, m, before))
             {
                 return true;
             }
         }
         return false;
     }
+
+    /// <summary>Whether a match is no step: an interview's process asked about, a decision called a call, or a call proposed and never settled in its sentence.</summary>
+    private static bool OnlyWords(string text, Match m, string before)
+    {
+        string after = text[(m.Index + m.Length)..Math.Min(text.Length, m.Index + m.Length + 60)];
+        if (!m.Value.StartsWith("call", StringComparison.OrdinalIgnoreCase))
+        {
+            return m.Value.StartsWith("interview", StringComparison.OrdinalIgnoreCase) && Process().IsMatch(after);
+        }
+        if (Decision().IsMatch(before))
+        {
+            return true;
+        }
+        int from = text.LastIndexOfAny(Stops, m.Index) + 1;
+        int to = text.IndexOfAny(Stops, m.Index + m.Length);
+        return (ProposedBefore().IsMatch(before) || ProposedAfter().IsMatch(after)) && !Settled().IsMatch(text[from..(to < 0 ? text.Length : to)]);
+    }
+
+    private static readonly char[] Stops = ['.', ';', '|', '?'];
 
     /// <summary>Whether the person is a named referral or a friend: responders.md names them, or a tracker row of theirs says referral, referred, intro or friend.</summary>
     /// <param name="name">The sender's name.</param>
@@ -120,14 +144,22 @@ public static partial class PoliteNoRules
                 || tracker.Any(r => r.Length >= 7 && Person(r[1]) == person && Friend().IsMatch(r[6])));
     }
 
-    /// <summary>A person's name for matching: the display name before a comma (a credential) or " via LinkedIn", lower case.</summary>
+    /// <summary>
+    /// A person's name for matching, lower case: the display name with " via LinkedIn" dropped, "Last, First" turned round
+    /// when one word stands before the comma, and anything else after a comma (a credential) dropped.
+    /// </summary>
     /// <param name="name">The name.</param>
     public static string Person(string name)
     {
         string n = (name ?? string.Empty).Replace(" via LinkedIn", "", StringComparison.OrdinalIgnoreCase);
         int comma = n.IndexOf(',', StringComparison.Ordinal);
-        return (comma >= 0 ? n[..comma] : n).Trim().ToLowerInvariant();
+        string before = (comma >= 0 ? n[..comma] : n).Trim();
+        string after = comma >= 0 ? n[(comma + 1)..].Trim() : "";
+        return (before.Length > 0 && !before.Contains(' ', StringComparison.Ordinal) && FirstName().IsMatch(after) ? $"{after} {before}" : before).ToLowerInvariant();
     }
+
+    [GeneratedRegex(@"^[A-Z][a-z][A-Za-z'\-]*$")]
+    private static partial Regex FirstName();
 
     private static readonly string[] Number = ["", "one", "two", "three", "four", "five"];
 
@@ -150,6 +182,21 @@ public static partial class PoliteNoRules
 
     [GeneratedRegex(@"\b(?:hold|holds|held off|no|not|never|without|until|before|ask(?:s|ed|ing)? for|wants?|instead of)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Negated();
+
+    [GeneratedRegex(@"^\s+(?:process|steps?|rounds?|stages?)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Process();
+
+    [GeneratedRegex(@"(?:\b(?:steve['\u2019]?s|his|her|their|hiring|judgment|on)\s+|\bon-)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Decision();
+
+    [GeneratedRegex(@"\b(?:schedule|scheduling|book|set up|propos\w*|offer\w*|suggest\w*|optional|request\w*|invit\w*|open to|open for|time for|quick|hop on|jump on|connect on|get on|intake|pass on|if they|may|might|would|could)\b[^.;|?]{0,40}$", RegexOptions.IgnoreCase)]
+    private static partial Regex ProposedBefore();
+
+    [GeneratedRegex(@"^['\u2019""]?\s*(?:ask|request|invite|link|offer\w*|propos\w*|suggest\w*|may|might|could|would|by appointment)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ProposedAfter();
+
+    [GeneratedRegex(@"(?<!\b(?:never|not|not yet|no|yet to be) )\b(?:booked|confirmed|scheduled|accepted|held|took place|completed)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Settled();
 
     [GeneratedRegex(@"\b(?:referral|referred|intro(?:duced|duction)?|friend)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Friend();
