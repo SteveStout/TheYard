@@ -30,7 +30,7 @@ public sealed class WatchDark(IMergeStore store)
     public async Task<IReadOnlyList<string>> RunAsync(DateTimeOffset now, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(CentralClock.Local(now));
-        var reads = await ReadAsync(today, ct);
+        var reads = await ReadAsync(today, ct) with { Hour = CentralClock.Local(now).Hour };
         var dark = DarkLanes.Lines(reads, today);
         string before = await TextAsync(Path, ct);
         string after = Render(before, dark);

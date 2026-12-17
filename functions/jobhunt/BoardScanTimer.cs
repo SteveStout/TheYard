@@ -59,8 +59,8 @@ public sealed class BoardScanTimer(IMergeStore store, IHttpClientFactory http, T
             await store.EnsureFolderAsync("campaign", ct);
             await store.AppendAsync(CampaignSend.PassLog, TrackerCsvText.Encode($"{local:yyyy-MM-dd HH:mm:ss} scan: {scan} | boards: {imported} | {seeded} | {pages}\r\n"), ct);
             log.LogInformation("board scan: {Scan} | {Imported} | {Seeded} | {Pages}", scan, imported, seeded, pages);
-            bool blocked = scan.Contains("postings blocked: no_postings", StringComparison.Ordinal);
-            run.Came(scan.StartsWith("FAILED", StringComparison.Ordinal) ? "failed" : blocked ? "blocked" : "success", blocked ? "no_postings" : "scanned");
+            string outcome = Outcome(scan);
+            run.Came(outcome, outcome == "blocked" ? "no_postings" : "scanned");
         }
         catch (Exception ex)
         {
@@ -72,6 +72,11 @@ public sealed class BoardScanTimer(IMergeStore store, IHttpClientFactory http, T
             RunLines.Write(log, run, time.GetUtcNow());
         }
     }
+
+    /// <summary>A scan line's outcome, the 1 AM line's and a carry line's alike: FAILED first, then postings blocked, else success.</summary>
+    /// <param name="scan">The scan's line.</param>
+    public static string Outcome(string scan) =>
+        scan.StartsWith("FAILED", StringComparison.Ordinal) ? "failed" : scan.Contains("postings blocked: no_postings", StringComparison.Ordinal) ? "blocked" : "success";
 
     /// <summary>One carry hour: the scan over the boards the night has not read, its line when there were any.</summary>
     private async Task CarryAsync(RunLine run, SqlCampaignStore database, SqlPostingBook postings, DateTimeOffset now, CancellationToken ct)
@@ -85,6 +90,7 @@ public sealed class BoardScanTimer(IMergeStore store, IHttpClientFactory http, T
         await store.EnsureFolderAsync("campaign", ct);
         await store.AppendAsync(CampaignSend.PassLog, TrackerCsvText.Encode($"{CentralClock.Local(time.GetUtcNow()):yyyy-MM-dd HH:mm:ss} scan carry: {scan}\r\n"), ct);
         log.LogInformation("board scan carry: {Scan}", scan);
-        run.Came(scan.StartsWith("FAILED", StringComparison.Ordinal) ? "failed" : "success", "carried");
+        string outcome = Outcome(scan);
+        run.Came(outcome, outcome == "blocked" ? "no_postings" : "carried");
     }
 }

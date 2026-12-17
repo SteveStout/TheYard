@@ -49,7 +49,8 @@ public static class CentralClock
     public static bool IsCarryHour(DateTimeOffset utcNow) => Local(utcNow).Hour is >= 2 and <= 5;
 
     /// <summary>The instant the night's scan began: 1 AM Central on the Central day of <paramref name="utcNow"/>.</summary>
-    public static DateTimeOffset ScanStart(DateTimeOffset utcNow) => utcNow - (Local(utcNow) - Local(utcNow).Date.AddHours(1));
+    public static DateTimeOffset ScanStart(DateTimeOffset utcNow) =>
+        new(TimeZoneInfo.ConvertTimeToUtc(Local(utcNow).Date.AddHours(1), TimeZoneInfo.FindSystemTimeZoneById(NightlySlots.ZoneId)), TimeSpan.Zero);
 
     /// <summary>
     /// The night's picker's hour: the 2 o'clock hour in Central, after the 1 AM scan and before the 4 AM reply lane, so
