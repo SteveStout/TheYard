@@ -48,6 +48,12 @@ public static class DeclineLedger
     /// <summary>The LinkedIn half's switch: on queues a LinkedIn no for the box's sending lane; anything else is shadow.</summary>
     public const string LinkedInSetting = "LINKEDIN_DECLINE";
 
+    /// <summary>The marks' switch: on marks an answered message read and labels its thread after a verified email send; anything else is shadow.</summary>
+    public const string MarkSetting = "MARK_READ_ON_DECLINE";
+
+    /// <summary>The Gmail label a thread gets once its polite no is read back in Sent.</summary>
+    public const string SentLabel = "Polite no sent";
+
     /// <summary>Where a queued LinkedIn no's text waits for the box, one folder a Central day.</summary>
     public const string LinkedInFolder = "inbox-pass/linkedin-declines";
 
@@ -179,6 +185,15 @@ public static class DeclineGates
             : gone.Count(e => DateOnly.FromDateTime(CentralClock.Local(e.At)) == c.Day) >= DeclineLedger.Most ? $"the day's {DeclineLedger.Most} are gone"
             : c.LinkedIn ? null : c.NoEmailDay;
     }
+
+    /// <summary>
+    /// Whether a no a gate held may still reach Steve as its class's own text: the class check and the render's check passed,
+    /// and a person not on BLACKLIST.md would get it. Every other held one is not a decided no, or is nobody to answer.
+    /// </summary>
+    /// <param name="c">What the gates read.</param>
+    public static bool Answerable(DeclineCase c) =>
+        c.ClassReason is null && c.Checks.Count == 0 && !c.Blacklisted
+        && (c.LinkedIn || (ReplySender.Of(c.Address, c.Subject) is null && !Mail.IsMachine(c.Address) && !ReplyDraft.IsLinkedIn(c.Address)));
 
     /// <summary>The reason a below-range reply gets nothing at all: its figure, or a higher one, already went in this thread.</summary>
     public const string SameFigure = "a below-range reply for this figure already went in this thread";

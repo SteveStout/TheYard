@@ -26,6 +26,11 @@ public sealed partial class ReplyDeclines
     /// <summary>His ask from FIT-NUMBERS.md, for the pass's cue on an unknown sender's mail.</summary>
     public Task<PayAsk> AskAsync(CancellationToken ct) => inputs.AskAsync(ct);
 
+    /// <summary>What an item's decided-no step is told: the switches, the target words and his ask.</summary>
+    /// <param name="ct">The pass's cancellation.</param>
+    public async Task<DeclineAsk> AskForItemAsync(CancellationToken ct) =>
+        new(On, await TargetsAsync(ct)) { LinkedInOn = LinkedInOn, LowballOn = LowballOn, Ask = await AskAsync(ct) };
+
     /// <summary>Queued for the box's LinkedIn sending lane this pass.</summary>
     public int Queued { get; private set; }
 
@@ -33,18 +38,18 @@ public sealed partial class ReplyDeclines
     /// <param name="linkedIn">True for LinkedIn.</param>
     public bool OnFor(bool linkedIn) => linkedIn ? LinkedInOn : on;
 
-    /// <summary>The text's version a ledger letter is sent in: B, LOWBALL-v1 on both channels; P, R and H, and every other LinkedIn no, POLITENO-v1; else DECLINE-v2.</summary>
+    /// <summary>The text's version a ledger letter is sent in: B, LOWBALL-v2 on email and LOWBALL-v1 on LinkedIn; P, R and H, and every other LinkedIn no, POLITENO-v1; else DECLINE-v2.</summary>
     /// <param name="letter">The class's letter.</param>
     /// <param name="linkedIn">True for LinkedIn.</param>
-    public static string VersionOf(string letter, bool linkedIn) => letter == "B" ? Lowball.Version : linkedIn || letter is "P" or "R" or "H" ? PoliteNo.Version : DeclineTemplate.Version;
+    public static string VersionOf(string letter, bool linkedIn) => letter == "B" ? (linkedIn ? Lowball.Version : Lowball.EmailVersion) : linkedIn || letter is "P" or "R" or "H" ? PoliteNo.Version : DeclineTemplate.Version;
 
-    /// <summary>The text, its checks and, for email, the mail: B in LOWBALL-v1, P, R and H in POLITENO-v1, A and C in DECLINE-v2.</summary>
-    private static (string Text, IReadOnlyList<string> Checks, DeclineMail? Mail) Render(DeclineTarget t, bool linkedIn, bool lowball, bool steve, string code)
+    /// <summary>The text, its checks and, for email, the mail: B in LOWBALL-v2 on email and v1 on LinkedIn, P, R and H in POLITENO-v1, A and C in DECLINE-v2.</summary>
+    private static (string Text, IReadOnlyList<string> Checks, DeclineMail? Mail) Render(DeclineTarget t, bool linkedIn, bool lowball, bool steve, string code, DateTimeOffset now)
     {
         var request = t.Request;
         if (lowball)
         {
-            var lowMail = linkedIn ? null : Lowball.Email(request, steve, t.To.Subject, code);
+            var lowMail = linkedIn ? null : Lowball.Email(request, steve, t.To.Subject, code, now);
             string lowText = lowMail?.Text ?? Lowball.LinkedIn(request, steve, code);
             return (lowText, Lowball.Check(lowText, request, code), lowMail);
         }

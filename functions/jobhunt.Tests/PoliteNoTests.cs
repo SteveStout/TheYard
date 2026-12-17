@@ -86,7 +86,7 @@ public sealed class PoliteNoTests
     {
         Assert.False(PoliteNo.Covers(DeclineClass.Rate, linkedIn: true));
         Assert.False(PoliteNo.Covers(DeclineClass.Rate, linkedIn: false));
-        Assert.Equal((Lowball.Version, Lowball.Version), (ReplyDeclines.VersionOf("B", true), ReplyDeclines.VersionOf("B", false)));
+        Assert.Equal((Lowball.Version, Lowball.EmailVersion), (ReplyDeclines.VersionOf("B", true), ReplyDeclines.VersionOf("B", false)));
         var mail = PoliteNo.Email(Pitch(), "Your plan", "abc123");
         Assert.Equal("Dale,\n\nThanks for connecting and for reaching out. I am not looking for a financial advisor right now, so I will pass.\n\nPortfolio\nhttps://theyard.stevenstout.biz/?view=review&r=abc123\n\nHave a wonderful week,\nSteve", mail.Text);
         Assert.Equal("Re: Your plan", mail.Subject);
@@ -127,12 +127,46 @@ public sealed class PoliteNoTests
     [InlineData("INBOUND, interview booked 12/12", true)]
     [InlineData("Resume submitted to the client 12/2.", true)]
     [InlineData("CALL HELD 11/20 with the hiring manager", true)]
+    [InlineData("InMail 'Talent Partner - Schedule a phone call', unnamed client, intake call ask.", false)]
+    [InlineData("SENT: 'Is Tuesday at 10:00 AM Central a bad time for a call?' No calendar event yet.", false)]
+    [InlineData("INBOUND: a call may take a week to schedule; offered nine intake questions instead.", false)]
+    [InlineData("Call proposed for 12/1, never booked.", false)]
+    [InlineData("A reply is Steve's call.", false)]
+    [InlineData("Asks the client and who makes the hiring call.", false)]
+    [InlineData("Asked the company, the approved range, and the interview process.", false)]
+    [InlineData("REJECTION, no row from a named person there (a reply, a screen, a call or an interview).", false)]
+    [InlineData("INBOUND: ID.me verification and two references asked for.", false)]
+    [InlineData("He accepted the call offered for Tuesday 12/22 10:00 AM.", true)]
+    [InlineData("Quick call booked for Thursday 12/17 2:00 PM.", true)]
+    [InlineData("Intro call held 12/10, 20 minutes.", true)]
+    [InlineData("What feedback has come back on my submittal?", true)]
+    [InlineData("PHONE CALL 12/2/2026 between 11:53 AM and 1:06 PM CST", true)]
+    [InlineData("Teams call Thu 12/10 12:00 to 12:30 PM Central on Google Calendar", true)]
     public void A_call_interview_or_submittal_counts_only_when_the_notes_do_not_say_there_is_none(string notes, bool engaged)
     {
         Assert.Equal(engaged, PoliteNoRules.Engaged(notes));
         var rows = TrackerCsvText.Parse($"Count,Person,Company,Communication,Date,Phone/Email,Notes\r\n4200,Omar Reyes,Brightpath Staffing,Email,12/8/2026,omar@brightpath.test,\"{notes}\"\r\n");
         Assert.Equal(engaged, DeclineRules.History("hit-reply@linkedin.com", "Omar Reyes", rows));
         Assert.Equal(engaged, PoliteNoRules.LiveProcess(["Brightpath Staffing"], rows, Day));
+    }
+
+    [Theory]
+    [InlineData("Calder, Wes", "wes calder")]
+    [InlineData("Jamie Vance, PRC", "jamie vance")]
+    [InlineData("Dale Penner via LinkedIn", "dale penner")]
+    [InlineData("Vance, MBA", "vance")]
+    public void A_name_written_last_first_is_the_same_person(string name, string person) => Assert.Equal(person, PoliteNoRules.Person(name));
+
+    [Fact]
+    public void The_thread_a_no_answers_never_counts_as_the_process_and_another_role_at_the_agency_still_holds()
+    {
+        const string Header = "Count,Person,Company,Communication,Date,Phone/Email,Notes\r\n";
+        const string Own = "4300,Nia Vance,Larkspur Staffing,Email,12/8/2026,nia@larkspur.test,\"INBOUND (Gmail m7, thread t-own): phone screen offered and booked for the same role\"\r\n";
+        const string Other = "4301,Cole Reed,Larkspur Staffing,Email,12/7/2026,cole@larkspur.test,\"Resume submitted to the client for a Staff .NET role (thread t-other)\"\r\n";
+        Assert.False(PoliteNoRules.LiveProcess(["Larkspur Staffing"], TrackerCsvText.Parse(Header + Own), Day, "t-own"));
+        Assert.True(PoliteNoRules.LiveProcess(["Larkspur Staffing"], TrackerCsvText.Parse(Header + Own), Day, "t-next"));
+        Assert.True(PoliteNoRules.LiveProcess(["Larkspur Staffing"], TrackerCsvText.Parse(Header + Own + Other), Day, "t-own"));
+        Assert.True(PoliteNoRules.LiveProcess(["Larkspur Staffing"], TrackerCsvText.Parse(Header + Own), Day));
     }
 
     [Fact]

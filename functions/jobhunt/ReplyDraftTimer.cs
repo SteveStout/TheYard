@@ -35,7 +35,9 @@ namespace JobHunt.Functions;
 /// anything else is shadow, which writes the would-send and drafts as before; the run line counts declined or
 /// would_decline. LINKEDIN_DECLINE picks the LinkedIn half's mode the same way: "on", with POUNCE_RUN live, queues a
 /// LinkedIn polite no in POLITENO-v1 for the box's sending lane (inbox-pass/linkedin-declines); anything else is shadow.
-/// LOWBALL_REPLY adds the below-range replies (class B, LOWBALL-v1) on a channel that is on; anything else is shadow.
+/// LOWBALL_REPLY adds the below-range replies (class B, LOWBALL-v2 on email, v1 on LinkedIn) on a channel that is on; anything else is shadow.
+/// MARK_READ_ON_DECLINE marks the message an emailed no answered read and labels its thread "Polite no sent", after the send is read back;
+/// anything else is shadow, which only logs what it would mark.
 /// DRAFT_SWEEP picks the sweep's mode (DraftSweep): "on" deletes a dead draft; anything else, unset
 /// included, is shadow, which writes inbox-pass/would-retire/&lt;day&gt;.tsv and deletes nothing; the run line counts retired
 /// or would_retire, kept, gone and sweep_failed on the hour's firing. With CALL_WATCH on, OUTCOMES on and CAMPAIGN_SQL set, a cancel whose
@@ -91,6 +93,7 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
                 LowballOn = DeclineLedger.Mode(Environment.GetEnvironmentVariable(ReplyDeclines.LowballSetting)) == DeclineLedger.On,
                 Mail = sender is null ? null : new NoEmailDayGate(sender, await NoEmailDayGate.ReadAsync(store, ct), time, HumanMail.Steve),
                 SentBox = sender,
+                Marks = sender is not null && DeclineLedger.Mode(Environment.GetEnvironmentVariable(DeclineLedger.MarkSetting)) == DeclineLedger.On ? new DeclineMarks(gmailDrafts!) : null,
             };
             var pass = await new ReplyDrafts(share, gmail, drafts, time) { Rows = rows, Backfill = rows is not null && !backfilled, ScreenOn = screenOn, Archive = gmail, Calls = calls, Declines = declines }.RunAsync(ct);
             backfilled |= rows is { Broken: false };
@@ -104,7 +107,7 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             {
                 log.LogWarning(failed, "reply drafts: a SQL call failed, so this firing decided from its files");
             }
-            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened).Count(watchOn ? "call_changes" : "would_call_changes", pass.CallChanges).Count(declineOn ? "declined" : "would_decline", pass.Declined);
+            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened).Count(watchOn ? "call_changes" : "would_call_changes", pass.CallChanges).Count(declineOn ? "declined" : "would_decline", pass.Declined).Count("marked", declines.Marked);
             if (gmailDrafts is not null)
             {
                 run.Count("drop_placed", drop.Placed).Count("drop_refused", drop.Refused).Count("drop_deleted", drop.Deleted).Count("drop_wrapped", drop.Wrapped);
@@ -170,6 +173,13 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             (await drafts.CreateDraftAsync(new DraftMail(reply.Thread, reply.To, reply.Subject, mail.Text, mail.Html, Header(reply.InReplyTo), Header(reply.References)), ct)).DraftId;
 
         private static string? Header(string value) => value.Length == 0 ? null : value;
+    }
+
+    /// <summary>The network log's label and read mark as the decided nos ask them: one thread labelled, one message read, nothing sent or archived.</summary>
+    private sealed class DeclineMarks(GmailDrafts drafts) : IDeclineMarks
+    {
+        /// <inheritdoc />
+        public Task<bool> MarkAsync(string messageId, string threadId, string label, CancellationToken ct) => drafts.MarkAnsweredAsync(messageId, threadId, label, ct);
     }
 
     /// <summary>The network log's drafts as the call watch asks them: the list to a person, a read-back and a delete, nothing sent.</summary>

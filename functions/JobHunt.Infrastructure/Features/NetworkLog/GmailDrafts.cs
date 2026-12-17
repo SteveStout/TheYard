@@ -5,7 +5,7 @@ namespace JobHunt.Infrastructure.Features.NetworkLog;
 
 /// <summary>
 /// The network log's Gmail writes with the nightly lane's token: users.labels (list, then create when absent),
-/// users.drafts.create into the original thread, users.messages.modify for the label, users.drafts.get for the read
+/// users.drafts.create into the original thread, users.messages.modify and users.threads.modify for the labels, users.drafts.get for the read
 /// back, and users.drafts.list to an address for the call watch. Nothing here sends: the class has no call to messages.send or drafts.send, and NetworkLogSliceTests holds
 /// that. Only the `on` path builds it; shadow is handed a writer that refuses. Every call goes through
 /// <see cref="GmailHttp"/>; a call that makes something is made again only after a rate answer.
@@ -62,6 +62,24 @@ public sealed class GmailDrafts(IHttpClientFactory http, GoogleCredentials googl
     public async Task LabelAsync(string messageId, string labelId, CancellationToken ct)
     {
         using var answer = await _gmail.PostAsync($"{Api}/messages/{messageId}/modify", new { addLabelIds = new[] { labelId } }, true, ct);
+    }
+
+    /// <summary>
+    /// The marks on a message a polite no answered (the reply pass's, bridged in the host): the label on its thread, made
+    /// once when absent, and UNREAD off the message, read back. Nothing is archived, trashed or deleted.
+    /// </summary>
+    /// <param name="messageId">The message.</param>
+    /// <param name="threadId">Its thread.</param>
+    /// <param name="label">The label's name.</param>
+    /// <param name="ct">The cancellation token.</param>
+    public async Task<bool> MarkAnsweredAsync(string messageId, string threadId, string label, CancellationToken ct)
+    {
+        string id = await EnsureLabelAsync(label, ct);
+        (await _gmail.PostAsync($"{Api}/threads/{threadId}/modify", new { addLabelIds = new[] { id } }, true, ct)).Dispose();
+        (await _gmail.PostAsync($"{Api}/messages/{messageId}/modify", new { removeLabelIds = new[] { "UNREAD" } }, true, ct)).Dispose();
+        using var json = await _gmail.GetAsync($"{Api}/messages/{messageId}?format=minimal", ct);
+        var on = json.RootElement.TryGetProperty("labelIds", out var found) ? found.EnumerateArray().Select(l => l.GetString()).ToHashSet(StringComparer.Ordinal) : [];
+        return on.Contains(id) && !on.Contains("UNREAD");
     }
 
     /// <inheritdoc />
