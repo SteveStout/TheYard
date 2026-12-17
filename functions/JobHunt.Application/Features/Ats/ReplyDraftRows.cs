@@ -116,9 +116,9 @@ public sealed class ReplyDraftLedger(IReplyDraftRows rows)
     /// <summary>The first SQL failure of the pass, for the run's warning line, or null. Why kept: a counted error with no text left a failing firing to be guessed at.</summary>
     public Exception? FirstError { get; private set; }
 
-    /// <summary>Writes one decision's row.</summary>
+    /// <summary>Writes one decision's row. A LinkedIn conversation's id is wider than the thread column, which holds Gmail's, so its row has none: the marker keeps it.</summary>
     public Task NoteAsync(ReplyDraftRow row, DateTimeOffset at, CancellationToken ct) =>
-        GuardAsync(token => rows.UpsertAsync(row, at, token), ct);
+        GuardAsync(token => rows.UpsertAsync(row.ThreadId?.Length > ReplyDraftRow.IdWidth ? row with { ThreadId = null } : row, at, token), ct);
 
     /// <summary>The rows of these ids by id, or null when SQL failed.</summary>
     public async Task<IReadOnlyDictionary<string, ReplyDraftRow>?> FindAsync(IReadOnlyCollection<string> ids, CancellationToken ct)

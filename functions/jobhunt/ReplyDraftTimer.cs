@@ -110,7 +110,7 @@ public sealed class ReplyDraftTimer(IMergeStore store, IHttpClientFactory http, 
             {
                 log.LogWarning(failed, "reply drafts: a SQL call failed, so this firing decided from its files");
             }
-            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened).Count(watchOn ? "call_changes" : "would_call_changes", pass.CallChanges).Count(declineOn ? "declined" : "would_decline", pass.Declined).Count("marked", declines.Marked).Count(inboxOn ? "inbox_queued" : "would_inbox", pass.Inbox);
+            run.Count("share_calls", share.Calls).Count("read", pass.Read).Count("waiting", pass.Waiting).Count("queued", pass.Queued).Count("already", pass.Already).Count("placed", pass.Placed).Count("skipped", pass.Skipped).Count(screenOn ? "screened" : "would_screen", pass.Screened).Count(watchOn ? "call_changes" : "would_call_changes", pass.CallChanges).Count(declineOn ? "declined" : "would_decline", pass.Declined).Count("marked", declines.Marked).Count(inboxOn && drafts is not null ? "inbox_queued" : "would_inbox", pass.Inbox);
             if (gmailDrafts is not null)
             {
                 run.Count("drop_placed", drop.Placed).Count("drop_refused", drop.Refused).Count("drop_deleted", drop.Deleted).Count("drop_wrapped", drop.Wrapped);

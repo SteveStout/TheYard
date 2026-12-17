@@ -45,11 +45,13 @@ public sealed class LinkedInInboxTests
 
     private static void Spool(Scratch scratch, string json, string id = Id) => scratch.Write(InboxRead.Path(id), json);
 
-    private static async Task<ReplyDraftPass> PassAsync(Scratch scratch, bool on = true, int minutes = 0, params Mail[] mails)
+    private static Task<ReplyDraftPass> PassAsync(Scratch scratch, bool on = true, int minutes = 0, params Mail[] mails) => WithRowsAsync(scratch, null, on, minutes, mails);
+
+    private static async Task<ReplyDraftPass> WithRowsAsync(Scratch scratch, ReplyDraftLedger? rows, bool on = true, int minutes = 0, params Mail[] mails)
     {
         var inbox = new Inbox(mails);
         var declines = new ReplyDeclines(scratch.Store, inbox, on: true) { LinkedInOn = true, LowballOn = true };
-        return await new ReplyDrafts(scratch.Store, inbox, new Drafts(), new Fixed(Now.AddMinutes(minutes))) { Declines = declines, InboxOn = on, ScreenOn = true, Archive = new NoArchive() }.RunAsync(CancellationToken.None);
+        return await new ReplyDrafts(scratch.Store, inbox, new Drafts(), new Fixed(Now.AddMinutes(minutes))) { Declines = declines, InboxOn = on, Rows = rows, ScreenOn = true, Archive = new NoArchive() }.RunAsync(CancellationToken.None);
     }
 
     [Fact]
@@ -81,6 +83,24 @@ public sealed class LinkedInInboxTests
         Assert.Equal((Id, "linkedin:mina torr", "B", DeclineLedger.Queued), (line.Id, line.Address, line.Class, line.Status));
         Assert.StartsWith("Mina,\n", scratch.Text(DeclineLedger.LinkedInText(Day, Id, on: true)), StringComparison.Ordinal);
         Assert.Equal(0, (await PassAsync(scratch, minutes: 10)).Inbox);
+    }
+
+    [Fact]
+    public async Task With_the_SQL_rows_deciding_a_real_conversation_s_long_address_is_queued_and_its_no_goes()
+    {
+        using var scratch = Folder();
+        const string address = "https://www.linkedin.com/messaging/thread/2-MTIzNDU2NzgtOTBhYi1jZGVmLTEyMzQtNTY3ODkwYWJjZGVmXzIwMA==/";
+        Spool(scratch, Conversation(url: address));
+        var table = new Table();
+
+        var first = await WithRowsAsync(scratch, new ReplyDraftLedger(table));
+        Assert.Equal((1, 0), (first.Inbox, first.SqlError));
+        Assert.Equal((ReplyDraftRow.Queued, null), (table.Kept[Id].Status, table.Kept[Id].ThreadId));
+
+        scratch.Write(DeclineRequest.Path(Id), "{\"class\":\"B\",\"first_name\":\"Mina\",\"role\":\"Dot Net Developer\",\"quote\":\"" + Rate + "\",\"figure\":\"$42 per hour on W2 or $53 per hour on C2C\",\"thread_url\":\"" + address + "\"}");
+        Assert.Equal(0, (await WithRowsAsync(scratch, new ReplyDraftLedger(table), minutes: 5)).SqlError);
+        Assert.Equal(DeclineLedger.Queued, Assert.Single(DeclineLedger.Read(scratch.Text(DeclineLedger.SentPath(Day)))).Status);
+        Assert.Equal(ReplyDraftRow.Placed, table.Kept[Id].Status);
     }
 
     [Fact]
@@ -226,6 +246,78 @@ public sealed class LinkedInInboxTests
         Assert.Single(scratch.Text(ReplyDraft.Log).Split('\n'), l => l.Contains($"linkedin inbox {Id}: the file does not read", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("Call me on 8329530711. " + Rate, 1)]
+    [InlineData("We are a $3,000,000,000 a year business. " + Rate, 0)]
+    public async Task A_number_too_large_for_pay_never_stops_the_pass(string newest, int queued)
+    {
+        using var scratch = Folder();
+        Spool(scratch, Conversation(newest: newest));
+
+        Assert.Equal(queued, (await PassAsync(scratch)).Inbox);
+        Assert.True(scratch.Has(InboxRead.DonePath(Id)));
+    }
+
+    [Fact]
+    public async Task A_conversation_shadow_set_aside_is_read_again_once_the_switch_is_on()
+    {
+        using var scratch = Folder();
+        Spool(scratch, Conversation());
+        await PassAsync(scratch, on: false);
+
+        Assert.Equal(1, (await PassAsync(scratch, minutes: 5)).Inbox);
+        Assert.True(scratch.Has(ReplyDraft.ReadyPath(Id)));
+        Assert.False(scratch.Has(InboxRead.ShadowPath(Id)));
+        Assert.Equal(0, (await PassAsync(scratch, minutes: 10)).Inbox);
+    }
+
+    [Fact]
+    public async Task A_message_older_than_two_days_is_left_for_Steve()
+    {
+        using var scratch = Folder();
+        Spool(scratch, Conversation(at: "2026-12-15T15:00:00+00:00"));
+
+        Assert.Equal(0, (await PassAsync(scratch)).Inbox);
+        Assert.Contains("older than two days, left unread for Steve", scratch.Text(ReplyDraft.Log), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_pass_that_stopped_between_the_marker_and_the_item_is_finished_by_the_next()
+    {
+        using var scratch = Folder();
+        Spool(scratch, Conversation());
+        await PassAsync(scratch);
+        scratch.Write(ReplyDraft.TempPath(Id), scratch.Text(ReplyDraft.ReadyPath(Id)));
+        File.Delete(Path.Combine(scratch.Root, ReplyDraft.ReadyPath(Id)));
+        Spool(scratch, Conversation());
+
+        Assert.Equal(1, (await PassAsync(scratch, minutes: 5)).Inbox);
+        Assert.True(scratch.Has(ReplyDraft.ReadyPath(Id)));
+        Assert.False(scratch.Has(ReplyDraft.TempPath(Id)));
+        Assert.True(scratch.Has(InboxRead.DonePath(Id)));
+    }
+
+    [Fact]
+    public async Task A_long_conversation_keeps_its_newest_words_in_the_marker()
+    {
+        using var scratch = Folder();
+        string old = string.Concat(Enumerable.Repeat("an older message of theirs. ", 300));
+        Spool(scratch, Conversation().Replace("\"text\":\"", "\"text\":\"" + old, StringComparison.Ordinal));
+
+        Assert.Equal(1, (await PassAsync(scratch)).Inbox);
+        Assert.Contains(Rate, scratch.Text(ReplyDraft.Marker(Id)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Newest_words_too_long_for_the_marker_are_left_for_Steve()
+    {
+        using var scratch = Folder();
+        Spool(scratch, Conversation(newest: Rate + string.Concat(Enumerable.Repeat(" and more words", 300))));
+
+        Assert.Equal(0, (await PassAsync(scratch)).Inbox);
+        Assert.Contains("too long to read whole, left unread for Steve", scratch.Text(ReplyDraft.Log), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_health_route_lists_LINKEDIN_INBOX_READ_shadow_until_it_says_on()
     {
@@ -240,6 +332,30 @@ public sealed class LinkedInInboxTests
         finally
         {
             Environment.SetEnvironmentVariable(InboxRead.Setting, before);
+        }
+    }
+
+    /// <summary>The rows in memory, refusing what the table's columns refuse.</summary>
+    private sealed class Table : IReplyDraftRows
+    {
+        public Dictionary<string, ReplyDraftRow> Kept { get; } = new(StringComparer.Ordinal);
+
+        public Task<bool> ReadyAsync(CancellationToken ct) => Task.FromResult(true);
+
+        public Task<IReadOnlyList<ReplyDraftRow>> FindAsync(IReadOnlyCollection<string> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<ReplyDraftRow>>([.. ids.Where(Kept.ContainsKey).Select(id => Kept[id])]);
+
+        public Task<IReadOnlyList<ReplyDraftRow>> QueuedAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<ReplyDraftRow>>([.. Kept.Values.Where(r => r.Status == ReplyDraftRow.Queued)]);
+
+        public Task UpsertAsync(ReplyDraftRow row, DateTimeOffset at, CancellationToken ct)
+        {
+            if (row.MessageId.Length > 32 || row.ThreadId?.Length > 32)
+            {
+                throw new InvalidOperationException("String or binary data would be truncated in table 'jobhunt.ReplyDrafts'");
+            }
+            Kept[row.MessageId] = row;
+            return Task.CompletedTask;
         }
     }
 

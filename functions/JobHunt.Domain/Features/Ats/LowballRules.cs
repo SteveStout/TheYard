@@ -57,13 +57,17 @@ public static partial class LowballRules
             decimal top = Math.Max(a, b);
             string unit = m.Groups["unit"].Value;
             bool dollar = m.Groups["d"].Success;
+            if (top >= 1_000_000 && !dollar && !k && unit.Trim().Length == 0)
+            {
+                continue;  // a phone number or a requisition's, never pay
+            }
             bool? hourly = HourWord().IsMatch(unit) ? true
                 : unit.Trim().Length > 0 || k || top >= 20_000 ? false
                 : dollar && top is > 0 and <= 500 && hourWords ? true
                 : null;
             if (hourly is { } h && top > 0 && (dollar || k || unit.Trim().Length > 0 || top >= 20_000))
             {
-                found.Add(((int)Math.Round(top), h));
+                found.Add(((int)Math.Min(Math.Round(top), int.MaxValue), h));
             }
         }
         return found;
@@ -141,7 +145,7 @@ public static partial class LowballRules
     private static bool Under((int Top, bool Hourly) pay, PayAsk ask) => pay.Hourly ? ask.Hourly is { } h && pay.Top < h : pay.Top < ask.Salary;
 
     private static decimal Amount(string digits, bool thousands) =>
-        decimal.TryParse(digits.Replace(",", "", StringComparison.Ordinal), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal d) ? (thousands ? d * 1000 : d) : 0;
+        decimal.TryParse(digits.Replace(",", "", StringComparison.Ordinal), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal d) ? Math.Min(d, int.MaxValue) * (thousands ? 1000 : 1) : 0;
 
     [GeneratedRegex(@"(?<![\w$.,])(?<d>\$\s?)?(?<a>\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:\s*(?<ak>[kK])\b)?(?:\s*(?:-|to|\u2013)\s*\$?\s?(?<b>\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:\s*(?<bk>[kK])\b)?)?(?<unit>\s*(?:/\s*(?:hr|hour|h)\b|per\s+hour|an\s+hour|an\s+hr|hourly|/\s*(?:yr|year)\b|per\s+year|a\s+year|annually|annual))?(?!\s*%)", RegexOptions.IgnoreCase)]
     private static partial Regex Figure();
