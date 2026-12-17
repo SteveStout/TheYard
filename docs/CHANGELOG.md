@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **@VER@** (@DATE@): The job hunt's apply, invites and messages lanes run again in the same slot after the box's browser went down mid-run, with the first run's files kept beside the new ones, while a lane LinkedIn stopped still does not.
 - **1.0.5.358** (2026-12-17): The job hunt's nightly board scan reads on from 2 to 5 AM over the boards its 1 AM hour left unread, and a night that read under 80% of its boards is one line on the not-working list and the morning card.
 - **1.0.5.357** (2026-12-17): The job hunt's floor check can rerun the invites and messages lanes at noon and 4 PM, a manager note names a ready role before its application is in, the morning card shows the day's floors and the top of the unblock list, and a no-role first email is built behind a switch that stays off.
 - **1.0.5.356** (2026-12-17): The job hunt's morning run no longer closes LinkedIn for the whole day when the box's browser is down: the rest of that run waits, and the next run does the day's work, while a checkpoint, CAPTCHA, sign-in, restriction or the weekly limit still closes it.

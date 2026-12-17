@@ -102,6 +102,13 @@ internal sealed class MemoryShare : IShare
         return Task.CompletedTask;
     }
 
+    public Task SetAsideAsync(string relative, string name, CancellationToken ct)
+    {
+        Files.Add(Allowed($"{relative[..(relative.LastIndexOf('/') + 1)]}{name}"), Files[Allowed(relative)]);
+        Files.Remove(relative);
+        return Task.CompletedTask;
+    }
+
     public Task CopyInAsync(string from, string relative, CancellationToken ct)
     {
         Files[Allowed(relative)] = "copied from " + from;

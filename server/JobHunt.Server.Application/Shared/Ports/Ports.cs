@@ -61,6 +61,12 @@ public interface IShare
     /// <param name="ct">Stops the write.</param>
     Task AppendAsync(string relative, string text, CancellationToken ct);
 
+    /// <summary>Renames a file inside its own folder, so a second run there starts clean; never over a file that is there.</summary>
+    /// <param name="relative">The path.</param>
+    /// <param name="name">The new name, with no folder in it.</param>
+    /// <param name="ct">Stops the rename.</param>
+    Task SetAsideAsync(string relative, string name, CancellationToken ct);
+
     /// <summary>Copies a local file into a run folder.</summary>
     /// <param name="from">The local path.</param>
     /// <param name="relative">The path on the share.</param>
