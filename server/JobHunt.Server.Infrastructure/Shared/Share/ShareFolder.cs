@@ -118,6 +118,20 @@ public sealed class ShareFolder : IShare
     }
 
     /// <inheritdoc/>
+    public async Task SetAsideAsync(string relative, string name, CancellationToken ct)
+    {
+        string from = Allowed(relative), to = Allowed($"{relative[..(relative.LastIndexOf('/') + 1)]}{name}");
+        await OnceMoreAsync(
+            () =>
+            {
+                File.Move(from, to, overwrite: false);
+                return Task.CompletedTask;
+            },
+            () => Task.FromResult(File.Exists(to) && !File.Exists(from)),
+            ct);
+    }
+
+    /// <inheritdoc/>
     public Task CopyInAsync(string from, string relative, CancellationToken ct)
     {
         string full = Allowed(relative);

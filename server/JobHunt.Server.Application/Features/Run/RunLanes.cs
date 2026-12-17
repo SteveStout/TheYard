@@ -19,7 +19,7 @@ namespace JobHunt.Server.Application.Features.Run;
 /// then the apply lane on that role's posting only, then the invites lane on that role's queue only, its folders and card
 /// named for its slot. It never starts from 05:30 to 07:00 Central, the morning's own window, nor so close before 05:30
 /// that its lanes' limits could carry it past then, and that is read again once the lock is held, because the wait for
-/// it counts too. A slot whose lane already ran live does not run that lane again, and a hand-off must name the slot's
+/// it counts too. A slot whose lane already ran live does not run that lane again, unless it was held or stopped on a down browser (<see cref="SameSlot"/>), and a hand-off must name the slot's
 /// own posting. The day is read again before the apply and invites lanes: a form another computer sent is off the list, and the rows apply wrote are in.
 /// Before each lane a live run steps the browser retry ladder, and a lane its wait ran out on is held, never closed (<see cref="LadderGate"/>).
 /// </summary>
@@ -96,7 +96,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
     {
         (DateOnly day, bool dry, DayReads? reads) = (run.Day, run.Dry, null);
         (Ceilings? ceilings, string? closed, LadderGate ladder) = (null, null, new LadderGate(guards, run));
-        var stops = new LaneStops(ladder.AfterFreeze, work.AfterInvites);
+        (LaneStops stops, SameSlot again) = (new LaneStops(ladder.AfterFreeze, work.AfterInvites), new SameSlot(share, config, guards.Time));
         try
         {
             reads = await work.Reader.ReadAsync(day, ct);
@@ -110,7 +110,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
         string? linkedInStop = await new ClosedDay(share, work.AfterInvites, guards.Time).StopAsync(run, async token => closed ?? await SecondDriverAsync(token) ?? await ladder.BeforeAsync(token), ct);
         foreach (Lane lane in lanes)
         {
-            if (await AlreadyRanAsync(lane, run, ct))
+            if (await again.AlreadyRanAsync(run with { Lane = lane }, ct))
             {
                 continue;
             }
@@ -162,6 +162,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
             }
             DayReads worked = run.Role is null ? reads! : reads! with { Queues = await RoleQueueAsync(reads!, run, ct), Slot = run.Slot, Role = run.Role };
             Worklist list = await WorklistAsync(lane, worked, ceilings!, before!, reports, invitesRoom, linkedIn, dry, ct);
+            await again.SetAsideAsync(start, ct);
             (LaneReport report, string? ended) = await stops.AfterAsync(start, await work.Runner.RunAsync(start, list, ct), ct);
             reports.Add(report);
             linkedInStop ??= ended is null ? null : await CloseLinkedInAsync(day, ended, dry, CancellationToken.None);
@@ -179,12 +180,6 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
             await share.WriteAsync(RunSlot.LinkedInClosed(day), stop + "\n", ct);
         }
         return stop;
-    }
-
-    private async Task<bool> AlreadyRanAsync(Lane lane, LaneStart run, CancellationToken ct)
-    {
-        string note = $"{RunSlot.RunFolder(run.Day, lane, config.For(lane).Model, false, run.Slot)}/DONE.md";
-        return !run.Dry && await share.ExistsAsync(note, ct) && !(await share.ReadAsync(note, ct)).Contains("\nHELD: ", StringComparison.Ordinal);
     }
 
     /// <summary>
