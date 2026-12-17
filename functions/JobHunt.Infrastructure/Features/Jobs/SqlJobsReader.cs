@@ -45,7 +45,7 @@ public sealed class SqlJobsReader(string connectionString) : IJobsPostings, ITra
         var rows = new List<FreshPosting>();
         while (await reader.ReadAsync(ct))
         {
-            rows.Add(new FreshPosting(reader.GetInt64(0), Role(reader) with { Country = Country(reader, 16) }, reader.GetDateTimeOffset(7), reader.IsDBNull(14) ? null : reader.GetDateTimeOffset(14), reader.IsDBNull(15) ? null : reader.GetString(15)));
+            rows.Add(new FreshPosting(reader.GetInt64(0), Role(reader) with { BoardToken = reader.GetString(2), PostingId = reader.GetString(17), Country = Country(reader, 16) }, reader.GetDateTimeOffset(7), reader.IsDBNull(14) ? null : reader.GetDateTimeOffset(14), reader.IsDBNull(15) ? null : reader.GetString(15)));
         }
         return rows;
     }
