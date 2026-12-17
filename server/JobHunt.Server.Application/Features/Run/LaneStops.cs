@@ -44,12 +44,11 @@ public sealed class LaneStops(IBrowserCheck? browser, FeedCheck? feed = null)
         }
         bool closes = (RunSlot.OnLinkedIn(lane) && report.ClosesLinkedIn) || (report.Answer?.StopsLinkedIn == true && !OnABoard(lane, report));
         string unclean = BrowserStop.Unclean(lane);
-        if (closes && lane == Lane.Invites && !dry && feed is not null && NoResult(report))
+        // A blocked row or a send off the list closes the day whatever a feed read would say, so none is read for it.
+        if (closes && lane == Lane.Invites && !dry && feed is not null && NoResult(report) && !report.NamesLinkedIn)
         {
-            string? problem = await feed.ProblemAsync(start, report.NamesLinkedIn, ct);
-            // A blocked row or a send off the list closes the day even when the feed read met a down browser.
-            return problem is null ? (report with { Recovery = FeedCheck.Clean }, null)
-                : (report, problem == BrowserStop.FeedDown && report.NamesLinkedIn ? unclean : $"{unclean}; {problem}");
+            string? problem = await feed.ProblemAsync(start, ct);
+            return problem is null ? (report with { Recovery = FeedCheck.Clean }, null) : (report, $"{unclean}; {problem}");
         }
         if (closes && RunSlot.OnLinkedIn(lane) && report.BrowserDown)
         {

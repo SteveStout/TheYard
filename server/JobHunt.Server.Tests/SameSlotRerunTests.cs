@@ -69,6 +69,30 @@ public sealed class SameSlotRerunTests
         await StaysAsync(Stop("browser_down") + "- TRACKER ROW NOT WRITTEN\n");
         await StaysAsync(Stop("checkpoint") + "## Stop condition: browser_down\n");
         await StaysAsync(Note("The page said ## Stop condition: browser_down"));
+        await StaysAsync(Note("## The model's note\nall sent\n## Stop condition: browser_down\nx"));
+    }
+
+    [Fact]
+    public async Task A_rerun_a_gate_holds_keeps_the_first_run_s_note_and_runs_on_the_next_try()
+    {
+        string first = Stop("browser_down");
+        Morning morning = With(first);
+        morning.Share.Files["nightly/2026-11-03/0600-linkedin-closed.md"] = "the feed lane met checkpoint: verify\n";
+        await Run(morning);
+
+        Assert.Empty(morning.Claude.Requests);
+        Assert.Equal(first, morning.Share.Files[$"{Folder}/DONE.md"]);
+        Assert.Contains("HELD: ", morning.Share.Files[$"{Folder}/HELD.md"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_apply_lane_a_down_browser_stopped_already_ran_because_a_form_may_not_say_it_was_sent()
+    {
+        const string apply = "nightly/2026-11-03/0600-apply-sonnet-5-5";
+        var morning = new Morning(_ => new ClaudeRun(0, false, ResultLine.Empty));
+        morning.Share.Files[$"{apply}/DONE.md"] = Stop("browser_down");
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Apply), default);
+        Assert.Empty(morning.Claude.Requests);
     }
 
     [Fact]
