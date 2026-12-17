@@ -136,8 +136,8 @@ public sealed partial class ReplyDeclines(IMergeStore store, IInboxReader inbox,
             }
             else
             {
-                await AppendAsync(e with { At = now, Status = DeclineLedger.Missed }, ct);
                 var reply = await target(e.Id, e.Class, ct) is { } twice ? await ReplyAsync(twice, now, ct) : null;
+                await AppendAsync(e with { At = now, Status = DeclineLedger.Missed }, ct);  // after the text is built, so a failed read leaves the retry open
                 settled.Add((e.Id, new DeclineResult(DeclineOutcome.Missed, "sent twice, not in Sent", e.Class) { Reply = reply }));
             }
         }

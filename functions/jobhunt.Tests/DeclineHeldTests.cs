@@ -49,10 +49,10 @@ public sealed class DeclineHeldTests
         }
     }
 
-    private static async Task PassAsync(Scratch scratch, Box box, Marks? marks, bool linkedIn = false)
+    private static async Task<ReplyDraftPass> PassAsync(Scratch scratch, Box box, Marks? marks, bool linkedIn = false)
     {
         var declines = new ReplyDeclines(scratch.Store, box, on: true) { LinkedInOn = linkedIn, LowballOn = true, Mail = box, SentBox = box, Marks = marks };
-        await new ReplyDrafts(scratch.Store, box, box, new Fixed(Now)) { Declines = declines }.RunAsync(CancellationToken.None);
+        return await new ReplyDrafts(scratch.Store, box, box, new Fixed(Now)) { Declines = declines }.RunAsync(CancellationToken.None);
     }
 
     private static string Expected(string code) => $"Wes,\n\nGood morning!\n\nThank you for getting the rate and for being straight with me. You remember correctly; $70/hr sits below my range, and with 4 days on-site, Fenn/Morrow is not the right fit for me.\n\n"
@@ -193,10 +193,54 @@ public sealed class DeclineHeldTests
     [InlineData("I will pass on this one.", true)]
     [InlineData("$70/hr sits below my range.", true)]
     [InlineData("I will pass it along to a friend.", false)]
+    [InlineData("I will pass this along to the hiring manager.", false)]
+    [InlineData("I will pass on the details to a friend who fits.", false)]
+    [InlineData("I will pass on this role.", true)]
     [InlineData("Could you pass my resume to the hiring manager?", false)]
     [InlineData("All tests pass on every release.", false)]
     public void Free_text_that_declines_is_told_from_text_that_does_not(string prose, bool declines) =>
-        Assert.Equal(declines, ReplyDraftBody.FreeDecline(prose));
+        Assert.Equal(declines, ReplyDraftBody.FreeDecline(prose, lowball: true));
+
+    [Fact]
+    public void With_the_below_range_reply_in_shadow_a_drafter_may_still_say_the_figure_is_below_his_range()
+    {
+        Assert.False(ReplyDraftBody.FreeDecline("$70/hr sits below my range.", lowball: false));
+        Assert.True(ReplyDraftBody.FreeDecline("I will pass on this one.", lowball: false));
+    }
+
+    [Fact]
+    public async Task A_held_no_whose_draft_Gmail_refused_is_tried_again_the_next_pass_and_counts_as_placed_once()
+    {
+        using var scratch = Folder(Proposed + RealStep);
+        Queue(scratch);
+        var box = new Box { Refusals = 1 };
+        await Assert.ThrowsAsync<HttpRequestException>(() => PassAsync(scratch, box, new Marks()));
+        Assert.False(scratch.Has(DeclineRequest.HeldPath(Id)));
+
+        var second = await PassAsync(scratch, box, new Marks());
+        var third = await PassAsync(scratch, box, new Marks());
+        Assert.Single(box.Drafts);
+        Assert.True(scratch.Has(DeclineRequest.HeldPath(Id)));
+        Assert.Equal((1, 0), (second.Placed, third.Placed));
+    }
+
+    [Fact]
+    public async Task A_send_missed_twice_whose_thread_does_not_read_stays_open_and_is_drafted_the_next_pass()
+    {
+        using var scratch = Folder(Proposed);
+        Queue(scratch);
+        var box = new Box { Seen = false };
+        await PassAsync(scratch, box, new Marks());
+        await PassAsync(scratch, box, new Marks());
+        Assert.Equal(2, box.Sent.Count);
+
+        box.ThreadFails = true;
+        await Assert.ThrowsAsync<HttpRequestException>(() => PassAsync(scratch, box, new Marks()));
+        box.ThreadFails = false;
+        await PassAsync(scratch, box, new Marks());
+        Assert.Equal(2, box.Sent.Count);
+        Assert.Equal(Expected(Code(Assert.Single(box.Drafts).Text)), box.Drafts[0].Text);
+    }
 
     [Fact]
     public async Task The_adapter_labels_the_thread_takes_UNREAD_off_the_message_and_reads_it_back()
@@ -269,22 +313,33 @@ public sealed class DeclineHeldTests
 
         public string Newest { get; init; } = "wes@bramwell.test";
 
+        public int Refusals { get; set; }
+
+        public bool Seen { get; init; } = true;
+
+        public bool ThreadFails { get; set; }
+
         public Task<SentMail> SendAsync(OutgoingMail mail, CancellationToken ct)
         {
             Sent.Add(mail);
             return Task.FromResult(new SentMail($"g{Sent.Count}", mail.ThreadId ?? "", null));
         }
 
-        public Task<bool> InSentAsync(string messageId, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> InSentAsync(string messageId, CancellationToken ct) => Task.FromResult(Seen);
 
         public Task<IReadOnlyList<string>> FindAsync(MailSearch search, int max, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>([]);
 
         public Task<InboxMessage> ReadAsync(string id, CancellationToken ct) => throw new InvalidOperationException("nothing is read");
 
-        public Task<IReadOnlyList<string>> ThreadSendersAsync(string threadId, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>([HumanMail.Steve, Newest]);
+        public Task<IReadOnlyList<string>> ThreadSendersAsync(string threadId, CancellationToken ct) =>
+            ThreadFails ? throw new HttpRequestException("Gmail answered 503") : Task.FromResult<IReadOnlyList<string>>([HumanMail.Steve, Newest]);
 
         public Task<string> CreateDraftAsync(ThreadReply reply, ReplyMail mail, CancellationToken ct)
         {
+            if (Refusals-- > 0)
+            {
+                throw new HttpRequestException("Gmail answered 503");
+            }
             Drafts.Add(mail);
             return Task.FromResult($"r-{Drafts.Count}");
         }

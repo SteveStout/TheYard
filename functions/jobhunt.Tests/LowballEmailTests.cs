@@ -53,6 +53,8 @@ public sealed class LowballEmailTests
     [InlineData("This role is 4days on-site ;1 day remote", "with 4 days on-site")]
     [InlineData("It is hybrid, three days a week in the office.", "with 3 days on-site")]
     [InlineData("Hybrid, 1 day remote and 4 days onsite", "with 4 days on-site")]
+    [InlineData("Hybrid: remote 2 days a week and onsite 3 days a week.", "with 3 days on-site")]
+    [InlineData("You can work from home 2 days a week, the office needs you 3 days a week.", "with 3 days on-site")]
     [InlineData("Two days a month on site in Millbrook.", "with 2 days a month on-site")]
     [InlineData("This one is fully onsite in Millbrook.", "with the on-site days")]
     public void The_days_are_read_from_the_sentence_by_code(string onsite, string words)

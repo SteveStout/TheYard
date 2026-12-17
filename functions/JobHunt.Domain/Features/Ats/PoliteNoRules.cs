@@ -95,7 +95,8 @@ public static partial class PoliteNoRules
     /// same clause says there is none of ("hold any submittal", "no call", "asked for a call", "before any interview") does
     /// not count, nor does a question about their interview process, the records lane's "no row from a named person" list,
     /// "Steve's call" or "the hiring call", or a call only proposed ("Schedule a phone call", "a bad time for a call?", "a
-    /// call may take a week") in a sentence that never says it was booked, accepted or held.
+    /// call may take a week") in a sentence that never says it was booked, accepted or held. Their interview process does
+    /// count once he went through it ("after the interview process") or its sentence says it was booked or happened.
     /// </summary>
     /// <param name="cell">The Communication or Notes cell.</param>
     public static bool Engaged(string cell)
@@ -117,17 +118,18 @@ public static partial class PoliteNoRules
     private static bool OnlyWords(string text, Match m, string before)
     {
         string after = text[(m.Index + m.Length)..Math.Min(text.Length, m.Index + m.Length + 60)];
+        int from = text.LastIndexOfAny(Stops, m.Index) + 1;
+        int to = text.IndexOfAny(Stops, m.Index + m.Length);
+        bool settled = Settled().IsMatch(text[from..(to < 0 ? text.Length : to)]);
         if (!m.Value.StartsWith("call", StringComparison.OrdinalIgnoreCase))
         {
-            return m.Value.StartsWith("interview", StringComparison.OrdinalIgnoreCase) && Process().IsMatch(after);
+            return m.Value.StartsWith("interview", StringComparison.OrdinalIgnoreCase) && Process().IsMatch(after) && !settled && !WentThrough().IsMatch(before);
         }
         if (Decision().IsMatch(before))
         {
             return true;
         }
-        int from = text.LastIndexOfAny(Stops, m.Index) + 1;
-        int to = text.IndexOfAny(Stops, m.Index + m.Length);
-        return (ProposedBefore().IsMatch(before) || ProposedAfter().IsMatch(after)) && !Settled().IsMatch(text[from..(to < 0 ? text.Length : to)]);
+        return (ProposedBefore().IsMatch(before) || ProposedAfter().IsMatch(after)) && !settled;
     }
 
     private static readonly char[] Stops = ['.', ';', '|', '?'];
@@ -177,7 +179,7 @@ public static partial class PoliteNoRules
     [GeneratedRegex(@"[A-Za-z]{2,}")]
     private static partial Regex PlaceWord();
 
-    [GeneratedRegex(@"\b(?:call(?:s|ed)?|phone screen|interview(?:s|ed|ing)?|submittal|submitted)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(?:call(?:s|ed)?|phone screen(?:s|ed|ing)?|interview(?:s|ed|ing)?|submittal|submitted)\b", RegexOptions.IgnoreCase)]
     private static partial Regex EngagedWord();
 
     [GeneratedRegex(@"\b(?:hold|holds|held off|no|not|never|without|until|before|ask(?:s|ed|ing)? for|wants?|instead of)\b", RegexOptions.IgnoreCase)]
@@ -189,14 +191,17 @@ public static partial class PoliteNoRules
     [GeneratedRegex(@"(?:\b(?:steve['\u2019]?s|his|her|their|hiring|judgment|on)\s+|\bon-)$", RegexOptions.IgnoreCase)]
     private static partial Regex Decision();
 
-    [GeneratedRegex(@"\b(?:schedule|scheduling|book|set up|propos\w*|offer\w*|suggest\w*|optional|request\w*|invit\w*|open to|open for|time for|quick|hop on|jump on|connect on|get on|intake|pass on|if they|may|might|would|could)\b[^.;|?]{0,40}$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(?:schedule|scheduling|book|set up|propos\w*|offer\w*|suggest\w*|optional|request\w*|invit\w*|open to|open for|time for|hop on|jump on|connect on|get on|intake|pass on|if they|may|might|would|could)\b[^.;|?]{0,40}$", RegexOptions.IgnoreCase)]
     private static partial Regex ProposedBefore();
 
     [GeneratedRegex(@"^['\u2019""]?\s*(?:ask|request|invite|link|offer\w*|propos\w*|suggest\w*|may|might|could|would|by appointment)\b", RegexOptions.IgnoreCase)]
     private static partial Regex ProposedAfter();
 
-    [GeneratedRegex(@"(?<!\b(?:never|not|not yet|no|yet to be) )\b(?:booked|confirmed|scheduled|accepted|held|took place|completed)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?<!\b(?:never|not|not yet|no|yet to be) )\b(?:booked|confirmed|scheduled|accepted|held|took place|completed|happened|had|spoke|talked|attended|joined|went|lasted|yesterday)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Settled();
+
+    [GeneratedRegex(@"\b(?:after|following|during|through(?:out)?|across)\s+(?:(?:the|their|your|our|his|her|an?|this)\s+)?$", RegexOptions.IgnoreCase)]
+    private static partial Regex WentThrough();
 
     [GeneratedRegex(@"\b(?:referral|referred|intro(?:duced|duction)?|friend)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Friend();

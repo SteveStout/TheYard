@@ -83,7 +83,8 @@ public static partial class ReplyDraftBody
     /// "pass it along" or "pass my resume to"), or a figure called below his range.
     /// </summary>
     /// <param name="prose">The draft's prose.</param>
-    public static bool FreeDecline(string prose) => Passing().IsMatch(prose ?? string.Empty) || BelowRange().IsMatch(prose ?? string.Empty);
+    /// <param name="lowball">True when the below-range reply goes out by itself; in shadow a drafter still says the figure is below his range.</param>
+    public static bool FreeDecline(string prose, bool lowball) => Passing().IsMatch(prose ?? string.Empty) || (lowball && BelowRange().IsMatch(prose ?? string.Empty));
 
     /// <summary>
     /// The mail for a draft that may be placed: its prose with the one link carrying the code after the drafter's lead-in
@@ -132,7 +133,7 @@ public static partial class ReplyDraftBody
     [GeneratedRegex(@"stevenstout\.biz|linkedin\.com/in/stevenwstout|google\.com/url", RegexOptions.IgnoreCase)]
     private static partial Regex TypedLink();
 
-    [GeneratedRegex(@"\b(?:will|going to|have to|need to|must|should)\s+pass\b(?!\s+(?:it|them|that|along|your|my|his|her|their|you)\b)|\bpass(?:ing)?\s+on\s+(?:this|that|the|it)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:\b(?:will|going to|have to|need to|must|should)\s+pass\b(?!\s+(?:it|them|that|this|these|along|your|my|his|her|their|you)\b)|\bpass(?:ing)?(?=\s+on\s+(?:this|that|the|it)\b))(?!\s+on\s+(?:(?:this|that|the|these|your|my)\s+)?(?:details?|info\w*|messages?|word|names?|notes?|posting|links?|resumes?|leads?)\b)", RegexOptions.IgnoreCase)]
     private static partial Regex Passing();
 
     [GeneratedRegex(@"\b(?:is|sits|are|falls|comes in)\s+(?:below|under)\s+my\s+range\b", RegexOptions.IgnoreCase)]

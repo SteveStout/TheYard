@@ -101,6 +101,9 @@ public sealed partial class ReplyDraftPlacer
         }
     }
 
+    /// <summary>Held nos whose own text this pass put into Gmail, or made ready for LinkedIn.</summary>
+    public int HeldPlaced { get; private set; }
+
     /// <summary>
     /// A decided no a gate held in `on`: the class's own checked text goes into the thread's drafts (a LinkedIn one is made
     /// ready to paste) for Steve's send, with the gate named in its DONE note and on TODAY.md. No drafter writes it again. A
@@ -110,14 +113,16 @@ public sealed partial class ReplyDraftPlacer
     {
         string at = CentralClock.Local(now).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string marker = TrackerCsvText.Decode(await store.ReadAsync(ReplyDraft.Marker(id), ct));
-        await store.WriteAsync(DeclineRequest.HeldPath(id), TrackerCsvText.Encode($"{reason} {now:O}\n"), ct);
+        byte[] held = TrackerCsvText.Encode($"{reason} {now:O}\n");
         if (ReplyDraft.ReadMarker(marker) is not { } to || ReplyDraft.ReadWaiting(marker) is not { } waiting)
         {
+            await store.WriteAsync(DeclineRequest.HeldPath(id), held, ct);
             log.Append($"{at} decline held for {id}: {reason}; the marker does not read, so no draft\n");
             return;
         }
         if (await StaleAsync(to.Thread, ct) is { } stale)
         {
+            await store.WriteAsync(DeclineRequest.HeldPath(id), held, ct);
             await store.WriteAsync(ReplyDraft.StalePath(id), TrackerCsvText.Encode($"{stale} {now:O}\n"), ct);
             await NoteAsync(new ReplyDraftRow(id, to.Thread, ReplyDraftRow.Stale, stale), now, ct);
             log.Append($"{at} decline held for {id}: {reason}; no draft, {stale}\n");
@@ -125,6 +130,8 @@ public sealed partial class ReplyDraftPlacer
         }
         log.Append($"{at} decline held for {id}: {reason}; its own text, {what}, goes to Drafts for Steve's send\n");
         await PutAsync(writer, id, marker, to, new ReplyMail(reply.Text, reply.Mail?.Html ?? ""), reply.Code, log, now, ct);
+        HeldPlaced++;
+        await store.WriteAsync(DeclineRequest.HeldPath(id), held, ct);  // after the draft, so one Gmail refused is tried again the next pass
         await store.WriteAsync(ReplyDraft.HeldNotePath(id, now), TrackerCsvText.Encode(ReplyDraft.HeldNote(waiting, what, reason, reply.Text)), ct);
         if (await store.ExistsAsync(ReplyDraft.Card, ct))
         {
