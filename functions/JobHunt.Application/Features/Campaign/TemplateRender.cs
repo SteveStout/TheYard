@@ -41,6 +41,18 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
     /// <summary>The posted versions from 12/9: P v3 to the poster, P v4 to the leader (P v1 and P v2 with the fit line).</summary>
     public static string PostedVersion(bool leader) => leader ? "v4" : "v3";
 
+    /// <summary>
+    /// The no-role first touch (Template N v1): a Track B lead's first email at a company on the
+    /// hiring-signal file, naming their hiring in place of a posting, under B v2's approved subject. Only while NOROLE_EMAIL
+    /// is on (CampaignSend.NoRoleFirstTouch), which waits on Steve's yes.
+    /// </summary>
+    public static CampaignTemplate NoRole => All.Single(t => t.Id == "N" && t.Version == "v1");
+
+    /// <summary>The template for one lead, N v1 when the no-role first touch applies to it.</summary>
+    /// <param name="lead">The lead.</param>
+    /// <param name="noRole">Whether the no-role first touch applies (CampaignSend.NoRoleFirstTouch).</param>
+    public static CampaignTemplate For(LeadRecord lead, bool noRole) => noRole ? NoRole : For(lead);
+
     /// <summary>The current template for a track.</summary>
     public static CampaignTemplate For(char track) =>
         All.Single(t => t.Id == (track == 'A' ? "A" : "B") && t.Version == CurrentFor(track));

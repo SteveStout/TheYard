@@ -468,3 +468,9 @@ From this version:
 3. **The line keeps its shape.** "domain search: N asked for R room, F found (...), D dropped, U of M this month" is unchanged, because dark_lanes.py and the scorecard read it.
 
 `LeaderSearchTests` holds the four-to-one day, the early stop, the month's cap and the wall on fakes.
+
+## Addendum, @DATE@ (@VER@): a no-role first touch behind a switch, and the card's floors and unblock list
+
+What stopped being true: a Track B lead's first email was B v2 everywhere, and it waits on a WhatTheyDo clause.
+
+From this version a Track B lead with no email yet, at a company on the morning's hiring-signal file (three or more engineering seats opened in seven days, `HiringNow`), is sent Template N v1 when the app setting NOROLE_EMAIL is "on" (`CampaignSend.NoRoleFirstTouch`): its first line names their hiring in place of a posting, under B v2's approved subject, with the one tagged link and no WhatTheyDo. Absent or any other value is off, and nothing changes. The setting is off: the words are new under Steve's name and wait on his yes (PLAN-UNSTOPPABLE1217 C1). Every gate before the template still runs, and a lead whose first email named no role still gets no follow-up (RULE 25 as amended 12/5). The leads held "no role" on the pass line are follow-ups of a cold note already sent and are not this email's. The 07:30 card also draws the day's floors beside SENT YESTERDAY from the "TODAY BY 16:00:" line dark_lanes.py writes (`DarkCounts.Floors`), and J:\UNBLOCK-LIST.md's count and top three, when that file reads, in place of the JOBS rows (`TodayUnblock.FromList`). Held by `NoRoleEmailTests` and `TodayFloorAndUnblockTests`.

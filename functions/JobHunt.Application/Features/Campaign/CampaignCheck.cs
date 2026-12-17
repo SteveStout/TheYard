@@ -4,14 +4,14 @@ namespace JobHunt.Application.Features.Campaign;
 /// The send's rules for one lead, in the review's order (CampaignSend): the former employer, do-not-email, an address with
 /// its public source, not bounced, the follow-up's own rules for a lead already emailed (DaySeven), MX, the company's 30 days
 /// and the do-not-apply list, a live thread, a named person's address and never a shared box, the Track A wait, no blank,
-/// WhatTheyDo, no tell, sixty words (the fit line's fallback first, FitLine), and "applied today" only when true.
+/// WhatTheyDo (none for the no-role first touch, N v1), no tell, sixty words (the fit line's fallback first, FitLine), and "applied today" only when true.
 /// </summary>
 public static class CampaignCheck
 {
     /// <summary>The rules for one lead in order (ADR-118): the verdict, the rendered email when it passes, and whether a hold marks the row.</summary>
     public static (CampaignVerdict Verdict, RenderedEmail? Email, bool Block) Run(
         LeadRecord lead, IReadOnlyList<PastSend> sends, IReadOnlyList<DoNotApply> doNotApply, IReadOnlyList<string[]> master, DateOnly today, DateTimeOffset now, FollowUps followUps,
-        string? postingText = null)
+        string? postingText = null, bool noRole = false)
     {
         var company = CampaignSend.Company(lead);
         var former = company.Names.Select(n => FormerEmployers.Of(n, null)).FirstOrDefault(e => e is not null)
@@ -79,7 +79,7 @@ public static class CampaignCheck
         {
             return (CampaignVerdict.Hold(wait), null, false);
         }
-        var template = CampaignTemplate.For(lead);
+        var template = CampaignTemplate.For(lead, noRole);
         if (template.Text.Contains("{WhatTheyDo}", StringComparison.Ordinal) && string.IsNullOrWhiteSpace(lead.WhatTheyDo))
         {
             // A row the domain search wrote has no clause yet: it waits, counted, for the lead run to write one.

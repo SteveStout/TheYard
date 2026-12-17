@@ -29,6 +29,32 @@ public static partial class TodayUnblock
     /// <summary>The section's heading.</summary>
     public const string Heading = "## Unblock these (high value)";
 
+    /// <summary>The one unblock list on the share, ranked by band top and MatchScore by J:\dispatch's writer.</summary>
+    public const string ListPath = "UNBLOCK-LIST.md";
+
+    /// <summary>The most of the list's ranked lines the card prints.</summary>
+    public const int ListMost = 3;
+
+    /// <summary>
+    /// The section from the unblock list: its count line, the first line that starts with "UNBLOCK: &lt;n&gt; " anywhere in the
+    /// file (the file opens with its rules line like every .md on the share), and the top three ranked lines ("1. ", "2. ",
+    /// "3. ") after it; null when there is no such line or n is 0, so the card falls back to the JOBS rows.
+    /// A ranked line that would read as a road (W14: "queue it", "EMPTY RUN", "Proposed:") is left out, and the next one takes its place.
+    /// </summary>
+    /// <param name="list">The list's text.</param>
+    public static string? FromList(string? list)
+    {
+        string[] lines = (list ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        int at = Array.FindIndex(lines, l => l.StartsWith("UNBLOCK: ", StringComparison.Ordinal));
+        if (at < 0 || CountLine().Match(lines[at].TrimEnd()) is not { Success: true } count || count.Groups["n"].Value.TrimStart('0').Length == 0)
+        {
+            return null;
+        }
+        var top = lines.Skip(at + 1).Select(l => l.TrimEnd()).Where(l => Ranked().IsMatch(l) && !Road().IsMatch(l)).Take(ListMost).ToList();
+        string head = $"{Heading}\n\n{lines[at].TrimEnd()} (J:\\UNBLOCK-LIST.md)\n\n";
+        return top.Count == 0 ? head : head + string.Concat(top.Select(l => $"- {l}\n")) + "\n";
+    }
+
     /// <summary>The rows, highest band first.</summary>
     /// <param name="jobs">The newest JOBS-&lt;date&gt;.md text.</param>
     /// <param name="tracker">The tracker's rows.</param>
@@ -103,6 +129,15 @@ public static partial class TodayUnblock
     private static bool Applied(UnblockRow row, IReadOnlyList<string[]> tracker) =>
         tracker.Any(r => r.Length >= 7 && ApplicationCap.Same(r[2], row.Company) && TrackerRows.IsApplication(r)
             && (r[6].Contains(row.Role, StringComparison.OrdinalIgnoreCase) || (row.Link.Length > 0 && r[6].Contains(row.Link, StringComparison.OrdinalIgnoreCase))));
+
+    [GeneratedRegex(@"^UNBLOCK: (?<n>\d+) ")]
+    private static partial Regex CountLine();
+
+    [GeneratedRegex(@"^\d+\. ")]
+    private static partial Regex Ranked();
+
+    [GeneratedRegex(@"queue it|EMPTY RUN|Proposed:", RegexOptions.IgnoreCase)]
+    private static partial Regex Road();
 
     [GeneratedRegex(@"RULE 50|\baccount\b|sign[- ]?in|password|form only|FORM APPLY|swap", RegexOptions.IgnoreCase)]
     private static partial Regex Only();

@@ -21,7 +21,8 @@ namespace JobHunt.Functions;
 /// CAMPAIGN_SQL is the database's connection string, managed identity and no secret; without it the pass is
 /// blocked and says so. A trip row in campaign/switch.log (two bounces in a Central day) holds an "on" campaign in
 /// shadow. FOLLOWUP_SEND picks what happens to a due Day 7 follow-up (DaySeven): "shadow" writes it to campaign/shadow/,
-/// "on" sends it as a reply in the first email's thread, anything else holds it. From the 5 o'clock Central hour the day's
+/// "on" sends it as a reply in the first email's thread, anything else holds it. NOROLE_EMAIL "on" sends a Track B lead's
+/// first email at a company on the hiring-signal file as the no-role first touch (N v1); absent or anything else is off. From the 5 o'clock Central hour the day's
 /// campaign/sequence-&lt;day&gt;.tsv is written once (SequencePass). One line a pass goes to campaign/pass.log on the share.
 /// No model runs here (ADR-118).
 /// </remarks>
@@ -86,7 +87,7 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
             // FOLLOWUP_SEND picks what happens to a Day 7 follow-up that is due (DaySeven): shadow writes it to campaign/shadow/, on sends it.
             var followUps = Mode(Environment.GetEnvironmentVariable("FOLLOWUP_SEND"));
             var leaders = new SqlLeaderBook(sql);
-            var send = new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted, FollowUpMode = followUps, Postings = leaders };
+            var send = new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted, FollowUpMode = followUps, Postings = leaders, NoRoleEmail = CampaignSend.NoRoleSwitch(Environment.GetEnvironmentVariable("NOROLE_EMAIL")) };
             var result = await send.RunAsync(mode, ct);
             // Fill to cap (ADR-118, the addendum on the fit line): the room left asks Hunter's domain search to name leaders behind
             // the finder's wall and month cap, and a row the send can take today goes in a second pass in the same hour.

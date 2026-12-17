@@ -330,6 +330,10 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
         // posting with no application yet. 'shadow' writes the Day 2 would-sends to campaign/shadow/ on the share and sends
         // none; 'on' sends them with the rest of the day's ten; anything else holds them. 'on' is set after a read shadow pass.
         { name: 'POSTED_SEND', value: 'shadow' }
+        // The no-role first touch (functions/JobHunt.Application/Features/Campaign/Templates/N-v1.md, PLAN-UNSTOPPABLE1217
+        // C1): a Track B lead's first email at a company on the hiring-signal file names their hiring in place of a posting.
+        // 'on' sends it; anything else, or absent, keeps B v2 and its holds. Off until Steve says yes.
+        { name: 'NOROLE_EMAIL', value: 'off' }
         // The Day 7 follow-up (functions/JobHunt.Application/Features/Campaign/DaySeven.cs, RULE 25 as amended 12/5): a reply
         // in the first email's thread. 'shadow' writes the due ones to campaign/shadow/ and sends none; 'on' sends them in
         // the day's ten; anything else holds them. 'on' is set after a read shadow pass.

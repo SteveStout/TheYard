@@ -50,6 +50,9 @@ public sealed record TodayInputs(
     /// <summary>The day's networklog/sent file, the email reconnects the 6 AM pass sent, or empty.</summary>
     public string Reconnects { get; init; } = "";
 
+    /// <summary>J:\UNBLOCK-LIST.md's text (TodayUnblock.FromList), empty when the file is not there; when it reads, it stands for the JOBS rows.</summary>
+    public string UnblockList { get; init; } = string.Empty;
+
     /// <summary>The high-value roles only he can unblock (TodayUnblock), which lead the card.</summary>
     public IReadOnlyList<UnblockRow> Unblock { get; init; } = [];
 

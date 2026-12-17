@@ -4,7 +4,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// What the command line asked of a run. --slot and --role come together or not at all: a slot run works one caught
 /// role, its hand-off a JSON file the pounce wrote under nightly/pounce/, and its slot is pounce- and that posting's key.
 /// Without them the run is the morning's, slot 0600. --canary with one --lane is a dry run by construction: one row, a
-/// four-minute limit, the canary's own slot, and the answer says whether the lane reached its target.
+/// four-minute limit, the canary's own slot, and the answer says whether the lane reached its target. --slot floor-&lt;HHMM&gt;
+/// alone (the floor check) takes no hand-off and at most an invites or messages --lane.
 /// </summary>
 /// <param name="Dry">True for --dry-run.</param>
 /// <param name="Only">The one lane --lane named, or null for all of them.</param>
@@ -14,6 +15,9 @@ namespace JobHunt.Server.Application.Features.Run;
 public sealed record RunOptions(bool Dry, Lane? Only, string Slot = RunSlot.Hour, string? Role = null, bool Canary = false)
 {
     private const string Handoffs = "nightly/pounce/";
+
+    /// <summary>True for a run in a slot of its own, a caught role's or the floor check's: quiet in the morning, named on its registry row.</summary>
+    public bool SlotRun => Role is not null || RunSlot.IsFloor(Slot);
 
     /// <summary>The options a command line asks for, or null when it holds anything this program does not know.</summary>
     /// <param name="arguments">The arguments, the verb first.</param>
@@ -60,6 +64,10 @@ public sealed record RunOptions(bool Dry, Lane? Only, string Slot = RunSlot.Hour
         if (slot is null && role is null)
         {
             return new RunOptions(dry, only);
+        }
+        if (slot is not null && RunSlot.IsFloor(slot))
+        {
+            return role is null && (only is null || RunSlot.FloorOrder.Contains(only.Value)) ? new RunOptions(dry, only, slot) : null;
         }
         bool fits = slot is not null && slot != RunSlot.Hour && RunSlot.IsSlot(slot)
             && role is not null && role.StartsWith(Handoffs, StringComparison.Ordinal) && role.EndsWith(".json", StringComparison.Ordinal)

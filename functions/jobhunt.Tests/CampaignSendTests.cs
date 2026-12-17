@@ -146,8 +146,9 @@ public sealed class CampaignSendTests
         {
             Assert.All(TemplateFill.Variables(template.Text), variable => Assert.True(values.ContainsKey(variable), $"{template.Id}-{template.Version} names {{{variable}}}"));
         }
-        // P is no track: a posted lead picks it by its CreatedBy (CampaignTemplate.For(lead)), never by CurrentFor.
-        Assert.Equal(["A", "B"], CampaignTemplate.All.Where(t => t.Id != CampaignTemplate.PostedId && t.Id != CampaignTemplate.FollowUp.Id && t.Version == CampaignTemplate.CurrentFor(t.Id[0])).Select(t => t.Id).Order());
+        // P is no track: a posted lead picks it by its CreatedBy (CampaignTemplate.For(lead)), never by CurrentFor; nor is N,
+        // the no-role first touch, picked by NOROLE_EMAIL and the hiring-signal file (CampaignSend.NoRoleFirstTouch).
+        Assert.Equal(["A", "B"], CampaignTemplate.All.Where(t => t.Id != CampaignTemplate.PostedId && t.Id != CampaignTemplate.FollowUp.Id && t.Id != CampaignTemplate.NoRole.Id && t.Version == CampaignTemplate.CurrentFor(t.Id[0])).Select(t => t.Id).Order());
         var blank = TemplateRender.Render(CampaignTemplate.For('B'), TemplateRender.Values(Lead(edit: b => b.WhatTheyDo = " "), Eight), TemplateRender.Optional);
         Assert.False(blank.Complete);
         Assert.Equal(["WhatTheyDo"], blank.Blanks);

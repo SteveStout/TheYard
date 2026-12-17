@@ -35,6 +35,23 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
     /// <summary>FOLLOWUP_SEND: the Day 7 follow-up (DaySeven) is held (off), written to campaign/shadow/ and never sent (shadow), or sent (on).</summary>
     public CampaignMode FollowUpMode { get; init; }
 
+    /// <summary>NOROLE_EMAIL: the no-role first touch (N v1) for a Track B lead at a company hiring now; off unless the setting is "on".</summary>
+    public bool NoRoleEmail { get; init; }
+
+    /// <summary>Whether NOROLE_EMAIL's value turns the no-role first touch on: "on" alone, absent or anything else is off.</summary>
+    /// <param name="setting">The app setting's value, or null when absent.</param>
+    public static bool NoRoleSwitch(string? setting) => string.Equals(setting?.Trim(), "on", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Whether a lead's first email is the no-role first touch: the switch is on, the lead is Track B with no email yet, and
+    /// one of its company's names is on the morning's hiring-signal file. A lead already emailed never gets it.
+    /// </summary>
+    /// <param name="lead">The lead.</param>
+    /// <param name="on">NOROLE_EMAIL.</param>
+    /// <param name="hiring">The hiring-signal file's company keys (HiringNow.Companies).</param>
+    public static bool NoRoleFirstTouch(LeadRecord lead, bool on, IReadOnlySet<string> hiring) =>
+        on && lead.Track == 'B' && lead.Touches == 0 && HiringNow.Has(hiring, Company(lead).Names);
+
     /// <summary>Gmail's Sent, which settles a recorded send whose outcome is not known; with none, such a row is left as sent.</summary>
     public ISentSearch? SentBox { get; init; }
 
@@ -84,7 +101,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             bool posted = PostedFeed.IsPosted(lead.CreatedBy) && lead.AppliedAt is null;
             var (verdict, email, block) = posted && Posted == CampaignMode.Off ? (CampaignVerdict.Hold(PostedFeed.SwitchOff), null, false)
                 : CampaignCheck.Run(lead, TrackAFeed.IsGeneralMailbox(lead.ContactEmail) ? sends : personSends, doNotApply, master, today, now, followUps,
-                    lead.PostingUrl is { } url ? texts.GetValueOrDefault(url) : null);
+                    lead.PostingUrl is { } url ? texts.GetValueOrDefault(url) : null, NoRoleFirstTouch(lead, NoRoleEmail, hiring));
             if (!verdict.Allowed)
             {
                 string reason = SecondTouch.Key(verdict.Reason);
@@ -141,7 +158,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
                 held[heldToday] = held.GetValueOrDefault(heldToday) + 1;
                 break;
             }
-            var template = first is not null ? CampaignTemplate.FollowUp : CampaignTemplate.For(lead);
+            var template = first is not null ? CampaignTemplate.FollowUp : CampaignTemplate.For(lead, NoRoleFirstTouch(lead, NoRoleEmail, hiring));
             // The row first, ids empty, stamped after the send: from 11/21 to 11/25 a write after the send threw and five emails
             // went with no row. Now a refused write sends nothing, and a send that throws leaves a row SettleAsync settles.
             long id = await log.WriteAsync(new EmailRecord

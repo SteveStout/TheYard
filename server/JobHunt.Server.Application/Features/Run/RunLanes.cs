@@ -41,7 +41,7 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
         DateOnly day = RunSlot.Day(started);
         bool dry = options.Dry || config.DryRun;
         string quiet = $"{RegistryRows.Lane}: no slot run starts from 05:30 to 07:00 Central, nor where its lanes could run past 05:30; {options.Slot} did nothing.";
-        if (options.Role is not null && RunSlot.Quiet(started, RoleLead(config)))
+        if (options.SlotRun && RunSlot.Quiet(started, RoleLead(config)))
         {
             return (0, quiet);
         }
@@ -63,14 +63,14 @@ public sealed class RunLanes(IShare share, RunGuards guards, LaneWork work, Serv
         {
             return (0, $"{RegistryRows.Lane}: another run holds the lock; this one did nothing.");
         }
-        if (role is not null && RunSlot.Quiet(guards.Time.GetUtcNow(), RoleLead(config)))
+        if (options.SlotRun && RunSlot.Quiet(guards.Time.GetUtcNow(), RoleLead(config)))
         {
             return (0, quiet);
         }
-        var lanes = (role is null ? RunSlot.Order : RunSlot.RoleOrder).Where(lane => options.Only is null || options.Only == lane).Where(lane => config.For(lane).Enabled).ToList();
+        var lanes = (role is not null ? RunSlot.RoleOrder : RunSlot.IsFloor(options.Slot) ? RunSlot.FloorOrder : RunSlot.Order).Where(lane => options.Only is null || options.Only == lane).Where(lane => config.For(lane).Enabled).ToList();
         try
         {
-            string words = string.Join(", ", lanes.Select(RunSlot.Word)) + (role is null ? string.Empty : $" for slot {options.Slot}") + (options.Canary ? " (canary, one row)" : string.Empty);
+            string words = string.Join(", ", lanes.Select(RunSlot.Word)) + (options.SlotRun ? $" for slot {options.Slot}" : string.Empty) + (options.Canary ? " (canary, one row)" : string.Empty);
             await share.WriteNewAsync(RegistryRows.Path(started, "registry"), RegistryRows.Live(started, dry, words), ct);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
