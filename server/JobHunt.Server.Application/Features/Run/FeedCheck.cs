@@ -10,7 +10,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// the model answers stop "none", the page it read is the feed, and its words hold no checkpoint, CAPTCHA, sign-in,
 /// restriction or limit; then the day stays open and the messages lane runs. Anything else, or no read, closes the day
 /// as before. The stream sits in the invites run folder beside the run it judges, and the answer is a line in that
-/// run's DONE note.
+/// run's DONE note. A read that never reached LinkedIn (<see cref="Unread"/>) answered nothing, so the next live run that
+/// day reads again before its first lane (<see cref="ClosedDay"/>).
 /// </summary>
 /// <param name="share">The share.</param>
 /// <param name="claude">The CLI.</param>
@@ -23,7 +24,14 @@ public sealed class FeedCheck(IShare share, IClaudeCli claude, ServerConfig conf
     /// <summary>The card's note when the feed read clean.</summary>
     public const string Clean = "invites ended without a result; the feed read clean, so messages runs";
 
+    private const string NoResult = "the feed read gave no result";
+
+    private const string Met = "the feed read met ";
+
     private const string Chrome = "mcp__claude-in-chrome__";
+
+    /// <summary>The answers of a read that never reached LinkedIn: the browser was down, or the read gave no result.</summary>
+    public static IReadOnlyList<string> Unread { get; } = [Met + "browser_down", NoResult];
 
     private static readonly string[] StopWords =
     [
@@ -58,14 +66,27 @@ public sealed class FeedCheck(IShare share, IClaudeCli claude, ServerConfig conf
     /// <param name="ct">Stops the read.</param>
     public async Task<string?> ProblemAsync(LaneStart start, CancellationToken ct)
     {
-        LaneConfig lane = config.For(Lane.Invites);
-        string folder = RunSlot.RunFolder(start.Day, Lane.Invites, lane.Model, start.Dry, start.Slot);
-        string runFolder = share.Full(folder);
-        ClaudeRun run = await claude.RunAsync(new ClaudeRequest(Arguments(lane, share.Root), runFolder, $"{runFolder}/feedread.jsonl", TimeSpan.FromMinutes(Minutes)), ct);
-        string? problem = Problem(LaneResult.FromLine(run.ResultLine));
+        (string folder, string? problem) = await ReadAsync(start, "feedread.jsonl", ct);
         string said = problem is null ? "clean, so LinkedIn stays open and the messages lane runs" : $"{problem}; LinkedIn is closed for the day as before";
         await share.AppendAsync($"{folder}/DONE.md", string.Create(CultureInfo.InvariantCulture, $"\nFeed read after the run (feedread.jsonl): {said}.\n"), ct);
         return problem;
+    }
+
+    /// <summary>
+    /// The same read at the start of a later run, for a day closed on a read that never reached LinkedIn. It writes no DONE
+    /// note: a note with no HELD line in a slot's folder would read as an invites lane that already ran.
+    /// </summary>
+    /// <param name="run">The run, before its first lane.</param>
+    /// <param name="ct">Stops the read.</param>
+    public async Task<string?> AgainAsync(LaneStart run, CancellationToken ct) => (await ReadAsync(run, "feedagain.jsonl", ct)).Problem;
+
+    private async Task<(string Folder, string? Problem)> ReadAsync(LaneStart start, string stream, CancellationToken ct)
+    {
+        LaneConfig lane = config.For(Lane.Invites);
+        string folder = RunSlot.RunFolder(start.Day, Lane.Invites, lane.Model, start.Dry, start.Slot);
+        string runFolder = share.Full(folder);
+        ClaudeRun run = await claude.RunAsync(new ClaudeRequest(Arguments(lane, share.Root), runFolder, $"{runFolder}/{stream}", TimeSpan.FromMinutes(Minutes)), ct);
+        return (folder, Problem(LaneResult.FromLine(run.ResultLine)));
     }
 
     /// <summary>Null when the answer is a clean read of the feed; otherwise what it met.</summary>
@@ -74,11 +95,11 @@ public sealed class FeedCheck(IShare share, IClaudeCli claude, ServerConfig conf
     {
         if (answer is null)
         {
-            return "the feed read gave no result";
+            return NoResult;
         }
         if (answer.StopCondition != "none")
         {
-            return $"the feed read met {answer.StopCondition}";
+            return Met + answer.StopCondition;
         }
         string page = answer.StopDetail ?? string.Empty;
         if (!page.Contains("feed", StringComparison.OrdinalIgnoreCase))
