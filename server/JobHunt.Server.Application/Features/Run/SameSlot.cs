@@ -7,7 +7,9 @@ namespace JobHunt.Server.Application.Features.Run;
 /// never started, so it runs. A lane that stopped on browser_down and named nothing else (<see cref="RunSettlement.BrowserDown"/>)
 /// runs again too, but it may have sent before it stopped: its sends are already tracker rows, which keep them off the next
 /// worklist, and its own files are renamed "before-&lt;HHmmss&gt;-" so the second run's progress is never read as the first's.
-/// Only the lanes the runner works come back this way; the feed, the network read and the comment line keep their one run.
+/// Only the invites and messages lanes come back this way: each skips a person a landed click already reached (Pending on
+/// the profile, a message from this side in the thread), and a form may not say it was sent, so the apply lane keeps its
+/// one run, as do the feed, the network read and the comment line. A held rerun writes HELD.md, so the note stays.
 /// </summary>
 /// <param name="share">The share.</param>
 /// <param name="config">The lanes' models, which name their folders.</param>
@@ -42,7 +44,7 @@ public sealed class SameSlot(IShare share, ServerConfig config, TimeProvider tim
         }
     }
 
-    private static bool Again(Lane lane, string note) => lane is Lane.Apply or Lane.Invites or Lane.Messages && RunSettlement.BrowserDown(note);
+    private static bool Again(Lane lane, string note) => lane is Lane.Invites or Lane.Messages && RunSettlement.BrowserDown(note);
 
     private async Task<string?> NoteAsync(LaneStart start, CancellationToken ct) =>
         await share.ExistsAsync($"{Folder(start)}/DONE.md", ct) ? await share.ReadAsync($"{Folder(start)}/DONE.md", ct) : null;

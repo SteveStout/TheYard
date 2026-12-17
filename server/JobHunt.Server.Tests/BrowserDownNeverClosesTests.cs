@@ -93,16 +93,26 @@ public sealed class BrowserDownNeverClosesTests
         Assert.Equal("invites lane did not finish clean, read its DONE note; the feed read met checkpoint\n", morning.Share.Files[Closed]);
     }
 
-    [Fact]
-    public async Task A_send_off_the_list_closes_the_day_though_the_feed_read_met_browser_down()
+    [Theory]
+    [InlineData("browser_down")]
+    [InlineData("clean")]
+    [InlineData("no result")]
+    public async Task A_send_off_the_list_closes_the_day_whatever_the_feed_read_met(string feed)
     {
         // No result, and progress.tsv names a row the worklist never held: nobody knows what that run did on LinkedIn.
+        ClaudeRun read = feed switch
+        {
+            "clean" => new ClaudeRun(0, false, ResultLine.With("""{"rows":[],"live_invite_count":null,"stop_condition":"none","stop_detail":"the LinkedIn feed, posts from people","stop_screenshot":null}""")),
+            "no result" => new ClaudeRun(1, false, null),
+            _ => new ClaudeRun(0, false, ResultLine.With(Answer("browser_down"))),
+        };
         Morning morning = null!;
-        morning = With(() => Progress(morning, "77\tsent\tJo Stranger\n", new ClaudeRun(1, false, null)), new ClaudeRun(0, false, ResultLine.With(Answer("browser_down"))));
-        await morning.Lanes(feedRead: true).ExecuteAsync(new RunOptions(false, null), default);
+        morning = With(() => Progress(morning, "77\tsent\tJo Stranger\n", new ClaudeRun(1, false, null)), read);
+        (_, string output) = await morning.Lanes(feedRead: true).ExecuteAsync(new RunOptions(false, null), default);
 
         Assert.Equal("invites lane did not finish clean, read its DONE note\n", morning.Share.Files[Closed]);
-        Assert.Contains("the feed read met browser_down; LinkedIn is closed for the day as before", morning.Share.Files[InvitesDone], StringComparison.Ordinal);
+        Assert.DoesNotContain(morning.Claude.Requests, request => IsLane(request, Lane.Messages));
+        Assert.DoesNotContain(FeedCheck.Clean, output, StringComparison.Ordinal);
     }
 
     [Fact]

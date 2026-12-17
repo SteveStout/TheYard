@@ -19,13 +19,15 @@ public static partial class RunSettlement
 
     /// <summary>
     /// True when a DONE note's one stop is browser_down and nothing in it names LinkedIn or an unsettled send: no other stop,
-    /// no blocked row, no defect and no unwritten tracker row. Such a lane may run again in its slot.
+    /// no blocked row, no defect and no unwritten tracker row, and no model's note, whose page words are not the program's.
+    /// Such a lane may run again in its slot.
     /// </summary>
     /// <param name="note">The DONE note's text.</param>
     public static bool BrowserDown(string note)
     {
         var stops = Stop().Matches(note).Select(stop => stop.Groups["stop"].Value.Trim()).ToList();
-        return stops.Count > 0 && stops.All(stop => stop == "browser_down") && !Unsettled(note) && !note.Contains("| blocked |", StringComparison.Ordinal);
+        return stops.Count > 0 && stops.All(stop => stop == "browser_down") && !Unsettled(note) && !note.Contains("| blocked |", StringComparison.Ordinal)
+            && !note.Contains("\n## The model's note\n", StringComparison.Ordinal);
     }
 
     [GeneratedRegex(@"^## Stop condition: (?<stop>[^\n]*)$", RegexOptions.Multiline)]

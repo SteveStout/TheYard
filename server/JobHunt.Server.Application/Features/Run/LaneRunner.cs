@@ -39,8 +39,8 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
     public IPairedEmail? Emails { get; init; }
 
     /// <summary>
-    /// Writes a lane that did not run: its DONE note says why. A folder a crash left is the exception, because a DONE note
-    /// there would read as the crash being dealt with, so the hold goes in HELD.md and the lane stays held.
+    /// Writes a lane that did not run: its DONE note says why. A crash's folder (a DONE note would read as the crash dealt
+    /// with) and a down browser's (its note stays for the next try, <see cref="SameSlot"/>) take the hold in HELD.md.
     /// </summary>
     /// <param name="start">The lane.</param>
     /// <param name="held">Why it did not run.</param>
@@ -51,7 +51,7 @@ public sealed partial class LaneRunner(IShare share, IClaudeCli claude, IUsageSi
         LaneConfig lane = config.For(start.Lane);
         var report = new LaneReport(start.Lane, lane.Model, start.Dry, now, now, start.Before, [], [], null, [], await HeldLinesAsync(start, held, ct), held);
         string folder = RunFolder(start, lane);
-        string note = await share.ExistsAsync($"{folder}/progress.tsv", ct) ? "HELD.md" : "DONE.md";
+        string note = await share.ExistsAsync($"{folder}/progress.tsv", ct) || (await share.ExistsAsync($"{folder}/DONE.md", ct) && RunSettlement.BrowserDown(await share.ReadAsync($"{folder}/DONE.md", ct))) ? "HELD.md" : "DONE.md";
         await share.WriteAsync($"{folder}/{note}", DoneNote.Render(report), ct);
         return report;
     }
