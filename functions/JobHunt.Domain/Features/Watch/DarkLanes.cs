@@ -76,12 +76,13 @@ public static partial class DarkLanes
 
     /// <summary>
     /// The DARK lines for today: an expired claude sign-in first, as its own cause (every model lane stops on it, and no
-    /// lane's own failure explains it, as on 11/24 and 11/25), then one a dark lane, in <see cref="Lanes"/> order.
+    /// lane's own failure explains it, as on 11/24 and 11/25), then one a dark lane, in <see cref="Lanes"/> order, then the
+    /// night's board scan when it read under its floor (<see cref="ScanCover"/>).
     /// </summary>
     /// <param name="reads">What the share holds.</param>
     /// <param name="today">The Central day.</param>
     public static IReadOnlyList<string> Lines(DarkReads reads, DateOnly today) =>
-        [.. new[] { SignInLine(reads.SignIn), RemoteControlLine(reads.SignIn) }.Concat(Lanes.Select(l => Line(l, reads, today))).OfType<string>()];
+        [.. new[] { SignInLine(reads.SignIn), RemoteControlLine(reads.SignIn) }.Concat(Lanes.Select(l => Line(l, reads, today))).Append(ScanCover.Line(reads.PassLog, today)).OfType<string>()];
 
     /// <summary>The sign-in's line when SIGN-IN.md reads "State: expired", else null.</summary>
     /// <param name="signIn">SIGN-IN.md's text, or empty.</param>

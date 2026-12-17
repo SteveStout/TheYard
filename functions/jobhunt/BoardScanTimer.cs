@@ -7,11 +7,14 @@ namespace JobHunt.Functions;
 /// <summary>
 /// Reads every public job board on the watchlist at 1 AM Central, once a day: the boards inbox imported first, the
 /// postings seeded once, then one keyless request a company, every posting kept as a row with its history, then
-/// every employer page careerpages.tsv names, kept the same way as employer-page rows.
+/// every employer page careerpages.tsv names, kept the same way as employer-page rows. In the carry hours, 2 to 5 AM,
+/// it reads on from the boards the 1 AM scan left at its budget, and only those.
 /// </summary>
 // #endregion summary
 /// <remarks>
-/// Every hour on the hour (UTC); acts only in the 1 o'clock hour Central (CentralClock.IsScanHour). It needs
+/// Every hour on the hour (UTC); acts in the 1 o'clock hour Central (CentralClock.IsScanHour) and in the carry hours
+/// (CentralClock.IsCarryHour), where it runs the board scan alone over the boards not read since 1 AM and writes a
+/// "scan carry: " line, or nothing and unchanged nothing_left when the night has read them all. It needs
 /// CAMPAIGN_SQL, the database's connection string, managed identity and no secret; without it the pass is blocked
 /// and says so. Its line goes to campaign/pass.log in the shape the send's line had, "scan: " and the scan's counts
 /// with its seconds. A board whose writes still fail on the third try (a statement past its timeout, tried again 5 s then
@@ -28,7 +31,8 @@ public sealed class BoardScanTimer(IMergeStore store, IHttpClientFactory http, T
         var run = new RunLine("BoardScan", now, [0]);
         try
         {
-            if (!CentralClock.IsScanHour(now))
+            bool carry = CentralClock.IsCarryHour(now);
+            if (!CentralClock.IsScanHour(now) && !carry)
             {
                 run.Came("unchanged", "not_the_hour");
                 return;
@@ -42,6 +46,11 @@ public sealed class BoardScanTimer(IMergeStore store, IHttpClientFactory http, T
             }
             var database = new SqlCampaignStore(sql);
             var postings = new SqlPostingBook(sql);
+            if (carry)
+            {
+                await CarryAsync(run, database, postings, now, ct);
+                return;
+            }
             string imported = await new BoardImport(store, postings, time).RunAsync(ct);
             string seeded = await new PostingsSeed(store, postings).RunAsync(ct);
             string scan = await CampaignSendTimer.GuardedScanAsync(token => new BoardScan(database, new PublicBoardReader(http), time, postings).RunAsync(token), time, log, ct);
@@ -62,5 +71,20 @@ public sealed class BoardScanTimer(IMergeStore store, IHttpClientFactory http, T
         {
             RunLines.Write(log, run, time.GetUtcNow());
         }
+    }
+
+    /// <summary>One carry hour: the scan over the boards the night has not read, its line when there were any.</summary>
+    private async Task CarryAsync(RunLine run, SqlCampaignStore database, SqlPostingBook postings, DateTimeOffset now, CancellationToken ct)
+    {
+        string scan = await CampaignSendTimer.GuardedScanAsync(token => new BoardScan(database, new PublicBoardReader(http), time, postings) { Since = CentralClock.ScanStart(now) }.RunAsync(token), time, log, ct);
+        if (scan.StartsWith("0 of ", StringComparison.Ordinal))
+        {
+            run.Came("unchanged", "nothing_left");
+            return;
+        }
+        await store.EnsureFolderAsync("campaign", ct);
+        await store.AppendAsync(CampaignSend.PassLog, TrackerCsvText.Encode($"{CentralClock.Local(time.GetUtcNow()):yyyy-MM-dd HH:mm:ss} scan carry: {scan}\r\n"), ct);
+        log.LogInformation("board scan carry: {Scan}", scan);
+        run.Came(scan.StartsWith("FAILED", StringComparison.Ordinal) ? "failed" : "success", "carried");
     }
 }

@@ -27,6 +27,9 @@ public sealed record BoardCompany(int Id, string Kind, string Token)
 {
     /// <summary>The company's key (the registrable domain), carried onto the postings its board answers.</summary>
     public string? Key { get; init; }
+
+    /// <summary>When the board scan last read this board, or null when it never has.</summary>
+    public DateTimeOffset? ScannedAt { get; init; }
 }
 
 /// <summary>A domain's MX records, asked of a public resolver: true found, false none, null not answered.</summary>
