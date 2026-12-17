@@ -7,11 +7,13 @@ namespace JobHunt.Server.Application.Features.Run;
 /// only the lane that met them. A freeze (<see cref="LaneReport.IsFreeze"/>) on a live run is followed by the browser
 /// check, and when that passes the next LinkedIn lanes run, because a page that stopped answering sent LinkedIn nothing
 /// and the next lane starts behind a browser that answered again. The check is spent once a run, so a second freeze, a
-/// check that fails, a dry run or a run with no check closes the day as any other stop does. A live invites run that was
+/// check that fails, a dry run or a run with no check ends the run, as a down browser and never as a closed day. A live invites run that was
 /// cut short or gave no result, and named no stop, is followed by one read of the feed (<see cref="FeedCheck"/>): a
 /// clean read tells a model that exited from a checkpoint, so the messages lane runs; any other read closes the day. A
 /// CAPTCHA or sign-in page the apply lane met on an employer's form, with no LinkedIn posting on its worklist, closes
-/// nothing. One instance serves one run.
+/// nothing. A down browser is never LinkedIn's stop: a LinkedIn lane that answered browser_down with no row blocked and
+/// no send off its list, and a feed read that met browser_down, end the run with a <see cref="BrowserStop"/> line, which
+/// holds the rest of the run and writes no closed mark. One instance serves one run.
 /// </summary>
 /// <param name="browser">The browser check, or null where none is bound.</param>
 /// <param name="feed">The feed read after an invites run with no result, or null where none is bound.</param>
@@ -46,6 +48,10 @@ public sealed class LaneStops(IBrowserCheck? browser, FeedCheck? feed = null)
         {
             string? problem = await feed.ProblemAsync(start, ct);
             return problem is null ? (report with { Recovery = FeedCheck.Clean }, null) : (report, $"{unclean}; {problem}");
+        }
+        if (closes && RunSlot.OnLinkedIn(lane) && report.BrowserDown)
+        {
+            return (report, $"{word} lane {BrowserStop.Down}");
         }
         return (report, closes ? unclean : null);
     }

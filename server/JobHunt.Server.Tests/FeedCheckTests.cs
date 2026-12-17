@@ -50,7 +50,6 @@ public sealed class FeedCheckTests
     [Theory]
     [InlineData("checkpoint", "Let's do a quick security check", "the feed read met checkpoint")]
     [InlineData("none", "Sign In | LinkedIn. Sign in to see the feed", "the feed read carried \"sign in\"")]
-    [InlineData("browser_down", null, "the feed read met browser_down")]
     public async Task Any_other_feed_read_closes_the_day_as_before(string stop, string? detail, string problem)
     {
         Morning morning = NoResultInvites(new ClaudeRun(0, false, ResultLine.With(Feed(stop, detail))));

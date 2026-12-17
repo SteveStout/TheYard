@@ -363,7 +363,7 @@ public sealed class AdapterTests : IDisposable
         Assert.Null((await stops.AfterAsync(Start(Lane.Invites, true), frozen, default)).Report.Recovery);
         Assert.Equal(0, probe.Calls);
         Assert.Null((await stops.AfterAsync(Start(Lane.Invites, false), frozen, default)).Stop);
-        Assert.Equal("messages lane did not finish clean, read its DONE note", (await stops.AfterAsync(Start(Lane.Messages, false), frozen, default)).Stop);
+        Assert.Equal("messages lane " + BrowserStop.Down, (await stops.AfterAsync(Start(Lane.Messages, false), frozen, default)).Stop);
         Assert.Equal(1, probe.Calls);
     }
 
