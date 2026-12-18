@@ -17,7 +17,7 @@ public enum WeekVerdict
     /// <summary>This silence already had its follow-up: never a follow-up to a follow-up.</summary>
     FollowedUp,
 
-    /// <summary>RULE 25's ceiling: three of Steve's messages in the last 14 days.</summary>
+    /// <summary>RULE 25's ceiling: three of Steve's messages in the last 14 days with no answer after them.</summary>
     Ceiling,
 
     /// <summary>The person never wrote: a one-way thread, which the campaign and RULE 58 own.</summary>
@@ -50,7 +50,7 @@ public static partial class WeekRule
     /// <summary>The days of silence before a follow-up is owed.</summary>
     public const int Days = 7;
 
-    /// <summary>RULE 25's window and ceiling: three touches in fourteen days.</summary>
+    /// <summary>RULE 25's window and ceiling: three unanswered touches in fourteen days; an exchange they answered is a conversation, not touches.</summary>
     public const int CeilingDays = 14;
 
     /// <summary>The most of Steve's messages in <see cref="CeilingDays"/>.</summary>
@@ -83,6 +83,10 @@ public static partial class WeekRule
                 : new WeekRead(WeekVerdict.Due, newest.At, "theirs");
         }
         int ours = human.Count - 1 - lastTheirs;
+        if (human.Skip(lastTheirs + 1).Count(m => m.At > now.AddDays(-CeilingDays)) >= CeilingTouches)
+        {
+            return new WeekRead(WeekVerdict.Ceiling, newest.At, string.Empty);
+        }
         if (ours >= 2 || FollowUp(newest.Snippet))
         {
             return new WeekRead(WeekVerdict.FollowedUp, newest.At, string.Empty);
@@ -94,10 +98,6 @@ public static partial class WeekRule
         if (Rejection(human[lastTheirs].Snippet))
         {
             return new WeekRead(WeekVerdict.Rejected, newest.At, string.Empty);
-        }
-        if (human.Count(m => Ours(m) && m.At > now.AddDays(-CeilingDays)) >= CeilingTouches)
-        {
-            return new WeekRead(WeekVerdict.Ceiling, newest.At, string.Empty);
         }
         return new WeekRead(WeekVerdict.Due, newest.At, "ours");
     }
@@ -119,8 +119,15 @@ public static partial class WeekRule
     /// <summary>True when the message is Steve's: the SENT label or his address.</summary>
     public static bool Ours(ThreadMessage m) => m.Outbound || HumanSenderRule.IsSteve(m.From);
 
-    /// <summary>True when the person's own words ask something: a question mark in them.</summary>
-    public static bool Asks(string snippet) => (snippet ?? string.Empty).Contains('?', StringComparison.Ordinal);
+    /// <summary>
+    /// True when the person's own words ask something: a question mark in them, read only above the quote of the
+    /// message they answer ("On ... wrote:", a "&gt;" line, an "Original Message" or "From:" block) and with links taken out.
+    /// </summary>
+    public static bool Asks(string snippet)
+    {
+        string own = Quote().Split(snippet ?? string.Empty, 2)[0];
+        return Url().Replace(own, string.Empty).Contains('?', StringComparison.Ordinal);
+    }
 
     /// <summary>True when Steve's message is already a follow-up, whichever lane or template wrote it.</summary>
     public static bool FollowUp(string snippet) => FollowUpWords().IsMatch(snippet ?? string.Empty);
@@ -132,6 +139,12 @@ public static partial class WeekRule
     public static bool Rejection(string snippet) => RejectionWords().IsMatch(snippet ?? string.Empty);
 
     private static bool Thanks(string snippet) => ThanksWords().IsMatch(snippet ?? string.Empty);
+
+    [GeneratedRegex(@"\bOn .{0,120}?wrote:|(^|\n)\s*>|\s>\s|-{2,}\s*Original Message|(^|\n)\s*From:\s", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex Quote();
+
+    [GeneratedRegex(@"https?://\S+|www\.\S+", RegexOptions.IgnoreCase)]
+    private static partial Regex Url();
 
     [GeneratedRegex(@"following up|follow(ing)?[- ]up on|it has been a (week|few weeks)|it'?s been a (week|few weeks)|checking in|circling back|any status|have you given up|bump(ing)? this|is it a bad idea to stay in contact|have you already filled it|wanted to follow up", RegexOptions.IgnoreCase)]
     private static partial Regex FollowUpWords();

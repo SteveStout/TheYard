@@ -53,18 +53,21 @@ public static class WeekFiles
     {
         foreach (string raw in (switches ?? string.Empty).Split('\n'))
         {
-            string line = raw.Trim().TrimStart('-', '*', ' ');
-            if (!line.StartsWith("FOLLOWUP7:", StringComparison.OrdinalIgnoreCase))
+            string line = raw.Replace("`", string.Empty, StringComparison.Ordinal).Trim().TrimStart('-', '*', ' ');
+            if (!line.StartsWith("FOLLOWUP7", StringComparison.OrdinalIgnoreCase) || line.Length < 10 || line[9] is not (':' or '='))
             {
                 continue;
             }
-            string value = line["FOLLOWUP7:".Length..].Trim().Split(' ', '\t')[0].ToLowerInvariant();
-            return value switch
+            // Only a line whose value is one of the three is the switch; a sentence about it is read past.
+            switch (line[10..].Trim().Split(' ', '\t', '.', ',', ';')[0].ToLowerInvariant())
             {
-                "on" => WeekMode.On,
-                "shadow" => WeekMode.Shadow,
-                _ => WeekMode.Off,
-            };
+                case "on":
+                    return WeekMode.On;
+                case "shadow":
+                    return WeekMode.Shadow;
+                case "off":
+                    return WeekMode.Off;
+            }
         }
         return WeekMode.On;
     }

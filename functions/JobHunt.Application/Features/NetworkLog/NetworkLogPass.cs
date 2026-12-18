@@ -115,8 +115,7 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
             (tally.Due, tally.Drafted, tally.RenderFailed, tally.Posts) = (monday.Due, monday.Drafted, monday.RenderFailed, monday.Posts);
             (tally.Sent, tally.Held) = (monday.Sent, monday.Held.Values.Sum());
         }
-        var followUps = Week == WeekMode.Off ? null
-            : await new WeekFollowUps(rows, gmail, drafts, share, time).RunAsync(mode == NetworkMode.On ? Week : WeekMode.Shadow, DateOnly.FromDateTime(local), await rows.OpenAsync(ct), now, ct);
+        var followUps = Week == WeekMode.Off ? null : await WeekAsync(mode, DateOnly.FromDateTime(local), now, ct);
         var week = (await rows.StartsAsync(ct)).Count(at => IsoWeek.Of(DateOnly.FromDateTime(CentralClock.Local(at))) == IsoWeek.Of(DateOnly.FromDateTime(local)));
         int seconds = (int)time.GetElapsedTime(started).TotalSeconds;
         var extra = new List<(string, int)> { ("topics", topics.Applied), ("linkedin", tally.LinkedIn), ("backfill", first ? 1 : 0) };
@@ -141,6 +140,20 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
         string line = NetworkFiles.Line(CentralClock.Local(time.GetUtcNow()), new PassLine(mode == NetworkMode.On ? "on" : "shadow", summaries.Count, tally.Upserted, tally.Stopped, tally.Quiet, tally.Personal, tally.Due, tally.Drafted, seconds, week, extra));
         var counts = new PassCounts(summaries.Count, tally.Upserted, tally.Stopped, tally.Quiet, tally.Drafted, week, seconds, line);
         return new NetworkPassResult(line, counts, tally.Cut) { Sent = tally.Sent, Held = tally.Held, Bounced = tally.Bounced };
+    }
+
+    /// <summary>The week's follow-ups; a failure is one line on the share and never stops the pass, whose sends are already out.</summary>
+    private async Task<WeekResult?> WeekAsync(NetworkMode mode, DateOnly day, DateTimeOffset now, CancellationToken ct)
+    {
+        try
+        {
+            return await new WeekFollowUps(rows, gmail, drafts, share, time).RunAsync(mode == NetworkMode.On ? Week : WeekMode.Shadow, day, await rows.OpenAsync(ct), now, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            await share.AppendAsync(NetworkFiles.PassLog, TrackerCsvText.Encode($"{CentralClock.Local(now):yyyy-MM-dd HH:mm:ss} followup7 failed: {ex.GetType().Name}: {ex.Message.Replace('\n', ' ')}\n"), ct);
+            return null;
+        }
     }
 
     private async Task<ThreadSummary> ReadAsync(string id, CancellationToken ct)

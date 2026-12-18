@@ -23,7 +23,7 @@ public sealed class WeekPassTests : IDisposable
         {
             Id = 7, PersonKey = "ben.nagrani@meridianlink.com", FirstName = "Ben", FullName = "Ben Nagrani", Company = "meridianlink", CompanyKey = "meridianlink.com",
             Email = "ben.nagrani@meridianlink.com", Source = "gmail", ThreadIds = ["t-ben"], FirstTwoWayAt = Now.AddDays(-12), LastChannel = Channel.Email,
-            LastSubject = "Follow up from MeridianLink", LastOutboundAt = Now.AddDays(-quietDays).AddMinutes(-31), LastInboundAt = Now.AddDays(-quietDays),
+            LastSubject = "an older thread's subject", LastOutboundAt = Now.AddDays(-quietDays).AddMinutes(-31), LastInboundAt = Now.AddDays(-quietDays),
         };
         await _world.Rows.UpsertAsync(row, Now, CancellationToken.None);
         _world.Thread("t-ben", "Follow up from MeridianLink",
@@ -46,6 +46,7 @@ public sealed class WeekPassTests : IDisposable
         var draft = Assert.Single(_world.Drafts.Written);
         Assert.Equal("t-ben", draft.ThreadId);
         Assert.Equal("<b-orlando@meridianlink.com>", draft.InReplyTo);
+        Assert.Equal("Re: Follow up from MeridianLink", draft.Subject);
         Assert.StartsWith("Ben,\n\nIt has been a week since we talked about the Remote Sr Software Engineer - Team lead role.", draft.Text, StringComparison.Ordinal);
         Assert.Empty(_world.Mail.Sent);
         Assert.Equal(ConversationState.Drafted, _world.Rows.Store["ben.nagrani@meridianlink.com"].State);
@@ -124,5 +125,63 @@ public sealed class WeekPassTests : IDisposable
         var result = await RunAsync(WeekMode.On, Now);
         Assert.Empty(_world.Drafts.Written);
         Assert.Contains(result.Lines, l => l.Detail.StartsWith("no topic yet", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_waiting_draft_is_taken_back_when_the_person_asks_to_stop_or_the_mail_bounces()
+    {
+        var ben = await BenAsync();
+        await RunAsync(WeekMode.On, Now);
+        await _world.Rows.SetStateAsync(ben.Id, ConversationState.Stopped, "stop", CancellationToken.None);
+        var next = await RunAsync(WeekMode.On, Now.AddDays(1));
+        Assert.Equal(1, next.Dropped);
+        Assert.DoesNotContain("r-1", _world.Drafts.Existing);
+        Assert.Equal(ConversationState.Stopped, _world.Rows.Store["ben.nagrani@meridianlink.com"].State);
+    }
+
+    [Fact]
+    public async Task A_draft_left_unsent_for_seven_days_is_taken_back_and_the_row_opens_again()
+    {
+        await BenAsync();
+        await RunAsync(WeekMode.On, Now);
+        Assert.Equal(0, (await RunAsync(WeekMode.On, Now.AddDays(6))).Dropped);
+        var late = await RunAsync(WeekMode.On, Now.AddDays(7));
+        Assert.Equal(1, late.Dropped);
+        Assert.Contains(late.Lines, l => l.Status == "dropped" && l.Detail.Contains("unsent for 7 days", StringComparison.Ordinal));
+        Assert.Equal(ConversationState.Open, _world.Rows.Store["ben.nagrani@meridianlink.com"].State);
+        Assert.Single(_world.Drafts.Written);
+    }
+
+    [Fact]
+    public async Task A_draft_still_waiting_stays_on_the_list_and_a_same_day_rerun_keeps_it()
+    {
+        await BenAsync();
+        await RunAsync(WeekMode.On, Now);
+        var again = await RunAsync(WeekMode.On, Now.AddHours(1));
+        Assert.Single(_world.Drafts.Written);
+        Assert.Contains(again.Lines, l => l.Status == "drafted" && l.Detail.Contains("waiting since", StringComparison.Ordinal));
+        Assert.StartsWith("FOLLOW-UPS WAITING: 1", WeekFiles.CardLine(WeekFiles.Parse(_world.Read(WeekFiles.ListPath(Day)))), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_row_a_reconnect_was_sent_to_keeps_its_sent_id_for_the_company_count()
+    {
+        var ben = await BenAsync();
+        _world.Rows.Store[ben.PersonKey] = ben with { DraftId = Reconnects.SentPrefix + "m-9", DraftedAt = Now.AddDays(-30) };
+        var result = await RunAsync(WeekMode.On, Now);
+        Assert.Empty(_world.Drafts.Written);
+        Assert.Contains(result.Lines, l => l.Detail == "a reconnect went out in the last 60 days");
+        Assert.Equal(Reconnects.SentPrefix + "m-9", _world.Rows.Store[ben.PersonKey].DraftId);
+    }
+
+    [Fact]
+    public async Task A_re_read_that_fails_is_listed_and_the_pass_goes_on()
+    {
+        await BenAsync();
+        _world.Write(WeekFiles.Ledger, $"ben.nagrani@meridianlink.com\tr-9\tt-missing\t{Now.AddDays(-1):o}\n");
+        _world.Drafts.Existing.Add("r-9");
+        var result = await RunAsync(WeekMode.On, Now);
+        Assert.Contains(result.Lines, l => l.Detail.StartsWith("re-read failed", StringComparison.Ordinal));
+        Assert.Equal(1, result.Drafted);
     }
 }
