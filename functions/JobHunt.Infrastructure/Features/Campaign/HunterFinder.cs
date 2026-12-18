@@ -122,7 +122,8 @@ public sealed class HunterFinder(IHttpClientFactory http, string key) : IAddress
 
     /// <summary>
     /// The leader a domain search answer names: of the people scored <see cref="MinScore"/> or more, marked valid, the first by
-    /// the leaders lane's order (LeaderSearch.Rank), with the first https page Hunter cites, else its verifier; or null.
+    /// the leaders lane's order (LeaderTitles.Rank), never a CTO or CEO (LeaderTitles.Usable: the answer gives no company size),
+    /// with the first https page Hunter cites, else its verifier; or null.
     /// </summary>
     public static FoundLeader? ReadLeaders(string json)
     {
@@ -139,8 +140,8 @@ public sealed class HunterFinder(IHttpClientFactory http, string key) : IAddress
                 Status: e.TryGetProperty("verification", out var v) && v.ValueKind == JsonValueKind.Object ? Str(v, "status") : "",
                 Page: e.TryGetProperty("sources", out var s) && s.ValueKind == JsonValueKind.Array
                     ? s.EnumerateArray().Select(x => Str(x, "uri")).FirstOrDefault(u => u.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) ?? "" : ""))
-            .Where(p => p.Email.Contains('@', StringComparison.Ordinal) && p.First.Length > 0 && p.Score >= MinScore && p.Status == "valid" && LeaderSearch.Rank(p.Position) >= 0)
-            .OrderBy(p => LeaderSearch.Rank(p.Position))
+            .Where(p => p.Email.Contains('@', StringComparison.Ordinal) && p.First.Length > 0 && p.Score >= MinScore && p.Status == "valid" && LeaderTitles.Usable(p.Position))
+            .OrderBy(p => LeaderTitles.Rank(p.Position))
             .Select(p => new FoundLeader(p.First, p.Last, p.Position, p.Email, p.Page.Length > 0 ? p.Page : VerifierPage, CompanyKey.Of(p.Email)))
             .FirstOrDefault();
     }

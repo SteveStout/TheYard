@@ -22,7 +22,7 @@ public interface ILeaderSearch
     /// <summary>The finder's name, which names its month's count file (AddressSearch.CountPath).</summary>
     string Name { get; }
 
-    /// <summary>The first leader by LeaderSearch.Rank with a verified address, or none.</summary>
+    /// <summary>The first leader by LeaderTitles.Rank with a verified address, or none.</summary>
     Task<LeaderAnswer> LeadersAsync(LeaderQuery query, CancellationToken ct);
 }
 
@@ -91,20 +91,6 @@ public sealed partial class LeaderSearch(ILeaderBook book, ILeaderSearch finder,
     /// <summary>The domains and companies asked this month, one a line, so none is paid for twice.</summary>
     public static string SearchedPath(string finderName, DateTimeOffset local) =>
         $"campaign/finder/{finderName}-{local.ToString("yyyy-MM", CultureInfo.InvariantCulture)}-searched.txt";
-
-    /// <summary>
-    /// A title's place in the leaders lane's order (RULE 73, one level above the seat): 0 VP or Head of Engineering, 1 CTO,
-    /// 2 Director of Engineering, 3 Senior Engineering Manager, 4 Engineering Manager; -1 for any other, an HR or talent title too.
-    /// </summary>
-    public static int Rank(string? position)
-    {
-        if (string.IsNullOrWhiteSpace(position) || PostedFeed.IsTalent(position))
-        {
-            return -1;
-        }
-        Regex[] order = [VpOrHead(), Cto(), Director(), SeniorManager(), Manager()];
-        return Array.FindIndex(order, pattern => pattern.IsMatch(position));
-    }
 
     /// <summary>The searches one pass may ask for each place in the room: Hunter names a kept leader for about one ask in four.</summary>
     public const int AsksPerPlace = 4;
@@ -215,6 +201,9 @@ public sealed partial class LeaderSearch(ILeaderBook book, ILeaderSearch finder,
     /// <summary>Whether the pass wrote a row the send can take today: a Track A or posted row (a cold one waits on its WhatTheyDo).</summary>
     public static bool WroteSendable(string line) => SendableFound().Match(line) is { Success: true } m && (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) + int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)) > 0;
 
+    /// <summary>Whether the pass wrote any row at all, a cold one included.</summary>
+    public static bool WroteAny(string line) => FoundCount().Match(line) is { Success: true } m && int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) > 0;
+
     private async Task WriteAsync(LeaderTarget target, FoundLeader leader, string domain, HashSet<string> taken, DateTimeOffset now, CancellationToken ct)
     {
         string name = $"{leader.FirstName} {leader.LastName}".Trim();
@@ -242,21 +231,9 @@ public sealed partial class LeaderSearch(ILeaderBook book, ILeaderSearch finder,
         await book.SaveLeadAsync(companyId, lead, true, Strength.Score(inputs, today), Strength.Hash(inputs), run, now, ct);
     }
 
-    [GeneratedRegex(@"(?=.*\b(vp|svp|evp|vice president|head)\b)(?=.*\b(engineering|software|technology|platform)\b)", RegexOptions.IgnoreCase)]
-    private static partial Regex VpOrHead();
-
-    [GeneratedRegex(@"\b(cto|chief technology officer|chief technical officer|chief product (and|&) technology officer)\b", RegexOptions.IgnoreCase)]
-    private static partial Regex Cto();
-
-    [GeneratedRegex(@"(?=.*\bdirector\b)(?=.*\b(engineering|software)\b)", RegexOptions.IgnoreCase)]
-    private static partial Regex Director();
-
-    [GeneratedRegex(@"\b(senior|sr\.?) (software )?engineering manager\b", RegexOptions.IgnoreCase)]
-    private static partial Regex SeniorManager();
-
-    [GeneratedRegex(@"\b(software )?engineering manager\b", RegexOptions.IgnoreCase)]
-    private static partial Regex Manager();
-
     [GeneratedRegex(@"found \((\d+) Track A, (\d+) posted")]
     private static partial Regex SendableFound();
+
+    [GeneratedRegex(@", (\d+) found \(")]
+    private static partial Regex FoundCount();
 }

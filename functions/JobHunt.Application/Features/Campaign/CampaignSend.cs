@@ -43,6 +43,15 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
     public static bool NoRoleSwitch(string? setting) => string.Equals(setting?.Trim(), "on", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// NOROLE_EMAIL as the timer reads it: the app setting when it is set at all, otherwise the line "NOROLE_EMAIL: on" in
+    /// J:\dispatch\SWITCHES.md's share switches (the box cannot write an app setting without a second sign-in factor, and
+    /// an approved switch must not wait on one); absent in both is off.
+    /// </summary>
+    /// <param name="setting">The app setting's value, or null when absent.</param>
+    /// <param name="switches">The switches file's text, empty when it is not on the share.</param>
+    public static bool NoRoleSwitch(string? setting, string switches) => NoRoleSwitch(ShareSwitch.Setting(setting, switches, "NOROLE_EMAIL"));
+
+    /// <summary>
     /// Whether a lead's first email is the no-role first touch: the switch is on, the lead is Track B with no email yet, and
     /// one of its company's names is on the morning's hiring-signal file. A lead already emailed never gets it.
     /// </summary>

@@ -37,7 +37,7 @@ public static class WeekFiles
     public const string Ledger = Folder + "/drafted.tsv";
 
     /// <summary>The switches file the pass reads FOLLOWUP7 from.</summary>
-    public const string Switches = "dispatch/SWITCHES.md";
+    public const string Switches = ShareSwitch.File;
 
     /// <summary>The lane's own topic lines (PersonKey, tab, clause) for rows the 4 AM lane has not given one.</summary>
     public const string Topics = "dispatch/followup7/topics.tsv";
@@ -49,28 +49,12 @@ public static class WeekFiles
     public static string TextPath(DateOnly day) => $"{Folder}/{day:yyyy-MM-dd}.md";
 
     /// <summary>FOLLOWUP7's mode from the switches file's line "FOLLOWUP7: on|shadow|off"; a missing line reads on (RULE 89 item 8).</summary>
-    public static WeekMode Mode(string switches)
+    public static WeekMode Mode(string switches) => ShareSwitch.Value(switches, "FOLLOWUP7") switch
     {
-        foreach (string raw in (switches ?? string.Empty).Split('\n'))
-        {
-            string line = raw.Replace("`", string.Empty, StringComparison.Ordinal).Trim().TrimStart('-', '*', ' ');
-            if (!line.StartsWith("FOLLOWUP7", StringComparison.OrdinalIgnoreCase) || line.Length < 10 || line[9] is not (':' or '='))
-            {
-                continue;
-            }
-            // Only a line whose value is one of the three is the switch; a sentence about it is read past.
-            switch (line[10..].Trim().Split(' ', '\t', '.', ',', ';')[0].ToLowerInvariant())
-            {
-                case "on":
-                    return WeekMode.On;
-                case "shadow":
-                    return WeekMode.Shadow;
-                case "off":
-                    return WeekMode.Off;
-            }
-        }
-        return WeekMode.On;
-    }
+        "shadow" => WeekMode.Shadow,
+        "off" => WeekMode.Off,
+        _ => WeekMode.On,
+    };
 
     /// <summary>The Gmail address of a thread.</summary>
     public static string GmailLink(string threadId) => $"https://mail.google.com/mail/u/0/#all/{threadId}";

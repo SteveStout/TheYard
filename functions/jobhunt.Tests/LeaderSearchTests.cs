@@ -51,7 +51,43 @@ public sealed class LeaderSearchTests
     [InlineData("Engineering Manager", 4)]
     [InlineData("Head of Talent", -1)]
     [InlineData("Software Engineer", -1)]
-    public void The_leader_pattern_ranks_titles_in_the_lanes_order(string position, int rank) => Assert.Equal(rank, LeaderSearch.Rank(position));
+    [InlineData("VP of Platform Engineering", 0)]
+    public void The_leader_pattern_ranks_titles_in_the_lanes_order(string position, int rank) => Assert.Equal(rank, LeaderTitles.Rank(position));
+
+    [Fact]
+    public void The_domain_search_never_keeps_a_CTO_or_CEO_because_it_knows_no_company_size()
+    {
+        Assert.False(LeaderTitles.Usable("Chief Technology Officer"));
+        Assert.False(LeaderTitles.Usable("CTO"));
+        Assert.False(LeaderTitles.Usable("Co-Founder & CEO"));
+        Assert.True(LeaderTitles.Usable("VP of Engineering"));
+        Assert.True(LeaderTitles.Usable("Director of Engineering"));
+        string onlyChief = """
+            {"data":{"domain":"northwind.com","emails":[
+              {"value":"cto@northwind.com","type":"personal","confidence":99,"first_name":"Cy","last_name":"Toh","position":"Chief Technology Officer","department":"executive","verification":{"status":"valid"},"sources":[{"uri":"https://northwind.com/team"}]}
+            ]},"meta":{"results":1}}
+            """;
+        Assert.Null(HunterFinder.ReadLeaders(onlyChief));
+        Assert.True(LeaderTitles.IsDomainSearchRow("hunter"));
+        Assert.True(LeaderTitles.IsDomainSearchRow("track-a/leaders-hunter"));
+        Assert.False(LeaderTitles.IsDomainSearchRow("leads-2026-11-25-2250"));
+        Assert.False(LeaderTitles.IsDomainSearchRow(null));
+    }
+
+    [Theory]
+    [InlineData("Vice President, Platform Partners")]
+    [InlineData("Director of Solutions Engineering")]
+    [InlineData("Field Engineering Manager")]
+    [InlineData("Sales Engineering Manager")]
+    [InlineData("VP, Customer Engineering")]
+    [InlineData("Director of Pre-Sales Engineering")]
+    [InlineData("Head of Technology Alliances")]
+    [InlineData("Engineering Manager, Customer Support")]
+    [InlineData("Director of Security Engineering")]
+    [InlineData("Senior Director, Systems Engineering")]
+    [InlineData("VP of Information Technology")]
+    [InlineData("VP, IT")]
+    public void A_customer_facing_title_is_not_an_engineering_leader_under_RULE_73(string position) => Assert.Equal(-1, LeaderTitles.Rank(position));
 
     [Fact]
     public async Task The_domain_search_asks_hunter_for_personal_senior_leaders_in_it_and_executive()

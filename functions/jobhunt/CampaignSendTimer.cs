@@ -22,7 +22,11 @@ namespace JobHunt.Functions;
 /// blocked and says so. A trip row in campaign/switch.log (two bounces in a Central day) holds an "on" campaign in
 /// shadow. FOLLOWUP_SEND picks what happens to a due Day 7 follow-up (DaySeven): "shadow" writes it to campaign/shadow/,
 /// "on" sends it as a reply in the first email's thread, anything else holds it. NOROLE_EMAIL "on" sends a Track B lead's
-/// first email at a company on the hiring-signal file as the no-role first touch (N v1); absent or anything else is off. From the 5 o'clock Central hour the day's
+/// first email at a company on the hiring-signal file as the no-role first touch (N v1); absent or anything else is off, and
+/// when the app setting is absent the line "NOROLE_EMAIL: on" in J:\dispatch\SWITCHES.md's share switches turns it on.
+/// WHATTHEYDO_FILL (the app setting, else the share line; absent is off) gives each named lead still waiting on its clause the
+/// one another lead at its company carries, or one read from its home page (WhatTheyDoFill), before the send and again
+/// before the second pass. From the 5 o'clock Central hour the day's
 /// campaign/sequence-&lt;day&gt;.tsv is written once (SequencePass). One line a pass goes to campaign/pass.log on the share.
 /// No model runs here (ADR-118).
 /// </remarks>
@@ -81,13 +85,19 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
             {
                 trackA += " | " + await new PostedFeed(store, new SqlTrackABook(sql), new DohMxCheck(http), time).RunAsync(ct);
             }
+            // The share switches (J:\dispatch\SWITCHES.md): NOROLE_EMAIL and WHATTHEYDO_FILL read there when no app setting is set.
+            string switches = await store.ExistsAsync(ShareSwitch.File, ct) ? TrackerCsvText.Decode(await store.ReadAsync(ShareSwitch.File, ct)) : string.Empty;
+            // Then a clause for each named lead still waiting on one (WhatTheyDoFill), so the send can take it this hour.
+            var fillMode = WhatTheyDoFill.Mode(Environment.GetEnvironmentVariable(WhatTheyDoFill.Name), switches);
+            string clauses = await FillAsync(sql, fillMode, ct);
+            trackA += clauses.Length > 0 ? " | " + clauses : string.Empty;
             // Gmail's Sent settles a send that was recorded and then not known to have gone (CampaignSend.SettleAsync);
             // it is a read, so it is given whenever the Google settings are there, in shadow too.
             ISentSearch? sentBox = GoogleCredentials.FromEnvironment() is { } reader ? new GmailSender(http, reader, time) : null;
             // FOLLOWUP_SEND picks what happens to a Day 7 follow-up that is due (DaySeven): shadow writes it to campaign/shadow/, on sends it.
             var followUps = Mode(Environment.GetEnvironmentVariable("FOLLOWUP_SEND"));
             var leaders = new SqlLeaderBook(sql);
-            var send = new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted, FollowUpMode = followUps, Postings = leaders, NoRoleEmail = CampaignSend.NoRoleSwitch(Environment.GetEnvironmentVariable("NOROLE_EMAIL")) };
+            var send = new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted, FollowUpMode = followUps, Postings = leaders, NoRoleEmail = CampaignSend.NoRoleSwitch(Environment.GetEnvironmentVariable("NOROLE_EMAIL"), switches) };
             var result = await send.RunAsync(mode, ct);
             // Fill to cap (ADR-118, the addendum on the fit line): the room left asks Hunter's domain search to name leaders behind
             // the finder's wall and month cap, and a row the send can take today goes in a second pass in the same hour.
@@ -95,7 +105,10 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
             if (result.Room > 0 && HunterFinder.FromSetting(Environment.GetEnvironmentVariable(HunterFinder.Setting), http) is { } hunter)
             {
                 fill = await LeaderSearchAsync(leaders, hunter, result.Room, ct);
-                if (LeaderSearch.WroteSendable(fill))
+                // A cold leader the search just wrote has no clause yet: with the fill on, it gets one before the second pass.
+                string again = fillMode == CampaignMode.On && LeaderSearch.WroteAny(fill) ? await FillAsync(sql, fillMode, ct) : string.Empty;
+                fill += again.Length > 0 ? " | " + again : string.Empty;
+                if (LeaderSearch.WroteSendable(fill) || WhatTheyDoFill.Wrote(again))
                 {
                     var second = await send.RunAsync(mode, ct);
                     fill += " | second pass: " + second.Line;
@@ -159,6 +172,25 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
         {
             log.LogError(ex, "domain search failed; the send's line still goes");
             return $"domain search: FAILED: {ex.GetType().Name}";
+        }
+    }
+
+    /// <summary>The WhatTheyDo fill's part: a failure is logged and named on the line, and the send still runs.</summary>
+    private async Task<string> FillAsync(string sql, CampaignMode mode, CancellationToken ct)
+    {
+        if (mode == CampaignMode.Off)
+        {
+            return string.Empty;
+        }
+        try
+        {
+            var pages = new PublicPageReader(http) { Timeout = WhatTheyDoFill.PageCap };
+            return await new WhatTheyDoFill(new SqlWhatTheyDoBook(sql), pages, store, time).RunAsync(mode, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            log.LogError(ex, "WhatTheyDo fill failed; the send runs without it");
+            return $"whattheydo: FAILED: {ex.GetType().Name}";
         }
     }
 

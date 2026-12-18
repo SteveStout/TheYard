@@ -64,6 +64,32 @@ public sealed class NoRoleEmailTests
         Assert.True(CampaignSend.NoRoleSwitch(" ON "));
     }
 
+    [Theory]
+    [InlineData(null, "", false)]
+    [InlineData(null, "NOROLE_EMAIL: on", true)]
+    [InlineData("", "- `NOROLE_EMAIL: on`", true)]
+    [InlineData(null, "NOROLE_EMAIL: off", false)]
+    [InlineData(null, "NOROLE_EMAIL: shadow", false)]
+    [InlineData("off", "NOROLE_EMAIL: on", false)]
+    [InlineData("on", "", true)]
+    [InlineData(null, "| NOROLE_EMAIL | unset (reads off) | yes |\n- NOROLE_EMAIL (C1): a sentence about it\nNOROLE_EMAIL: on", true)]
+    [InlineData(null, "- NOROLE_EMAIL (C1): a sentence about it, on his yes", false)]
+    public void NOROLE_EMAIL_reads_the_app_setting_first_then_the_share_line_and_absent_in_both_is_off(string? setting, string share, bool on)
+    {
+        Assert.Equal(on, CampaignSend.NoRoleSwitch(setting, "# SWITCHES\n\n## Share switches\n\n" + share + "\nFOLLOWUP7: on\n"));
+    }
+
+    [Fact]
+    public void The_share_read_is_the_same_reader_FOLLOWUP7_uses()
+    {
+        const string text = "FOLLOWUP7: shadow\nNOROLE_EMAIL: on\nWHATTHEYDO_FILL=off\n";
+        Assert.Equal(WeekMode.Shadow, WeekFiles.Mode(text));
+        Assert.Equal("on", ShareSwitch.Value(text, "NOROLE_EMAIL"));
+        Assert.Equal("off", ShareSwitch.Value(text, "WHATTHEYDO_FILL"));
+        Assert.Null(ShareSwitch.Value(text, "NOROLE"));
+        Assert.Equal(WeekFiles.Switches, ShareSwitch.File);
+    }
+
     [Fact]
     public async Task On_a_company_not_hiring_now_or_a_Track_A_lead_keeps_its_own_template()
     {
@@ -89,6 +115,31 @@ public sealed class NoRoleEmailTests
         Assert.False(CampaignSend.NoRoleFirstTouch(emailed, true, HiringNow.Companies(Signal)));
         Assert.True(CampaignSend.NoRoleFirstTouch(CampaignSendTests.Lead(company: "Anduril", key: "anduril.com"), true, HiringNow.Companies(Signal)));
         Assert.False(CampaignSend.NoRoleFirstTouch(CampaignSendTests.Lead(company: "Anduril", key: "anduril.com"), false, HiringNow.Companies(Signal)));
+    }
+
+    [Fact]
+    public async Task A_cold_lead_whose_person_faces_customers_is_held_and_a_Track_A_poster_is_not()
+    {
+        LeadRecord partners = CampaignSendTests.Lead(company: "Acme Dental", key: "acmedental.com", edit: b => b.ContactTitle = "Vice President, Platform Partners");
+        var db = new CampaignSendTests.MemoryCampaign([partners]);
+        CampaignPassResult held = await Pass(db, Signal, on: true);
+        Assert.Empty(held.Emails);
+        Assert.Equal(1, held.Held["not an engineering leader"]);
+        Assert.Empty(db.Blocked);
+
+        LeadRecord chief = CampaignSendTests.Lead(company: "Acme Dental", key: "acmedental.com", edit: b => { b.ContactTitle = "Chief Technology Officer"; b.CreatedBy = LeaderSearch.ColdRun; });
+        CampaignPassResult chiefHeld = await Pass(new CampaignSendTests.MemoryCampaign([chief]), Signal, on: true);
+        Assert.Empty(chiefHeld.Emails);
+        Assert.Equal(1, chiefHeld.Held["chief at unknown size"]);
+        LeadRecord modelChief = CampaignSendTests.Lead(company: "Acme Dental", key: "acmedental.com", edit: b => { b.ContactTitle = "Chief Technology Officer"; b.CreatedBy = "leads-2026-11-25-2250"; });
+        var dbModel = new CampaignSendTests.MemoryCampaign([modelChief]);
+        await Pass(dbModel, Signal, on: true);
+        Assert.Single(dbModel.Emails);
+
+        LeadRecord poster = CampaignSendTests.Lead(track: 'A', company: "ConnectWise", key: "connectwise.com", edit: b => b.ContactTitle = "Director of Solutions Engineering");
+        var dbA = new CampaignSendTests.MemoryCampaign([poster]);
+        await Pass(dbA, Signal, on: true);
+        Assert.Equal("A", dbA.Emails.Single().TemplateId);
     }
 
     private static async Task<CampaignPassResult> Pass(CampaignSendTests.MemoryCampaign db, string? signal, bool on)
