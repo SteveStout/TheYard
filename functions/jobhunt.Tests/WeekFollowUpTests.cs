@@ -90,9 +90,11 @@ public sealed class WeekFollowUpTests
     }
 
     [Fact]
-    public void Three_touches_in_fourteen_days_is_the_ceiling()
+    public void Three_unanswered_touches_in_fourteen_days_is_the_ceiling_and_an_answered_exchange_is_not()
     {
-        Assert.Equal(WeekVerdict.Ceiling, WeekRule.Read([Us(13, "a"), Them(12, "ok"), Us(11, "b"), Them(10, "ok"), Us(8, "c")], Now).Verdict);
+        Assert.Equal(WeekVerdict.Ceiling, WeekRule.Read([Them(20, "ok"), Us(13, "a"), Us(11, "b"), Us(8, "c")], Now).Verdict);
+        Assert.Equal(WeekVerdict.Due, WeekRule.Read([Us(13, "a"), Them(12, "ok"), Us(11, "b"), Them(10, "ok"), Us(8, "c")], Now).Verdict);
+        Assert.Equal(WeekVerdict.Due, WeekRule.Read([Us(10, "a"), Us(9, "b"), Us(8, "c"), Them(7, "I will share these with Orlando.")], Now).Verdict);
     }
 
     [Fact]
@@ -202,5 +204,25 @@ public sealed class WeekFollowUpTests
         Assert.StartsWith(WeekCard.Heading, section, StringComparison.Ordinal);
         Assert.DoesNotContain("Trevor", section, StringComparison.Ordinal);
         Assert.Equal(string.Empty, WeekCard.Section(WeekFiles.ListText([lines[2]])));
+    }
+
+    [Theory]
+    [InlineData("Thanks!\n\nOn Tue, Dec 8, 2026 at 4:00 PM Steven Stout wrote:\n> would Tuesday work?", false)]
+    [InlineData("Sounds good. The posting is at https://jobs.example.com/?id=4 for reference.", false)]
+    [InlineData("Thanks! -----Original Message----- From: Steven Would Tuesday work?", false)]
+    [InlineData("What is your base target?", true)]
+    public void Only_the_persons_own_words_can_ask(string snippet, bool asks)
+    {
+        Assert.Equal(asks, WeekRule.Asks(snippet));
+    }
+
+    [Theory]
+    [InlineData("`FOLLOWUP7: off`", WeekMode.Off)]
+    [InlineData("FOLLOWUP7=off", WeekMode.Off)]
+    [InlineData("- FOLLOWUP7: the week's follow-up, read by the pass.\nFOLLOWUP7: off", WeekMode.Off)]
+    [InlineData("- FOLLOWUP7 (RULE 89): a sentence about it", WeekMode.On)]
+    public void The_switch_line_is_found_past_sentences_about_it(string text, WeekMode mode)
+    {
+        Assert.Equal(mode, WeekFiles.Mode(text));
     }
 }
