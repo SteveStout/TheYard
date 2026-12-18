@@ -89,17 +89,116 @@ public sealed class EdgeCardTests
         Assert.Equal(new DateOnly(2026, 11, 20), AzureResources.From(configuration).EdgeRetires);
     }
 
-    [Theory]
-    [InlineData(150, "good")]
-    [InlineData(180, "warning")]
-    [InlineData(255, "alarm")]
-    public void The_credits_dial_is_judged_on_its_newest_hourly_reading_alone(double newest, string tone)
+    /// <summary>Netlify's own facts for the credit grade: the account's allowance and plan, and the bandwidth body's period.</summary>
+    private static Dictionary<string, string?> Netlify(string allowance, string start, string end)
     {
-        // An hourly card's one document stands for its hour, so the hour before, far over red, does not hold the tone.
-        var card = EdgeCard.View(Inputs([290, newest]), true, "theyard-edge", new DateOnly(2026, 11, 20));
+        var facts = Facts();
+        facts[EdgeCredits.AllowanceFact] = allowance;
+        facts[EdgeCredits.PlanFact] = "Personal";
+        facts[EdgeCredits.PeriodStartFact] = start;
+        facts[EdgeCredits.PeriodEndFact] = end;
+        facts[EdgeCredits.PackFact] = "500.00";
+        facts[EdgeCredits.PackUnitFact] = "0.01";
+        return facts;
+    }
 
-        Assert.Equal(tone, card.Dials[0].Tone);
-        Assert.Equal($"{newest:0} of 300", card.Dials[0].Absolute);
+    /// <summary>Kept hourly credits ending at <paramref name="now"/>: 25 hours climbing evenly from a day before to the newest.</summary>
+    private static ResourceCardInputs Day(DateTimeOffset now, double dayBefore, double newest, IReadOnlyDictionary<string, string?> facts)
+    {
+        var lastHour = Enumerable.Range(0, 25).Select(i => new ResourceMinute(now.AddHours(i - 24),
+            new Dictionary<string, double?> { ["credits"] = dayBefore + (newest - dayBefore) * i / 24, ["deploys"] = 0, ["bandwidth_gb"] = 13.361 }, "test")).ToList();
+        var values = new Dictionary<string, double?> { ["credits"] = newest };
+        var bucket = new ResourceBucket(now.AddHours(-1), 1, values, values, values, "test");
+        return new ResourceCardInputs("24h", TimeSpan.FromHours(24), now, new PlanHistoryAvailability(true, "kept in the test"), lastHour, [bucket], [bucket],
+            [new ResourceHour(now.AddHours(-1), "netlify:theyard-edge", null, facts, [])], null);
+    }
+
+    private static readonly DateTimeOffset Friday = new(2026, 12, 18, 13, 4, 0, TimeSpan.Zero);
+
+    private static Dictionary<string, string?> ThisCycle(string allowance = "1000") =>
+        Netlify(allowance, "2026-11-24T00:00:00.000-08:00", "2026-12-24T00:00:00.000-08:00");
+
+    /// <summary>
+    /// The 12/18 fixture: about 425 credits counted of Netlify's 1,000 with web requests estimated, about 18 a day, about
+    /// six days left, about 530 by the period's end. That is green; the typed 300 read it red at 89 per cent.
+    /// </summary>
+    [Fact]
+    public void The_twelve_eighteen_reading_grades_green_against_netlifys_own_allowance()
+    {
+        var card = EdgeCard.View(Day(Friday, 407, 425, ThisCycle()), true, "theyard-edge", retires: null);
+        var row = card.Rows.Single(r => r.Key == "credits");
+
+        Assert.Equal(("good", "425 of 1,000"), (card.Dials[0].Tone, card.Dials[0].Absolute));
+        Assert.Equal(("good", "425 of 1,000 this cycle"), (row.Tone, row.Answer));
+        Assert.StartsWith("at this rate 52", row.Detail[0].Text, StringComparison.Ordinal);
+        Assert.EndsWith("by Dec 24, 18 a day", row.Detail[0].Text, StringComparison.Ordinal);
+        Assert.Contains(row.Detail, d => d.Text.Contains("web requests estimated", StringComparison.Ordinal));
+        Assert.Contains(row.Detail, d => d.Text.StartsWith("allowance 1,000 credits and period Nov 24 to Dec 24, read from Netlify", StringComparison.Ordinal));
+        Assert.Equal("PERSONAL PLAN · 1000 CREDITS", card.Spec);
+        Assert.DoesNotContain(card.Rows.Select(r => r.Tone).Concat(card.Dials.Select(d => d.Tone)), tone => tone is "warning" or "alarm");
+    }
+
+    /// <summary>The made-up bad day: 900 used on day 12 of 30 is heading far past the allowance, so it is red and names Steve's action.</summary>
+    [Fact]
+    public void Nine_hundred_used_on_day_twelve_of_thirty_is_red_and_names_the_action()
+    {
+        var now = new DateTimeOffset(2026, 12, 13, 0, 0, 0, TimeSpan.Zero);
+        var card = EdgeCard.View(Day(now, 820, 900, Netlify("1000", "2026-12-01T00:00:00Z", "2026-12-31T00:00:00Z")), true, "theyard-edge", retires: null);
+        var row = card.Rows.Single(r => r.Key == "credits");
+
+        Assert.Equal(("alarm", "alarm"), (card.Dials[0].Tone, row.Tone));
+        Assert.Contains(row.Detail, d => d.Text == "Needs Steve: a 500 credit pack ($5) or auto recharge, Netlify, Usage & billing");
+    }
+
+    [Theory]
+    [InlineData(407, 425, "good")]
+    [InlineData(770, 780, "warning")]
+    [InlineData(700, 800, "alarm")]
+    [InlineData(960, 960, "alarm")]
+    public void The_credits_grade_reads_the_projection_to_the_period_end(double dayBefore, double newest, string tone)
+    {
+        // 780 gaining 10 a day with 5.5 days left heads to 835; 800 gaining 100 heads to 1,350; 960 with nothing more spent has under 5 % left with over 2 days to go.
+        var grade = EdgeCredits.Of(Day(Friday, dayBefore, newest, ThisCycle()));
+
+        Assert.Equal(tone, grade.Tone);
+        Assert.Equal(tone is "good" ? null : tone, grade.Action is null ? null : tone);
+    }
+
+    [Fact]
+    public void Not_read_means_not_judged_and_never_a_typed_allowance()
+    {
+        var noAllowance = ThisCycle();
+        noAllowance.Remove(EdgeCredits.AllowanceFact);
+        var noPeriod = ThisCycle();
+        noPeriod.Remove(EdgeCredits.PeriodEndFact);
+
+        var unread = EdgeCard.View(Day(Friday, 407, 425, noAllowance), true, "theyard-edge", retires: null);
+        Assert.Equal(("info", "425, allowance not read", (double?)null), (unread.Dials[0].Tone, unread.Dials[0].Absolute, unread.Dials[0].Percent));
+        Assert.Equal("info", unread.Rows.Single(r => r.Key == "credits").Tone);
+        Assert.Equal("PERSONAL PLAN · ALLOWANCE NOT READ", unread.Spec);
+        Assert.Equal(("info", "period not read, so not judged"), (EdgeCredits.Of(Day(Friday, 407, 425, noPeriod)).Tone, EdgeCredits.Of(Day(Friday, 407, 425, noPeriod)).Pace));
+        // Before the period's third day one busy night is most of the cycle, so it is not judged.
+        var early = EdgeCredits.Of(Day(new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero), 0, 300, ThisCycle()));
+        Assert.Equal(("info", "too early in the period to project"), (early.Tone, early.Pace));
+    }
+
+    /// <summary>
+    /// failure-log line 6744 (a false red shipped when a card's number and its detail read two sources): the dial, the row,
+    /// the readout, the spec line, the spark and the chart read one count and one allowance. An allowance no constant
+    /// could hold (1,234) shows on every part, so a part that read anything else fails here.
+    /// </summary>
+    [Fact]
+    public void Every_part_reads_one_count_and_one_allowance()
+    {
+        var card = EdgeCard.View(Day(Friday, 407, 425, ThisCycle("1234")), true, "theyard-edge", retires: null);
+        double share = Math.Round(100 * 425.0 / 1234, 2);
+
+        Assert.Equal((share, "425 of 1,234"), (card.Dials[0].Percent, card.Dials[0].Absolute));
+        Assert.Equal("425 of 1,234 this cycle", card.Rows.Single(r => r.Key == "credits").Answer);
+        Assert.StartsWith("425 / 1234", card.Readout.Lines.Single(l => l.Label == "Credits").Value, StringComparison.Ordinal);
+        Assert.EndsWith("1234 CREDITS", card.Spec, StringComparison.Ordinal);
+        Assert.Equal(share, card.Sparks[0].Values[^1]);
+        Assert.Equal(share, card.Chart.Series.Single(s => s.Name == "Credits").Points[^1].Value);
     }
 
     [Fact]
