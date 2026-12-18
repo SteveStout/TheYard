@@ -505,3 +505,12 @@ What stopped being true about the addendum on a waiting lead's clause, from its 
 6. **A plain engineering manager from the domain search.** RULE 73 check 3 at 200 and up, which is how an unknown size is read, names VP, Head or Director of Engineering, or a Senior Engineering Manager. The domain search no longer keeps a plain Engineering Manager, and a row it already wrote is held "manager at unknown size" without being blocked.
 
 Held by `WhatTheyDoFillTests`, `LeaderSearchTests` and `NoRoleEmailTests`.
+
+## Addendum, 2026-12-18 (1.0.5.368): the short night is judged when the 1 AM scan wrote no line, and a board read twice counts once
+
+Two of the three risks the addendum on the short night left written down, both in `ScanCover`:
+
+1. **A 1 AM run that died with no line.** W12 reads the newest board scan run, so a 2 AM carry that ran passed it, and `ScanCover` declined to judge a night with no 1 AM line: a short night went unseen. The first carry line names the night's boards and how many it found unread, so the night is now judged from the carry lines, and its DARK line says the 1 AM scan wrote no line.
+2. **A board counted twice.** A board the 1 AM run read but could not mark read again in a carry hour and counted twice, which could hide a short night. The 1 AM part now counts no more boards than the first carry found marked, so that board counts once.
+
+The third, the 2 AM carry beside the 2 AM jobs picker, is left as written: the picker has never seen a board the carry reads, so nothing is lost, and the next night's picker reads what the carry added. Held by `BoardScanCarryTests`.
