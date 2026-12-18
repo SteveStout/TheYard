@@ -65,6 +65,32 @@ public sealed class BoardScanCarryTests
     }
 
     [Fact]
+    public void A_night_whose_1_AM_scan_wrote_no_line_is_judged_from_its_carry_lines()
+    {
+        // The 1 AM run died with no line; the newest run, a 2 AM carry, passed W12. The carries read 120 of 200 boards.
+        const string carries = "2026-12-18 02:08:01 scan carry: 200 of 200 boards unread tonight, 90 answered, 300 postings, 9 .NET\r\n"
+            + "2026-12-18 03:08:01 scan carry: 110 of 200 boards unread tonight, 30 answered, 40 postings, 1 .NET\r\n";
+
+        Assert.Equal(DarkLanes.Prefix + "The night's board scan read 120 of 200 boards (60%), under 80%. Why: the 1 AM scan wrote no line, "
+            + "so only the carry hours, 2 to 5 AM, read, and 80 boards were left unread. "
+            + "Fix: the unread boards are read first at the next 1 AM scan, and its carry hours, 2 to 5 AM, read on past the budget.", ScanCover.Line(carries, Day, 7));
+        // Carries that read enough are a whole night; no carry and no 1 AM line is still W12's.
+        Assert.Null(ScanCover.Line("2026-12-18 02:08:01 scan carry: 200 of 200 boards unread tonight, 190 answered, 300 postings, 9 .NET\r\n", Day, 7));
+        Assert.Null(ScanCover.Line("2026-12-18 08:01:10 campaign: 3 eligible, 3 sent of 10\r\n", Day, 7));
+    }
+
+    [Fact]
+    public void A_board_the_1_AM_scan_read_but_could_not_mark_is_counted_once()
+    {
+        // 150 answered at 1 AM, but 20 of their marks failed, so the 2 AM carry found 70 unread (50 unanswered and those 20)
+        // and read 25 of them again: 20 already counted, 5 new. The night read 155 boards, not 175.
+        const string night = "2026-12-18 01:08:12 scan: 200 boards, 150 answered, 900 postings, 12 .NET, 50 left at the 8-minute budget\r\n"
+            + "2026-12-18 02:08:01 scan carry: 70 of 200 boards unread tonight, 25 answered, 30 postings, 0 .NET\r\n";
+
+        Assert.StartsWith(DarkLanes.Prefix + "The night's board scan read 155 of 200 boards (77%), under 80%.", ScanCover.Line(night, Day, 7), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_dark_lines_carry_the_scan_s_line()
     {
         string log = "2026-12-18 01:08:12 scan: 100 boards, 50 answered, 9 postings, 1 .NET, 50 left at the 8-minute budget\r\n";
