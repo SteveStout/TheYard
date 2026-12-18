@@ -71,6 +71,9 @@ public sealed record TodayInputs(
     /// <summary>The tracker's rows, which say when Steve last sent to the person a reply draft answers.</summary>
     public IReadOnlyList<string[]> Tracker { get; init; } = [];
 
+    /// <summary>The 6 AM program's LinkedIn conversation reads (networklog/linkedin-inbox and its done folder), one file's text each.</summary>
+    public IReadOnlyList<string> LinkedInThreads { get; init; } = [];
+
     /// <summary>The calls on his calendar from two days back to a month ahead, which close a Left for you item a booking has overtaken (TodayLeft).</summary>
     public IReadOnlyList<TodayBooking> Bookings { get; init; } = [];
 
