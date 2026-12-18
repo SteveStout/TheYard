@@ -181,6 +181,7 @@
       "rules": [
         "The container samples its own memory and processor share, and each store's reading is the one that store actually keeps",
         "The box's swap row is amber on paging, memory pressure, or a swap nearly full that the available memory could not take back, never on parked pages alone; a snapshot from an agent that reads no paging keeps the occupancy line and says so",
+        "The box's root file system is graded on the space keeper's own lines when the snapshot carries them: red at SPACE-LOW or with the keeper stopped under its low line, amber after a day under the low line, never on a level over 90 % alone; every other file system, and root from an older agent, on 80 and 90 %; a failed array member is red",
         "The request ring folds into minutes, each with its own median and its own errors, and the hour and the month are drawn from the one shape",
         "A public ring hands on what it takes and not what it refuses, a kept entry is the entry the ring serves with the spine's private fields empty, it outlives the widest window that reads it, and the keyed log shows none of them",
         "A kept minute leaves out a figure nobody read, a window is folded into the buckets it is drawn in, and the store's grouped query answers what the folding does",

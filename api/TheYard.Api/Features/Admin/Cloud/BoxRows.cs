@@ -20,7 +20,8 @@ public static class BoxRows
     public const string MorningRun = "jobhunt-6am.service";
 
     /// <summary>The eight rows; every one waits in info before the first snapshot.</summary>
-    public static IReadOnlyList<CloudRow> All(BoxSnapshot? snapshot, DateTimeOffset? newestKept, DateTimeOffset started, DateTimeOffset now, int keptLastHour)
+    /// <param name="lowADay">True when "/" has stayed under the space keeper's low line for a day of kept minutes (BoxKeeper.LowADay).</param>
+    public static IReadOnlyList<CloudRow> All(BoxSnapshot? snapshot, DateTimeOffset? newestKept, DateTimeOffset started, DateTimeOffset now, int keptLastHour, bool lowADay = false)
     {
         var reporting = Reporting(snapshot, newestKept, started, now, keptLastHour);
         if (snapshot is null)
@@ -29,7 +30,7 @@ public static class BoxRows
             string[] questions = ["What is each core doing?", "Is the memory and swap fine?", "Is the network moving?", "Are the disks and file systems healthy?", "What are the GPUs doing?", "How hot is it?", "Are the job-hunt services up?"];
             return [.. keys.Select((key, i) => new CloudRow(key, questions[i], BoxSource.Waiting, [], "info")), reporting];
         }
-        return [Cores(snapshot), Memory(snapshot), Network(snapshot), Disks(snapshot), Gpus(snapshot, now), Temps(snapshot), Services(snapshot, now), reporting];
+        return [Cores(snapshot), Memory(snapshot), Network(snapshot), Disks(snapshot, lowADay), Gpus(snapshot, now), Temps(snapshot), Services(snapshot, now), reporting];
     }
 
     /// <summary>Each core's load, clock and temperature.</summary>
@@ -106,19 +107,41 @@ public static class BoxRows
         };
     }
 
-    /// <summary>Each file system and the array: red when the array is not whole or a file system passes its red line.</summary>
-    public static CloudRow Disks(BoxSnapshot snapshot)
+    /// <summary>
+    /// Each file system and the array: red when the array is not whole; "/" graded on the space keeper's own lines when
+    /// the snapshot carries them (BoxKeeper), and every other file system, and "/" from an older agent, on 80 and 90 %.
+    /// </summary>
+    /// <param name="snapshot">The newest snapshot.</param>
+    /// <param name="lowADay">True when "/" has stayed under the keeper's low line for a day of kept minutes.</param>
+    public static CloudRow Disks(BoxSnapshot snapshot, bool lowADay = false)
     {
         var (amber, red) = CloudThresholds.BoxFileSystem;
         double Fill(BoxDisk disk) => disk.SizeB > 0 ? 100.0 * disk.UsedB / disk.SizeB : 0;
         var array = snapshot.Disks.FirstOrDefault(disk => disk.RaidState is not null);
         bool broken = array is not null && (array.MembersActive < array.Members || array.RaidState!.Contains("(F)", StringComparison.Ordinal)
             || array.RaidState.Contains("inactive", StringComparison.OrdinalIgnoreCase) || array.RaidState.Contains("degraded", StringComparison.OrdinalIgnoreCase));
-        double fullest = snapshot.Disks.Select(Fill).DefaultIfEmpty(0).Max();
-        string tone = broken || fullest >= red ? "alarm" : fullest >= amber ? "warning" : "good";
+        var keeper = snapshot.Disks.Any(disk => disk.Mount == "/") ? snapshot.SpaceKeeper : null;
+        double fullest = snapshot.Disks.Where(disk => keeper is null || disk.Mount != "/").Select(Fill).DefaultIfEmpty(0).Max();
+        string rootTone = BoxKeeper.Tone(keeper, lowADay);
+        string tone = broken || fullest >= red || rootTone == "alarm" ? "alarm" : fullest >= amber || rootTone == "warning" ? "warning" : "good";
         string answer = array is null ? "no array" : broken ? $"the array is not whole: {array.MembersActive} of {array.Members} active" : $"{BoxWords.Scrub(array.RaidState)}, {array.MembersActive} of {array.Members} active";
-        return new CloudRow("disks", "Are the disks and file systems healthy?", answer,
-            [new($"red when the array reports a missing or failed member, or any file system passes {red} %; amber from {amber} %", null)], tone)
+        var detail = new List<CloudLink> { new(BoxKeeper.Words(keeper), null) };
+        detail.Add(new(keeper is null
+            ? $"red when the array reports a missing or failed member, or any file system passes {red} %; amber from {amber} %"
+            : $"red when the array reports a missing or failed member, SPACE-LOW is written, or the keeper is not running with / under its low line; amber when / has stayed under its low line for a day; any other file system amber from {amber} % and red at {red} %", null));
+        if (broken)
+        {
+            detail.Add(new("Needs Steve: the array is not whole; mdadm --detail /dev/md126 names the member", null));
+        }
+        if (BoxKeeper.Action(keeper, lowADay) is { } action)
+        {
+            detail.Add(new(action, null));
+        }
+        else if (!broken && tone != "good")
+        {
+            detail.Add(new("Needs Steve: a file system other than / passed its line; nothing on the box clears it on its own", null));
+        }
+        return new CloudRow("disks", "Are the disks and file systems healthy?", answer, detail, tone)
         {
             Table = Table(["Mount", "Type", "Size", "Used", "Share", "State"], snapshot.Disks.Select(disk => new[] { $"{disk.Mount} ({BoxWords.Scrub(disk.Device)})", disk.Fstype, BoxWords.Bytes(disk.SizeB), BoxWords.Bytes(disk.UsedB), BoxWords.Percent(Math.Round(Fill(disk), 1)), disk.RaidState is null ? "" : $"{BoxWords.Scrub(disk.RaidState)}, {disk.MembersActive} of {disk.Members} active" })),
         };

@@ -15,7 +15,7 @@ namespace TheYard.Api.Features.Admin.Cloud;
 public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart start, TimeProvider clock)
 {
     /// <summary>The readings a kept minute holds, each a share or a count the chart and the sparks read.</summary>
-    public static IReadOnlyList<string> Readings { get; } = ["cpu", "memory", "swap", "gpu_hot", "gpu_steady", "disk_root", "temp_cpu", "net_in_bps", "net_out_bps", "load1"];
+    public static IReadOnlyList<string> Readings { get; } = ["cpu", "memory", "swap", "gpu_hot", "gpu_steady", "disk_root", "temp_cpu", "net_in_bps", "net_out_bps", "load1", BoxKeeper.FreeReading];
 
     /// <summary>The words every row and line says before the first snapshot lands.</summary>
     public const string Waiting = "waiting for the box's first snapshot";
@@ -61,6 +61,7 @@ public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart 
             ["net_in_bps"] = Math.Round(real.Sum(net => net.InBps), 0),
             ["net_out_bps"] = Math.Round(real.Sum(net => net.OutBps), 0),
             ["load1"] = snapshot.Loadavg.Count > 0 ? snapshot.Loadavg[0] : null,
+            [BoxKeeper.FreeReading] = snapshot.SpaceKeeper is { } keeper ? Math.Round(keeper.FreeB / 1e9, 1) : null,
         };
     }
 

@@ -136,6 +136,47 @@ public sealed class BoxAgentTests
         }
     }
 
+    /// <summary>
+    /// Agent 5 carries the space keeper's own lines, read from the script its unit runs, whether SPACE-LOW is written, the
+    /// unit's state and the free bytes on / it counts; a box with no keeper unit carries none (ADR-102, the addendum "a red
+    /// is earned", on the box's disk). A systemctl on the path answers for the unit from a throwaway folder.
+    /// </summary>
+    [Fact]
+    public void Agent_five_reads_the_space_keeper_s_own_lines_and_none_without_a_keeper()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        string bin = Path.Combine(Path.GetTempPath(), $"box-agent-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(bin);
+        try
+        {
+            string keeper = Path.Combine(bin, "spacekeeper.py");
+            File.WriteAllText(keeper, "GB = 1e9\nLOW_GB, HIGH_GB, STOP_GB = 200, 300, 60\n");
+            string systemctl = Path.Combine(bin, "systemctl");
+            File.WriteAllText(systemctl, $$"""
+                #!/bin/sh
+                case "$*" in *spacekeeper.service*) printf 'LoadState=%s\nActiveState=active\nExecStart={ path=/usr/bin/python3 ; argv[]=/usr/bin/python3 -I {{keeper}} --service --every 600 ; }\n' "$(cat "{{bin}}/load" 2>/dev/null || echo loaded)";; esac
+                """.Replace("\r", "", StringComparison.Ordinal));
+            File.SetUnixFileMode(systemctl, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            using var found = JsonDocument.Parse(Python("import json, theyard_box_agent as a\nprint(json.dumps(a.space_keeper()))", bin));
+            File.WriteAllText(Path.Combine(bin, "load"), "not-found");
+            string none = Python("import json, theyard_box_agent as a\nprint(json.dumps(a.space_keeper()))", bin).Trim();
+
+            Assert.Equal((200, 300, 60), (found.RootElement.GetProperty("low_gb").GetInt32(), found.RootElement.GetProperty("high_gb").GetInt32(), found.RootElement.GetProperty("stop_gb").GetInt32()));
+            Assert.Equal("active", found.RootElement.GetProperty("unit_state").GetString());
+            Assert.Contains(found.RootElement.GetProperty("space_low").ValueKind, new[] { JsonValueKind.True, JsonValueKind.False });
+            Assert.True(found.RootElement.GetProperty("free_b").GetInt64() > 0);
+            Assert.Equal("null", none);
+            Assert.Equal("5", Python("import theyard_box_agent as a; print(a.VERSION)", null).Trim());
+        }
+        finally
+        {
+            Directory.Delete(bin, recursive: true);
+        }
+    }
+
     /// <summary>What the agent's parse makes of <paramref name="csv"/>, nvidia-smi's answer, as JSON.</summary>
     private static JsonDocument Parse(string csv) =>
         JsonDocument.Parse(Python($"import json, theyard_box_agent as a; print(json.dumps(a.parse_gpus({JsonSerializer.Serialize(csv)}, [], 'at')))", null));

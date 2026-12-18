@@ -43,7 +43,7 @@ public static class BoxCard
     {
         var snapshot = box.Newest;
         DateTimeOffset? newestKept = inputs.LastHour.Count == 0 ? null : inputs.LastHour[^1].At;
-        var rows = BoxRows.All(snapshot, newestKept, box.Started, inputs.Now, inputs.LastHour.Count);
+        var rows = BoxRows.All(snapshot, newestKept, box.Started, inputs.Now, inputs.LastHour.Count, BoxKeeper.LowADay(inputs.Month, inputs.Now, snapshot?.SpaceKeeper));
         var dials = new[]
         {
             ResourceView.Dial(inputs, "cpu", "Processor, all cores", 100, CloudThresholds.BoxCpu, value => snapshot is null ? BoxSource.Waiting : $"load {snapshot.Loadavg.FirstOrDefault():0.00}", percentReading: true),

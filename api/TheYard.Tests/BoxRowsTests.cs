@@ -135,6 +135,77 @@ public sealed class BoxRowsTests
         Assert.Equal("alarm", BoxRows.Disks(BoxSamples.Snapshot() with { Disks = [BoxSamples.Snapshot().Disks[0] with { RaidState = "inactive raid0" }] }).Tone);
     }
 
+    /// <summary>The 18 December box: / at 90.2 % of 2.7 TiB, about 285 GB free by the keeper's count, the keeper idle, raid0 6 of 6.</summary>
+    private static BoxSnapshot Keeper(bool spaceLow = false, string unit = "active", long freeGb = 285, long usedB = 2_726_500_000_000) =>
+        BoxSamples.Snapshot() with
+        {
+            Disks = [BoxSamples.Snapshot().Disks[0] with { SizeB = 3_022_720_548_864, UsedB = usedB }, BoxSamples.Snapshot().Disks[1]],
+            SpaceKeeper = new BoxSpaceKeeper(200, 300, 60, spaceLow, unit, freeGb * 1_000_000_000),
+        };
+
+    /// <summary>
+    /// The space keeper holds / between 200 and 300 GB free, which is 89.9 to 93.3 % of this array, so the old 90 % red
+    /// line sat inside its normal band: 90.2 % with the keeper idle is green, and over 90 % alone is never graded on /.
+    /// </summary>
+    [Fact]
+    public void With_the_keeper_idle_a_root_over_ninety_per_cent_is_green_and_says_who_clears_it()
+    {
+        var row = BoxRows.Disks(Keeper());
+        var tight = BoxRows.Disks(Keeper(freeGb: 120, usedB: 2_900_000_000_000));
+
+        Assert.Equal(("good", "good"), (row.Tone, tight.Tone));
+        Assert.StartsWith("/ has 285 GB free · the space keeper clears it on its own below 200 GB, to 300 GB", row.Detail[0].Text, StringComparison.Ordinal);
+        Assert.EndsWith("needs Steve only at SPACE-LOW", row.Detail[0].Text, StringComparison.Ordinal);
+        Assert.Equal(2, row.Detail.Count);
+    }
+
+    [Fact]
+    public void Space_low_or_a_stopped_keeper_under_its_low_line_is_red_and_names_steve_s_action()
+    {
+        var low = BoxRows.Disks(Keeper(spaceLow: true, freeGb: 55));
+        var stopped = BoxRows.Disks(Keeper(unit: "failed", freeGb: 150));
+
+        Assert.Equal("alarm", low.Tone);
+        Assert.StartsWith("Needs Steve: SPACE-LOW is written", low.Detail[^1].Text, StringComparison.Ordinal);
+        Assert.Equal("alarm", stopped.Tone);
+        Assert.StartsWith("Needs Steve: spacekeeper.service is not running", stopped.Detail[^1].Text, StringComparison.Ordinal);
+        // A stopped keeper above its low line has nothing to do yet.
+        Assert.Equal("good", BoxRows.Disks(Keeper(unit: "inactive", freeGb: 250)).Tone);
+    }
+
+    [Fact]
+    public void A_day_under_the_keeper_s_low_line_is_amber_and_a_gap_or_one_hour_above_it_is_not()
+    {
+        var keeper = Keeper(freeGb: 150).SpaceKeeper;
+        var now = BoxSamples.Nine;
+        IReadOnlyList<ResourceBucket> Day(Func<int, double?> free, int hours = 24) => [.. Enumerable.Range(0, hours * 12).Select(i =>
+        {
+            var values = new Dictionary<string, double?> { [BoxKeeper.FreeReading] = free(i) };
+            return new ResourceBucket(now.AddMinutes(-5 * (hours * 12 - i)), 5, values, values, values, "test");
+        })];
+
+        Assert.True(BoxKeeper.LowADay(Day(_ => 150), now, keeper));
+        Assert.False(BoxKeeper.LowADay(Day(i => i == 100 ? 210 : 150), now, keeper));
+        Assert.False(BoxKeeper.LowADay(Day(_ => 150, hours: 20), now, keeper));
+        Assert.False(BoxKeeper.LowADay(Day(_ => 150), now, null));
+        var amber = BoxRows.Disks(Keeper(freeGb: 150), lowADay: true);
+        Assert.Equal("warning", amber.Tone);
+        Assert.StartsWith("Needs nobody: the space keeper is clearing", amber.Detail[^1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_older_agent_keeps_the_eighty_and_ninety_lines_on_root_and_a_failed_member_is_red_either_way()
+    {
+        var old = BoxRows.Disks(Keeper() with { SpaceKeeper = null });
+        var failed = BoxRows.Disks(Keeper() with { Disks = [Keeper().Disks[0] with { MembersActive = 5 }, Keeper().Disks[1]] });
+
+        Assert.Equal("alarm", old.Tone);
+        Assert.StartsWith("the space keeper's state is not read", old.Detail[0].Text, StringComparison.Ordinal);
+        Assert.Equal("alarm", failed.Tone);
+        Assert.Contains(failed.Detail, d => d.Text.StartsWith("Needs Steve: the array is not whole", StringComparison.Ordinal));
+        Assert.Equal(Math.Round(285_000_000_000 / 1e9, 1), BoxSource.Values(Keeper())[BoxKeeper.FreeReading]);
+    }
+
     [Fact]
     public void The_temperature_table_shows_each_sensors_own_marks_and_none_for_one_without()
     {
