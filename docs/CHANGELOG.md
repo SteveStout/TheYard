@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **1.0.5.363** (2026-12-17): The job hunt's morning network pass drafts one follow-up into every email thread a week quiet, whether Steve wrote last or the person did and asked nothing, never a second to the same silence and never to a closed or excluded thread, lists them on the card, and takes a draft back when the thread moves.
 - **1.0.5.362** (2026-12-17): The job hunt's LinkedIn day now closes on a blocked row or an off-list send whatever the feed read says, only the invites and messages lanes run again after a down browser, and a held rerun keeps the first run's note.
 - **1.0.5.361** (2026-12-17): The job hunt's short-scan alarm is judged at 6 AM so the 07:30 card carries it, the night's start is right on the mornings the clocks change, and a carry scan with its postings blocked says blocked.
 - **1.0.5.360** (2026-12-17): The job hunt's apply, invites and messages lanes run again in the same slot after the box's browser went down mid-run, with the first run's files kept beside the new ones, while a lane LinkedIn stopped still does not.

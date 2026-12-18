@@ -53,6 +53,9 @@ public sealed record TodayInputs(
     /// <summary>J:\UNBLOCK-LIST.md's text (TodayUnblock.FromList), empty when the file is not there; when it reads, it stands for the JOBS rows.</summary>
     public string UnblockList { get; init; } = string.Empty;
 
+    /// <summary>The day's FOLLOWUP7 list (WeekFiles.ListPath, RULE 89), empty when the pass wrote none.</summary>
+    public string FollowUps { get; init; } = string.Empty;
+
     /// <summary>The high-value roles only he can unblock (TodayUnblock), which lead the card.</summary>
     public IReadOnlyList<UnblockRow> Unblock { get; init; } = [];
 
