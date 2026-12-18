@@ -126,12 +126,36 @@ public class CloudThresholdTests
         string ToneWith(IReadOnlyDictionary<string, string?> store) =>
             CosmosCard.View(Held("ru_per_s", 4, new Dictionary<string, string?>(store) { ["throughput"] = "1000" }, quiet)).Rows.Single(r => r.Key == "throttling").Tone;
         Assert.Equal("alarm", ToneWith(facts));
-        Assert.Equal("warning", ToneWith(new Dictionary<string, string?> { ["store_operations"] = "200", ["gave_up_429"] = "0", ["point_p95_ms"] = "251" }));
+        // One kept hour is one ring of the newest operations, not held: it is not judged on latency alone.
+        Assert.Equal("good", ToneWith(new Dictionary<string, string?> { ["store_operations"] = "200", ["gave_up_429"] = "0", ["point_p95_ms"] = "251" }));
         Assert.Equal("good", ToneWith(new Dictionary<string, string?> { ["store_operations"] = "200", ["gave_up_429"] = "0", ["point_p95_ms"] = "70" }));
         // A latency warning never hides the throughput's own red.
         Assert.Equal("alarm", CosmosCard.ThrottleTone(10, 100_000, PlanTone.Alarm, 0, 900));
         var row = CosmosCard.View(Held("ru_per_s", 4, new Dictionary<string, string?>(facts) { ["throughput"] = "1000" }, quiet)).Rows.Single(r => r.Key == "throttling");
-        Assert.Equal("of the newest 21 operations this site made, 1 ran out of the SDK's retries on a 429 (red at one) · point reads and writes p95 58 ms end to end, amber past 250 ms", row.Detail[2].Text);
+        Assert.Equal("of the newest 21 operations this site made, 1 ran out of the SDK's retries on a 429 (red at one) · point reads and writes p95 58 ms end to end, no kept hour before it yet, amber when the two newest kept hours both pass 250 ms", row.Detail[2].Text);
+    }
+
+    /// <summary>
+    /// 18 December: the throttling row was amber on one ring of the newest 73 operations at 267 ms, with 0.56 % throttled.
+    /// Kept hours of the 30 days before passed 250 ms in 108 of 514 (21 %, median 90 ms), so the line flapped on one sample;
+    /// it is held now: amber only when the two newest kept hours both pass it, and the line stays 250 (ADR-102, the addendum
+    /// "a red is earned", on Cosmos latency). The Throttled readout no longer turns amber for latency.
+    /// </summary>
+    [Theory]
+    [InlineData("267", "251", "warning")]
+    [InlineData("267", "240", "good")]
+    [InlineData("90", "267", "good")]
+    public void Cosmos_latency_is_amber_only_when_the_two_newest_kept_hours_both_pass_the_line(string newest, string before, string tone)
+    {
+        var store = new Dictionary<string, string?> { ["store_operations"] = "73", ["gave_up_429"] = "0", ["throughput"] = "1000" };
+        var inputs = Held("ru_per_s", 4, new Dictionary<string, string?>(store) { ["point_p95_ms"] = newest }, new Dictionary<string, double?> { ["throttled"] = 56, ["requests"] = 10_000 });
+        inputs = inputs with { Hours = [new ResourceHour(Now.AddHours(-2), "x", "tenant", new Dictionary<string, string?>(store) { ["point_p95_ms"] = before }, []), .. inputs.Hours] };
+        var card = CosmosCard.View(inputs);
+
+        Assert.Equal(tone, card.Rows.Single(r => r.Key == "throttling").Tone);
+        Assert.Equal("info", card.Readout.Lines.Single(l => l.Label == "Throttled").Tone);
+        Assert.Equal(251d, CosmosCard.HeldP95(267, 251));
+        Assert.Null(CosmosCard.HeldP95(267, null));
     }
 
     [Fact]

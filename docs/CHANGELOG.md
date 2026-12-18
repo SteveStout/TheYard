@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **1.0.5.376** (2026-12-18): The Cosmos DB card on the Admin tab no longer turns amber on one slow sample of a few dozen calls; slow point reads and writes set amber only when the two newest kept hours both pass 250 ms, and the Throttled count turns amber only for throttles (falsered1218 12/18/2026).
 - **1.0.5.375** (2026-12-18): The Nightly Function card on the Admin tab no longer turns amber just for being past its free grant while the dollars past it are small; the grant dial reads blue there, and amber and red still come from what the month costs (falsered1218 12/18/2026).
 - **1.0.5.374** (2026-12-18): WickedAwsome's card on the Admin tab grades the box's main disk on the space keeper's own lines, so a disk the keeper is holding between 200 and 300 GB free reads green, and it turns red only when the keeper has run out of safe space or stopped (falsered1218 12/18/2026).
 - **1.0.5.373** (2026-12-18): The blob service card on the Admin tab no longer turns red at a typed 24,000 reads a day; it is red only at the alert's own line that already emails, read from Azure, amber when a day's reads cost more than a quarter of a dollar, and a new row shows who is reading it (falsered1218 12/18/2026).

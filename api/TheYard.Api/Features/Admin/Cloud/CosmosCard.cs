@@ -121,6 +121,24 @@ public static class CosmosCard
         return BoxRows.Worst([throughput, throttles]);
     }
 
+    /// <summary>
+    /// The point operations' p95 of the two newest kept hours, newest first: every other level on the frame is held, so the
+    /// latency line reads two hours, not one ring of the newest operations, where four slow calls in seventy set it (ADR-102,
+    /// the addendum "a red is earned", on Cosmos latency).
+    /// </summary>
+    /// <param name="inputs">The card's inputs.</param>
+    public static (double? Newest, double? Before) PointP95Hours(ResourceCardInputs inputs)
+    {
+        var kept = inputs.Hours.Select(hour => double.TryParse(hour.Facts.GetValueOrDefault("point_p95_ms"), NumberStyles.Float, CultureInfo.InvariantCulture, out double ms) ? ms : (double?)null)
+            .Where(ms => ms is not null).TakeLast(2).ToList();
+        return kept.Count switch { 0 => (null, null), 1 => (kept[0], null), _ => (kept[1], kept[0]) };
+    }
+
+    /// <summary>The p95 the line judges: the lower of the two newest kept hours, so it passes only when both pass; null with fewer than two.</summary>
+    /// <param name="newest">The newest kept hour's p95.</param>
+    /// <param name="before">The kept hour before it.</param>
+    public static double? HeldP95(double? newest, double? before) => newest is { } n && before is { } b ? Math.Min(n, b) : null;
+
     /// <summary>A store fact read as a number, or null when it is not kept yet.</summary>
     private static double? StoreNumber(ResourceCardInputs inputs, string key) =>
         double.TryParse(ResourceView.Fact(inputs, key, ""), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : null;
@@ -154,9 +172,10 @@ public static class CosmosCard
         var events = inputs.Hours.SelectMany(h => h.Events).ToList();
         var ruTone = PlanThresholds.ToneOf(ResourceView.Hour(inputs, "ru_per_s").Select(v => ResourceView.Share(v, provisioned)).ToList(), Throughput);
         double? gaveUp = StoreNumber(inputs, "gave_up_429"), pointP95 = StoreNumber(inputs, "point_p95_ms");
-        string throttleTone = ThrottleTone(throttled, siteRequests, ruTone, gaveUp, pointP95);
+        var (newestP95, beforeP95) = PointP95Hours(inputs);
+        string throttleTone = ThrottleTone(throttled, siteRequests, ruTone, gaveUp, HeldP95(newestP95, beforeP95));
         string storeWords = StoreNumber(inputs, "store_operations") is not { } kept ? "the store log's end-to-end reading: not kept yet"
-            : string.Create(CultureInfo.InvariantCulture, $"of the newest {kept:N0} operations this site made, {gaveUp ?? 0:N0} ran out of the SDK's retries on a 429 (red at one) · point reads and writes p95 {(pointP95 is { } ms ? $"{ms:N0} ms" : "not read")} end to end, amber past {CloudThresholds.CosmosPointLatencyMs:N0} ms");
+            : string.Create(CultureInfo.InvariantCulture, $"of the newest {kept:N0} operations this site made, {gaveUp ?? 0:N0} ran out of the SDK's retries on a 429 (red at one) · point reads and writes p95 {(pointP95 is { } ms ? $"{ms:N0} ms" : "not read")} end to end, {(beforeP95 is { } prior ? $"{prior:N0} ms the kept hour before" : "no kept hour before it yet")}, amber when the two newest kept hours both pass {CloudThresholds.CosmosPointLatencyMs:N0} ms");
         var rows = new List<CloudRow>
         {
             new("runs", "What runs on it?", inputs.Hours.Count == 0 ? "not read yet" : $"{ResourceView.Fact(inputs, "container_count")} containers",
@@ -184,7 +203,7 @@ public static class CosmosCard
                 new("Storage", storageLimit is { } free ? $"{ResourceView.Number(ResourceView.Now(inputs, "storage_gb"), "0.00")} / {free} GB" : $"{ResourceView.Number(ResourceView.Now(inputs, "storage_gb"), "0.00")} GB", "info"),
                 new("Documents", ResourceView.Number(Documents(inputs)), "info"),
                 new("Requests, hour", ResourceView.Number(ResourceView.HourSum(inputs, "requests") is { } hourAll ? (double?)Math.Max(0, hourAll - (ResourceView.HourSum(inputs, "requests_tests") ?? 0)) : null), "info"),
-                new("Throttled", ResourceView.Number(throttled), throttleTone == "warning" ? "warning" : "info"),
+                new("Throttled", ResourceView.Number(throttled), ThrottleTone(throttled, siteRequests, PlanTone.Good, gaveUp) == "warning" ? "warning" : "info"),
                 new("Latency", $"{ResourceView.Number(ResourceView.Now(inputs, "latency_ms"), "0.0")} ms", "info"),
                 new("Containers", ResourceView.Fact(inputs, "container_count"), "info") { Source = "ARM record" },
                 new("Free tier", ResourceView.Fact(inputs, "free_tier"), "info") { Source = "ARM record" },
