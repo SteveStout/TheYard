@@ -2,7 +2,8 @@
  * Does:      Draws one dial as the approved canvas does (ADR: One frame for every resource, the addendum on how a
  *            card draws time): the open ring of three quarters, the reading's arc in its tone, each threshold's tick
  *            across the ring with its words outside it on a leader line (amber, red and the thirty-day 95th), a red
- *            dot at the thirty-day peak, and the big figure with its absolute in the middle.
+ *            dot at the thirty-day peak, the big figure with its absolute in the middle, and under the ring a lit
+ *            dial's evidence (its action and where its line comes from), which wraps in the card.
  * Does not:  Decide the tone, the levels or where a label goes (the server and src/lib/cloudGauge.ts do), or print
  *            the dial's name, hold line and sparkline (CardShell.tsx does).
  * Used by:   src/components/admin/CardShell/CardShell.tsx, through index.ts.
@@ -79,6 +80,11 @@ export function CloudDial({ dial, testId }: { dial: Dial; testId: string }) {
           {dial.absolute}
         </text>
       </svg>
+      {dial.evidence && (
+        <figcaption className={styles.evidence} data-testid="dial-evidence">
+          {dial.evidence}
+        </figcaption>
+      )}
     </figure>
   );
 }
