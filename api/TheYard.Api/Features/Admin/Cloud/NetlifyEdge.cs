@@ -1,5 +1,5 @@
 // The Netlify edge, read from Netlify rather than Azure: this cycle's production deploys and
-// bandwidth, which Netlify bills in credits, the certificate it answers with, and a small hourly
+// bandwidth, which Netlify bills in credits, the account's allowance and period, the certificate it answers with, and a small hourly
 // sample of how often it serves a page from its cache. The token is a GitHub secret carried as an
 // app setting, never in the repository; without one the card says so and reads nothing.
 using System.Globalization;
@@ -17,8 +17,8 @@ public sealed partial class NetlifyEdge(string? token, string siteName, Uri publ
 {
     private static Outbound Http => OutboundHttp.Client(TimeSpan.FromSeconds(20));
 
-    /// <summary>What each meter costs in credits on the free plan, as Netlify publishes them.</summary>
-    public const double CreditsPerDeploy = 15, CreditsPerGb = 20, FreeCredits = 300;
+    /// <summary>What each meter costs in credits, as Netlify publishes them for credit-based plans ("How credits work"). The allowance is not typed: it is read from the account each hour.</summary>
+    public const double CreditsPerDeploy = 15, CreditsPerGb = 20;
 
     /// <summary>
     /// The addresses the hourly sample scores beside a bundle file: each one the app tells the edge it
@@ -70,29 +70,16 @@ public sealed partial class NetlifyEdge(string? token, string siteName, Uri publ
             return [];
         }
         var (id, account) = found;
-        double? usedGb = null;
-        DateTimeOffset cycleStart = new(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
-        try
-        {
-            using var bandwidth = await GetAsync($"/api/v1/accounts/{account}/bandwidth", cancellation);
-            // Read by kind, because a field Netlify leaves null would throw on a typed read.
-            usedGb = double.TryParse(AzureMetrics.Text(bandwidth.RootElement, "used"), NumberStyles.Float, CultureInfo.InvariantCulture, out double bytes) ? bytes / 1024 / 1024 / 1024 : null;
-            if (DateTimeOffset.TryParse(AzureMetrics.Text(bandwidth.RootElement, "period_start_date"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var s))
-            {
-                cycleStart = s;
-            }
-        }
-        catch (HttpRequestException)
-        {
-            // The account's bandwidth was not answered: credits count the deploys alone, and the
-            // bandwidth reads as not read rather than as nothing.
-        }
+        // Not answered, the credits count the deploys alone and the bandwidth reads as not read rather than as nothing.
+        var (usedGb, start, _) = await CycleAsync(account, fresh: false, cancellation);
+        DateTimeOffset cycleStart = DateTimeOffset.TryParse(start, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var s) ? s : new(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
         using var deploys = await GetAsync($"/api/v1/sites/{id}/deploys?production=true&per_page=100", cancellation);
         int count = deploys.RootElement.ValueKind != JsonValueKind.Array ? 0 : deploys.RootElement.EnumerateArray().Count(d => AzureMetrics.Text(d, "state") == "ready"
             && DateTimeOffset.TryParse(AzureMetrics.Text(d, "created_at"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) && at >= cycleStart);
         var values = new Dictionary<string, double?>(StringComparer.Ordinal)
         {
-            ["credits"] = PrintedNumber.Round(count * CreditsPerDeploy + (usedGb ?? 0) * CreditsPerGb, 1),
+            // Deploys and bandwidth as counted, and web requests estimated from the bandwidth (the card says so).
+            ["credits"] = PrintedNumber.Round(count * CreditsPerDeploy + (usedGb ?? 0) * CreditsPerGb + EdgeCredits.RequestCredits(usedGb ?? 0), 1),
             ["bandwidth_gb"] = usedGb is { } gb ? Math.Round(gb, 3) : null,
             ["deploys"] = count,
             ["cache_hit"] = _cacheHit,
@@ -107,10 +94,10 @@ public sealed partial class NetlifyEdge(string? token, string siteName, Uri publ
         {
             return new ResourceHour(hour, "", null, new Dictionary<string, string?> { ["token"] = "missing" }, []);
         }
-        string id;
+        string id, account;
         try
         {
-            (id, _) = await SiteAsync(cancellation);
+            (id, account) = await SiteAsync(cancellation);
         }
         catch (NetlifySiteMissingException missing)
         {
@@ -123,7 +110,7 @@ public sealed partial class NetlifyEdge(string? token, string siteName, Uri publ
         string? answeredBy, statuses;
         (_cacheHit, statuses) = await SampleAsync(cancellation);
         answeredBy = await AnsweredAsync(cancellation);
-        return new ResourceHour(hour, id, null, new Dictionary<string, string?>(StringComparer.Ordinal)
+        var facts = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             ["token"] = "set",
             ["domain"] = AzureMetrics.Text(site.RootElement, "custom_domain"),
@@ -140,11 +127,57 @@ public sealed partial class NetlifyEdge(string? token, string siteName, Uri publ
             ["sampled"] = string.Join(", ", Sample),
             ["sample_note"] = bundleFile is null ? "no built page here, so no bundle file is sampled" : null,
             ["cache_status"] = statuses,
-        }, []);
+        };
+        await AllowanceAsync(facts, account, cancellation);
+        return new ResourceHour(hour, id, null, facts, []);
     }
 
+    /// <summary>The account's allowance and plan, and the cycle's period, as Netlify states them; a body not answered leaves its facts out (EdgeCredits).</summary>
+    private async Task AllowanceAsync(Dictionary<string, string?> facts, string account, CancellationToken cancellation)
+    {
+        try
+        {
+            using var accounts = await GetAsync("/api/v1/accounts", cancellation);
+            if (EdgeCredits.Account(accounts.RootElement, account) is { } found)
+            {
+                facts[EdgeCredits.PlanFact] = AzureMetrics.Text(found, "type_name");
+                facts[EdgeCredits.AllowanceFact] = EdgeCredits.Allowance(found);
+                facts[EdgeCredits.PackFact] = AzureMetrics.Text(found, "plan_auto_topup_amount");
+                facts[EdgeCredits.PackUnitFact] = AzureMetrics.Text(found, "plan_auto_topup_per_unit_cost");
+            }
+        }
+        catch (HttpRequestException)
+        {
+            // Not answered: the allowance reads as not read.
+        }
+        (_, facts[EdgeCredits.PeriodStartFact], facts[EdgeCredits.PeriodEndFact]) = await CycleAsync(account, fresh: true, cancellation);
+    }
 
+    /// <summary>The bandwidth body's figures, read by the hour and kept for the minute that follows it, so the body is read once an hour.</summary>
+    private (double? UsedGb, string? Start, string? End)? _cycle;
 
+    /// <summary>The cycle's bandwidth in GB and its period, as the bandwidth body states them; nulls when it is not answered.</summary>
+    private async Task<(double? UsedGb, string? Start, string? End)> CycleAsync(string account, bool fresh, CancellationToken cancellation)
+    {
+        if (!fresh && _cycle is { } kept)
+        {
+            _cycle = null;
+            return kept;
+        }
+        try
+        {
+            using var bandwidth = await GetAsync($"/api/v1/accounts/{account}/bandwidth", cancellation);
+            // Read by kind, because a field Netlify leaves null would throw on a typed read.
+            var cycle = (double.TryParse(AzureMetrics.Text(bandwidth.RootElement, "used"), NumberStyles.Float, CultureInfo.InvariantCulture, out double bytes) ? bytes / 1024 / 1024 / 1024 : (double?)null,
+                AzureMetrics.Text(bandwidth.RootElement, "period_start_date"), AzureMetrics.Text(bandwidth.RootElement, "period_end_date"));
+            _cycle = fresh ? cycle : null;
+            return cycle;
+        }
+        catch (HttpRequestException)
+        {
+            return (null, null, null);
+        }
+    }
 
     /// <summary>
     /// Asks the edge for each address it may keep, twice, and counts the second answers its cache

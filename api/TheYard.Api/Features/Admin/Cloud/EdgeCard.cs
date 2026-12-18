@@ -1,5 +1,5 @@
-// The Netlify edge card (ADR: One frame for every resource): credits spent of the free plan's 300
-// this cycle and the share of sampled pages the edge served from its cache on the dials, the
+// The Netlify edge card (ADR: One frame for every resource): credits spent this cycle of the allowance Netlify states,
+// graded on where they are heading by the period's end (EdgeCredits), and the share of sampled pages the edge served from its cache on the dials, the
 // certificate it answers with, what it is costing, and the date it is meant to go. Netlify's
 // figures move hourly, so the card keeps one document an hour; without a token it says so.
 using System.Globalization;
@@ -17,6 +17,7 @@ public static class EdgeCard
         ["cached"] = "the edge's Cache-Status, sampled hourly",
         ["needed"] = "configuration, Edge:Retires",
         ["Credits"] = "Netlify API",
+        ["Allowance"] = "Netlify API, the account and its bandwidth period",
         ["Credits p95, 30 d"] = CardFrame.KeptMinutes,
         ["Deploys, cycle"] = "Netlify API",
         ["Bandwidth, cycle"] = "Netlify API",
@@ -55,11 +56,16 @@ public static class EdgeCard
         // detail prints, so the dial, the tone and the detail can never disagree. The sparkline's
         // newest value and the chart's newest point are that same sample (SameSample below).
         var (hit, _) = NetlifyEdge.ShareOf(ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("cache_status"));
-        var creditTone = ResourceView.Tone(ResourceView.Hour(inputs, "credits").Select(v => ResourceView.Share(v, NetlifyEdge.FreeCredits)).ToList(), Credits, hourly: true);
+        // One count and one allowance for the dial, the row, the readout, the spec line, the spark and the chart.
+        var grade = EdgeCredits.Of(inputs);
+        double? allowance = grade.Allowance;
+        double? creditShare = ResourceView.Share(credits, allowance);
+        var (creditP95, creditPeak) = ResourceFolding.Spread(inputs.Month, "credits");
         var missTone = ResourceView.Tone([hit is { } sampleShare ? 100 - sampleShare : (double?)null], Misses, hourly: true);
         var dials = new[]
         {
-            ResourceView.Dial(inputs, "credits", "Credits, this cycle", NetlifyEdge.FreeCredits, Credits, v => v is { } c ? $"{c.ToString("0", CultureInfo.InvariantCulture)} of {NetlifyEdge.FreeCredits:0}" : "not read", hourly: true),
+            // No marks on the used share: the grade is on the projection, and the card's own chips say so.
+            new CloudDial("Credits, this cycle", creditShare, PlanView.Percent(creditShare), grade.OfAllowance, null, null, ResourceView.Share(creditP95, allowance), ResourceView.Share(creditPeak, allowance), grade.Tone),
             ResourceView.Dial(inputs, "cache_hit", "Cache hits", 100, (100 - Misses.Amber, 100 - Misses.Red), v => v is { } h ? $"{h.ToString("0", CultureInfo.InvariantCulture)} % of {sampledCount} cacheable" : "not sampled yet", percentReading: true, hourly: true) with { Percent = hit, Big = PlanView.Percent(hit), Absolute = hit is { } dialShare ? $"{dialShare.ToString("0", CultureInfo.InvariantCulture)} % of {sampledCount} cacheable" : "not sampled yet", Tone = CloudTones.Of(missTone) },
         };
         string? cert = ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("cert_expires");
@@ -71,10 +77,13 @@ public static class EdgeCard
             new("through", "What goes through it?", inputs.Hours.Count == 0 ? (configured ? "not read yet" : "no token set") : ResourceView.Fact(inputs, "domain"),
                 [new($"certificate for {ResourceView.Fact(inputs, "cert_names")} · expires {expiresOn} · {ResourceView.Fact(inputs, "answered_by", "who answers not sampled yet")}", null)],
                 certSoon ? "warning" : "good"),
-            new("credits", "Is it costing credits?", credits is { } c ? $"{c.ToString("0", CultureInfo.InvariantCulture)} of {NetlifyEdge.FreeCredits:0} this cycle" : configured ? "not read yet" : "no token set",
-                [new($"{ResourceView.Number(ResourceView.Now(inputs, "deploys"))} deploys at {NetlifyEdge.CreditsPerDeploy:0} · {ResourceView.Number(ResourceView.Now(inputs, "bandwidth_gb"), "0.000")} GB at {NetlifyEdge.CreditsPerGb:0} a GB", null),
+            new("credits", "Is it costing credits?", credits is not null ? $"{grade.OfAllowance} this cycle" : configured ? "not read yet" : "no token set",
+                [new(grade.Pace, null),
+                    new($"{ResourceView.Number(ResourceView.Now(inputs, "deploys"))} deploys at {NetlifyEdge.CreditsPerDeploy:0} · {ResourceView.Number(ResourceView.Now(inputs, "bandwidth_gb"), "0.000")} GB at {NetlifyEdge.CreditsPerGb:0} a GB · web requests estimated at {ResourceView.Number(ResourceView.Now(inputs, "bandwidth_gb") is { } gb ? EdgeCredits.RequestCredits(gb) : null, "0")}", null),
+                    new(grade.Evidence, null),
+                    .. grade.Action is { } action ? [new CloudLink(action, null)] : Array.Empty<CloudLink>(),
                     new("the deploy log on Netlify", admin is null ? null : admin + "/deploys")],
-                ResourceView.Fact(inputs, "deploys_failed", "0") != "0" ? "warning" : CloudTones.Of(creditTone))
+                grade.Tone is "alarm" ? "alarm" : ResourceView.Fact(inputs, "deploys_failed", "0") != "0" ? "warning" : grade.Tone)
             { Table = CloudTable.FromFact(ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("deploy_rows"), "When", "Type", "Came to") },
             new("cached", "What is cached?", hit is { } h ? $"{h.ToString("0", CultureInfo.InvariantCulture)} % of the addresses the edge may keep" : "not sampled yet",
                 [new(sampled is null ? "not sampled yet" : $"sampled hourly: {sampled} · read from the Cache-Status header", null),
@@ -88,7 +97,8 @@ public static class EdgeCard
             ResourceView.Uptime(inputs, 60),
             $"answered, {CloudTones.WindowWords(inputs.Window)}",
             [
-                new("Credits", $"{ResourceView.Number(credits, "0")} / {NetlifyEdge.FreeCredits:0}", CloudTones.Of(creditTone)),
+                new("Credits", $"{ResourceView.Number(credits, "0")} / {ResourceView.Number(allowance, "0")}, web requests estimated", grade.Tone),
+                new("Allowance", grade.Evidence, "info"),
                 new("Credits p95, 30 d", ResourceView.Number(ResourceFolding.Spread(inputs.Month, "credits").P95, "0"), "info"),
                 new("Deploys, cycle", ResourceView.Number(ResourceView.Now(inputs, "deploys")), "info"),
                 new("Bandwidth, cycle", $"{ResourceView.Number(ResourceView.Now(inputs, "bandwidth_gb"), "0.000")} GB", "info"),
@@ -109,13 +119,14 @@ public static class EdgeCard
                 : ResourceView.Note(inputs, ResourceView.FirstRead(inputs, "hour")),
             inputs.Now.ToUnixTimeMilliseconds(), ResourceView.Age(inputs),
             "Netlify edge",
-            ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("plan") is { } plan ? $"{plan.ToUpperInvariant()} PLAN · {NetlifyEdge.FreeCredits:0} CREDITS" : $"PLAN NOT READ · {NetlifyEdge.FreeCredits:0} CREDITS",
+            $"{(ResourceView.Latest(inputs)?.Facts.GetValueOrDefault(EdgeCredits.PlanFact) is { } plan ? plan.ToUpperInvariant() + " PLAN" : "PLAN NOT READ")} · {(allowance is { } n ? n.ToString("0", CultureInfo.InvariantCulture) + " CREDITS" : "ALLOWANCE NOT READ")}",
             new CloudLink(project, admin),
             dials,
-            [ResourceView.Spark(inputs, "credits", "Credits, 60 h", NetlifyEdge.FreeCredits), SameSample(ResourceView.Spark(inputs, "cache_hit", "Cache hits, 60 h", 100, percentReading: true), hit)],
-            SameSample(ResourceView.Chart(inputs, "Credits and cache hits", ("credits", "Credits", NetlifyEdge.FreeCredits, false), ("cache_hit", "Cache hits", 100, true), Credits.Red, $"teal credits · green cache hits · gold deploys · dashed {Credits.Red} %", firstLines: (Credits.Amber, Credits.Red), secondLines: (100 - Misses.Amber, 100 - Misses.Red)), "Cache hits", hit),
+            [ResourceView.Spark(inputs, "credits", "Credits, 60 h", allowance), SameSample(ResourceView.Spark(inputs, "cache_hit", "Cache hits, 60 h", 100, percentReading: true), hit)],
+            SameSample(ResourceView.Chart(inputs, "Credits and cache hits", ("credits", "Credits", allowance, false), ("cache_hit", "Cache hits", 100, true), Credits.Red, $"teal credits of the allowance · green cache hits · gold deploys · dashed {Credits.Red} % the allowance", firstLines: (null, Credits.Red), secondLines: (100 - Misses.Amber, 100 - Misses.Red)), "Cache hits", hit),
             rows,
-            readout), Sources);
+            readout)
+        { Thresholds = EdgeCredits.Chips }, Sources);
     }
     /// <summary>
     /// Whether the edge is still needed: with no retirement date set it stays, as information; before its date it counts

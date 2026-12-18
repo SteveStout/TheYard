@@ -47,8 +47,29 @@ public static class CloudThresholds
     /// <summary>Communication Services: bounces of the delivery outcomes, amber at 5 per cent and red at 10, read on the window rather than held.</summary>
     public static readonly (double Amber, double Red) MailBounces = (5, 10);
 
-    /// <summary>The Netlify edge: credits of the 300 this cycle, amber at 60 and red at 85.</summary>
-    public static readonly (double Amber, double Red) EdgeCredits = (60, 85);
+    /// <summary>
+    /// The Netlify edge: where the cycle's credits are heading by the period's end, as a share of the allowance Netlify
+    /// states for the account, amber past 80 and red at 100. Running out pauses every site on the team until the next
+    /// cycle, so the harm has a date, the period's end. Both the allowance and the period are read from Netlify; neither
+    /// is typed here (ADR-102, the addendum "a red is earned").
+    /// </summary>
+    public static readonly (double Amber, double Red) EdgeCredits = (80, 100);
+
+    /// <summary>
+    /// The Netlify edge: red at once when less than this share of the allowance is left with more than
+    /// <see cref="EdgeCreditsLeftDays"/> days to go, in per cent. Source: the same addendum as <see cref="EdgeCredits"/>.
+    /// </summary>
+    public const double EdgeCreditsLeftShare = 5;
+
+    /// <summary>The Netlify edge: the days left in the period past which a nearly spent allowance is red, see <see cref="EdgeCreditsLeftShare"/>.</summary>
+    public const double EdgeCreditsLeftDays = 2;
+
+    /// <summary>
+    /// The Netlify edge: web request credits for every bandwidth credit, used to estimate the requests Netlify's API does
+    /// not state. Source: Netlify's billing page for the account, 162.1 request credits beside 275.2 bandwidth credits
+    /// (ADR-102, the addendum "a red is earned", has the read). The card says "web requests estimated" wherever it is used.
+    /// </summary>
+    public const double EdgeRequestCreditsPerBandwidthCredit = 0.589;
 
     /// <summary>The Netlify edge: cache misses of the sampled pages, amber at 50 and red at 80.</summary>
     public static readonly (double Amber, double Red) EdgeMisses = (50, 80);
