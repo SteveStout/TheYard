@@ -210,7 +210,7 @@ Measured on this build:
 | shape | count |
 | --- | --- |
 | sealed | 416 |
-| static | 264 |
+| static | 265 |
 | abstract | 0 |
 | open | 0 |
 | records | 484 |

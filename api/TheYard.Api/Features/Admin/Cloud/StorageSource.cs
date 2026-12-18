@@ -131,6 +131,15 @@ public sealed class StorageSource(AzureMetrics azure, ResourceDirectory director
         }, cancellation);
         var listed = await blobs.ListAsync(names.Storage, [.. containers.Select(c => c.Name)], cancellation);
         BlobCard.ListingFacts(facts, containers, listed, blobs.Last);
+        await Try(facts, "alert", async () =>
+        {
+            using var rule = await azure.GetJsonAsync($"{names.GroupPath(account.Id.Split('/')[2])}/providers/Microsoft.Insights/metricAlerts/{BlobReading.AlertName}?api-version=2018-03-01", cancellation);
+            facts["alert_threshold"] = Threshold(rule.RootElement);
+            facts["alert_enabled"] = AzureMetrics.Text(rule.RootElement, "properties.enabled");
+        }, cancellation);
+        var dayStart = new DateTimeOffset(hour.UtcDateTime.Date, TimeSpan.Zero);
+        await Try(facts, "api", async () => facts["api_rows"] = ShareKeeping.ApiRows(await SplitAsync(service, "ApiName", dayStart.AddDays(-1), hour.AddHours(1), cancellation), dayStart, hour), cancellation);
+        await Try(facts, "price", () => PriceAsync(facts, hour, cancellation), cancellation);
         await Try(facts, "hourly", async () =>
         {
             facts["reads_hourly"] = Series.Encode(await TotalsAsync(service, "Transactions", BlobCard.ReadFilter, hour.AddDays(-30), hour.AddHours(1), cancellation));
@@ -140,6 +149,35 @@ public sealed class StorageSource(AzureMetrics azure, ResourceDirectory director
         await Try(facts, "bill", async () => ShareKeeping.CostFacts(facts, await costs.ReadAsync(hour.AddDays(-34).UtcDay, cancellation), names.Storage, hour), cancellation);
         return new ResourceHour(hour, service, tenant, facts, await azure.EventsAsync(account.Id, since, hour, cancellation));
     }
+
+    /// <summary>The read price and the day it was read, kept for a day: the price list moves a few times a year, so it is asked at most once a day.</summary>
+    private (DateOnly Day, double Per10k, string Meter)? _price;
+
+    /// <summary>The account's read price from Azure's retail price list, for its own tier, redundancy and region; a day's kept answer when there is one.</summary>
+    private async Task PriceAsync(Dictionary<string, string?> facts, DateTimeOffset hour, CancellationToken cancellation)
+    {
+        var day = DateOnly.FromDateTime(hour.UtcDateTime);
+        if (_price is not { } kept || kept.Day != day)
+        {
+            if (facts.GetValueOrDefault("access_tier") is not { Length: > 0 } tier || facts.GetValueOrDefault("redundancy") is not { Length: > 0 } redundancy || facts.GetValueOrDefault("region") is not { Length: > 0 } region)
+            {
+                return;
+            }
+            using var answer = await Prices.GetAsync(BlobReading.PriceQuery(tier, redundancy, region), cancellation);
+            answer.EnsureSuccessStatusCode();
+            using var body = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(cancellation));
+            if (BlobReading.Price(body.RootElement) is not { } read)
+            {
+                return;
+            }
+            _price = kept = (day, read.Per10k, read.Meter);
+        }
+        facts[BlobReading.PriceFact] = kept.Per10k.ToString(CultureInfo.InvariantCulture);
+        facts[BlobReading.PriceMeterFact] = kept.Meter;
+        facts[BlobReading.PriceDayFact] = kept.Day.ToString("MMM d", CultureInfo.InvariantCulture);
+    }
+
+    private static Outbound Prices => OutboundHttp.Client(TimeSpan.FromSeconds(20));
 
     /// <summary>A metric's hourly totals over a span, summed across any split a filter makes.</summary>
     private async Task<IReadOnlyDictionary<DateTimeOffset, double>> TotalsAsync(string resourceId, string metric, string? filter, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellation)
