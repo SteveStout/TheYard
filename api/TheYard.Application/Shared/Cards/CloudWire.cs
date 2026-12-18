@@ -90,7 +90,9 @@ public sealed record CloudLink(string Text, string? Href);
 /// <param name="P95">The thirty-day 95th, in percent; null when not enough is kept.</param>
 /// <param name="Peak">The thirty-day peak, in percent; null when not enough is kept.</param>
 /// <param name="Tone">good, info, warning or alarm.</param>
-public sealed record CloudDial(string Name, double? Percent, string Big, string Absolute, double? Amber, double? Red, double? P95, double? Peak, [property: Description("good, info, warning or alarm")] string Tone);
+/// <param name="Evidence">On a dial at warning or alarm, its action and where its line comes from, drawn under the ring where it
+/// wraps; null on a dial that is not lit or has no rule. Never folded into <paramref name="Absolute"/>, which is one line in the ring.</param>
+public sealed record CloudDial(string Name, double? Percent, string Big, string Absolute, double? Amber, double? Red, double? P95, double? Peak, [property: Description("good, info, warning or alarm")] string Tone, string? Evidence = null);
 
 /// <summary>One sixty-minute sparkline.</summary>
 /// <param name="Name">Its label: "CPU, 60 min".</param>

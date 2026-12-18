@@ -19,8 +19,10 @@ public static class CardEvidence
         string read = TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeMilliseconds(view.AsOfMs), Central).ToString("HH:mm", CultureInfo.InvariantCulture);
         return view with
         {
+            // A dial's evidence goes in its own field, drawn under the ring where it wraps: the absolute is one line inside the
+            // ring, and folded into it the words ran past the ring and across the card beside it.
             Dials = [.. view.Dials.Select(dial => Lit(dial.Tone) && !dial.Absolute.Contains(Needs, StringComparison.Ordinal) && Rule(key, dial.Name) is { } rule
-                ? dial with { Absolute = $"{dial.Absolute} · {Words(rule, read)}" } : dial)],
+                ? dial with { Evidence = Words(rule, read) } : dial)],
             Rows = [.. view.Rows.Select(row => Lit(row.Tone) && !row.Detail.Any(line => line.Text.StartsWith(Needs, StringComparison.Ordinal)) && Rule(key, row.Key) is { } rule
                 ? row with { Detail = [.. row.Detail, new CloudLink(Words(rule, read), null)] } : row)],
             Readout = view.Readout with

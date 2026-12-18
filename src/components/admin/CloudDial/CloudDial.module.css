@@ -1,7 +1,8 @@
 /**
  * Does:      Draws one dial as the approved canvas does: the open ring's track, the arc in the reading's tone, each
  *            threshold's tick, leader line and words in its own colour (amber, red, the 95th in the gold bar's dark
- *            tone, dotted), the peak dot in red and the big figure with its absolute.
+ *            tone, dotted), the peak dot in red, the big figure with its absolute, and a lit dial's evidence under
+ *            the ring.
  * Does not:  Decide the tone, the angles or where a label goes (the server and src/lib/cloudGauge.ts do), or lay the
  *            dial out beside its title and sparkline (CardShell does).
  * Used by:   CloudDial.tsx.
@@ -117,4 +118,14 @@
   fill: var(--color-text);
   font-size: var(--chart-text-sm);
   font-variant-numeric: tabular-nums;
+}
+
+/* A lit dial's evidence, under the ring: it wraps inside the card, however long the line's source is. */
+.evidence {
+  max-width: 100%;
+  color: var(--color-text);
+  font-size: var(--chart-text-sm);
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
 }

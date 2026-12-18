@@ -29,6 +29,8 @@ export type CloudDial = {
   p95: number | null;
   peak: number | null;
   tone: CloudTone;
+  /** On a lit dial, its action and where its line comes from, drawn under the ring; absent or null otherwise. */
+  evidence?: string | null;
 };
 
 /** One colour of the legend every Cloud infrastructure card carries: its tone, its name and what it means, from the API. */

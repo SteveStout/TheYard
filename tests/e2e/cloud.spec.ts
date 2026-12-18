@@ -418,3 +418,43 @@ test('a name longer than the line wraps in its card, so the page never scrolls s
   expect(await scrollsSideways(page)).toBe(false);
 });
 // #endregion long-names
+
+// #region dial-evidence
+/**
+ * A lit dial's evidence (its action and where its line comes from, ADR: One frame for every resource, the addendum "a
+ * red is earned", on the evidence lines) wraps under the ring inside its card. Folded into the line inside the ring it
+ * ran past the ring and across the next card at 390 and 1440 wide. The words are put in by the test, longer than any
+ * the rules table writes, so it holds whatever the local run reads.
+ */
+const LONG_EVIDENCE =
+  "Needs Steve: stop what walks the share, the walking row names it (the line: ADR-158, the share alerts on a loop and on downloads; of the alert's own line; read 16:26 Central)";
+
+test("a lit dial's evidence wraps under its ring inside the card, at a phone's width and a desk's", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.route(/\/api\/admin\/cloud\/blob(\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.dials[0] = { ...body.dials[0], tone: 'warning', evidence: LONG_EVIDENCE };
+    await route.fulfill({ response, json: body });
+  });
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await openTheYard(page, '/?view=admin&card=blob');
+    const card = page.getByTestId('blob-card');
+    const evidence = card.getByTestId('cloud-dial-left').getByTestId('dial-evidence');
+    await expect(evidence).toHaveText(LONG_EVIDENCE, { timeout: 30_000 });
+    const inside = (await card.boundingBox())!;
+    const line = (await evidence.boundingBox())!;
+    expect(line.x, `the evidence starts inside the card at ${width}`).toBeGreaterThanOrEqual(
+      inside.x
+    );
+    expect(
+      line.x + line.width,
+      `the evidence ends inside the card at ${width}`
+    ).toBeLessThanOrEqual(inside.x + inside.width);
+    expect(await scrollsSideways(page)).toBe(false);
+  }
+});
+// #endregion dial-evidence

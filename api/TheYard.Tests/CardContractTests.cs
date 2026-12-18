@@ -109,9 +109,25 @@ public sealed class CardContractTests(WebApplicationFactory<Program> factory) : 
         var view = CardEvidence.Attach(CardFrame.Complete(card.View(Loud(card)) with { ReadAgeSeconds = 30 }, card.SpecSource, card.Hourly), key);
         static bool Lit(string tone) => tone is "warning" or "alarm";
 
-        Assert.All(view.Dials.Where(dial => Lit(dial.Tone)), dial => Assert.Contains("Needs ", dial.Absolute, StringComparison.Ordinal));
+        Assert.All(view.Dials.Where(dial => Lit(dial.Tone)), dial => Assert.True(dial.Absolute.Contains("Needs ", StringComparison.Ordinal) || dial.Evidence?.StartsWith("Needs ", StringComparison.Ordinal) == true, dial.Name));
         Assert.All(view.Rows.Where(row => Lit(row.Tone)), row => Assert.Contains(row.Detail, line => line.Text.StartsWith("Needs ", StringComparison.Ordinal)));
         Assert.All(view.Readout.Lines.Where(line => Lit(line.Tone)), line => Assert.Contains("Needs ", line.Value, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A lit dial's evidence is its own field, drawn under the ring where it wraps, and the line inside the ring stays the one
+    /// the card wrote: folded into it, the evidence ran past the ring and across the next card at 390 and 1440 wide.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Keys))]
+    public void A_lit_dial_keeps_its_own_line_in_the_ring_and_carries_its_evidence_beside_it(string key)
+    {
+        var card = Card(key);
+        var complete = CardFrame.Complete(card.View(Loud(card)) with { ReadAgeSeconds = 30 }, card.SpecSource, card.Hourly);
+        var view = CardEvidence.Attach(complete, key);
+
+        Assert.Equal(complete.Dials.Select(dial => dial.Absolute), view.Dials.Select(dial => dial.Absolute));
+        Assert.All(view.Dials.Where(dial => dial.Evidence is not null), dial => Assert.Contains("(the line: ", dial.Evidence, StringComparison.Ordinal));
     }
 
     /// <summary>Every part a rule names is a dial, a row or a readout line its card draws, so a renamed part is red here and not a rule that silently stops applying.</summary>

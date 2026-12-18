@@ -565,3 +565,13 @@ In plain words: an amber or a red says what to do. Before this, a part could lig
 - **What it measures now.** After a card is completed, every dial, row and readout line at warning or alarm carries, in the slot it already has (the dial's line under its figure, the row's detail, the readout line's value), its rule's action and where its line comes from, read from `CardRules`, with the time the card was read in Central time (`CardEvidence`). A part whose card already wrote its own "Needs ..." line keeps it. The table names each rule's parts by the names the card draws, and the Azure SQL Database's deadlocks, blocked and failed connections, the Insights capped hours and cost row, and the mail card's quarantined and failed messages got entries of their own (source derived).
 
 `CardContractTests` builds every card with every reading at ten million for fifteen minutes and fails a part at warning or alarm without a "Needs" line, and fails a part the table names that its card does not draw. The cards graded on hourly facts (the edge, the blob service, the box's disk, Cosmos DB's latency, the Nightly grant) are held at their own fixtures in their own test classes; the other hourly cards' parts are in the lane's follow-on.
+
+## Addendum, 2026-12-18 (1.0.5.378): a red is earned, on a dial's evidence
+
+In plain words: a lit dial's "Needs ..." line is printed under its ring, where it wraps, and the line inside the ring is the card's own again.
+
+- **What stopped being true.** The addendum on the evidence lines put a dial's evidence in the dial's line under its figure. That line is one line of text inside the ring and does not wrap: read live after the landing, the share card's transactions dial printed its evidence across the ring and over the card beside it at 390 and 1440 wide.
+- **What it measured, and why that was wrong.** Nothing about the tone changed; the words were in a slot that cannot hold them, so the action the addendum asked for could not be read.
+- **What it draws now.** A dial carries its evidence in a field of its own (`CloudDial.Evidence`, `evidence` on the wire, null when the dial is not lit or has no rule), and `CloudDial.tsx` draws it as the figure's caption under the ring, wrapped inside the card. Rows and readout lines keep their evidence where the addendum on the evidence lines put it.
+
+`CardContractTests` fails a lit dial whose line inside the ring differs from the card's own after the evidence is added, and the browser test "a lit dial's evidence wraps under its ring inside the card" fails a caption that leaves its card at 390 or 1440 wide.
