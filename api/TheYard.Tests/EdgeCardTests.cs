@@ -106,14 +106,42 @@ public sealed class EdgeCardTests
     private static ResourceCardInputs Day(DateTimeOffset now, double dayBefore, double newest, IReadOnlyDictionary<string, string?> facts)
     {
         var lastHour = Enumerable.Range(0, 25).Select(i => new ResourceMinute(now.AddHours(i - 24),
-            new Dictionary<string, double?> { ["credits"] = dayBefore + (newest - dayBefore) * i / 24, ["deploys"] = 0, ["bandwidth_gb"] = 13.361 }, "test")).ToList();
+            Kept(dayBefore + (newest - dayBefore) * i / 24), "test")).ToList();
         var values = new Dictionary<string, double?> { ["credits"] = newest };
         var bucket = new ResourceBucket(now.AddHours(-1), 1, values, values, values, "test");
         return new ResourceCardInputs("24h", TimeSpan.FromHours(24), now, new PlanHistoryAvailability(true, "kept in the test"), lastHour, [bucket], [bucket],
             [new ResourceHour(now.AddHours(-1), "netlify:theyard-edge", null, facts, [])], null);
     }
 
+    /// <summary>A kept hour whose credits are this version's count of its bandwidth, with no deploys.</summary>
+    private static Dictionary<string, double?> Kept(double credits) =>
+        new() { ["credits"] = credits, ["deploys"] = 0, ["bandwidth_gb"] = credits / (NetlifyEdge.CreditsPerGb * (1 + CloudThresholds.EdgeRequestCreditsPerBandwidthCredit)) };
+
     private static readonly DateTimeOffset Friday = new(2026, 12, 18, 13, 4, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// 18 December, 19:00 UTC, live on 1.0.5.371: the hour a day old was kept by the version before, whose credits had no
+    /// web requests (261 for 13.05 GB), and the newest by this count (433 for 13.618 GB). Read from the "credits" fact the
+    /// card took the 172 between the two formulas for a day's use and read red at 1,382 by Dec 24. Counted again from the
+    /// kept bandwidth at both ends it is about 18 a day and green.
+    /// </summary>
+    [Fact]
+    public void A_day_that_spans_a_change_in_how_credits_are_counted_reads_the_bandwidth_not_the_old_count()
+    {
+        var now = new DateTimeOffset(2026, 12, 18, 19, 0, 0, TimeSpan.Zero);
+        var lastHour = Enumerable.Range(0, 25).Select(i => new ResourceMinute(now.AddHours(i - 24), i < 24
+            ? new Dictionary<string, double?> { ["credits"] = 261 + 0.5 * i, ["deploys"] = 0, ["bandwidth_gb"] = 13.05 + 0.568 * i / 24 }
+            : new Dictionary<string, double?> { ["credits"] = 433, ["deploys"] = 0, ["bandwidth_gb"] = 13.618 }, "test")).ToList();
+        var values = new Dictionary<string, double?> { ["credits"] = 433 };
+        var bucket = new ResourceBucket(now.AddHours(-1), 1, values, values, values, "test");
+        var inputs = new ResourceCardInputs("24h", TimeSpan.FromHours(24), now, new PlanHistoryAvailability(true, "kept in the test"), lastHour, [bucket], [bucket],
+            [new ResourceHour(now.AddHours(-1), "netlify:theyard-edge", null, ThisCycle(), [])], null);
+
+        var grade = EdgeCredits.Of(inputs);
+
+        Assert.Equal("good", grade.Tone);
+        Assert.EndsWith("by Dec 24, 18 a day", grade.Pace, StringComparison.Ordinal);
+    }
 
     private static Dictionary<string, string?> ThisCycle(string allowance = "1000") =>
         Netlify(allowance, "2026-11-24T00:00:00.000-08:00", "2026-12-24T00:00:00.000-08:00");
