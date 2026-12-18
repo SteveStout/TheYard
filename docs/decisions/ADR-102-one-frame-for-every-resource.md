@@ -526,3 +526,13 @@ In plain words: the third card brought under the rule of the addendum "a red is 
 
 `BoxRowsTests` holds the keeper idle green over 90 %, SPACE-LOW red, a stopped keeper under its low line red and over it green, a day under the low line amber with a gap or an hour above it not, an older snapshot on the 80 and 90 % lines, and a failed member red; `BoxAgentTests` runs agent 5's keeper read against a systemctl on the path.
 
+## Addendum, 2026-12-18 (1.0.5.375): a red is earned, on the Nightly grant dial
+
+In plain words: the fourth card brought under the rule of the addendum "a red is earned". At 07:04 Central on 18 December the Nightly Function's card was amber on its "Free grant used" dial: 108,418 of 100,000 GB-s, while the dial's own cost grade read good ($2.69 past the grant by the month's end, the last day 1.1 times its week, the month's forecast $86.79 against $70).
+
+- **What stopped being true.** The addendum "the free grant dial is never green past the grant" made the dial amber above 100 % whenever the cost grade read good (`NightlyCard.PastTheGrant`), and an amber dial lifts the card, so the rail's dot read amber.
+- **What it measured, and why that was wrong.** A colour forced by a display rule against the owner's colour rule. The owner ruled on 20 November that a month past its free amount by a few dollars is working as expected, not worth researching (the addendum on what a colour means), and the addendum that added the amber itself called being past the grant "information, not a reason to research". Amber means worth researching, so the dial said the opposite of the sentence that made it.
+- **What it measures now.** Past 100 % with the cost grade good, the dial reads information: blue, live and not judged. It is still never green past the grant, so that addendum's title holds and the dial and its line at 100 % still agree. The cost grade's warning (past $10 by the month's end, or a last day 1.5 times its week) and alarm (past $10 with the forecast past the budget) pass through as they did. On 18 December's numbers the dial reads information and the card fine. Steve can overrule this in two words ("keep nightly amber"); the review that set it noted the default.
+
+`NightlyCardTests` holds the dial past the grant information with good dollars and warning and alarm passing through, and 18 December's 108 % reading information; `CardToneRulesTests` holds the card fine with that dial.
+

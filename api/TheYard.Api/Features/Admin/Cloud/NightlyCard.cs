@@ -40,14 +40,15 @@ public static class NightlyCard
     public static readonly (double Amber, double Red) Misses = CloudThresholds.NightlyMisses;
 
     /// <summary>
-    /// The grant dial's tone once the month has used more than the whole free grant: at least amber. Why: the dial is drawn
-    /// against its own red line at 100 per cent (the chart's dashed line, where the free grant ends), and on 11/28 it read
-    /// green at 130 per cent because the dollars past the grant were still under their line. Under 100 per cent the cost
-    /// grade alone decides; red stays the cost grade's own call.
+    /// The grant dial's tone once the month has used more than the whole free grant while its dollars read good:
+    /// information, live and not judged. The dial is drawn against its own line at 100 per cent, where the free grant ends,
+    /// so it is never green past it; but being past the grant by a few dollars is not a reason to research (the owner's
+    /// ruling, ADR-102, the addendum on what a colour means), so it is not amber either (the addendum "a red is earned", on
+    /// the Nightly grant dial). Under 100 per cent the cost grade alone decides; its warning and alarm pass through as they are.
     /// </summary>
     /// <param name="tone">The cost grade's tone (GrantGrade).</param>
     /// <param name="share">The grant used this month, in per cent; null when not read.</param>
-    public static string PastTheGrant(string tone, double? share) => share > 100 && tone == "good" ? "warning" : tone;
+    public static string PastTheGrant(string tone, double? share) => share > 100 && tone == "good" ? "info" : tone;
 
     /// <summary>
     /// The grant dial's grade: the month's GB-s projected at the last day's rate, past the free grant, in dollars, and the

@@ -114,6 +114,21 @@ public sealed class CardToneRulesTests
     }
 
     /// <summary>The SQL card's tier row said "yes, DTU first" in green over a DTU past its amber 60; past red it was already red.</summary>
+    /// <summary>
+    /// 18 December: the Nightly Function's grant dial at 108 %, $2.69 past the grant by the month's end, the last day 1.1
+    /// times its week, the forecast $86.79 against $70. The dollars read good, so the dial reads information and the card
+    /// fine; before, one display rule forced it amber and lifted the rail's dot (ADR-102, the addendum "a red is earned", on
+    /// the Nightly grant dial).
+    /// </summary>
+    [Fact]
+    public void A_grant_dial_past_the_grant_with_good_dollars_leaves_the_card_fine()
+    {
+        string dial = NightlyCard.PastTheGrant(CostGrade.Tone(2.69, 1.1, 1, 86.79), 108.4);
+
+        Assert.Equal("info", dial);
+        Assert.Equal(TheYard.Domain.Shared.Cards.CardTone.Fine, TheYard.Domain.Shared.Cards.CardTones.Of([TheYard.Application.Shared.Cards.CardFrame.Level(dial), TheYard.Application.Shared.Cards.CardFrame.Level("good")], 60, 60));
+    }
+
     [Fact]
     public void The_tier_rows_take_amber_past_their_own_amber_line_as_their_dials_do()
     {

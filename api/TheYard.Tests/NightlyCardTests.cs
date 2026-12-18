@@ -70,7 +70,8 @@ public sealed partial class NightlyCardTests
     [InlineData(300_000d, null, "warning")]
     [InlineData(300_000d, 70d, "warning")]
     [InlineData(300_000d, 77.10, "alarm")]
-    [InlineData(130_000d, null, "warning")]
+    [InlineData(130_000d, null, "info")]
+    [InlineData(108_418d, 86.79, "info")]
     [InlineData(100_000d, null, "good")]
     public void The_grant_dial_is_graded_on_the_dollars_past_the_grant(double gbSeconds, double? forecast, string tone)
     {
@@ -87,11 +88,16 @@ public sealed partial class NightlyCardTests
         Assert.Contains(view.Rows.Single(r => r.Key == "cost").Detail, d => d.Text.StartsWith("the free grant dial: about $", StringComparison.Ordinal));
     }
 
-    /// <summary>The grant dial and its own red line at 100 per cent agree: past the whole grant it is never green; red stays the cost grade's.</summary>
+    /// <summary>
+    /// The grant dial and its own line at 100 per cent agree: past the whole grant it is never green; while its dollars read
+    /// good it is information, not amber, because a few dollars past the grant is not a reason to research; the cost grade's
+    /// warning and alarm pass through (ADR-102, the addendum "a red is earned", on the Nightly grant dial).
+    /// </summary>
     [Fact]
-    public void Past_the_whole_free_grant_the_dial_is_never_green()
+    public void Past_the_whole_free_grant_the_dial_is_never_green_and_reads_information_while_its_dollars_are_good()
     {
-        Assert.Equal("warning", NightlyCard.PastTheGrant("good", 130));
+        Assert.Equal("info", NightlyCard.PastTheGrant("good", 130));
+        Assert.Equal("warning", NightlyCard.PastTheGrant("warning", 130));
         Assert.Equal("good", NightlyCard.PastTheGrant("good", 100));
         Assert.Equal("good", NightlyCard.PastTheGrant("good", null));
         Assert.Equal("alarm", NightlyCard.PastTheGrant("alarm", 130));
