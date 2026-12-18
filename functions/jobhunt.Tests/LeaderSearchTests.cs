@@ -60,6 +60,12 @@ public sealed class LeaderSearchTests
         Assert.False(LeaderTitles.Usable("Chief Technology Officer"));
         Assert.False(LeaderTitles.Usable("CTO"));
         Assert.False(LeaderTitles.Usable("Co-Founder & CEO"));
+        // A co-founder who leads engineering is an engineering leader; only the CEO half of a title makes it a chief.
+        Assert.True(LeaderTitles.Usable("Co-Founder & VP of Engineering"));
+        Assert.False(LeaderTitles.Usable("Engineering Manager"));
+        Assert.True(LeaderTitles.Usable("Senior Engineering Manager"));
+        Assert.False(LeaderTitles.IsChief("Co-founder, Head of Engineering"));
+        Assert.True(LeaderTitles.IsChief("Founder and CEO"));
         Assert.True(LeaderTitles.Usable("VP of Engineering"));
         Assert.True(LeaderTitles.Usable("Director of Engineering"));
         string onlyChief = """

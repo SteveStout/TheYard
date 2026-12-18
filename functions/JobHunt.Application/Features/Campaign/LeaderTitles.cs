@@ -34,14 +34,20 @@ public static partial class LeaderTitles
     /// <summary>The hold for a domain search row naming a CTO or CEO: Hunter gives no company size, and RULE 73 check 3 reads an unknown size as 200 and up.</summary>
     public const string ChiefUnknownSize = "chief at unknown size: RULE 73 reads it as 200 and up, where the CTO and CEO are not the target";
 
+    /// <summary>The hold for a domain search row naming a plain engineering manager: at 200 and up RULE 73 check 3 names VP, Head or Director of Engineering, or a Senior Engineering Manager.</summary>
+    public const string ManagerUnknownSize = "manager at unknown size: RULE 73 reads it as 200 and up, where a Senior Engineering Manager is the lowest target";
+
+    /// <summary>Whether a title is a plain engineering manager's (<see cref="Rank"/> 4), below RULE 73's bar at 200 and up.</summary>
+    public static bool IsPlainManager(string? position) => Rank(position) == 4;
+
     /// <summary>Whether a title is a CTO's or a CEO's.</summary>
     public static bool IsChief(string? position) => position is not null && (Cto().IsMatch(position) || Ceo().IsMatch(position));
 
     /// <summary>
-    /// Whether the domain search may keep a person with this title: a leader by <see cref="Rank"/>, and never a CTO or CEO, since
-    /// Hunter gives no company size and RULE 73 check 3 reads an unknown size as 200 and up.
+    /// Whether the domain search may keep a person with this title: a leader by <see cref="Rank"/>, and never a CTO, a CEO or a
+    /// plain engineering manager, since Hunter gives no company size and RULE 73 check 3 reads an unknown size as 200 and up.
     /// </summary>
-    public static bool Usable(string? position) => Rank(position) >= 0 && !IsChief(position);
+    public static bool Usable(string? position) => Rank(position) >= 0 && !IsChief(position) && !IsPlainManager(position);
 
     /// <summary>Whether a lead row was written by the domain search (a cold row, or a Track A or posted row under its lane).</summary>
     public static bool IsDomainSearchRow(string? createdBy) => createdBy is not null && (createdBy == LeaderSearch.ColdRun || createdBy.Contains(LeaderSearch.Lane, StringComparison.Ordinal));
@@ -52,7 +58,7 @@ public static partial class LeaderTitles
     [GeneratedRegex(@"(?=.*\b(vp|svp|evp|vice president|head)\b)(?=.*\b(engineering|software|technology|platform)\b)", RegexOptions.IgnoreCase)]
     private static partial Regex VpOrHead();
 
-    [GeneratedRegex(@"\b(ceo|chief executive officer|founder and ceo|co-?founder)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(ceo|chief executive officer)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Ceo();
 
     [GeneratedRegex(@"\b(cto|chief technology officer|chief technical officer|chief product (and|&) technology officer)\b", RegexOptions.IgnoreCase)]

@@ -47,6 +47,10 @@ public sealed class WhatTheyDoFill(IWhatTheyDoBook book, IPageReader pages, IMer
     /// <summary>How long one home page may take to answer.</summary>
     public static readonly TimeSpan PageCap = TimeSpan.FromSeconds(8);
 
+    /// <summary>Whether a fill line may have changed a row: it filled one, or it failed part way and could have.</summary>
+    /// <param name="line">The fill's line.</param>
+    public static bool MayHaveWritten(string line) => Wrote(line) || line.StartsWith("whattheydo: FAILED", StringComparison.Ordinal);
+
     /// <summary>Whether a pass line says it wrote at least one clause onto a row.</summary>
     public static bool Wrote(string line) => line.StartsWith("whattheydo: ", StringComparison.Ordinal)
         && int.TryParse(line["whattheydo: ".Length..].Split(' ')[0], NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n > 0;
@@ -79,25 +83,24 @@ public sealed class WhatTheyDoFill(IWhatTheyDoBook book, IPageReader pages, IMer
         var now = time.GetUtcNow();
         var day = DateOnly.FromDateTime(CentralClock.Local(now));
         var never = await NeverAsync(ct);
-        int fromLead = 0, fromHome = 0, held = 0, read = 0;
-        var lines = new StringBuilder();
-        foreach (var row in await book.WaitingAsync(ct))
+        int fromLead = 0, fromHome = 0, held = 0;
+        var rows = (await book.WaitingAsync(ct))
+            .Where(r => !never.Contains(r.LeadId.ToString(CultureInfo.InvariantCulture)) && !never.Contains(r.CompanyKey)).ToList();
+        var readable = Readable(rows, day);
+        string path = mode == CampaignMode.On ? LedgerPath(day) : WouldPath(day);
+        bool headed = false;
+        foreach (var row in rows)
         {
-            if (never.Contains(row.LeadId.ToString(CultureInfo.InvariantCulture)) || never.Contains(row.CompanyKey))
-            {
-                continue;
-            }
             string kind = "lead", source = string.Empty;
             string? clause = null;
-            var names = row.Names.Append(row.Company).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            if (row.Others.FirstOrDefault(o => WhatTheyDoRule.Check(o.Clause, names) is null) is { } other)
+            var names = Names(row);
+            if (Sibling(row) is { } other)
             {
                 clause = other.Clause;
                 source = $"campaign lead {other.LeadId}";
             }
-            else if (read < MostPages && Uri.TryCreate($"https://{row.CompanyKey}/", UriKind.Absolute, out var home) && row.CompanyKey.Contains('.', StringComparison.Ordinal))
+            else if (readable.Contains(row.LeadId) && Uri.TryCreate($"https://{row.CompanyKey}/", UriKind.Absolute, out var home))
             {
-                read++;
                 clause = HomePageClause.From(await pages.ReadAsync(home, ct), names).Clause;
                 kind = "home";
                 source = home.AbsoluteUri;
@@ -109,15 +112,16 @@ public sealed class WhatTheyDoFill(IWhatTheyDoBook book, IPageReader pages, IMer
             }
             fromLead += kind == "lead" ? 1 : 0;
             fromHome += kind == "home" ? 1 : 0;
-            lines.Append(string.Join('\t', day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), row.LeadId.ToString(CultureInfo.InvariantCulture),
-                Cell(row.Company), kind, source, clause)).Append('\n');
-        }
-        if (lines.Length > 0)
-        {
-            string path = mode == CampaignMode.On ? LedgerPath(day) : WouldPath(day);
-            await store.EnsureFolderAsync(Folder, ct);
-            string head = await store.ExistsAsync(path, ct) ? string.Empty : Header;
-            await store.AppendAsync(path, Encoding.UTF8.GetBytes(head + lines), ct);
+            // Each row's source is on the share before the next row is filled, so a pass that fails part way keeps them.
+            string line = string.Join('\t', day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), row.LeadId.ToString(CultureInfo.InvariantCulture),
+                Cell(row.Company), kind, source, clause) + "\n";
+            if (!headed)
+            {
+                await store.EnsureFolderAsync(Folder, ct);
+                line = (await store.ExistsAsync(path, ct) ? string.Empty : Header) + line;
+                headed = true;
+            }
+            await store.AppendAsync(path, Encoding.UTF8.GetBytes(line), ct);
         }
         string word = mode == CampaignMode.On ? "whattheydo" : "whattheydo shadow";
         return string.Create(CultureInfo.InvariantCulture,
@@ -126,8 +130,23 @@ public sealed class WhatTheyDoFill(IWhatTheyDoBook book, IPageReader pages, IMer
 
     private async Task<HashSet<string>> NeverAsync(CancellationToken ct) =>
         await store.ExistsAsync(Never, ct)
-            ? Encoding.UTF8.GetString(await store.ReadAsync(Never, ct)).Split('\n').Select(l => l.Split('\t')[0].Trim()).Where(c => c.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            ? Encoding.UTF8.GetString(await store.ReadAsync(Never, ct)).TrimStart('\uFEFF').Split('\n').Select(l => l.Split('\t')[0].Trim()).Where(c => c.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase)
             : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The rows whose home page this pass reads: of those with no usable clause at the company, at most <see cref="MostPages"/>,
+    /// starting at a place that moves on <see cref="MostPages"/> rows a day, so rows with no source never hold the budget.
+    /// </summary>
+    private static HashSet<long> Readable(List<WaitingClause> rows, DateOnly day)
+    {
+        var paged = rows.Where(r => Sibling(r) is null && r.CompanyKey.Contains('.', StringComparison.Ordinal)).Select(r => r.LeadId).ToList();
+        int start = paged.Count == 0 ? 0 : (int)((long)day.DayNumber * MostPages % paged.Count);
+        return [.. paged.Skip(start).Concat(paged.Take(start)).Take(MostPages)];
+    }
+
+    private static List<string> Names(WaitingClause row) => [.. row.Names.Append(row.Company).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    private static OtherClause? Sibling(WaitingClause row) => row.Others.FirstOrDefault(o => WhatTheyDoRule.Check(o.Clause, Names(row)) is null);
 
     private static string Cell(string text) => text.Replace('\t', ' ').Replace('\n', ' ');
 }

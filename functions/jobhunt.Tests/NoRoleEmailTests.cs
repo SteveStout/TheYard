@@ -131,6 +131,15 @@ public sealed class NoRoleEmailTests
         CampaignPassResult chiefHeld = await Pass(new CampaignSendTests.MemoryCampaign([chief]), Signal, on: true);
         Assert.Empty(chiefHeld.Emails);
         Assert.Equal(1, chiefHeld.Held["chief at unknown size"]);
+        // RULE 73 check 3 at 200 and up: VP, Head or Director of Engineering, or a Senior Engineering Manager; never a plain manager.
+        LeadRecord manager = CampaignSendTests.Lead(company: "Acme Dental", key: "acmedental.com", edit: b => { b.ContactTitle = "Engineering Manager"; b.CreatedBy = LeaderSearch.ColdRun; });
+        CampaignPassResult managerHeld = await Pass(new CampaignSendTests.MemoryCampaign([manager]), Signal, on: true);
+        Assert.Empty(managerHeld.Emails);
+        Assert.Equal(1, managerHeld.Held["manager at unknown size"]);
+        LeadRecord senior = CampaignSendTests.Lead(company: "Acme Dental", key: "acmedental.com", edit: b => { b.ContactTitle = "Senior Engineering Manager"; b.CreatedBy = LeaderSearch.ColdRun; });
+        var dbSenior = new CampaignSendTests.MemoryCampaign([senior]);
+        await Pass(dbSenior, Signal, on: true);
+        Assert.Single(dbSenior.Emails);
         LeadRecord modelChief = CampaignSendTests.Lead(company: "Acme Dental", key: "acmedental.com", edit: b => { b.ContactTitle = "Chief Technology Officer"; b.CreatedBy = "leads-2026-11-25-2250"; });
         var dbModel = new CampaignSendTests.MemoryCampaign([modelChief]);
         await Pass(dbModel, Signal, on: true);
