@@ -28,6 +28,9 @@ public static class TodayDraw
     /// <summary>The heading over the rejection reads that ask nothing, which TodayReads.Carried carries like the others.</summary>
     public const string QuietReads = TodayReads.Heading + ", asking nothing";
 
+    /// <summary>The heading over an interview day's actions that expire that day, the last on its card.</summary>
+    public const string ExpiresToday = "## Expires today";
+
     /// <summary>The heading over the Left for you sections a card still past its cap moved to CARD-MORE.md, oldest first.</summary>
     public const string MovedLeft = "## Left for you, moved here past the cap (dispatch/LEFT-FOR-STEVE.md)";
 

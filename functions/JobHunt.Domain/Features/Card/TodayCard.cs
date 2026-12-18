@@ -181,7 +181,7 @@ public static partial class TodayCard
         if (TodayInterview.Is(inputs))
         {
             // An interview day: the interview, the health lines, and only what expires today; the rest waits a day.
-            card.Append(TodayInterview.Section(inputs)).Append(Health(inputs)).Append("## Expires today\n\n");
+            card.Append(TodayInterview.Section(inputs)).Append(Health(inputs)).Append(TodayDraw.ExpiresToday).Append("\n\n");
             card.Append(body.Expiring.Count == 0 ? "- Nothing else expires today.\n" : string.Concat(body.Expiring.Select(e => $"- {e.TrimStart('-', ' ')}\n")));
             card.Append('\n').Append(TodayInterview.HeldLine([.. body.Needs.Where(c => c.Asks).Select(c => c.Name)])).Append("\n\n");
             more = "## Held for tomorrow's card\n\n" + string.Concat(body.Needs.Select(c => c.Text)) + "\n" + more;

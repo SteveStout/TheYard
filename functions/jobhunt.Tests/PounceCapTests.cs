@@ -60,6 +60,46 @@ public sealed class PounceCapTests
         Assert.Equal(3, scratch.Text("nightly/pounce/rolled-2026-12-17.tsv").Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
     }
 
+    [Fact]
+    public async Task A_policy_file_the_share_will_not_read_caps_at_8_and_the_roles_still_hand_off()
+    {
+        using var scratch = new Scratch();
+        scratch.Write("dispatch/policy.json", "{\"pounce_roles_a_day\": 3}");
+        var store = new PolicyDown(scratch.Store);
+        var passed = Enumerable.Range(1, 10).Select(i => Passed(40000 + i, Tick)).ToList();
+
+        var result = await PounceHandoffs.WriteAsync(store, passed, PounceHandoff.Dry, CancellationToken.None);
+
+        Assert.Equal((8, 2), (result.Items, result.Rolled));
+        Assert.Equal(8, Handoffs(scratch));
+    }
+
+    [Fact]
+    public async Task A_rolled_file_the_share_refuses_never_stops_the_hand_offs_inside_the_cap()
+    {
+        using var scratch = new Scratch();
+        var store = new PolicyDown(scratch.Store, refuseRolled: true);
+        var passed = Enumerable.Range(1, 10).Select(i => Passed(41000 + i, Tick)).ToList();
+
+        var result = await PounceHandoffs.WriteAsync(store, passed, PounceHandoff.Dry, CancellationToken.None);
+
+        Assert.Equal((8, 2), (result.Items, result.Rolled));
+        Assert.Equal(8, Handoffs(scratch));
+        Assert.False(scratch.Has("nightly/pounce/rolled-2026-12-17.tsv"));
+    }
+
+    [Fact]
+    public async Task A_cancelled_tick_still_stops_at_the_policy_read()
+    {
+        using var scratch = new Scratch();
+        scratch.Write("dispatch/policy.json", "{\"pounce_roles_a_day\": 3}");
+        using var stop = new CancellationTokenSource();
+        var store = new PolicyDown(scratch.Store, onRead: stop.Cancel);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => PounceHandoffs.WriteAsync(store, [Passed(42001, Tick)], PounceHandoff.Dry, stop.Token));
+        Assert.Equal(0, Handoffs(scratch));
+    }
+
     [Theory]
     [InlineData(null, 8)]
     [InlineData("not json", 8)]
@@ -76,5 +116,36 @@ public sealed class PounceCapTests
     {
         string[] names = ["20261217-045900Z-1.json", "20261217-060000Z-2.json", "20261217-060000Z-2-DONE.md", "20261218-055959Z-3.json", "20261218-060000Z-4.json", "rolled-2026-12-17.tsv", "requeue"];
         Assert.Equal(2, PounceCap.HandedOn(names, new DateOnly(2026, 12, 17)));
+    }
+    private sealed class PolicyDown(IMergeStore inner, bool refuseRolled = false, Action? onRead = null) : IMergeStore
+    {
+        public Task EnsureFolderAsync(string folder, CancellationToken ct) => inner.EnsureFolderAsync(folder, ct);
+
+        public Task WriteAsync(string path, byte[] bytes, CancellationToken ct) => inner.WriteAsync(path, bytes, ct);
+
+        public Task ReplaceAsync(string tempPath, string path, CancellationToken ct) => inner.ReplaceAsync(tempPath, path, ct);
+
+        public Task MoveAsync(string path, string destination, CancellationToken ct) => inner.MoveAsync(path, destination, ct);
+
+        public Task AppendAsync(string path, byte[] bytes, CancellationToken ct) =>
+            refuseRolled && path.Contains("/rolled-", StringComparison.Ordinal) ? throw new IOException("the share did not answer") : inner.AppendAsync(path, bytes, ct);
+
+        public Task<bool> ExistsAsync(string path, CancellationToken ct) => inner.ExistsAsync(path, ct);
+
+        public Task<byte[]> ReadAsync(string path, CancellationToken ct)
+        {
+            if (path != PounceCap.PolicyPath)
+            {
+                return inner.ReadAsync(path, ct);
+            }
+            onRead?.Invoke();
+            throw onRead is null ? new IOException("the share did not answer") : new OperationCanceledException(ct);
+        }
+
+        public Task<MergeEntry?> StatAsync(string path, CancellationToken ct) => inner.StatAsync(path, ct);
+
+        public Task<IReadOnlyList<MergeEntry>> ListFilesAsync(string folder, CancellationToken ct) => inner.ListFilesAsync(folder, ct);
+
+        public Task<IReadOnlyList<string>> ListFoldersAsync(string folder, CancellationToken ct) => inner.ListFoldersAsync(folder, ct);
     }
 }

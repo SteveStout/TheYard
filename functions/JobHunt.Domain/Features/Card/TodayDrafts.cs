@@ -49,7 +49,12 @@ public static partial class TodayDrafts
     /// <param name="block">The block.</param>
     public static bool Is(string block) => block.StartsWith(Prefix, StringComparison.Ordinal);
 
-    /// <summary>The REPLY DRAFT lines under this heading or the rejection reads, in file order, once each.</summary>
+    /// <summary>
+    /// The REPLY DRAFT lines under this heading, the rejection reads (the ones asking nothing too), or the heading a card
+    /// closes on: the drafter appends to the end of TODAY.md, which closes on the reads asking nothing, on the health
+    /// lines when the card moved its reading to CARD-MORE.md, and on "Expires today" on an interview day. In file order,
+    /// once each.
+    /// </summary>
     /// <param name="text">TODAY.md before this card, and the list kept beside it.</param>
     public static IReadOnlyList<string> Carried(string text)
     {
@@ -61,7 +66,7 @@ public static partial class TodayDrafts
             {
                 heading = line.Trim();
             }
-            else if (Is(line) && (heading is Heading or TodayReads.Heading) && !lines.Contains(line, StringComparer.Ordinal))
+            else if (Is(line) && (heading is Heading or TodayReads.Heading or TodayDraw.QuietReads or TodayHealth.Heading or TodayDraw.ExpiresToday) && !lines.Contains(line, StringComparer.Ordinal))
             {
                 lines.Add(line);
             }
