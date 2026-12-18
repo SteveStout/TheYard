@@ -109,13 +109,15 @@ public static class EdgeCredits
 
     /// <summary>
     /// The credits counted in the last twenty-four hours: the newest kept hour less the newest kept at least a day before it,
-    /// both inside this period; null when no kept hour is a day old or the older one is from the last period.
+    /// both inside this period; null when no kept hour is a day old or the older one is from the last period. Both ends are
+    /// counted again from their kept bandwidth and deploys by <see cref="Count"/>, never from the kept "credits" fact, so a
+    /// change to how credits are counted is never read as a day's use (ADR-102, the addendum "a red is earned").
     /// </summary>
     /// <param name="inputs">The card's inputs.</param>
     /// <param name="periodStart">The period's start: an hour before it counted the last period.</param>
     public static double? LastDay(ResourceCardInputs inputs, DateTimeOffset periodStart)
     {
-        var kept = inputs.LastHour.Where(m => m.Values.GetValueOrDefault("credits") is not null).ToList();
+        var kept = inputs.LastHour.Where(m => Count(m.Values) is not null).ToList();
         if (kept.Count == 0)
         {
             return null;
@@ -126,9 +128,16 @@ public static class EdgeCredits
         {
             return null;
         }
-        double gained = newest.Values["credits"]!.Value - dayBefore.Values["credits"]!.Value;
+        double gained = Count(newest.Values)!.Value - Count(dayBefore.Values)!.Value;
         return gained < 0 ? null : gained * 24 / (newest.At - dayBefore.At).TotalHours;
     }
+
+    /// <summary>The cycle's credits as this version counts them, from a kept hour's bandwidth and deploys; null when its bandwidth is not kept.</summary>
+    /// <param name="values">A kept hour's readings.</param>
+    public static double? Count(IReadOnlyDictionary<string, double?> values) =>
+        values.GetValueOrDefault("bandwidth_gb") is { } gb
+            ? (values.GetValueOrDefault("deploys") ?? 0) * NetlifyEdge.CreditsPerDeploy + gb * NetlifyEdge.CreditsPerGb + RequestCredits(gb)
+            : null;
 
     /// <summary>The account the site belongs to, by its slug or its id, from the accounts list; null when none matches.</summary>
     /// <param name="accounts">The body of GET /api/v1/accounts.</param>
