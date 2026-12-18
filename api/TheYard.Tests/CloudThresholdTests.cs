@@ -51,7 +51,8 @@ public class CloudThresholdTests
         Assert.Equal((50d, 90d), CloudThresholds.InsightsDropped);
         Assert.Equal((60d, 85d), CloudThresholds.MailSends);
         Assert.Equal((5d, 10d), CloudThresholds.MailBounces);
-        Assert.Equal((60d, 85d), CloudThresholds.EdgeCredits);
+        Assert.Equal((80d, 100d), CloudThresholds.EdgeCredits);
+        Assert.Equal((5d, 2d, 0.589), (CloudThresholds.EdgeCreditsLeftShare, CloudThresholds.EdgeCreditsLeftDays, CloudThresholds.EdgeRequestCreditsPerBandwidthCredit));
         Assert.Equal((50d, 80d), CloudThresholds.EdgeMisses);
         Assert.Equal((200d, 400d), CloudThresholds.ClaudeDay);
         Assert.Equal((80d, 95d), CloudThresholds.ClaudePlanWeek);
@@ -233,7 +234,9 @@ public class CloudThresholdTests
         Assert.False(view.Available);
         Assert.Equal("NETLIFY_TOKEN is not set, so the edge is not read.", view.Note);
         Assert.Null(view.Resource!.Href);
-        Assert.Equal("alarm", EdgeCard.View(Held("credits", 270), configured: true, "theyard-edge", new DateOnly(2026, 10, 30)).Dials[0].Tone);
+        // With no allowance read from Netlify the credits are not judged: no typed allowance stands in for it.
+        var unread = EdgeCard.View(Held("credits", 270), configured: true, "theyard-edge", new DateOnly(2026, 10, 30)).Dials[0];
+        Assert.Equal(("info", "270, allowance not read"), (unread.Tone, unread.Absolute));
         Assert.StartsWith("until Oct 30", view.Rows.Single(r => r.Key == "needed").Answer, StringComparison.Ordinal);
         // A token that answers but cannot see the site is a sentence too, as the first live roll found.
         var unseen = EdgeCard.View(Held("credits", 0, new Dictionary<string, string?> { ["token"] = "set", ["site"] = "the token sees 0 sites and none is theyard-edge" }), configured: true, "theyard-edge", new DateOnly(2026, 10, 30));

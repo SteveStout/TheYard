@@ -285,7 +285,12 @@ internal sealed class RecordedCloud : HttpMessageHandler
             "/api/v1/sites" => Json(EdgeListed
                 ? new object[] { new { name = "someone-else", id = "x" }, new { name = "theyard-edge", id = "site-1", account_slug = "stevestout" } }
                 : new object[] { new { name = "someone-else", id = "x" } }),
-            "/api/v1/accounts/stevestout/bandwidth" => Json(new { used = 1_073_741_824L, period_start_date = "2026-10-01T00:00:00Z" }),
+            "/api/v1/accounts/stevestout/bandwidth" => Json(new { used = 1_073_741_824L, period_start_date = "2026-10-01T00:00:00Z", period_end_date = "2026-11-01T00:00:00Z" }),
+            "/api/v1/accounts" => Json(new object[]
+            {
+                new { slug = "someone-else", type_name = "Pro", plan_credits = 3000 },
+                new { slug = "stevestout", type_name = "Personal", plan_credits = 1000, plan_auto_topup_amount = "500.00", plan_auto_topup_per_unit_cost = "0.01", capabilities = new { credits = new { included = 1000, used = 0 } } },
+            }),
             "/api/v1/sites/site-1/deploys" => Json(deploys),
             "/api/v1/sites/site-1" => Json(new { custom_domain = "stevenstout.biz", plan = "nf_team_starter", admin_url = "https://app.netlify.com/projects/theyard-edge" }),
             "/api/v1/sites/site-1/ssl" => Json(new { domains = new[] { "stevenstout.biz", "theyard.stevenstout.biz" }, expires_at = "2026-12-08T00:00:00Z" }),
@@ -740,11 +745,28 @@ public sealed class CloudReadersTests
         Assert.Equal(("2", "1", "1"), (hour.Facts["deploys_live"], hour.Facts["deploys_skipped"], hour.Facts["deploys_failed"]));
         Assert.Equal(1, minute.Values["deploys"]);
         Assert.Equal(1.0, minute.Values["bandwidth_gb"]);
-        Assert.Equal(35.0, minute.Values["credits"]);
+        // One deploy at 15 and 1 GB at 20, with web requests estimated at 0.589 of the bandwidth's credits.
+        Assert.Equal(46.8, minute.Values["credits"]);
+        // The allowance, the plan and the period are Netlify's own, read from the matched account and the bandwidth body.
+        Assert.Equal(("1000", "Personal"), (hour.Facts[EdgeCredits.AllowanceFact], hour.Facts[EdgeCredits.PlanFact]));
+        Assert.Equal(("500.00", "0.01"), (hour.Facts[EdgeCredits.PackFact], hour.Facts[EdgeCredits.PackUnitFact]));
+        Assert.Equal(("2026-10-01T00:00:00Z", "2026-11-01T00:00:00Z"), (hour.Facts[EdgeCredits.PeriodStartFact], hour.Facts[EdgeCredits.PeriodEndFact]));
         // Scored: /og.png did not answer and is left out, /api/facets missed, /api/docs/readme hit.
         Assert.Equal(50.0, minute.Values["cache_hit"]);
         Assert.Equal("/og.png, /api/facets, /api/docs/readme", hour.Facts["sampled"]);
         Assert.Contains("/og.png did not answer", hour.Facts["cache_status"], StringComparison.Ordinal);
+    }
+
+    /// <summary>The allowance is the account's capabilities.credits.included when above zero, else plan_credits; neither read is none, never a typed number.</summary>
+    [Theory]
+    [InlineData("""{"capabilities":{"credits":{"included":1000,"used":0}},"plan_credits":300}""", "1000")]
+    [InlineData("""{"capabilities":{"credits":{"included":0}},"plan_credits":1000}""", "1000")]
+    [InlineData("""{"capabilities":{}}""", null)]
+    public void The_edge_allowance_is_read_from_the_account_never_typed(string body, string? allowance)
+    {
+        using var account = JsonDocument.Parse(body);
+
+        Assert.Equal(allowance, EdgeCredits.Allowance(account.RootElement));
     }
 
     /// <summary>
