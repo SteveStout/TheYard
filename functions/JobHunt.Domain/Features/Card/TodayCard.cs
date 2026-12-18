@@ -233,7 +233,7 @@ public static class TodayCard
             head.Append(inputs.Waiting is null ? string.Empty : $"{(notWorking.Count > 0 ? "\n" : string.Empty)}{inputs.Waiting}\n").Append('\n');
         }
         head.Append(TodayLinkedIn.Section(inputs.LinkedIn));
-        head.Append(TodayUnblock.FromList(inputs.UnblockList) ?? TodayUnblock.Section(inputs.Unblock));
+        head.Append(TodayUnblock.FromList(inputs.UnblockList) ?? TodayUnblock.Section(inputs.Unblock)).Append(WeekCard.Section(inputs.FollowUps));
         if (inputs.Funnel.Length > 0)
         {
             head.Append(inputs.Funnel).Append("\n\n");

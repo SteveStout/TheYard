@@ -18,6 +18,9 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
     /// <summary>Hunter, asked once for a bounced reconnect's person; with none set a bounce closes the row.</summary>
     public IAddressFinder? Finder { get; init; }
 
+    /// <summary>FOLLOWUP7's mode (RULE 89), read by the timer from the switches file; off unless it is handed one. Shadow network mode only lists.</summary>
+    public WeekMode Week { get; init; } = WeekMode.Off;
+
     /// <summary>The daily window in days.</summary>
     public const int DailyDays = 2;
 
@@ -112,6 +115,8 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
             (tally.Due, tally.Drafted, tally.RenderFailed, tally.Posts) = (monday.Due, monday.Drafted, monday.RenderFailed, monday.Posts);
             (tally.Sent, tally.Held) = (monday.Sent, monday.Held.Values.Sum());
         }
+        var followUps = Week == WeekMode.Off ? null
+            : await new WeekFollowUps(rows, gmail, drafts, share, time).RunAsync(mode == NetworkMode.On ? Week : WeekMode.Shadow, DateOnly.FromDateTime(local), await rows.OpenAsync(ct), now, ct);
         var week = (await rows.StartsAsync(ct)).Count(at => IsoWeek.Of(DateOnly.FromDateTime(CentralClock.Local(at))) == IsoWeek.Of(DateOnly.FromDateTime(local)));
         int seconds = (int)time.GetElapsedTime(started).TotalSeconds;
         var extra = new List<(string, int)> { ("topics", topics.Applied), ("linkedin", tally.LinkedIn), ("backfill", first ? 1 : 0) };
@@ -125,6 +130,10 @@ public sealed partial class NetworkLogPass(IConversationStore rows, IThreadReade
         extra.Add(("bounced", tally.Bounced));
         extra.Add(("posts", topics.Posts));
         extra.Add(("named", tally.Posts));
+        if (followUps is not null)
+        {
+            extra.Add(("followup7", followUps.Drafted));
+        }
         if (tally.Cut > 0)
         {
             extra.Add(("cut", tally.Cut));

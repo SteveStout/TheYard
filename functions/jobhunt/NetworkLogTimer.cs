@@ -97,7 +97,7 @@ public sealed class NetworkLogTimer(IMergeStore store, IHttpClientFactory http, 
             NoEmailDayGate? gated = sender is null ? null : new NoEmailDayGate(sender, await NoEmailDayGate.ReadAsync(store, ct), time, TodayMail.To);
             var reconnect = new Reconnects(database, threads, drafts, store, time) { Mode = send, Mail = gated, SentBox = sender };
             IAddressFinder? finder = HunterFinder.FromSetting(Environment.GetEnvironmentVariable(HunterFinder.Setting), http) is { } hunter ? new WalledFinder(hunter, store, time, HunterFinder.Control) : null;
-            var result = await new NetworkLogPass(database, threads, drafts, store, time) { Posts = new BlogFeed(http), Reconnect = reconnect, Finder = finder }.RunAsync(mode, await database.OpenThreadIdsAsync(ct), ct);
+            var result = await new NetworkLogPass(database, threads, drafts, store, time) { Posts = new BlogFeed(http), Reconnect = reconnect, Finder = finder, Week = await WeekAsync(store, ct) }.RunAsync(mode, await database.OpenThreadIdsAsync(ct), ct);
             await store.AppendAsync(NetworkFiles.PassLog, TrackerCsvText.Encode(result.Line + "\n"), ct);
             await database.FinishPassAsync(day, time.GetUtcNow(), result.Counts, ct);
             log.LogInformation("network pass: {Line}", result.Line);
@@ -143,6 +143,10 @@ public sealed class NetworkLogTimer(IMergeStore store, IHttpClientFactory http, 
     /// </summary>
     public static bool SendFlipped(PassRow? today, SendMode send, bool wouldSends, bool flipped) =>
         send == SendMode.On && today is { FinishedAt: not null, Mode: "on" } && wouldSends && !flipped;
+
+    /// <summary>FOLLOWUP7 from J:\dispatch\SWITCHES.md (RULE 89 item 8): a missing line, or a missing file, reads on.</summary>
+    public static async Task<WeekMode> WeekAsync(IMergeStore store, CancellationToken ct) =>
+        WeekFiles.Mode(await store.ExistsAsync(WeekFiles.Switches, ct) ? TrackerCsvText.Decode(await store.ReadAsync(WeekFiles.Switches, ct)) : string.Empty);
 
     /// <summary>NETWORK_SEND's value as a mode: "on", any case, sends; everything else, absent included, is shadow.</summary>
     public static SendMode Send(string? value) => string.Equals((value ?? "").Trim(), "on", StringComparison.OrdinalIgnoreCase) ? SendMode.On : SendMode.Shadow;
