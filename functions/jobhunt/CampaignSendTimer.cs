@@ -86,7 +86,9 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
                 trackA += " | " + await new PostedFeed(store, new SqlTrackABook(sql), new DohMxCheck(http), time).RunAsync(ct);
             }
             // The share switches (J:\dispatch\SWITCHES.md): NOROLE_EMAIL and WHATTHEYDO_FILL read there when no app setting is set.
-            string switches = await store.ExistsAsync(ShareSwitch.File, ct) ? TrackerCsvText.Decode(await store.ReadAsync(ShareSwitch.File, ct)) : string.Empty;
+            // A file that cannot be read reads as no line, says so on the pass line, and never stops the send.
+            var (switches, switchNote) = await ShareSwitchFile.ReadAsync(store, ct);
+            trackA += switchNote.Length > 0 ? " | " + switchNote : string.Empty;
             // Then a clause for each named lead still waiting on one (WhatTheyDoFill), so the send can take it this hour.
             var fillMode = WhatTheyDoFill.Mode(Environment.GetEnvironmentVariable(WhatTheyDoFill.Name), switches);
             string clauses = await FillAsync(sql, fillMode, ct);
@@ -108,7 +110,7 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
                 // A cold leader the search just wrote has no clause yet: with the fill on, it gets one before the second pass.
                 string again = fillMode == CampaignMode.On && LeaderSearch.WroteAny(fill) ? await FillAsync(sql, fillMode, ct) : string.Empty;
                 fill += again.Length > 0 ? " | " + again : string.Empty;
-                if (LeaderSearch.WroteSendable(fill) || WhatTheyDoFill.Wrote(again))
+                if (LeaderSearch.WroteSendable(fill) || WhatTheyDoFill.MayHaveWritten(again))
                 {
                     var second = await send.RunAsync(mode, ct);
                     fill += " | second pass: " + second.Line;

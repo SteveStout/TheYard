@@ -82,6 +82,10 @@ public static class CampaignCheck
         {
             return (CampaignVerdict.Hold(LeaderTitles.ChiefUnknownSize), null, false);
         }
+        if (LeaderTitles.IsDomainSearchRow(lead.CreatedBy) && LeaderTitles.IsPlainManager(lead.ContactTitle))
+        {
+            return (CampaignVerdict.Hold(LeaderTitles.ManagerUnknownSize), null, false);
+        }
         // A posted lead before its application waits on its Day 2 (PostedFeed.DayTwo); every other Track A lead on its seven days.
         string? wait = lead.Track != 'A' ? null : PostedFeed.IsPosted(lead.CreatedBy) && lead.AppliedAt is null ? PostedFeed.DayTwo(lead, master, today).Hold
             : AppliedWhen.Check(lead.AppliedAt, now) is { Allowed: false } applied ? applied.Reason : null;

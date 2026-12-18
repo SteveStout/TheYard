@@ -145,6 +145,64 @@ public sealed class WhatTheyDoFillTests
         Assert.Equal(WhatTheyDoFill.MostPages, pages.Asked.Count);
     }
 
+    [Fact]
+    public async Task Rows_with_no_source_do_not_hold_the_page_budget_every_day()
+    {
+        var waiting = Enumerable.Range(1, 30).Select(i => Waiting(i, $"Co{i}", $"co{i}.com")).ToList();
+        var first = new Pages();
+        var second = new Pages();
+        await new WhatTheyDoFill(new Book(waiting), first, new MemoryShare(), new FixedTime(Eight)).RunAsync(CampaignMode.On, CancellationToken.None);
+        await new WhatTheyDoFill(new Book(waiting), second, new MemoryShare(), new FixedTime(Eight.AddDays(1))).RunAsync(CampaignMode.On, CancellationToken.None);
+
+        Assert.Equal(WhatTheyDoFill.MostPages, first.Asked.Count);
+        Assert.Equal(WhatTheyDoFill.MostPages, second.Asked.Count);
+        Assert.Equal(30, first.Asked.Union(second.Asked).Count());
+    }
+
+    [Fact]
+    public async Task Each_filled_row_is_in_the_ledger_before_the_next_row_is_filled()
+    {
+        var book = new Book([Waiting(7, "Acme", "acme.com", (3, "builds payroll software for small businesses")),
+            Waiting(8, "Beta", "beta.com", (4, "builds scheduling software for clinics"))]) { FailOn = 8 };
+        var store = new MemoryShare();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new WhatTheyDoFill(book, new Pages(), store, new FixedTime(Eight)).RunAsync(CampaignMode.On, CancellationToken.None));
+
+        Assert.Contains("\t7\tAcme\tlead\tcampaign lead 3\tbuilds payroll software for small businesses", store.Text(WhatTheyDoFill.LedgerPath(new DateOnly(2026, 12, 18))), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_never_list_saved_with_a_byte_order_mark_still_reads_its_first_row()
+    {
+        var book = new Book([Waiting(159, "Acme", "acme.com", (3, "builds payroll software for small businesses"))]);
+        var store = new MemoryShare();
+        store.Files[WhatTheyDoFill.Never] = [0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes("159\tnot this one\n")];
+
+        await Fill(book, store, new Pages(), "on");
+
+        Assert.Empty(book.Filled);
+    }
+
+    [Fact]
+    public async Task The_switches_file_that_cannot_be_read_reads_as_no_line_and_says_so()
+    {
+        var store = new MemoryShare().Put(ShareSwitch.File, "## Share switches\nWHATTHEYDO_FILL: on\n");
+        Assert.Equal(("## Share switches\nWHATTHEYDO_FILL: on\n", ""), await ShareSwitchFile.ReadAsync(store, CancellationToken.None));
+        Assert.Equal(("", ""), await ShareSwitchFile.ReadAsync(new MemoryShare(), CancellationToken.None));
+        var (text, note) = await ShareSwitchFile.ReadAsync(new BrokenShare(), CancellationToken.None);
+        Assert.Equal("", text);
+        Assert.Equal("switches not read: IOException", note);
+    }
+
+    [Fact]
+    public void A_fill_that_failed_part_way_still_gets_the_second_pass()
+    {
+        Assert.True(WhatTheyDoFill.MayHaveWritten("whattheydo: FAILED: SqlException"));
+        Assert.True(WhatTheyDoFill.MayHaveWritten("whattheydo: 1 filled (1 from a lead at the company, 0 from the home page), 0 held: no source"));
+        Assert.False(WhatTheyDoFill.MayHaveWritten("whattheydo: 0 filled (0 from a lead at the company, 0 from the home page), 4 held: no source"));
+        Assert.False(WhatTheyDoFill.MayHaveWritten(string.Empty));
+    }
+
     [Theory]
     [InlineData(null, null, CampaignMode.Off)]
     [InlineData(null, "WHATTHEYDO_FILL: on", CampaignMode.On)]
@@ -186,8 +244,14 @@ public sealed class WhatTheyDoFillTests
             return Task.FromResult<IReadOnlyList<WaitingClause>>(waiting);
         }
 
+        public long FailOn { get; init; }
+
         public Task<bool> FillAsync(long leadId, string clause, DateTimeOffset at, CancellationToken ct)
         {
+            if (leadId == FailOn)
+            {
+                throw new InvalidOperationException("the database went away");
+            }
             Filled[leadId] = clause;
             return Task.FromResult(true);
         }
@@ -207,5 +271,28 @@ public sealed class WhatTheyDoFillTests
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class BrokenShare : IMergeStore
+    {
+        public Task<bool> ExistsAsync(string path, CancellationToken ct) => Task.FromResult(true);
+
+        public Task<byte[]> ReadAsync(string path, CancellationToken ct) => throw new IOException("the share went away");
+
+        public Task<MergeEntry?> StatAsync(string path, CancellationToken ct) => throw new IOException("the share went away");
+
+        public Task<IReadOnlyList<MergeEntry>> ListFilesAsync(string folder, CancellationToken ct) => throw new IOException("the share went away");
+
+        public Task WriteAsync(string path, byte[] content, CancellationToken ct) => throw new IOException("the share went away");
+
+        public Task AppendAsync(string path, byte[] content, CancellationToken ct) => throw new IOException("the share went away");
+
+        public Task EnsureFolderAsync(string folder, CancellationToken ct) => throw new IOException("the share went away");
+
+        public Task ReplaceAsync(string tempPath, string path, CancellationToken ct) => throw new IOException("the share went away");
+
+        public Task MoveAsync(string path, string destination, CancellationToken ct) => throw new IOException("the share went away");
+
+        public Task<IReadOnlyList<string>> ListFoldersAsync(string folder, CancellationToken ct) => throw new IOException("the share went away");
     }
 }
