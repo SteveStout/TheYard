@@ -100,6 +100,7 @@ public sealed class CloudReader(IReadOnlyList<(ResourceCard Card, IResourceHisto
             recordingSite,
             await CostLinesAsync(card, cancellation),
             await ForecastAsync(cancellation))), card.SpecSource, card.Hourly);
+        view = CardEvidence.Attach(view, key);
         if (processes is not null && key == "nightly")
         {
             try

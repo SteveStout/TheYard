@@ -16,9 +16,6 @@ public static class PickerCard
     /// <summary>The leads dial: a share that passed is news, not a fault, so it never goes amber.</summary>
     public static readonly (double Amber, double Red) PassedLevels = (1000, 1001);
 
-    /// <summary>The boards dial: amber when a tenth of the boards did not answer, red at a quarter.</summary>
-    public static readonly (double Amber, double Red) SilentBoardLevels = (10, 25);
-
     private static readonly IReadOnlyDictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["pick"] = "the Nightly function's \"jobs:\" line and its request in Application Insights, the 2 o'clock hour",
@@ -43,8 +40,8 @@ public static class PickerCard
         var dials = new[]
         {
             new CloudDial("Leads that passed the gates", ResourceView.Share(passed, leads), ResourceView.Number(passed), leads is null ? "not read" : $"of {ResourceView.Number(leads)} alert leads, the newest night", PassedLevels.Amber, PassedLevels.Red, null, null, passed is null ? "info" : "good"),
-            new CloudDial("Boards that did not answer", silent, silent is null ? "not read" : $"{ResourceView.Number(boards - answered)}", boards is null ? "not read" : $"of {ResourceView.Number(boards)} boards, the newest scan", SilentBoardLevels.Amber, SilentBoardLevels.Red, null, null,
-                silent is null ? "info" : silent >= SilentBoardLevels.Red ? "alarm" : silent >= SilentBoardLevels.Amber ? "warning" : "good"),
+            new CloudDial("Boards that did not answer", silent, silent is null ? "not read" : $"{ResourceView.Number(boards - answered)}", boards is null ? "not read" : $"of {ResourceView.Number(boards)} boards, the newest scan", CloudThresholds.PickerSilentBoards.Amber, CloudThresholds.PickerSilentBoards.Red, null, null,
+                silent is null ? "info" : silent >= CloudThresholds.PickerSilentBoards.Red ? "alarm" : silent >= CloudThresholds.PickerSilentBoards.Amber ? "warning" : "good"),
         };
         var rows = new List<CloudRow> { Run(inputs, "pick", "Did the 2 AM pick run?", "pick"), Supply(inputs), Run(inputs, "scan", "Did the 1 AM board scan run?", "board scan"), CostRow(inputs) };
         var readout = new CloudReadout(

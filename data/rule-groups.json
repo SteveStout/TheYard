@@ -139,6 +139,8 @@
       "rules": [
         "Record numbers run from one with no gap, and every record the sidebar offers has a file",
         "A card turns green only when its cause is fixed: a threshold, tone or formula changes only with a test and an addendum naming what it measured, why that was wrong and what it measures now; a monthly allowance is projected at the last day's rate; the two cost dials are green under $10 past their free amount and a last day under 1.5 times its week, amber at either line, and red only past $10 with the subscription's month forecast past the $70 budget; every Cloud infrastructure card carries the colour legend the API serves; a card with no reading stays unread",
+        "Every Cloud card part at warning or alarm carries its action (\"Needs Steve\" or \"Needs nobody\") and where its line comes from in the slot it already has, and every part the rules table names is drawn by its card",
+        "Every red and amber line typed in CloudThresholds or PlanThresholds has one entry in CardRules naming its card, part, level, source, record, harm, action, owner and test; a rule read from a service has no typed figure; the share's walking row has no red with the alert not read",
         "The Cosmos DB throttling row is amber on latency only when the two newest kept hours with a point p95 both pass 250 ms, and the Throttled readout is amber only for throttles",
         "Past the whole free grant the Nightly grant dial is never green: information while its cost grade reads good, the cost grade's warning and alarm passing through",
         "Every repository link in every document points at something that exists",

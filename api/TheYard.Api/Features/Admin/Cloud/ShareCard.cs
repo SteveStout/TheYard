@@ -44,28 +44,11 @@ public static class ShareCard
         new("FileCount", "average", "files", Interval: "PT1H"),
     ];
 
-    /// <summary>
-    /// The transactions dial's marks: half the alert's line and the line. By the owner's colour rule (green at rest, blue
-    /// for live but unjudged, red only when something needs him), under the line the dial is information, amber only
-    /// when the walking row says something is walking the share, and red at the line.
-    /// </summary>
-    public static readonly (double Amber, double Red) Transactions = (50, 100);
-
     /// <summary>The transactions dial's tone: red at the alert's line, amber under it only when the walking row is amber, information otherwise.</summary>
     /// <param name="share">The hour's transactions as a share of the alert's line, in per cent; null when not read.</param>
     /// <param name="walkingTone">The walking row's tone.</param>
     public static string TransactionsTone(double? share, string walkingTone) =>
-        share is not { } t ? "info" : t >= Transactions.Red ? "alarm" : walkingTone is "warning" or "alarm" ? "warning" : "info";
-
-    /// <summary>
-    /// The walking row's lines, in listings an hour: amber where listings alone add about a quarter of a dollar a
-    /// day at the Transaction optimized tier's list price (7,000 an hour), red at the alert's own line, which is
-    /// read from the alert when it can be.
-    /// </summary>
-    public static readonly (double Amber, double Red) WalkingListings = (7_000, 20_000);
-
-    /// <summary>The quota dial: amber at 80 % used, red at 90 %.</summary>
-    public static readonly (double Amber, double Red) Quota = (80, 90);
+        share is not { } t ? "info" : t >= CloudThresholds.ShareTransactions.Red ? "alarm" : walkingTone is "warning" or "alarm" ? "warning" : "info";
 
     public static CloudReport View(ResourceCardInputs inputs)
     {
@@ -83,8 +66,8 @@ public static class ShareCard
         var dials = new[]
         {
             new CloudDial("Transactions, last 60 minutes", txShare, ResourceView.Number(thisHour), line is { } l ? $"of {l.ToString("N0", CultureInfo.InvariantCulture)}, the alert's line" : "the alert's line is not read",
-                Transactions.Amber, Transactions.Red, ResourceView.Share(p95, line), ResourceView.Share(hourly.Count == 0 ? null : hourly.Max(h => h.Value), line), txTone),
-            ResourceView.Dial(inputs, "used_gb", "Used of the quota", quotaGb, Quota, v => v is { } g ? $"of {Words(quotaGb, "0")} GB · {PlanView.Percent(ResourceView.Share(g, quotaGb))}" : "not read", hourly: true)
+                CloudThresholds.ShareTransactions.Amber, CloudThresholds.ShareTransactions.Red, ResourceView.Share(p95, line), ResourceView.Share(hourly.Count == 0 ? null : hourly.Max(h => h.Value), line), txTone),
+            ResourceView.Dial(inputs, "used_gb", "Used of the quota", quotaGb, CloudThresholds.ShareQuota, v => v is { } g ? $"of {Words(quotaGb, "0")} GB · {PlanView.Percent(ResourceView.Share(g, quotaGb))}" : "not read", hourly: true)
                 with { Big = usedGb is { } u ? $"{u.ToString("0.#", CultureInfo.InvariantCulture)} GB" : "not read" },
         };
         double perMinute = line is { } limit ? limit / 60 : 0;
@@ -168,7 +151,7 @@ public static class ShareCard
     /// <summary>
     /// Whether anything is walking it: listings this hour against the week's median busy hour (the median of the hours
     /// that listed anything; the quietest hour is 0 every night and says nothing), judged in money: amber over
-    /// <see cref="WalkingListings"/>' amber line, red at the alert's line. The hour's split by caller sits inside the
+    /// <see cref="CloudThresholds.ShareWalkingListings"/>, red at the alert's line, and with no red line when the alert is not read. The hour's split by caller sits inside the
     /// row, so a reader sees whether it was the mounts and chats or the Function.
     /// </summary>
     /// <param name="inputs">The card's inputs.</param>
@@ -183,12 +166,12 @@ public static class ShareCard
             return new CloudRow("walking", "Is anything walking it?", "not read yet", [new("listings this hour against the week's median busy hour", null)], "info");
         }
         double? busy = Series.Percentile(listings.Select(l => l.Value).Where(v => v > 0), 50);
-        double red = alertLine ?? WalkingListings.Red;
-        string tone = now.Value >= red ? "alarm" : now.Value > WalkingListings.Amber ? "warning" : "good";
+        string tone = now.Value >= alertLine ? "alarm" : now.Value > CloudThresholds.ShareWalkingListings ? "warning" : "good";
+        string red = alertLine is { } line ? string.Create(CultureInfo.InvariantCulture, $"red at the alert's {line:N0}") : "the alert's line is not read, so no red";
         string split = auth.Count == 0 ? "who made them is not read"
             : $"this clock hour {Callers(auth)} transactions";
         return new CloudRow("walking", "Is anything walking it?", tone == "good" ? "No" : "Yes",
-            [new(string.Create(CultureInfo.InvariantCulture, $"listings this hour {now.Value:N0} against a median busy hour of {(busy is { } b ? b.ToString("N0", CultureInfo.InvariantCulture) : "not read")} this week · amber over {WalkingListings.Amber:N0} an hour, about a quarter of a dollar a day · red at the alert's {red:N0} · {split}"), null)],
+            [new(string.Create(CultureInfo.InvariantCulture, $"listings this hour {now.Value:N0} against a median busy hour of {(busy is { } b ? b.ToString("N0", CultureInfo.InvariantCulture) : "not read")} this week · amber over {CloudThresholds.ShareWalkingListings:N0} an hour, about a quarter of a dollar a day · {red} · {split}"), null)],
             tone);
     }
 
@@ -258,7 +241,7 @@ public static class ShareCard
         var marks = inputs.Hours.SelectMany(h => h.Events).Select(e => new CloudMark(e.At.ToUnixTimeMilliseconds(), CloudMarks.KindOf(e), $"{e.Title} on {e.Resource}")).ToList();
         long start = days.Count > 0 ? days[0].Day.ToUnixTimeMilliseconds() : (inputs.Now - TimeSpan.FromDays(30)).ToUnixTimeMilliseconds();
         string lineWords = dayLine is { } d ? $"the red line is {d.ToString("N0", CultureInfo.InvariantCulture)} a day ({line!.Value.ToString("N0", CultureInfo.InvariantCulture)} an hour), the alert" : "the alert's line is not read";
-        return new CloudChart("Transactions each day, last 30 days", [new("Transactions a day", points) { Amber = Transactions.Amber, Red = Transactions.Red }, new("Used of the quota", used) { Amber = Quota.Amber, Red = Quota.Red }], marks, 100,
+        return new CloudChart("Transactions each day, last 30 days", [new("Transactions a day", points) { Amber = CloudThresholds.ShareTransactions.Amber, Red = CloudThresholds.ShareTransactions.Red }, new("Used of the quota", used) { Amber = CloudThresholds.ShareQuota.Amber, Red = CloudThresholds.ShareQuota.Red }], marks, 100,
             $"teal transactions a day · green used of the quota · red the alert's line · {lineWords}", start);
     }
 
