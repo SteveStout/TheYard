@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **1.0.5.369** (2026-12-18): A blog post's full text, its slides and its heading now run the whole width of the page at a desk, with no blank strip beside them under the author's cards.
 - **1.0.5.368** (2026-12-18): The job hunt's night board scan check now catches a short night when the 1 AM scan wrote no line, and counts a board read twice only once.
 - **1.0.5.367** (2026-12-18): The job hunt's morning card stops listing a LinkedIn reply draft once Steve has answered that person on LinkedIn himself, read from the 6 AM program's conversation reads.
 - **1.0.5.366** (2026-12-18): The job hunt's campaign reads a different 25 home pages each morning for the missing company line, writes each line's source as it goes, keeps sending when the switches file cannot be read, and leaves a plain engineering manager it cannot size for the leader above.

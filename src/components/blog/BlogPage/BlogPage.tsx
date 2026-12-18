@@ -4,7 +4,7 @@
  *            the author card over the most read this week and where readers came from; on the list the filter bar beside
  *            it, then "01 Latest post" in full and "02 Every post" as short cards, a page more at a time, in the head's
  *            full part (ADR: Square on a desk), then the close as 03; on a post its own title as the h1, its summary, its
- *            panel (the cover, what is in it, All posts), "01 The full post" at its reading width, the posts around it,
+ *            panel (the cover, what is in it, All posts), "01 The full post" the content area's width, the posts around it,
  *            the close as 02 (its Talk about a role opening the booking sheet) and its Where next. Every filter change
  *            goes through the address, so a view can be linked.
  * Does not:  Read the list or the post itself (useBlogList.ts and useBlogPost.ts do), write the address (useBlogNavigation
@@ -144,7 +144,6 @@ export function BlogPage({
         titleId="blog-title"
         lede={head.lede ?? undefined}
         bodyClass={styles.body}
-        fullClass={slug === null ? '' : styles.readingWidth}
         full={
           bare ? (
             <p className={`${styles.note} ${styles.reading}`}>{note}</p>

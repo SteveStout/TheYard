@@ -47,3 +47,22 @@ The presentation only: the page head's grid in its own sheet, the section reader
 - [`src/components/blog/BlogPage/BlogPage.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/BlogPage/BlogPage.tsx), [`BlogFilters.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/BlogFilters/BlogFilters.tsx) and [`BlogSide.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/BlogSide/BlogSide.tsx): the blog's full part, its keywords and its side.
 - [`src/components/about/AboutPage/AboutPage.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/about/AboutPage/AboutPage.module.css): About's photo.
 - [`tests/e2e/square.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/square.spec.ts) [`api/TheYard.Tests/SquareOnADeskTests.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Tests/SquareOnADeskTests.cs) and [`api/TheYard.Tests/StyleRulesTests.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Tests/StyleRulesTests.cs): what holds it.
+
+## Addendum, 2026-12-18 (1.0.5.369): a post runs the page's full width
+
+Steve, 18 December 2026 from 08:52 CST, sent a screenshot of the live post "AI made the learning curve shorter" with an arrow at the bare ground to the right of "01 The full post", and asked what the space should hold, answered: "it should fill the whole width due to ADR and site rules". He chose this over a side column and over centring the card.
+
+What stopped being true: decision 2's exemption for a long article, as the blog post used it, and decision 5's "The full post keeps its reading width". A post's full part, "01 The full post" with its heading row, the post card, its slides and its references, now runs the page's full width under both columns as the blog list's posts do, so decision 1 holds for a post too: once the side cards end, nothing leaves a hole beside it. Measured on the live post before the change, the full part was 810 of the 1186 px content area at 1568 and 792 of 1168 at 1280, with 376 px of bare ground to its right; after it, the full part is the content area's width at both. The panel ("In this post" beside the cover) stays in the main column beside the side cards, the pair spanning the page as the square top always did. Under 1280 nothing changes: one column, as before.
+
+No inner clamp brings a narrow measure back: Steve asked for the whole width, and a paragraph at 1568 runs about 165 characters a line, against 111 before. The page head's `fullClass`, which only the post used to carry the cap, is gone with it.
+
+What holds it: `blog.spec.ts` at 1568 and 1280 (the full part, its heading row, the post card, the slide strip and Related by topic end at the content area's right edge within the card's padding and are at least 98 per cent of its width; "In this post" stands beside the side, which ends on the right edge) and at 1024 and 390 (one column, the post card spanning it, nothing scrolling sideways); `square.spec.ts` (a post's full part on the blog page's edges at 1280, 1440 and 1920); and `StyleRulesTests` (the blog page's sheet caps nothing but its own box at the landing width, and the page head's full part caps nothing).
+
+```live path=tests/e2e/blog.spec.ts region=blog-post-width
+```
+
+### Files
+
+- [`src/components/blog/BlogPage/BlogPage.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/BlogPage/BlogPage.module.css) and [`BlogPage.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/BlogPage/BlogPage.tsx) - the reading width taken off a post's full part
+- [`src/components/shared/PageHead/PageHead.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/PageHead/PageHead.tsx) - the full part with no class of the page's own
+- [`tests/e2e/blog.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/blog.spec.ts), [`tests/e2e/square.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/square.spec.ts) and [`api/TheYard.Tests/StyleRulesTests.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Tests/StyleRulesTests.cs) - what holds it

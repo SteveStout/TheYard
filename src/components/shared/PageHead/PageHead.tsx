@@ -41,7 +41,6 @@ export function PageHead({
   sideOnPhone = 'late',
   bodyClass = '',
   full,
-  fullClass = '',
   holder,
   testId,
   children,
@@ -77,8 +76,6 @@ export function PageHead({
   bodyClass?: string;
   /** What runs the full width once the side's cards end: after the body in the document, before the side on a phone. */
   full?: ReactNode;
-  /** A page's own layout for its full part (a post keeps its reading width). */
-  fullClass?: string;
   /** The ref a page's motions watch the head through. */
   holder?: Ref<HTMLDivElement>;
   testId?: string;
@@ -109,7 +106,7 @@ export function PageHead({
         {children}
       </div>
       {full !== undefined && (
-        <div className={`${styles.full} ${fullClass}`} data-mock="page-full">
+        <div className={styles.full} data-mock="page-full">
           {full}
         </div>
       )}
