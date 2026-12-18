@@ -1043,5 +1043,22 @@ public class StyleRulesTests
         Assert.Contains("align-self: stretch", rules, StringComparison.Ordinal);
         Assert.Matches(@"\.side > :last-child \{\s*flex: 1 0 auto", rules);
     }
+
+    /// <summary>
+    /// A blog post's column fills the content area (ADR: Square on a desk, the addendum on a post's full width): the
+    /// blog page's sheet caps nothing but its own box at the landing views' width, and the page head's full part caps
+    /// nothing, so a reading width cannot come back as a max-width on the post column.
+    /// </summary>
+    [Fact]
+    public void A_blog_post_column_sets_no_width_cap_of_its_own()
+    {
+        string blog = File.ReadAllText(Path.Combine(Root, "src", "components", "blog", "BlogPage", "BlogPage.module.css"));
+        string[] caps = Regex.Matches(blog, @"max-width:\s*([^;]+);").Select(cap => cap.Groups[1].Value.Trim()).ToArray();
+        Assert.Equal(["var(--landing-width)"], caps);
+        string head = File.ReadAllText(Path.Combine(Root, "src", "components", "shared", "PageHead", "PageHead.module.css"));
+        Match full = Regex.Match(head, @"\n\.full \{(?<body>[^}]*)\}");
+        Assert.True(full.Success, "PageHead.module.css has no .full rule");
+        Assert.DoesNotContain("max-width", full.Groups["body"].Value, StringComparison.Ordinal);
+    }
     // #endregion the square top
 }

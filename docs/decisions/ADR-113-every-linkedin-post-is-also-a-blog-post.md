@@ -170,3 +170,7 @@ What stopped being true: that a post's cover stands alone under its line at most
 
 - [`src/components/blog/PostPanel/PostPanel.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/PostPanel/PostPanel.tsx) - the panel
 - [`src/lib/postSections.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/postSections.ts) - what it lists
+
+## Addendum, @DATE@ (@VER@): the full post runs the page's full width
+
+What stopped being true: the addendum "a post opens on one panel"'s "The full post keeps its reading width, the main column's." From this version a post's full part runs the page's full width under the main column and the side, on Steve's ruling of 18 December 2026; the reasons, the measurements and the tests are ADR: Square on a desk, the addendum on a post's full width.

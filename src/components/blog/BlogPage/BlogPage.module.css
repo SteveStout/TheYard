@@ -95,13 +95,6 @@
   cursor: pointer;
 }
 
-/* A post's full part keeps its reading width, the main column's, by the rule's exemption for a long article. */
-@media (min-width: 1280px) {
-  .readingWidth {
-    max-width: calc(100% - 344px - var(--space-7));
-  }
-}
-
 /* From 1280 the body's one card takes the spare height, so it ends on the side's line (ADR: Square on a desk). */
 @media (min-width: 1280px) {
   .body > :first-child {

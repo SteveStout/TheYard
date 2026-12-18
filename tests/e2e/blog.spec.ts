@@ -338,4 +338,102 @@ test('a post with slides draws them from the site and every picture answers with
   expect(results.violations.map((v) => v.id)).toEqual([]);
 });
 // #endregion blog-pictures
+
+// #region blog-post-width
+/**
+ * Left, right and width of the first element a selector finds, with the right padding and border of every box it sits
+ * in up to the content area, the blog page's box: how far in from that edge a part that fills its card may end.
+ */
+function widths(page: Page, selectors: string[]) {
+  return page.evaluate((asked) => {
+    const content = document.querySelector('[data-testid="blog-page"]')!;
+    const box = (element: Element | null) => {
+      const at = element!.getBoundingClientRect();
+      let inset = 0;
+      for (let up = element!.parentElement; up && up !== content; up = up.parentElement) {
+        const style = getComputedStyle(up);
+        inset += parseFloat(style.paddingRight) + parseFloat(style.borderRightWidth);
+      }
+      return { left: at.left, right: at.right, width: at.width, inset };
+    };
+    const area = box(content);
+    return {
+      area,
+      parts: asked.map((selector) => [selector, box(document.querySelector(selector))] as const),
+      sideways: document.documentElement.scrollWidth - innerWidth,
+    };
+  }, selectors);
+}
+
+const COLUMN = [
+  '[data-mock="page-full"]',
+  '[data-mock="page-full"] [data-mock="section"]',
+  '[data-testid="blog-post"]',
+  '[data-testid="blog-slides-strip"]',
+  '[data-testid="blog-related"]',
+];
+
+for (const width of [1568, 1280]) {
+  test(`a post's column fills the content area at ${width}, and what sits beside the side spans it with the side`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await answerBlog(page, [
+      made('a-wide-post', 'A wide post', 1, { slides: 4, sections: 5 }),
+      ...POSTS,
+    ]);
+    await openTheYard(page, '/?view=blog&post=a-wide-post');
+    await expect(page.getByTestId('blog-related')).toBeVisible();
+    const at = await widths(page, [
+      ...COLUMN,
+      '[data-mock="inside"]',
+      '[data-mock="page-head"] > :last-child',
+    ]);
+    for (const [selector, part] of at.parts.slice(0, COLUMN.length)) {
+      expect(
+        at.area.right - part.right,
+        `${selector} ends at the content area's right edge`
+      ).toBeLessThanOrEqual(part.inset + 1);
+      expect(
+        part.width / (at.area.width - 2 * part.inset),
+        `${selector} is the content area's width inside its cards`
+      ).toBeGreaterThanOrEqual(0.98);
+    }
+    // "In this post" stands in the panel beside the author's side cards: the pair spans the content area.
+    const [inside, side] = at.parts.slice(COLUMN.length).map(([, part]) => part);
+    expect(inside.right).toBeLessThan(side.left);
+    expect(
+      Math.abs(side.right - at.area.right),
+      'the side ends on the right edge'
+    ).toBeLessThanOrEqual(1);
+    expect(at.sideways).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const width of [1024, 390]) {
+  test(`a post is one column at ${width}, the post card spanning it, and nothing scrolls sideways`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await answerBlog(page, [
+      made('a-wide-post', 'A wide post', 1, { slides: 4, sections: 5 }),
+      ...POSTS,
+    ]);
+    await openTheYard(page, '/?view=blog&post=a-wide-post');
+    await expect(page.getByTestId('blog-related')).toBeVisible();
+    const at = await widths(page, [
+      '[data-testid="blog-post"]',
+      '[data-mock="page-head"] > :last-child',
+    ]);
+    const [card, side] = at.parts.map(([, part]) => part);
+    expect(Math.abs(card.left - at.area.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(card.right - at.area.right)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(side.width - card.width),
+      'the side cards are the same column'
+    ).toBeLessThanOrEqual(1);
+    expect(at.sideways).toBeLessThanOrEqual(0);
+  });
+}
+// #endregion blog-post-width
 // #endregion blog

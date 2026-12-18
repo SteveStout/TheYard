@@ -5,7 +5,7 @@ import { answerBlog, made } from './blogFake';
 /**
  * Square on a desk (ADR: Square on a desk): from 1280 every page that opens with the shared page head ends its two
  * columns on one line, read from the page head itself so the next page that uses it is held too; the blog's posts run
- * the page's full width under them, a post keeps its reading width, and a post's panel fills its column. Nothing
+ * the page's full width under them, so does a post, and a post's panel fills its column. Nothing
  * scrolls sideways. A phone keeps its own order, held by hooks.spec.ts and the design checks.
  */
 const WIDTHS = [1280, 1440, 1920];
@@ -109,7 +109,7 @@ for (const width of WIDTHS) {
       await expect(page.locator('[data-mock="keywords-row"]')).toBeHidden();
     });
 
-    test("a post: its panel on the title's edges, the cover beside what is in it, the full post at its reading width", async ({
+    test("a post: its panel on the title's edges, the cover beside what is in it, the full post at the page's full width", async ({
       page,
     }) => {
       await openTheYard(page, `/?view=blog&post=${ONE_LINE.slug}`);
@@ -117,7 +117,9 @@ for (const width of WIDTHS) {
       await expect(panel).toBeVisible();
       const title = await edges(page, '[data-mock="title"]');
       expect(await edges(page, '[data-mock="cover"]')).toEqual(title);
-      expect(await edges(page, '[data-mock="page-full"]')).toEqual(title);
+      expect(await edges(page, '[data-mock="page-full"]')).toEqual(
+        await edges(page, '[data-testid="blog-page"]')
+      );
       const cover = (await panel.locator('[data-mock="cover-open"]').boundingBox())!;
       const inside = (await panel.locator('[data-mock="inside"]').boundingBox())!;
       expect(cover.width, 'the cover is never drawn past its 320 px cut').toBeLessThanOrEqual(320);
