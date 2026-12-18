@@ -136,7 +136,8 @@ public sealed class PounceTimer(IMergeStore store, TimeProvider time, ILogger<Po
     /// <summary>
     /// Hands each passed role to the box (PounceHandoffs). The role's row is in SQL by then, so a share that does not
     /// answer fails nothing: the run line keeps handoff_failed=1 and the role waits for the morning's run as before. A page
-    /// item the share would not take counts page_failed and leaves every first touch as written.
+    /// item the share would not take counts page_failed and leaves every first touch as written. A role past the day's
+    /// cap (PounceCap, dispatch/policy.json's pounce_roles_a_day) counts rolled and waits for the night's picker.
     /// </summary>
     public static async Task HandOffAsync(IMergeStore store, ILogger log, RunLine run, PounceTickResult tick, string mode, CancellationToken ct)
     {
@@ -150,6 +151,10 @@ public sealed class PounceTimer(IMergeStore store, TimeProvider time, ILogger<Po
             if (handed.PagesFailed > 0)
             {
                 run.Count("page_failed", handed.PagesFailed);
+            }
+            if (handed.Rolled > 0)
+            {
+                run.Count("rolled", handed.Rolled);
             }
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)

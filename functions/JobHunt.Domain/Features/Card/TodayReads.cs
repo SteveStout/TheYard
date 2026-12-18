@@ -16,18 +16,21 @@ public static partial class TodayReads
     /// <summary>The heading the reply lane appends under.</summary>
     public const string Heading = "## Rejection reads";
 
-    /// <summary>The blocks under the last Rejection reads heading, up to the next heading, the dispatcher's lines left out.</summary>
+    /// <summary>The blocks under every Rejection reads heading (the asking ones and the ones asking nothing), each up to the next heading, once each, the dispatcher's lines left out.</summary>
     /// <param name="previous">TODAY.md before this card.</param>
     public static IReadOnlyList<string> Carried(string previous)
     {
         var lines = TodayParts.Lines(previous).ToList();
-        int at = lines.FindLastIndex(l => l.Trim() == Heading);
-        if (at < 0)
+        var blocks = new List<string>();
+        for (int at = 0; at < lines.Count; at++)
         {
-            return [];
+            if (lines[at].Trim() == Heading || lines[at].Trim() == TodayDraw.QuietReads)
+            {
+                var under = lines.Skip(at + 1).TakeWhile(l => !l.StartsWith("# ", StringComparison.Ordinal) && !l.StartsWith("## ", StringComparison.Ordinal)).Where(l => !Dispatcher().IsMatch(l));
+                blocks.AddRange(TodayParts.Blocks(under).Where(b => !TodayDrafts.Is(b) && !blocks.Contains(b, StringComparer.Ordinal)));
+            }
         }
-        var under = lines.Skip(at + 1).TakeWhile(l => !l.StartsWith("## ", StringComparison.Ordinal)).Where(l => !Dispatcher().IsMatch(l));
-        return [.. TodayParts.Blocks(under).Where(b => !TodayDrafts.Is(b))];
+        return blocks;
     }
 
     /// <summary>The draft a read names after "Draft: ", as a path from the share's root, or empty.</summary>

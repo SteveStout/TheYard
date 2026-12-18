@@ -2,7 +2,8 @@
 // Admin tab card that watches them read (ADR: The Nightly Function on the Admin tab). The Function's
 // timer fires every hour on the hour in UTC, because Flex Consumption on Linux does not honour a
 // time zone setting, and this decides what each hour is in America/Chicago: 4 AM is the reply lane,
-// and midnight, 8 AM, noon, 4 PM and 8 PM are the records run. Pure: the moment goes in, the slot
+// and midnight and noon are the records run (BookkeepingHours; the hours it gave up are
+// DroppedBookkeepingHours). Pure: the moment goes in, the slot
 // comes out; nothing here reads the clock. The Function compiles this same file by a link in its
 // project, so the two can never keep different tables.
 namespace TheYard.Domain.Features.Admin;
@@ -14,8 +15,34 @@ public static class NightlySlots
     /// <summary>The 4 AM reply lane, by the name its dispatch carries.</summary>
     public const string Reply = "nightly";
 
-    /// <summary>The four-hourly records run, by the name its dispatch carries.</summary>
+    /// <summary>The twice-daily records run, at <see cref="BookkeepingHours"/>, by the name its dispatch carries.</summary>
     public const string Bookkeeping = "bookkeeping";
+
+    /// <summary>The Central hours the records run fires: midnight and noon.</summary>
+    public static readonly IReadOnlySet<int> BookkeepingHours = new HashSet<int> { 0, 12 };
+
+    /// <summary>
+    /// The records hours given up, 8 AM, 4 PM and 8 PM, kept by name so they come back in a word: move them into
+    /// <see cref="BookkeepingHours"/> (or empty this set and put them there) and the Function and the Admin card both
+    /// follow, since both read this table. The reason and the day are in the changelog and the Nightly Function record.
+    /// </summary>
+    public static readonly IReadOnlySet<int> DroppedBookkeepingHours = new HashSet<int> { 8, 16, 20 };
+
+    /// <summary>The records run's hours in words, in order ("midnight and noon"), for the cards that name them.</summary>
+    public static string BookkeepingWords
+    {
+        get
+        {
+            string[] words = [.. BookkeepingHours.Order().Select(h => h switch
+            {
+                0 => "midnight",
+                12 => "noon",
+                < 12 => h.ToString(System.Globalization.CultureInfo.InvariantCulture) + " AM",
+                _ => (h - 12).ToString(System.Globalization.CultureInfo.InvariantCulture) + " PM",
+            })];
+            return words.Length <= 1 ? string.Concat(words) : string.Join(", ", words[..^1]) + " and " + words[^1];
+        }
+    }
 
     /// <summary>The zone the slots are written in.</summary>
     public const string ZoneId = "America/Chicago";
@@ -41,7 +68,7 @@ public static class NightlySlots
         {
             return Reply;
         }
-        return hour % 4 == 0 ? Bookkeeping : null;
+        return BookkeepingHours.Contains(hour) ? Bookkeeping : null;
     }
 
     /// <summary>
@@ -68,7 +95,7 @@ public static class NightlySlots
     /// <param name="after">The moment to look from.</param>
     public static (DateTimeOffset At, string Slot) Next(DateTimeOffset after)
     {
-        // A slot comes at least every four hours, so this ends within a day.
+        // A slot comes at least twice a day, so this ends within a day.
         for (var hour = FloorHour(after).AddHours(1); ; hour = hour.AddHours(1))
         {
             string? slot = Slot(hour);

@@ -89,21 +89,30 @@ public sealed class TodayCardTimer(IMergeStore store, IHttpClientFactory http, T
     }
 
     /// <summary>
-    /// Draws the card, replaces TODAY.md whole, keeps its reply-draft list beside it (TodayDrafts.Path), mails it when a sender is given, reads the sent message's Gmail labels
+    /// Draws the card, writes its CARD-MORE.md when it moved its reading there (TodayCard.Split), replaces TODAY.md whole, keeps its reply-draft list beside it (TodayDrafts.Path), mails it when a sender is given, reads the sent message's Gmail labels
     /// back when a reader is given (SENT is the Sent folder, INBOX is his inbox receiving it), and logs one line; the
     /// line is the answer. A mail that fails after the write leaves the card written and its log line saying so, then throws.
     /// </summary>
     public static async Task<string> WriteAsync(IMergeStore store, TodayCardSource source, IMailSender? sender, TimeProvider time, string kind, CancellationToken ct, Func<string, CancellationToken, Task<string>>? labels = null)
     {
         var inputs = await source.ReadAsync(ct);
-        string card = TodayCard.Render(inputs);
+        var rendered = TodayCard.Split(inputs);
+        string card = rendered.Card;
         byte[] bytes = TrackerCsvText.Encode(card);
+        // The reading a card past its cap moved goes first, so the line that names it never points at nothing.
+        if (rendered.More is { } more)
+        {
+            string path = TodayCard.MorePath(DateOnly.FromDateTime(inputs.At));
+            await store.EnsureFolderAsync(path[..path.LastIndexOf('/')], ct);
+            await store.WriteAsync(MergePaths.Temp(path), TrackerCsvText.Encode(more), ct);
+            await store.ReplaceAsync(MergePaths.Temp(path), path, ct);
+        }
         await store.WriteAsync(MergePaths.Temp(TodayCard.Path), bytes, ct);
         await store.ReplaceAsync(MergePaths.Temp(TodayCard.Path), TodayCard.Path, ct);
         // The whole reply-draft list, so a draft the card folded away is still carried by the next one.
         await store.EnsureFolderAsync(ReplyDraft.Folder, ct);
         await store.WriteAsync(TodayDrafts.Path, TrackerCsvText.Encode(TodayDrafts.Kept(inputs)), ct);
-        string head = $"{CentralClock.Local(time.GetUtcNow()):yyyy-MM-dd HH:mm:ss} {kind}: written {bytes.Length} B, {TodayCard.Minutes(card)} min";
+        string head = $"{CentralClock.Local(time.GetUtcNow()):yyyy-MM-dd HH:mm:ss} {kind}: written {bytes.Length} B, {TodayCard.Minutes(card)} min{(rendered.More is null ? string.Empty : ", reading moved to " + TodayCard.MorePath(DateOnly.FromDateTime(inputs.At)))}";
         string line;
         if (sender is null)
         {

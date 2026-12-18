@@ -6,7 +6,7 @@ namespace JobHunt.Infrastructure.Shared.GitHub;
 
 /// <summary>
 /// Fires repository_dispatch at the repository that holds nightly.yml: "nightly" for the 4:00 AM
-/// reply lane (on when NIGHTLY_DISPATCH is "on"), "bookkeeping" for the four-hour records run
+/// reply lane (on when NIGHTLY_DISPATCH is "on"), "bookkeeping" for the records run at midnight and noon
 /// (on when BOOKKEEPING_DISPATCH is "on") and "triage" for the inbox pass's model step (on when
 /// TRIAGE is "on").
 /// </summary>

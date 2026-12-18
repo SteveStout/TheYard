@@ -162,7 +162,8 @@ public sealed class FunnelLineTests
         var inputs = new TodayInputs(new DateTime(2026, 11, 10, 7, 30, 0), null, "", new Dictionary<string, string>(), new HashSet<string>(), new Dictionary<string, string>(),
             "", "", "", "", "", null, "", "", [], FunnelWeek.Opening + "Mon 11/9.");
 
-        Assert.Matches(new Regex(@"Written 07:30 Central [^\n]+\n\nFunnel, week of Mon 11/9\.\n\n## CRITICAL sends"), TodayCard.Render(inputs));
+        // Since the card leads with what needs him, the week's line opens the reading after the health lines.
+        Assert.Matches(new Regex(@"\n\nFunnel, week of Mon 11/9\.\n\n## The lanes"), TodayCard.Render(inputs));
         Assert.DoesNotContain("Funnel, week of", TodayCard.Render(inputs with { Funnel = "" }), StringComparison.Ordinal);
     }
 
