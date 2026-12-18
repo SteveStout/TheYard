@@ -111,3 +111,7 @@ What stopped being true: that the 07:30 card is drawn in one order with every se
 6. A calendar that was not read prints "calendar unread this run", in the calls and on an interview day, and never "no call" (the failure log's 10 December entry): an empty call list or CalendarWeek's "Interviews: not read" line is unread, distinct from a read that found nothing.
 
 Held by `TodayCardStableTests`; the card's older tests follow the new order. Rendered from the share's own files of 18 December at 07:30 the card read 15 minutes; the card actually sent that morning, before this change, said 26.
+
+## Addendum, @DATE@ (@VER@): a reply draft written after the card is carried again
+
+What stopped being true: that the drafter's REPLY DRAFT line, appended to the end of TODAY.md, lands under "Rejection reads". Since the card was reordered (the addendum on what needs him first) it closes on "Rejection reads, asking nothing", on the health lines when the reading moved to CARD-MORE.md, and on "Expires today" on an interview day, so a draft written after 07:30 was read by neither the next card nor its kept list. CodeRabbit found it on the request of the reorder. `TodayDrafts.Carried` now reads REPLY DRAFT lines under each of those headings as well as its own and "Rejection reads"; every rule that drops a draft runs after it, as before. Held by `TodayCardStableTests`, which renders all three card shapes, checks the heading each closes on, and appends a draft to each.

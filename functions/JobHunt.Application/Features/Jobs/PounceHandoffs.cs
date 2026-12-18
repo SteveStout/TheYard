@@ -59,7 +59,7 @@ public static class PounceHandoffs
     /// </summary>
     private static async Task<List<CaughtRole>> CappedAsync(IMergeStore store, List<CaughtRole> roles, CancellationToken ct)
     {
-        int cap = PounceCap.Read(await store.ExistsAsync(PounceCap.PolicyPath, ct) ? TrackerCsvText.Decode(await store.ReadAsync(PounceCap.PolicyPath, ct)) : null);
+        int cap = PounceCap.Read(await PolicyAsync(store, ct));
         var names = (await store.ListFilesAsync(PounceHandoff.Folder, ct)).Select(f => f.Name).ToList();
         var kept = new List<CaughtRole>();
         foreach (var day in roles.GroupBy(r => DateOnly.FromDateTime(CentralClock.Local(r.PassedAt))))
@@ -69,12 +69,40 @@ public static class PounceHandoffs
             var over = day.Skip(room).ToList();
             if (over.Count > 0)
             {
-                string path = PounceCap.RolledPath(day.Key);
-                string head = await store.ExistsAsync(path, ct) ? string.Empty : PounceCap.Header + "\n";
-                await store.AppendAsync(path, TrackerCsvText.Encode(head + string.Concat(over.Select(r => PounceCap.Line(r) + "\n"))), ct);
+                await RollAsync(store, day.Key, over, ct);
             }
         }
         return kept;
+    }
+
+    // The day's rolled file, its header first when the file is new. It is a record that nothing reads to send, so a share
+    // that refuses it never stops the hand-offs inside the cap; the tick still counts the roles rolled.
+    private static async Task RollAsync(IMergeStore store, DateOnly day, List<CaughtRole> over, CancellationToken ct)
+    {
+        string path = PounceCap.RolledPath(day);
+        try
+        {
+            string head = await store.ExistsAsync(path, ct) ? string.Empty : PounceCap.Header + "\n";
+            await store.AppendAsync(path, TrackerCsvText.Encode(head + string.Concat(over.Select(r => PounceCap.Line(r) + "\n"))), ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // Nothing to undo: the roles past the cap are not handed off either way.
+        }
+    }
+
+    // policy.json's text, or null when it is not there or the share will not read it: a policy that does not read caps
+    // at PounceCap.Default and never stops the hand-off (ADR-125, the addendum on the daily cap).
+    private static async Task<string?> PolicyAsync(IMergeStore store, CancellationToken ct)
+    {
+        try
+        {
+            return await store.ExistsAsync(PounceCap.PolicyPath, ct) ? TrackerCsvText.Decode(await store.ReadAsync(PounceCap.PolicyPath, ct)) : null;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     private static async Task PlaceAsync(IMergeStore store, string temp, string text, string path, CancellationToken ct)

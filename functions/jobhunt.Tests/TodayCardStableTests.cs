@@ -160,6 +160,31 @@ public sealed class TodayCardStableTests
         Assert.Equal(2, TodayReads.Carried(previous).Count);
     }
 
+    private const string Drafted = "- REPLY DRAFT 2026-12-18 09:15: Ben Nagrani, \"Next steps\": a draft waits in that Gmail thread for your send";
+
+    [Fact]
+    public void A_reply_draft_the_drafter_appends_after_the_card_is_carried_by_the_next_card_whether_or_not_the_card_split()
+    {
+        string note = string.Join(' ', Enumerable.Repeat("a long instruction about the disc in the drive", 60));
+        string left = string.Concat(Enumerable.Range(0, 12).Select(i => $"## lane-{i:00}, closed Fri 12/18 0{i % 7}:{i:00} CST\n\n## LEFT FOR STEVE\n\n- Say yes or no: {note}\n\n"));
+        string plain = TodayCard.Split(Inputs() with { Health = Health() }).Card;
+        string split = TodayCard.Split(Inputs() with { Health = Health(), LeftForSteve = left }).Card;
+        string interview = TodayCard.Split(Inputs() with { Health = Health(), InterviewDays = NoEmailDays.Parse("2026-12-18\n"), Calls = [Noon] }).Card;
+        Assert.Null(TodayCard.MoreOf(plain));
+        Assert.NotNull(TodayCard.MoreOf(split));
+        Assert.NotNull(TodayCard.MoreOf(interview));
+        // Each card closes on a different heading: the reads asking nothing, the health lines, and Expires today.
+        Assert.Equal(TodayDraw.QuietReads, Last(plain));
+        Assert.Equal(TodayHealth.Heading, Last(split));
+        Assert.Equal(TodayDraw.ExpiresToday, Last(interview));
+        foreach (string card in new[] { plain, split, interview })
+        {
+            Assert.Equal([Drafted], TodayDrafts.Carried(card.TrimEnd('\n') + "\n" + Drafted + "\n"));
+        }
+    }
+
+    private static string Last(string card) => card.Split('\n').Last(l => l.StartsWith("## ", StringComparison.Ordinal)).Trim();
+
     [Fact]
     public void A_calendar_that_was_not_read_prints_calendar_unread_and_never_no_call()
     {
