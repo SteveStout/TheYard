@@ -536,3 +536,12 @@ In plain words: the fourth card brought under the rule of the addendum "a red is
 
 `NightlyCardTests` holds the dial past the grant information with good dollars and warning and alarm passing through, and 18 December's 108 % reading information; `CardToneRulesTests` holds the card fine with that dial.
 
+## Addendum, @DATE@ (@VER@): a red is earned, on Cosmos latency
+
+In plain words: the fifth card brought under the rule of the addendum "a red is earned". At 11:31 Central on 18 December the Cosmos DB card's throttling row was amber: point reads and writes p95 295 ms over the newest 39 operations, while the share of requests answered 429 was 0.94 %, inside Microsoft's healthy band, and no 429 had reached the site. The Throttled readout was amber beside it for the same reason.
+
+- **What stopped being true.** The throttling row was amber when the 95th percentile of the newest ring of point operations passed 250 ms, judged on that one reading with no hold, while every other level on the frame is held (`CosmosCard.ThrottleTone`). The Throttled readout copied the row's warning whatever set it.
+- **What it measured, and why that was wrong.** One ring is a few dozen operations, so four slow calls set the line. The card's own kept hours were read on 18 December (the `cosmosdb` container's hour documents, 18 November to 18 December): 514 of 738 hours carry a p95, and 108 of them passed 250 ms, 21 %, with a median of 90 ms; 61 of the 108 fell on 11 to 14 December. A line one kept hour in five passes is a line that flaps, not one worth researching each time. The readout painted the 429 count amber for a reason that was not the 429s.
+- **What it measures now.** The line stays 250 ms. The row is amber on latency only when the two newest kept hours with a reading both pass it (the lower of the two is judged), and not judged with fewer than two; the row's words name both hours. Read against the 30 days, that hold would have been amber 76 times counting kept hours with a reading, most of them in the 11 to 14 December run, which is the run worth researching. The Throttled readout is amber only when the 429 share passes 5 % of the site's requests. The 429 share and the SDK's give-ups grade as they did.
+
+`CloudThresholdTests` holds two kept hours past the line amber, one past and one under not, one kept hour alone not judged on latency, and the Throttled readout information while latency sets the row.
