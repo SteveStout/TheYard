@@ -26,7 +26,7 @@ public static partial class ScanCover
     {
         string day = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var lines = (passLog ?? string.Empty).Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.StartsWith(day + " ", StringComparison.Ordinal)).ToList();
-        string? night = lines.LastOrDefault(l => Night().IsMatch(l));
+        string? night = lines.LastOrDefault(l => ScanLine.Night().IsMatch(l));
         var carries = lines.Select(l => Carry().Match(l)).Where(c => c.Success).ToList();
         if ((night is null && carries.Count == 0)
             || (hour < JudgedFrom && !lines.Any(l => l.Length >= 13 && int.TryParse(l.AsSpan(11, 2), NumberStyles.None, CultureInfo.InvariantCulture, out int at) && at >= JudgedFrom)))
@@ -39,7 +39,7 @@ public static partial class ScanCover
         // more boards than the first carry found marked, so that board is counted once.
         int marked = carries.Count > 0 ? Count(carries[0], "of") - Count(carries[0], "unread") : int.MaxValue;
         var (total, read) = night is not null
-            ? (Count(Night().Match(night), "boards"), Math.Min(Count(Night().Match(night), "answered"), marked) + carried)
+            ? (Count(ScanLine.Night().Match(night), "boards"), Math.Min(Count(ScanLine.Night().Match(night), "answered"), marked) + carried)
             : (Count(carries[0], "of"), marked + carried);
         if (total == 0 || read * 100 >= Floor * total)
         {
@@ -53,9 +53,6 @@ public static partial class ScanCover
     }
 
     private static int Count(Match m, string name) => int.Parse(m.Groups[name].Value, CultureInfo.InvariantCulture);
-
-    [GeneratedRegex(@"^\S+ \d{2}:\d{2}:\d{2} scan: (?:FAILED: every board skipped, )?(?<boards>\d+) boards, (?<answered>\d+) answered")]
-    private static partial Regex Night();
 
     [GeneratedRegex(@"^\S+ \d{2}:\d{2}:\d{2} scan carry: (?:FAILED: every board skipped, )?(?<unread>\d+) of (?<of>\d+) boards unread tonight, (?<answered>\d+) answered")]
     private static partial Regex Carry();

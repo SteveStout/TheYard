@@ -174,7 +174,8 @@ public sealed class TodayCardDayTests
     public void The_proposed_list_is_one_count_that_asks_nothing_even_when_a_lane_asks_his_yes()
     {
         string card = TodayCard.Render(Day());
-        string lanes = card[card.IndexOf("## The lanes", StringComparison.Ordinal)..card.IndexOf("## Left for you", StringComparison.Ordinal)];
+        int from = card.IndexOf("## The lanes", StringComparison.Ordinal);
+        string lanes = card[from..card.IndexOf("\n## ", from + 3, StringComparison.Ordinal)];
 
         Assert.Contains("- Running: gmail403-1112: claude-opus-5-5, started 11:07 CST, attempt 1, last event 1 min ago\n- Waiting for a planning session: 21 proposals (dispatch/STATUS.md); none needs you.\n", lanes, StringComparison.Ordinal);
         Assert.DoesNotContain("Queue it", lanes, StringComparison.OrdinalIgnoreCase);
@@ -373,7 +374,8 @@ public sealed class TodayCardDayTests
     [Fact]
     public void The_12_10_card_fits_the_cap_with_nothing_he_acts_on_folded_away()
     {
-        string card = TodayCard.Render(Card1210());
+        var rendered = TodayCard.Split(Card1210());
+        string card = rendered.Card;
 
         Assert.True(TodayCard.Minutes(card) <= TodayCard.CapMinutes, $"the card reads {TodayCard.Minutes(card)} minutes");
         Assert.DoesNotContain($"over the {TodayCard.CapMinutes}-minute cap", card, StringComparison.Ordinal);
@@ -385,11 +387,15 @@ public sealed class TodayCardDayTests
         Assert.Equal(3, Count(card, "CRITICAL, an email under your name to"));
         Assert.Contains("- MaintainX, Senior Principal Software Developer, Mobile Platform, band top $300,000:", card, StringComparison.Ordinal);
         Assert.Contains("- MaintainX, Principal Applied AI Engineer, band top $271,000:", card, StringComparison.Ordinal);
-        Assert.Equal(4, card.Split('\n').Count(l => l.StartsWith("- NOT WORKING: ", StringComparison.Ordinal)));
-        // What folded: the draft's sources, the repeats of a CRITICAL send, the empty lane notes and the handled names.
+        // The NOT WORKING lines that need nothing are reading, moved to CARD-MORE.md with the rest of it; the two GPU lanes are one media line.
+        Assert.Equal(2, (card + rendered.More).Split('\n').Count(l => l.StartsWith("- NOT WORKING: ", StringComparison.Ordinal)));
+        Assert.Contains("- " + TodayMedia.Line(2) + "\n", rendered.More, StringComparison.Ordinal);
+        // What folded: the draft's sources and the repeats of a CRITICAL send; the lane notes and the handled names fit once the reading moved.
         Assert.DoesNotContain("> OBJECTIVE:", card, StringComparison.Ordinal);
-        Assert.Contains("- Handled, no action: 78 (names in nightly/2026-12-10/0400-reply-opus-5-5/linkedin-queue.md, section A).\n", card, StringComparison.Ordinal);
-        Assert.DoesNotContain("### heal-w6-the-06-00-run-20261209", card, StringComparison.Ordinal);
+        // With the reading moved to CARD-MORE.md the card fits before the handled names' rung, so they stay named.
+        Assert.Contains("- Handled, no action: 78", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("the handled names", card, StringComparison.Ordinal);
+        Assert.Contains("### heal-w6-the-06-00-run-20261209", card, StringComparison.Ordinal);
     }
 
     [Fact]

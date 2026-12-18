@@ -6,7 +6,7 @@ namespace JobHunt.Domain.Shared.Clock;
 /// so a timer expression can only be written in UTC; it therefore fires every hour on the hour and
 /// this asks what, if anything, that hour is in America/Chicago, which is the only way a schedule
 /// stated in local hours survives a daylight-saving change. The reply lane runs at 4:00 AM, and
-/// the four-hour records run at midnight, 8 AM, noon, 4 PM and 8 PM. The table itself
+/// the records run at midnight and noon (NightlySlots.BookkeepingHours). The table itself
 /// is TheYard.Domain's NightlySlots, compiled into this project by a link in the .csproj, so the
 /// Admin tab's card and this clock read one table and cannot drift apart.
 /// </summary>

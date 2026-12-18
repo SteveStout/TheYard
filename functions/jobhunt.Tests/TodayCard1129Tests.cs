@@ -152,10 +152,10 @@ public sealed class TodayCard1129Tests
         Assert.DoesNotContain("seekerteam@ziprecruiter.com", card, StringComparison.Ordinal); // older, and a job board
         Assert.DoesNotContain("phil@ziprecruiter.com", card, StringComparison.Ordinal);       // a job board's marketing
         Assert.DoesNotContain("eoconnell@onboardmeetings.com", card, StringComparison.Ordinal); // his 17:04 send is later than both
-        string reads = Section(card, TodayReads.Heading);
+        string reads = Section(card, TodayDraw.QuietReads);
         Assert.DoesNotContain("REPLY DRAFT", reads, StringComparison.Ordinal);
         Assert.Contains("ENGAGE1120 MEASURE", reads, StringComparison.Ordinal);
-        Assert.True(card.IndexOf(TodayDrafts.Heading, StringComparison.Ordinal) < card.IndexOf(TodayReads.Heading, StringComparison.Ordinal));
+        Assert.True(card.IndexOf(TodayDrafts.Heading, StringComparison.Ordinal) < card.IndexOf(TodayDraw.QuietReads, StringComparison.Ordinal));
 
         // The next card reads this one back and lists the same drafts once, under the same heading.
         string again = TodayCard.Render(Card(card));
@@ -166,7 +166,7 @@ public sealed class TodayCard1129Tests
     public void Over_the_cap_the_drafts_fold_to_a_count_and_the_newest_five_and_the_header_says_only_what_folded()
     {
         string many = string.Concat(Enumerable.Range(0, 9).Select(n => $"- REPLY DRAFT 2026-11-2{n % 7 + 2} 1{n}:00: Person {n} <person{n}@acme{n}.com>, \"Role {n}\": a draft waits in that Gmail thread for your send\n"));
-        string longRead = "- Hooli, rejection 11/20: " + string.Join(' ', Enumerable.Repeat("word", 3200)) + "\n";
+        string longRead = "- Hooli, rejection 11/20: CRITICAL feedback ask, " + string.Join(' ', Enumerable.Repeat("word", 3200)) + "\n";
         string card = TodayCard.Render(Card("## Rejection reads\n\n" + longRead + many));
 
         string drafts = Section(card, TodayDrafts.Heading);

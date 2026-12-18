@@ -54,7 +54,7 @@ public sealed class TodayCardTests
     {
         string card = TodayCard.Render(Inputs());
         Assert.StartsWith(TodayCard.RulesFirst + "\n\n# TODAY, Tuesday 11/10\n\n" + DarkCounts.Missing + "\n\nWritten 07:30 Central", card, StringComparison.Ordinal);
-        string[] order = ["## CRITICAL sends", "## Essays the 6 AM run submitted", "## Replies", "## Calls in the next 72 hours", "## The lanes", "## Left for you", "## One decision", "## Rejection reads"];
+        string[] order = ["## CRITICAL sends", "## Replies", "## Calls in the next 72 hours", "## Left for you", "## One decision", "## Rejection reads", "## Essays the 6 AM run submitted", "## The lanes"];
         Assert.Equal(order.OrderBy(h => card.IndexOf(h, StringComparison.Ordinal)), order);
         Assert.Contains("1. FIT: NOT CHECKED. CRITICAL, an email under your name to Ann Lee (Acme), a reply on thread: gmail 1a2b. Full text:\n   > Ann,\n   > Tuesday works.\n   Gate: UNANSWERED IN WRITING: range. Draft:", card, StringComparison.Ordinal);
         Assert.Contains("- **Ann Lee (Acme)**, email (thread: gmail 1a2b): FIT: NOT CHECKED\n  Gate: UNANSWERED IN WRITING: range.\n  The full text is CRITICAL send 1 above.", card, StringComparison.Ordinal);
@@ -90,7 +90,7 @@ public sealed class TodayCardTests
         Assert.Contains("- Initrode, rejection 11/2: carried.", reads, StringComparison.Ordinal);
         Assert.Contains("- Umbrella, rejection 11/9 (Count 9): 3 days from the room to the no. Draft: nightly/2026-11-10/0400-reply-opus-5-5/drafts/rejection-ask-umbrella.txt\n  CRITICAL, an email under your name to Ed Ruiz at Umbrella. Feedback ask, full text:\n   > Ed, Thanks for letting me know. What would have made the difference? Thanks, Steve\n  Say \"send\" to send it, or let it go.", reads, StringComparison.Ordinal);
         Assert.DoesNotContain("dispatch:", card, StringComparison.Ordinal);
-        Assert.Contains("feedback asks, each in full under Rejection reads at the end.", card, StringComparison.Ordinal);
+        Assert.Contains("feedback asks, each in full under Rejection reads below.", card, StringComparison.Ordinal);
         // The carried Hooli read (renamed Vandelay above) is not added again from section E: its read line is the same.
         Assert.Equal(1, Count(TodayCard.Render(Inputs() with { DoNotSend = new HashSet<string>(StringComparer.Ordinal) }), "Hooli, rejection 11/9"));
     }
@@ -136,9 +136,9 @@ public sealed class TodayCardTests
         string card = TodayCard.Render(Inputs() with { QueuePath = null, Queue = "", Calls = [], Status = "", LeftForSteve = "", Decision = "", EssaysPath = null, Previous = "" });
         Assert.Contains("- Not read: no reply run of the day wrote linkedin-queue.md.", card, StringComparison.Ordinal);
         Assert.Contains("## CRITICAL sends\n\n- None.", card, StringComparison.Ordinal);
-        Assert.Contains("No interview or call on the calendar in the next 72 hours.", card, StringComparison.Ordinal);
+        Assert.Contains("- " + TodayInterview.Unread + "\n", card, StringComparison.Ordinal);   // no call line read is an unread calendar, never "no call"
         Assert.DoesNotContain("## Essays", card, StringComparison.Ordinal);
-        Assert.EndsWith("## Rejection reads\n\n- None.\n", card, StringComparison.Ordinal);
+        Assert.EndsWith(TodayDraw.QuietReads + "\n\n- None.\n", card, StringComparison.Ordinal);
     }
 
     [Fact]

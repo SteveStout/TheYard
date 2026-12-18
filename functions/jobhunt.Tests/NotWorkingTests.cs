@@ -41,9 +41,13 @@ public sealed class NotWorkingTests
             string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null, string.Empty, string.Empty, []);
         string line = "NOT WORKING: W2 pounce mode after go-live since 11/20 08:43. Tried: nothing: outside self-heal (e). Needs you: nothing.";
         string card = TodayCard.Render(inputs with { NotWorking = [line] });
-        int at = card.IndexOf("## NOT WORKING (dispatch/NOT-WORKING.md)\n\n- " + line + "\n", StringComparison.Ordinal);
-        Assert.True(at > 0 && at < card.IndexOf("## CRITICAL sends", StringComparison.Ordinal));
-        Assert.True(at < card.IndexOf("## ", card.IndexOf("# TODAY", StringComparison.Ordinal) + 2, StringComparison.Ordinal) + 1);
+        // A line that needs nothing is information, under the card's reading; a line that needs him leads it.
+        int at = card.IndexOf(TodayDraw.Informational + "\n\n- " + line + "\n", StringComparison.Ordinal);
+        Assert.True(at > card.IndexOf("## CRITICAL sends", StringComparison.Ordinal));
+        string needs = line.Replace("Needs you: nothing.", "Needs you: sign in once.", StringComparison.Ordinal);
+        string led = TodayCard.Render(inputs with { NotWorking = [needs] });
+        int first = led.IndexOf("## NOT WORKING (dispatch/NOT-WORKING.md)\n\n- " + needs + "\n", StringComparison.Ordinal);
+        Assert.True(first > 0 && first == led.IndexOf("## ", led.IndexOf("# TODAY", StringComparison.Ordinal) + 2, StringComparison.Ordinal));
         Assert.DoesNotContain("NOT WORKING", TodayCard.Render(inputs), StringComparison.Ordinal);
     }
 
@@ -58,7 +62,7 @@ public sealed class NotWorkingTests
         string card = TodayCard.Render(inputs with { Dark = TodayCard.DarkLines(file), NotWorking = [line] });
         int title = card.IndexOf("# TODAY", StringComparison.Ordinal);
         int darkAt = card.IndexOf(dark, StringComparison.Ordinal);
-        int section = card.IndexOf("## NOT WORKING (dispatch/NOT-WORKING.md)", StringComparison.Ordinal);
+        int section = card.IndexOf(TodayDraw.Informational, StringComparison.Ordinal);
         Assert.True(title < darkAt && darkAt < section && section < card.IndexOf("- " + line, StringComparison.Ordinal));
         Assert.Equal(darkAt, card.LastIndexOf(dark, StringComparison.Ordinal));
         Assert.Equal(card.IndexOf(line, StringComparison.Ordinal), card.LastIndexOf(line, StringComparison.Ordinal));

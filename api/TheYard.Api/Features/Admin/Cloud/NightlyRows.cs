@@ -154,7 +154,7 @@ public static class NightlyRows
             new("firing", "Is it firing?",
                 roleMissing ? noRole : tally.Due == 0 ? "no slot kept yet" : $"{tally.OnTime} of {tally.Due} slots on time",
                 [new(roleMissing ? noRole : $"{tally.OnTime} fired in their first five minutes · {tally.Late} late · {tally.Missed} missed, over the days kept", null),
-                    new("slots: 4:00 AM Central for the reply run; midnight, 8 AM, noon, 4 PM and 8 PM for the records run", null)],
+                    new($"slots: 4:00 AM Central for the reply run; {NightlySlots.BookkeepingWords} for the records run", null)],
                 roleMissing ? "info" : CloudTones.Of(missTone))
             { Source = "Azure Monitor, " + NightlyMetrics.Executions },
             MergerRow(inputs),
