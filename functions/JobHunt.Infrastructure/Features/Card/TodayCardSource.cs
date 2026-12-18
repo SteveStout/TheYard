@@ -93,6 +93,7 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             UnblockList = await TextAsync(TodayUnblock.ListPath, ct),
             FollowUps = await TextAsync(WeekFiles.ListPath(DateOnly.FromDateTime(local)), ct),
             Tracker = tracker,
+            LinkedInThreads = await ThreadsAsync(ct),
             Bookings = Bookings(await CalendarWeek.ReadRangeAsync(http, now.AddDays(-2), now.AddDays(30), false, ct)),
             Listed = await TextAsync(TodayDrafts.Path, ct),
             Dark = TodayCard.DarkLines(await TextAsync(TodayCard.NotWorkingPath, ct)),
@@ -104,6 +105,21 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             Screened = await TextAsync(TodayScreened.Path(yesterday), ct) + await TextAsync(TodayScreened.Path(DateOnly.FromDateTime(local)), ct),
             Declines = await TextAsync(TodayDeclines.Path(yesterday), ct) + await TextAsync(TodayDeclines.Path(DateOnly.FromDateTime(local)), ct),
         };
+    }
+
+    /// <summary>Every LinkedIn conversation read the 6 AM program left, in its folder and the network log's done folder.</summary>
+    /// <param name="ct">Cancels the reads.</param>
+    private async Task<IReadOnlyList<string>> ThreadsAsync(CancellationToken ct)
+    {
+        var texts = new List<string>();
+        foreach (string folder in FunnelSource.LinkedInFolders)
+        {
+            foreach (var file in (await store.ListFilesAsync(folder, ct)).Where(f => f.Name.EndsWith(".tsv", StringComparison.Ordinal)))
+            {
+                texts.Add(await TextAsync($"{folder}/{file.Name}", ct));
+            }
+        }
+        return texts;
     }
 
     /// <summary>The calls the calendar answered as the card's bookings, or none when it was not read.</summary>

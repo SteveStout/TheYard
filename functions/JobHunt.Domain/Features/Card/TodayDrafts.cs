@@ -19,7 +19,8 @@ public sealed record TodayDraft(string Text, DateTime At, string Address, string
 /// The card's reply drafts, under their own heading before the rejection reads: each REPLY DRAFT line the drafter
 /// (ReplyDraft.Item) appended to the end of TODAY.md, which on 11/29 sat under "Rejection reads", 55 of them back to
 /// 11/12. A line is listed for seven days from the message it answers, never once a tracker row records a send of
-/// Steve's to the same address after it (to the same person, by name, when the address is a relay's), never to a job board, an ATS, a marketing host or a system (ReplySender), and
+/// Steve's to the same address after it (to the same person, by name, when the address is a relay's), never once the 6 AM
+/// program's LinkedIn read shows a message of his in that person's thread after it (<see cref="TodayThreads"/>), never to a job board, an ATS, a marketing host or a system (ReplySender), and
 /// never once he has answered it, and the card leaves out a line whose person a section A item of the same card names:
 /// the reply lane read that thread live, so its word wins over a drafter's line days old (Brad Lankford and Martin
 /// Lafleur on 12/10, handled under Replies and listed again here). Over the card's cap the list folds to its count and the newest five. The whole list is
@@ -88,13 +89,17 @@ public static partial class TodayDrafts
     /// <summary>The lines this card lists, oldest first.</summary>
     /// <param name="inputs">The card's inputs.</param>
     /// <param name="answered">The answered phrases.</param>
-    public static IReadOnlyList<string> Shown(TodayInputs inputs, IReadOnlyList<string> answered) =>
-        [.. Carried(inputs.Previous + "\n" + inputs.Listed)
+    public static IReadOnlyList<string> Shown(TodayInputs inputs, IReadOnlyList<string> answered)
+    {
+        var threads = TodayThreads.LastOutbound(inputs.LinkedInThreads);
+        return [.. Carried(inputs.Previous + "\n" + inputs.Listed)
             .Where(l => !TodayParts.IsAnswered(l, answered))
             .Select(l => (Line: l, Draft: Read(l)))
-            .Where(d => d.Draft is null || (d.Draft.At >= inputs.At - Age && ReplySender.Of(d.Draft.Address, d.Draft.Subject) is null && !SentAfter(d.Draft, inputs.Tracker)))
+            .Where(d => d.Draft is null ? !TodayThreads.AnsweredLoose(d.Line, threads) : (d.Draft.At >= inputs.At - Age && ReplySender.Of(d.Draft.Address, d.Draft.Subject) is null
+                && !SentAfter(d.Draft, inputs.Tracker) && !TodayThreads.AnsweredAfter(d.Draft, threads)))
             .OrderBy(d => d.Draft?.At ?? DateTime.MinValue)
             .Select(d => d.Line)];
+    }
 
     /// <summary>
     /// The lines the card prints: <see cref="Shown(TodayInputs, IReadOnlyList{string})"/> less each whose person a section A
