@@ -27,6 +27,7 @@ namespace TheYard.Domain.Features.Admin;
 /// <param name="AgentVersion">The agent's own version.</param>
 /// <param name="AgentCpuPercent">The agent's share of one core over the last minute.</param>
 /// <param name="At">When the snapshot was read, by the box's clock.</param>
+/// <param name="SpaceKeeper">The space keeper's own lines and state, which "/" is graded on; null from an agent before version 5 or a box with no keeper.</param>
 public sealed record BoxSnapshot(
     string Host,
     string Kernel,
@@ -44,7 +45,20 @@ public sealed record BoxSnapshot(
     IReadOnlyList<BoxService> Services,
     string AgentVersion,
     double AgentCpuPercent,
-    DateTimeOffset At);
+    DateTimeOffset At,
+    BoxSpaceKeeper? SpaceKeeper = null);
+
+/// <summary>
+/// The space keeper (spacekeeper.service on the box): it does nothing at its low line of free space or more, clears safe
+/// space to its high line below it, and only under its stop line with nothing safe left writes SPACE-LOW and pauses work.
+/// </summary>
+/// <param name="LowGb">Its low line, GB of free space (1e9 bytes), from the keeper's own file.</param>
+/// <param name="HighGb">Its high line, what it clears to.</param>
+/// <param name="StopGb">Its stop line.</param>
+/// <param name="SpaceLow">True when the keeper has written SPACE-LOW: nothing safe is left to clear.</param>
+/// <param name="UnitState">The keeper unit's ActiveState: active, inactive, failed.</param>
+/// <param name="FreeB">The free bytes on "/" the keeper counts (statvfs f_bavail).</param>
+public sealed record BoxSpaceKeeper(double LowGb, double HighGb, double StopGb, bool SpaceLow, string UnitState, long FreeB);
 
 /// <summary>One core.</summary>
 /// <param name="Index">The core's number, from zero.</param>

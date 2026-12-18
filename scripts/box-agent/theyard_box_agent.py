@@ -8,9 +8,9 @@ connection, behind the operator's key read from a file of mode 600. Standard lib
   --dry-run  print one snapshot and one sample as JSON, post nothing, never print the key
   --once     post one snapshot and one sample, print the two statuses
 """
-import datetime, http.client, json, os, signal, socket, subprocess, sys, time, urllib.parse
+import datetime, http.client, json, os, re, signal, socket, subprocess, sys, time, urllib.parse
 
-VERSION = "4"
+VERSION = "5"
 TICK, SNAPSHOT_EVERY, KEEP_SNAPSHOTS, GPU_EVERY = 2.0, 30, 60, 5
 BACKOFF = [2, 4, 8, 16, 32, 60]
 CONFIG = os.path.expanduser("~/.config/theyard")
@@ -20,6 +20,7 @@ USER_UNITS = ["claude-remote-control.service", "jdrive.service", "theyard-box-ag
               "jobhunt-canary.timer", "jobhunt-restart.timer", "jobhunt-archive.timer", "jobhunt-netwatch.timer",
               "jobhunt-blogscan.timer", "jobhunt-outcomes.timer", "msgtext.service", "docker.service"]
 SYSTEM_UNITS = ["tailscaled.service", "ssh.service", "xrdp.service", "unattended-upgrades.service"]
+KEEPER_UNIT, SPACE_LOW = "spacekeeper.service", os.path.expanduser("~/media-work/status/SPACE-LOW")
 REAL_FS = {"ext4", "ext3", "xfs", "btrfs", "vfat", "ntfs", "exfat", "f2fs", "zfs"}
 
 def now_iso():
@@ -119,6 +120,18 @@ def disks():
         found.append({"mount": parts[0], "device": device, "fstype": parts[2], "size_b": int(parts[3]), "used_b": int(parts[4]),
                       "raid_state": state + sudo if state and parts[0] == "/" else state, "members": members, "members_active": active})
     return found
+
+def space_keeper():
+    """The space keeper's own lines (LOW_GB, HIGH_GB, STOP_GB from the script its unit runs), whether it wrote SPACE-LOW,
+    its unit's state and the free bytes on / it counts (statvfs f_bavail); None when no keeper is installed."""
+    props = dict(l.split("=", 1) for l in run("systemctl", "--user", "show", KEEPER_UNIT, "-p", "LoadState,ActiveState,ExecStart").splitlines() if "=" in l)
+    script = next((w for w in props.get("ExecStart", "").replace(";", " ").split() if w.endswith(".py")), None)
+    lines = re.search(r"^LOW_GB,\s*HIGH_GB,\s*STOP_GB\s*=\s*(\d+),\s*(\d+),\s*(\d+)", read(script) if script else "", re.M)
+    if props.get("LoadState") != "loaded" or not lines:
+        return None
+    root = os.statvfs("/")
+    return {"low_gb": int(lines[1]), "high_gb": int(lines[2]), "stop_gb": int(lines[3]), "space_low": os.path.exists(SPACE_LOW),
+            "unit_state": props.get("ActiveState", "unknown"), "free_b": root.f_bavail * root.f_frsize}
 
 def gpu_marks():
     """Each GPU's slowdown and shutdown marks, as the driver states them."""
@@ -259,7 +272,8 @@ class Reader:
                 "booted_at": datetime.datetime.fromtimestamp(time.time() - uptime, datetime.timezone.utc).isoformat(),
                 "uptime_s": int(uptime), "loadavg": [float(v) for v in read("/proc/loadavg").split()[:3]], "cores": cores[:64],
                 "memory": memory, "swap": swap, "nets": rates[:32], "disks": disks()[:32], "gpus": self.gpus[:16],
-                "temps": temps(self.gpus), "services": services(), "agent_version": VERSION, "agent_cpu_percent": share, "at": now_iso()}
+                "temps": temps(self.gpus), "services": services(), "agent_version": VERSION, "agent_cpu_percent": share, "at": now_iso(),
+                "space_keeper": space_keeper()}
 
 class Poster:
     """One kept-open HTTPS connection to the site, reopened on any error."""

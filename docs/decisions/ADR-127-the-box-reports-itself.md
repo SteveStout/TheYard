@@ -100,3 +100,10 @@ From agent version 4:
 3. **A fresh reading says its seconds.** The row's answer said a reading 60 to 119 s old as "1 min ago", because the shared span words drop the seconds past a minute. A reading that is not stale now says its age in whole seconds, as the live panel does: "as of 19:41:10, 119 s ago". The stale line is unchanged: past two minutes it reads "stale, as of 19:41:10, 2 min ago" in amber.
 
 Nothing is kept: the factory limit lives in the newest snapshot only, like the cap, so the kept minute, the 31-day history and both stores are unchanged. `BoxAgentTests` holds the thirteen-field parse, a twelve-field line and a name with a comma in it; `BoxGpuTests` holds each shape of the cell, the rule line and the as-of line at 119, 120 and 122 s; `BoxRoutesTests` posts the two figures and reads them back in the cell.
+
+## Addendum, @DATE@ (@VER@): agent version 5 carries the space keeper
+
+In plain words: the box's snapshot now says what the space keeper knows, so the card grades the main disk on the keeper's own lines (ADR-102, the addendum "a red is earned", on the box's disk).
+
+From agent version 5 each snapshot carries `space_keeper`: the keeper's `low_gb`, `high_gb` and `stop_gb`, read from the `LOW_GB, HIGH_GB, STOP_GB` line of the script its unit (spacekeeper.service) runs, so a change to the keeper's lines reaches the card without a change here; `space_low`, whether ~/media-work/status/SPACE-LOW exists; `unit_state`, the unit's ActiveState; and `free_b`, the free bytes on "/" by statvfs's f_bavail, the figure the keeper counts. A box with no keeper unit sends null, and so does every agent before version 5; the card then grades "/" on the file system lines and says the keeper's state is not read. The kept minute adds `root_free_gb` from the same figure. The figures turn live when `bash scripts/box-agent/install.sh` is run on the box. `BoxAgentTests` and `BoxRowsTests` hold it.
+

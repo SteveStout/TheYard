@@ -184,7 +184,10 @@ public static class CloudThresholds
     /// <summary>The box: swap reads amber when it is this full and the memory the kernel could free is less than the swap in use, so the box could not take it back.</summary>
     public const double BoxSwapNearlyFull = 90;
 
-    /// <summary>The box: any file system, amber at 80 per cent full and red at 90. Source: the box's own number.</summary>
+    /// <summary>
+    /// The box: a file system, amber at 80 per cent full and red at 90. Source: the box's own number. Not "/" when the snapshot
+    /// carries the space keeper's lines: the keeper holds "/" between its own lines, and BoxKeeper grades it on them.
+    /// </summary>
     public static readonly (double Amber, double Red) BoxFileSystem = (80, 90);
 
     /// <summary>The box: a temperature reads amber this many degrees under its sensor's own high mark, and red at the mark. The GPUs' row reads the box's own lines instead (BoxGpuRules).</summary>

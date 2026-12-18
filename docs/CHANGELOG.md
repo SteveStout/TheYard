@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **@VER@** (@DATE@): WickedAwsome's card on the Admin tab grades the box's main disk on the space keeper's own lines, so a disk the keeper is holding between 200 and 300 GB free reads green, and it turns red only when the keeper has run out of safe space or stopped (falsered1218 12/18/2026).
 - **1.0.5.373** (2026-12-18): The blob service card on the Admin tab no longer turns red at a typed 24,000 reads a day; it is red only at the alert's own line that already emails, read from Azure, amber when a day's reads cost more than a quarter of a dollar, and a new row shows who is reading it (falsered1218 12/18/2026).
 - **1.0.5.372** (2026-12-18): The Netlify edge card on the Admin tab no longer reads red right after 1.0.5.371: its last day's pace is counted again from the bandwidth kept at both ends, so the switch to counting web requests is not read as a day's use (falsered1218 12/18/2026).
 - **1.0.5.371** (2026-12-18): The Netlify edge card on the Admin tab now grades its credits against the 1,000 a cycle Netlify states for the account and over Netlify's own period, red only when they are heading to run out before the period ends, so the false red from a typed 300 is gone (falsered1218 12/18/2026, "most of these are false reds").
