@@ -26,7 +26,7 @@ run-name: ${{ github.event_name == 'repository_dispatch' && github.event.action 
 
 on:
   repository_dispatch:
-    # nightly: the 4:00 AM reply lane. bookkeeping: the four-hour records run (inbox, CSV, Sheet).
+    # nightly: the 4:00 AM reply lane. bookkeeping: the records run at midnight and noon Central (inbox, CSV, Sheet).
     # triage: the inbox pass's model step, the mail the Function's code could not judge.
     # leads: the leads list, LEADS.md ranked best first, when a pass harvested a lead nobody has scored.
     # jobs: the night's ranked jobs file, J:\JOBS-<date>.md, after the Function's 2 AM picker wrote its candidates.

@@ -12,14 +12,17 @@ public sealed class NightlySlotsTests
     private static DateTimeOffset At(string utc) => DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture);
 
     // #region nightly-slot-tests
-    /// <summary>A day on Central daylight time, five hours behind UTC: every slot hour and three that are not.</summary>
+    /// <summary>
+    /// A day on Central daylight time, five hours behind UTC: every slot hour, the three records hours that were dropped
+    /// (8 AM, 4 PM and 8 PM, NightlySlots.DroppedBookkeepingHours), and three hours that never were slots.
+    /// </summary>
     [Theory]
     [InlineData("2026-10-20T05:00:00Z", "bookkeeping")]
     [InlineData("2026-10-20T09:00:00Z", "nightly")]
-    [InlineData("2026-10-20T13:00:00Z", "bookkeeping")]
+    [InlineData("2026-10-20T13:00:00Z", null)]
     [InlineData("2026-10-20T17:00:00Z", "bookkeeping")]
-    [InlineData("2026-10-20T21:00:00Z", "bookkeeping")]
-    [InlineData("2026-10-21T01:00:00Z", "bookkeeping")]
+    [InlineData("2026-10-20T21:00:00Z", null)]
+    [InlineData("2026-10-21T01:00:00Z", null)]
     [InlineData("2026-10-20T08:00:00Z", null)]
     [InlineData("2026-10-20T10:00:00Z", null)]
     [InlineData("2026-10-20T18:00:00Z", null)]
@@ -42,10 +45,11 @@ public sealed class NightlySlotsTests
         Assert.Equal(slot, NightlySlots.Slot(At(utc)));
 
     [Fact]
-    public void A_day_holds_six_slots_one_of_them_the_reply_lane_and_a_part_hour_start_is_not_counted()
+    public void A_day_holds_three_slots_one_of_them_the_reply_lane_and_a_part_hour_start_is_not_counted()
     {
         var day = NightlySlots.Due(At("2026-10-20T00:00:00Z"), At("2026-10-21T00:00:00Z"));
-        Assert.Equal(6, day.Count);
+        Assert.Equal(3, day.Count);
+        Assert.Equal(new[] { At("2026-10-20T05:00:00Z"), At("2026-10-20T17:00:00Z") }, day.Where(d => d.Slot == NightlySlots.Bookkeeping).Select(d => d.At));
         Assert.Equal(new[] { At("2026-10-20T09:00:00Z") }, day.Where(d => d.Slot == NightlySlots.Reply).Select(d => d.At));
         Assert.True(day.SequenceEqual(day.OrderBy(d => d.At)), "the slots come oldest first");
         var fromHalfPast = NightlySlots.Due(At("2026-10-20T05:30:00Z"), At("2026-10-20T13:00:00Z"));
@@ -57,27 +61,28 @@ public sealed class NightlySlotsTests
     public void The_next_slot_is_strictly_after_the_moment_asked()
     {
         Assert.Equal((At("2026-10-20T09:00:00Z"), NightlySlots.Reply), NightlySlots.Next(At("2026-10-20T08:59:00Z")));
-        Assert.Equal((At("2026-10-20T13:00:00Z"), NightlySlots.Bookkeeping), NightlySlots.Next(At("2026-10-20T09:00:00Z")));
+        Assert.Equal((At("2026-10-20T17:00:00Z"), NightlySlots.Bookkeeping), NightlySlots.Next(At("2026-10-20T09:00:00Z")));
+        Assert.Equal((At("2026-10-21T05:00:00Z"), NightlySlots.Bookkeeping), NightlySlots.Next(At("2026-10-20T17:00:00Z")));
         Assert.Equal(At("2026-11-01T10:00:00Z"), NightlySlots.Next(At("2026-11-01T05:00:00Z")).At);
     }
 
     [Fact]
     public void A_slot_is_on_time_in_its_first_five_minutes_late_later_in_its_hour_and_missed_otherwise()
     {
-        var due = NightlySlots.Due(At("2026-10-20T09:00:00Z"), At("2026-10-20T18:00:00Z"));
+        var due = NightlySlots.Due(At("2026-10-20T09:00:00Z"), At("2026-10-21T06:00:00Z"));
         (DateTimeOffset, double)[] executions =
         [
             (At("2026-10-20T08:55:00Z"), 1),
             (At("2026-10-20T09:00:00Z"), 1),
-            (At("2026-10-20T13:00:00Z"), 0),
-            (At("2026-10-20T13:20:00Z"), 2),
-            (At("2026-10-20T18:00:00Z"), 1),
+            (At("2026-10-20T17:00:00Z"), 0),
+            (At("2026-10-20T17:20:00Z"), 2),
+            (At("2026-10-21T06:00:00Z"), 1),
         ];
         var tally = NightlySlots.Tally(due, executions);
         Assert.Equal(new SlotTally(3, 1, 1, 1), tally);
         Assert.Equal(33.3, tally.OnTimePercent);
-        Assert.Equal((NightlySlots.Late, (DateTimeOffset?)At("2026-10-20T13:20:00Z")), NightlySlots.Judge(At("2026-10-20T13:00:00Z"), executions));
-        Assert.Equal((NightlySlots.Missed, (DateTimeOffset?)null), NightlySlots.Judge(At("2026-10-20T17:00:00Z"), executions));
+        Assert.Equal((NightlySlots.Late, (DateTimeOffset?)At("2026-10-20T17:20:00Z")), NightlySlots.Judge(At("2026-10-20T17:00:00Z"), executions));
+        Assert.Equal((NightlySlots.Missed, (DateTimeOffset?)null), NightlySlots.Judge(At("2026-10-21T05:00:00Z"), executions));
         Assert.Null(NightlySlots.Tally([], executions).OnTimePercent);
     }
 
@@ -115,6 +120,20 @@ public sealed class NightlySlotsTests
         Assert.Contains("<Compile Include=\"..\\..\\api\\TheYard.Domain\\Features\\Admin\\NightlySlots.cs\" Link=\"NightlySlots.cs\" />", project, StringComparison.Ordinal);
     }
     // #endregion nightly-slot-tests
+
+    /// <summary>
+    /// The records run keeps midnight and noon only; the three hours it gave up are one named set, so putting them back
+    /// is one word: the set emptied, or its hours moved into the kept set.
+    /// </summary>
+    [Fact]
+    public void The_records_run_keeps_midnight_and_noon_and_names_the_hours_it_dropped()
+    {
+        Assert.Equal(new[] { 0, 12 }, NightlySlots.BookkeepingHours.Order());
+        Assert.Equal(new[] { 8, 16, 20 }, NightlySlots.DroppedBookkeepingHours.Order());
+        Assert.Empty(NightlySlots.BookkeepingHours.Intersect(NightlySlots.DroppedBookkeepingHours));
+        Assert.Equal("midnight and noon", NightlySlots.BookkeepingWords);
+        Assert.All(Enumerable.Range(0, 6).Select(i => i * 4), h => Assert.True(NightlySlots.BookkeepingHours.Contains(h) || NightlySlots.DroppedBookkeepingHours.Contains(h) || h == 4));
+    }
 
     /// <summary>The grace's edge, by the second: a firing at 4:59 past the slot is on time, at 5:00 it is late.</summary>
     [Theory]

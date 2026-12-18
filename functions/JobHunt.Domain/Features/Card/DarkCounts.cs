@@ -96,6 +96,21 @@ public static partial class DarkCounts
     public static string Head(string? text, DateTimeOffset now, long booked) =>
         Report(text, now) is { } report ? $"{Line(text, now, booked)}\n\n{report}" : Line(text, now, booked);
 
+    /// <summary>Each lane's "yesterday n/target" from the count file, by the lane's key; empty when the file is missing.</summary>
+    /// <param name="text">The count file's text, or null when it is not on the share.</param>
+    public static IReadOnlyDictionary<string, (long N, string Cap)> Counts(string? text) =>
+        Count().Matches(text ?? string.Empty).GroupBy(m => m.Groups["lane"].Value, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => (long.Parse(g.First().Groups["n"].Value, CultureInfo.InvariantCulture), g.First().Groups["cap"].Value), StringComparer.Ordinal);
+
+    /// <summary>The "SUPPLY 0: &lt;lane&gt; (&lt;why&gt;)" lines dark_lanes.py writes for a sending lane whose run had nothing it could send, by lane.</summary>
+    /// <param name="text">The count file's text, or null when it is not on the share.</param>
+    public static IReadOnlyDictionary<string, string> Supply(string? text) =>
+        SupplyLine().Matches(text ?? string.Empty).GroupBy(m => m.Groups["lane"].Value, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().Groups["why"].Value.Trim(), StringComparer.Ordinal);
+
+    [GeneratedRegex(@"^SUPPLY 0: (?<lane>[a-z]+) \((?<why>[^\r\n]*)\)\s*$", RegexOptions.Multiline)]
+    private static partial Regex SupplyLine();
+
     [GeneratedRegex(@"^# DARK COUNTS, written by dark_lanes\.py (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", RegexOptions.Multiline)]
     private static partial Regex WrittenLine();
 

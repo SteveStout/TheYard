@@ -92,6 +92,12 @@ public sealed record TodayInputs(
     /// <summary>The reply screen's lines of yesterday and today (TodayScreened.Path), for the card's closing tally, or empty.</summary>
     public string Screened { get; init; } = "";
 
+    /// <summary>The health lines' sources (TodayHealth), or null when they were not read, which draws no health section.</summary>
+    public HealthReads? Health { get; init; }
+
+    /// <summary>dispatch/INTERVIEW-DAYS.txt as its days (TodayInterview), none when the file is not there.</summary>
+    public NoEmailDays InterviewDays { get; init; } = NoEmailDays.None;
+
     /// <summary>The decided nos' sent lines of yesterday and today (TodayDeclines.Path), for the tally under the last block, or empty.</summary>
     public string Declines { get; init; } = "";
 }

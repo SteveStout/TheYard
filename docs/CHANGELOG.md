@@ -16,6 +16,7 @@ This page has one entry for every version that shipped, newest first. Each entry
 
 What that is worth: a developer can find when any behaviour changed and which record explains it, and the organization gets a release history that matches what is running, version for version.
 
+- **1.0.5.370** (2026-12-18): The job hunt's morning card now puts what needs Steve first, then one health line for each nightly process, and moves the rest to a CARD-MORE.md file so it stays inside 15 minutes; it also shrinks to the interview on an interview day, the records run fires at midnight and noon only, and the pounce hands at most 8 roles a day to the box (stable1218 12/18/2026, the dropped records hours back in a word).
 - **1.0.5.369** (2026-12-18): A blog post's full text, its slides and its heading now run the whole width of the page at a desk, with no blank strip beside them under the author's cards.
 - **1.0.5.368** (2026-12-18): The job hunt's night board scan check now catches a short night when the 1 AM scan wrote no line, and counts a board read twice only once.
 - **1.0.5.367** (2026-12-18): The job hunt's morning card stops listing a LinkedIn reply draft once Steve has answered that person on LinkedIn himself, read from the 6 AM program's conversation reads.

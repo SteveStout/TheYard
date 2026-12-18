@@ -8,7 +8,7 @@ namespace JobHunt.Infrastructure.Features.Card;
 /// carried rejection reads name, and the drafts held items keep (with the DO-NOT-SEND note and the .gate.md beside each), the dispatcher's STATUS.md,
 /// LEFT-FOR-STEVE.md, ANSWERED.md, WALLS.md and DECISION.md, the day's APPLY-ESSAYS file, TODAY.md as it stands, and
 /// the next 72 hours of the calendar with each call's must-answers line from its company's NOTES file, and the week's
-/// funnel line from nightly/funnel.log through yesterday with the senior third's line under it (SeniorShare), the SENT YESTERDAY counts from dispatch/DARK-COUNTS.md, and the DARK lines of dispatch/NOT-WORKING.md. A file that is
+/// funnel line from nightly/funnel.log through yesterday with the senior third's line under it (SeniorShare), the SENT YESTERDAY counts from dispatch/DARK-COUNTS.md, the DARK lines of dispatch/NOT-WORKING.md, the health lines' sources (TodayHealthSource), dispatch/INTERVIEW-DAYS.txt, and the CARD-MORE.md the last card named, read as part of it. A file that is
 /// not there reads as empty; the card says so where it matters.
 /// </summary>
 public sealed partial class TodayCardSource(IShareReader store, IHttpClientFactory http, TimeProvider time)
@@ -40,6 +40,11 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             queue = queue.Length > 0 ? queue + "\n" + followUps : followUps;
         }
         string previous = await TextAsync(TodayCard.Path, ct);
+        // What the last card moved to its CARD-MORE.md (its rejection reads among it) is carried as if it stood in the card.
+        if (TodayCard.MoreOf(previous) is { } more)
+        {
+            previous += "\n\n" + await TextAsync(more, ct);
+        }
         var drafts = new Dictionary<string, string>(StringComparer.Ordinal);
         var doNotSend = new HashSet<string>(StringComparer.Ordinal);
         var gates = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -104,6 +109,8 @@ public sealed partial class TodayCardSource(IShareReader store, IHttpClientFacto
             LinkedIn = await LinkedInAsync(ct),
             Screened = await TextAsync(TodayScreened.Path(yesterday), ct) + await TextAsync(TodayScreened.Path(DateOnly.FromDateTime(local)), ct),
             Declines = await TextAsync(TodayDeclines.Path(yesterday), ct) + await TextAsync(TodayDeclines.Path(DateOnly.FromDateTime(local)), ct),
+            Health = await new TodayHealthSource(store).ReadAsync(local, ct),
+            InterviewDays = await store.ExistsAsync(TodayInterview.Path, ct) ? NoEmailDays.Parse(await TextAsync(TodayInterview.Path, ct)) : NoEmailDays.None,
         };
     }
 

@@ -6,13 +6,13 @@ namespace JobHunt.Functions;
 // #region summary
 /// <summary>
 /// Dispatches the GitHub runs. At 2:00 AM Central: the night's picker writes the candidates file, then the jobs
-/// lane. At 4:00 AM Central: the share snapshot, the night's opening bookend, then the reply lane. Every other four
-/// hours: the records run, which opens and closes its own bookend.
+/// lane. At 4:00 AM Central: the share snapshot, the night's opening bookend, then the reply lane. At midnight and noon
+/// Central (NightlySlots.BookkeepingHours): the records run, which opens and closes its own bookend.
 /// </summary>
 // #endregion summary
 /// <remarks>
 /// The job hunt's clock, every hour on the hour (UTC). At 4:00 AM Central: the share snapshot,
-/// the night's opening bookend, then the reply lane. Every other four hours: the records run,
+/// the night's opening bookend, then the reply lane. At midnight and noon: the records run,
 /// which opens and closes its own bookend. NIGHTLY_ANY_HOUR=on lets a hand run through as the
 /// 4:00 AM slot; it is off otherwise. The 2 o'clock hour is not a slot: the picker (JobsPick) reads the postings and
 /// the tracker over CAMPAIGN_SQL, or the alert leads and the share's CSV without it, writes

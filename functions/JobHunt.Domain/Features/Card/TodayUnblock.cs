@@ -55,6 +55,12 @@ public static partial class TodayUnblock
         return top.Count == 0 ? head : head + string.Concat(top.Select(l => $"- {l}\n")) + "\n";
     }
 
+    /// <summary>The n of the list's "UNBLOCK: n applications need you" line, or null when the list has none.</summary>
+    /// <param name="list">The list's text.</param>
+    public static int? Count(string? list) =>
+        (list ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Select(l => CountLine().Match(l)).FirstOrDefault(m => m.Success) is { } m
+            ? int.Parse(m.Groups["n"].Value, CultureInfo.InvariantCulture) : null;
+
     /// <summary>The rows, highest band first.</summary>
     /// <param name="jobs">The newest JOBS-&lt;date&gt;.md text.</param>
     /// <param name="tracker">The tracker's rows.</param>
