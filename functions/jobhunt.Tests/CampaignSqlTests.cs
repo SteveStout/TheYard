@@ -62,6 +62,26 @@ public sealed partial class CampaignSqlTests
             .Select(field => (field.Name, (string)field.GetRawConstantValue()!));
 
     [Fact]
+    public void An_application_with_no_named_person_is_asked_by_its_company_s_domain_when_the_book_names_the_company_whole()
+    {
+        string sql = Statements().Single(s => s.Name == "LeaderTargets").Sql;
+        string applied = sql[..sql.IndexOf("UNION ALL", StringComparison.Ordinal)];
+        Assert.DoesNotContain("CAST(NULL AS nvarchar(253)) AS [Key]", applied, StringComparison.Ordinal);
+        Assert.Contains("CHARINDEX(N' | ' + o.[Company] + N' | ', N' | ' + c.[Names] + N' | ') > 0", applied, StringComparison.Ordinal);
+        Assert.Contains("c.[DoNotEmail] = 0", applied, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_fill_writes_only_an_empty_clause_on_an_open_lead_and_reads_only_leads_never_emailed()
+    {
+        string fill = Statements().Single(s => s.Name == "FillClause").Sql;
+        Assert.Contains("WHERE [Id] = @id AND [WhatTheyDo] = N'' AND [Blocked] IS NULL", fill, StringComparison.Ordinal);
+        string waiting = Statements().Single(s => s.Name == "WaitingClauses").Sql;
+        Assert.Contains("l.[Blocked] IS NULL AND l.[WhatTheyDo] = N'' AND l.[ContactEmail] IS NOT NULL", waiting, StringComparison.Ordinal);
+        Assert.Contains("e.[LeadId] = l.[Id] AND e.[Shadow] = 0", waiting, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Every_column_a_statement_names_is_declared_by_the_sql_project()
     {
         var tables = Tables();

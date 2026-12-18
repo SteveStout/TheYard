@@ -72,6 +72,16 @@ public static class CampaignCheck
         {
             return (CampaignVerdict.Hold(CampaignSend.SharedBoxWaits), null, false);
         }
+        // A cold note goes to the engineering leader the search aimed at (RULE 73), never to a partners, sales or field title.
+        if (lead.Track == 'B' && LeaderTitles.IsCustomerFacing(lead.ContactTitle))
+        {
+            return (CampaignVerdict.Hold(LeaderTitles.NotALeader), null, false);
+        }
+        // The domain search knows no company size, so a CTO or CEO it named is held: RULE 73 reads an unknown size as 200 and up.
+        if (LeaderTitles.IsDomainSearchRow(lead.CreatedBy) && LeaderTitles.IsChief(lead.ContactTitle))
+        {
+            return (CampaignVerdict.Hold(LeaderTitles.ChiefUnknownSize), null, false);
+        }
         // A posted lead before its application waits on its Day 2 (PostedFeed.DayTwo); every other Track A lead on its seven days.
         string? wait = lead.Track != 'A' ? null : PostedFeed.IsPosted(lead.CreatedBy) && lead.AppliedAt is null ? PostedFeed.DayTwo(lead, master, today).Hold
             : AppliedWhen.Check(lead.AppliedAt, now) is { Allowed: false } applied ? applied.Reason : null;

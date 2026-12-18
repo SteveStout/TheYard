@@ -177,8 +177,12 @@ internal static class CampaignSql
     // The domain search's targets (LeaderSearch), in its order. Kind 0: the week's applications the outcomes pass read with no
     // manager touch (OutreachArm applied_only) and no Track A lead at the company; kind 1: a .NET posting in the board scan's last
     // 14 days and no lead in 30, with the posting's link; kind 2: a company with leads, none with a person's address, no send in 30.
+    // An application's company is asked by its domain when the book names it (one of its Names is the application's company,
+    // whole), so the finder searches the domain and a leader at another domain is dropped; else by its name as before.
     internal const string LeaderTargets = """
-        SELECT 0 AS [Kind], o.[Company], CAST(NULL AS nvarchar(253)) AS [Key], o.[RoleTitle], CAST(NULL AS nvarchar(500)) AS [Url], o.[FirstContact] AS [Day], o.[OpportunityId] AS [Id]
+        SELECT 0 AS [Kind], o.[Company],
+               (SELECT TOP 1 c.[Key] FROM [campaign].[Companies] c WHERE c.[DoNotEmail] = 0
+                AND CHARINDEX(N' | ' + o.[Company] + N' | ', N' | ' + c.[Names] + N' | ') > 0 ORDER BY c.[Id]) AS [Key], o.[RoleTitle], CAST(NULL AS nvarchar(500)) AS [Url], o.[FirstContact] AS [Day], o.[OpportunityId] AS [Id]
         FROM [jobhunt].[Opportunity] o
         WHERE o.[OutreachArm] = 'applied_only' AND o.[FirstContact] >= @week
           AND NOT EXISTS (SELECT 1 FROM [campaign].[Leads] l WHERE l.[Track] = 'A' AND l.[AppliedAt] >= @weekAt AND l.[Company] = o.[Company])
@@ -197,6 +201,21 @@ internal static class CampaignSql
                           AND NOT (CHARINDEX('@', l.[ContactEmail]) > 1 AND LEFT(l.[ContactEmail], CHARINDEX('@', l.[ContactEmail]) - 1) IN (SELECT [value] FROM STRING_SPLIT(@boxes, ','))))
           AND NOT EXISTS (SELECT 1 FROM [campaign].[EmailsSent] e WHERE e.[Key] = c.[Key] AND e.[Shadow] = 0 AND e.[CentralDay] >= @monthDay)
         ORDER BY [Kind], [Day], [Id]
+        """;
+
+    // The leads the WhatTheyDo fill reads (WhatTheyDoFill): open, an address, no real email, an empty clause, each with the
+    // clauses the company's other leads carry, newest first, one row a pair.
+    internal const string WaitingClauses = """
+        SELECT l.[Id], l.[Company], c.[Key], c.[Names], s.[Id] AS [OtherId], s.[WhatTheyDo] AS [OtherClause]
+        FROM [campaign].[Leads] l JOIN [campaign].[Companies] c ON c.[Id] = l.[CompanyId]
+        LEFT JOIN [campaign].[Leads] s ON s.[CompanyId] = l.[CompanyId] AND s.[Id] <> l.[Id] AND LEN(s.[WhatTheyDo]) > 0
+        WHERE l.[Blocked] IS NULL AND l.[WhatTheyDo] = N'' AND l.[ContactEmail] IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM [campaign].[EmailsSent] e WHERE e.[LeadId] = l.[Id] AND e.[Shadow] = 0)
+        ORDER BY l.[CreatedAt], l.[Id], s.[Id] DESC
+        """;
+
+    internal const string FillClause = """
+        UPDATE [campaign].[Leads] SET [WhatTheyDo] = @clause, [UpdatedAt] = @at WHERE [Id] = @id AND [WhatTheyDo] = N'' AND [Blocked] IS NULL
         """;
 
     internal const string LeaderPosting = """
