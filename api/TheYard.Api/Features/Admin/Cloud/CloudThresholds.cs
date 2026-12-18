@@ -71,6 +71,14 @@ public static class CloudThresholds
     /// </summary>
     public const double EdgeRequestCreditsPerBandwidthCredit = 0.589;
 
+    /// <summary>
+    /// The blob service: the last twenty-four hours' reads, at the read price Azure's retail price list states, past which
+    /// the reading row is amber, in dollars a day. Source: the share card's own amber line, listings that add about a
+    /// quarter of a dollar a day (ShareCard.WalkingListings); one priced line for both storage cards (ADR-102, the
+    /// addendum "a red is earned", on the blob service).
+    /// </summary>
+    public const double BlobReadDollarsADay = 0.25;
+
     /// <summary>The Netlify edge: cache misses of the sampled pages, amber at 50 and red at 80.</summary>
     public static readonly (double Amber, double Red) EdgeMisses = (50, 80);
 

@@ -102,7 +102,7 @@ public sealed partial class StorageCardTests
             facts[key] = value;
         }
         var share = ShareCard.View(Inputs(100, facts)).Rows.Single(r => r.Key == "cost");
-        var blob = BlobCard.View(Inputs(1, facts), new BlobLines(1e9, 1.8e9, 24_000)).Rows.Single(r => r.Key == "cost");
+        var blob = BlobCard.View(Inputs(1, facts), new BlobLines(1e9, 1.8e9)).Rows.Single(r => r.Key == "cost");
         Assert.All([share, blob], row => Assert.Equal("not read yet", row.Answer));
         Assert.All([share, blob], row => Assert.DoesNotContain("$0.00", string.Concat(row.Detail.Select(d => d.Text)), StringComparison.Ordinal));
 
@@ -114,7 +114,7 @@ public sealed partial class StorageCardTests
         Assert.False(read.ContainsKey("cost_month"));
         var missing = ShareCard.View(Inputs(100, new Dictionary<string, string?>(ShareFacts()) { [ShareKeeping.CostMissing] = "yes" })).Rows.Single(r => r.Key == "cost");
         Assert.Equal(("not on the bill yet", ShareKeeping.CostMissingWords), (missing.Answer, missing.Detail[0].Text));
-        var blobMissing = BlobCard.View(Inputs(1, new Dictionary<string, string?> { ["public_access"] = "none", [ShareKeeping.CostMissing] = "yes" }), new BlobLines(1e9, 1.8e9, 24_000)).Rows.Single(r => r.Key == "cost");
+        var blobMissing = BlobCard.View(Inputs(1, new Dictionary<string, string?> { ["public_access"] = "none", [ShareKeeping.CostMissing] = "yes" }), new BlobLines(1e9, 1.8e9)).Rows.Single(r => r.Key == "cost");
         Assert.Equal(("not on the bill yet", ShareKeeping.CostMissingWords), (blobMissing.Answer, blobMissing.Detail[0].Text));
 
         // The account's own line is the month, summed from its days.
@@ -124,16 +124,14 @@ public sealed partial class StorageCardTests
     }
 
     [Fact]
-    public void The_blob_read_line_counts_every_read_but_the_Functions_host_s_own_account_key()
+    public void The_blob_reads_count_every_read_but_the_Functions_host_s_own_account_key()
     {
         // 25 October 14:20 CDT, read by authentication: a day's GetBlob were the account key's alone (the Functions host's
-        // timers, leases and package) and the site's identity's were 0, while the card stood red at "today 32,637"
-        // against a line meant for the blog's pictures.
+        // timers, leases and package) and the site's identity's were 0. The priced figure still leaves the key out.
         Assert.Equal("ApiName eq 'GetBlob' and Authentication ne 'AccountKey'", BlobCard.ReadFilter);
         Assert.Equal(BlobCard.ReadFilter, BlobCard.Metrics.Single(metric => metric.Reading == "reads").Filter);
-        var line = BlobCard.View(Inputs(1, new Dictionary<string, string?> { ["public_access"] = "none" }), new BlobLines(1e9, 1.8e9, 24_000))
-            .Readout.Lines.Single(l => l.Label == "The read line");
-        Assert.EndsWith("the Functions host's own reads, by the account key, are left out", line.Value, StringComparison.Ordinal);
+        var row = BlobCard.View(Inputs(1, new Dictionary<string, string?> { ["public_access"] = "none" }), new BlobLines(1e9, 1.8e9)).Rows.Single(r => r.Key == "reading");
+        Assert.Contains(row.Detail, d => d.Text.EndsWith("the Functions host's own reads, by the account key, are left out of the priced figure", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -153,7 +151,7 @@ public sealed partial class StorageCardTests
     [Fact]
     public void The_blob_card_s_second_dial_is_total_egress_read_against_no_limit_and_never_graded()
     {
-        var card = BlobCard.View(Inputs(1, new Dictionary<string, string?> { ["public_access"] = "none", ["egress_month_bytes"] = "154647492023" }), new BlobLines(1e9, 1.8e9, 24_000));
+        var card = BlobCard.View(Inputs(1, new Dictionary<string, string?> { ["public_access"] = "none", ["egress_month_bytes"] = "154647492023" }), new BlobLines(1e9, 1.8e9));
         var dial = card.Dials[1];
 
         Assert.Equal(("Blob total egress this month", "154.65 GB"), (dial.Name, dial.Big));
@@ -192,7 +190,7 @@ public sealed partial class StorageCardTests
     [Fact]
     public void The_blob_card_names_the_hosts_picture_cache_at_the_blog_slices_own_cap()
     {
-        var card = BlobCard.View(Inputs(1, new Dictionary<string, string?> { ["public_access"] = "none" }), new BlobLines(1e9, 1.8e9, 24_000));
+        var card = BlobCard.View(Inputs(1, new Dictionary<string, string?> { ["public_access"] = "none" }), new BlobLines(1e9, 1.8e9));
 
         Assert.Equal(TheYard.Api.Features.Blog.CachedBlogImages.MaxBytes, BlobCard.HostCacheMegabytes * 1024 * 1024);
         Assert.Equal("32 MB of the host's memory, a picture kept a day once it is asked for", card.Readout.Lines.Single(l => l.Label == "Cache in the host").Value);
@@ -231,7 +229,7 @@ public sealed partial class StorageCardTests
     public void Every_row_and_line_on_both_storage_cards_names_its_source()
     {
         var share = ShareCard.View(Inputs(100, ShareFacts()));
-        var blob = BlobCard.View(Inputs(100, new Dictionary<string, string?> { ["public_access"] = "none" }), new BlobLines(1e9, 1.8e9, 24_000));
+        var blob = BlobCard.View(Inputs(100, new Dictionary<string, string?> { ["public_access"] = "none" }), new BlobLines(1e9, 1.8e9));
 
         foreach (var card in new[] { share, blob })
         {
@@ -243,7 +241,7 @@ public sealed partial class StorageCardTests
     [Fact]
     public void The_blob_service_says_no_pictures_yet_and_is_red_when_anything_is_public()
     {
-        var lines = new BlobLines(1e9, 1.8e9, 24_000);
+        var lines = new BlobLines(1e9, 1.8e9);
         var quiet = BlobCard.View(Inputs(1, new Dictionary<string, string?> { ["public_access"] = "none", ["container_count"] = "1" }), lines);
         Assert.Equal("no pictures yet", quiet.Rows.Single(r => r.Key == "last").Answer);
         Assert.Equal("none yet", quiet.Dials[0].Big);

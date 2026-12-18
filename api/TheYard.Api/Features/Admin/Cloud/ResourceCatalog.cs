@@ -111,7 +111,7 @@ public static class ResourceCatalog
                     storage.ShareHourAsync, ShareCard.View, SpecSource: "Azure Resource Manager", KindPrefix: "share-"),
                 new("blob", "plan", storage.Names.Storage, ReadingsOf(BlobCard.Metrics),
                     (from, to, version, cancellation) => storage.MinutesAsync("blobServices", BlobCard.Metrics, from, to, version, cancellation),
-                    storage.BlobHourAsync, inputs => BlobCard.View(inputs, blobLines ?? new BlobLines(1_000_000_000, 1_800_000_000, 24_000)), SpecSource: "Azure Resource Manager", KindPrefix: "blob-"),
+                    storage.BlobHourAsync, inputs => BlobCard.View(inputs, blobLines ?? new BlobLines(1_000_000_000, 1_800_000_000)), SpecSource: "Azure Resource Manager", KindPrefix: "blob-"),
             ],
             // #endregion storage-cards
             new("mail", "mail", names.Mail, MailCard.Readings, Monitor(MailType, names.Mail, MailCard.Metrics),

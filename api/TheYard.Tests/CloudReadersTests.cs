@@ -65,6 +65,14 @@ internal sealed class RecordedCloud : HttpMessageHandler
             "api.github.com" => Json(Workflow),
             FunctionHost => Json(new { merger = new { ok = true, written = 9, read = 42, at = "2026-10-18T20:55:00Z" }, switches = new { EMAIL_CAMPAIGN = "off" } }),
             "stjobhuntss.blob.core.windows.net" => Listing(uri),
+            "prices.azure.com" => Json(new
+            {
+                Items = new object[]
+                {
+                    new { productName = "Blob Storage", skuName = "Hot LRS", meterName = "Hot Read Operations", armRegionName = "westus3", retailPrice = 0.005, unitOfMeasure = "10K", type = "Consumption" },
+                    new { productName = "General Block Blob v2", skuName = "Hot LRS", meterName = "Hot Read Operations", armRegionName = "westus3", retailPrice = 0.004, unitOfMeasure = "10K", type = "Consumption" },
+                },
+            }),
             "stevenstout.biz" => JustPurged ? Purged(uri, Asked.Count(a => a == uri.ToString())) : Edge(uri),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
         };
@@ -154,6 +162,8 @@ internal sealed class RecordedCloud : HttpMessageHandler
             ShareOfAccount => Json(new { name = "jobhunt", properties = new { accessTier = "TransactionOptimized", shareQuota = 100, shareUsageBytes = 29_000_000_000L } }),
             JobHunt + "/providers/Microsoft.Insights/metricAlerts/alert-jobhunt-share-transactions" =>
                 Json(new { properties = new { enabled = true, criteria = new { allOf = new[] { new { threshold = 20_000 } } } } }),
+            JobHunt + "/providers/Microsoft.Insights/metricAlerts/alert-jobhunt-blob-transactions" =>
+                Json(new { properties = new { enabled = true, criteria = new { allOf = new[] { new { threshold = 25_000 } } } } }),
             Storage + "/fileServices/default/providers/Microsoft.Insights/diagnosticSettings" => Json(new { value = new[] { new { name = "to-log-analytics" } } }),
             Storage + "/blobServices/default/containers" => Json(new
             {
@@ -488,7 +498,7 @@ public sealed class CloudReadersTests
         var network = new NetworkSource(new NetworkCounts(new NetworkCountsRead(true, null, [(new DateOnly(2026, 10, 26), 2)], new Dictionary<string, int>(StringComparer.Ordinal) { ["Open"] = 3, ["Drafted"] = 1 })),
             _ => Task.FromResult<string?>(RecordedCloud.FunctionHost), _ => Task.FromResult<(string, string?)?>((RecordedCloud.Sql, "tenant-1")), "campaign-db");
         var cards = ResourceCatalog.Cards(azure, directory, edge ?? new NetlifyEdge("netlify-token", "theyard-edge", new Uri("https://stevenstout.biz")), (7, "StandingPerVehicle"), Names,
-                sqlSite: null, nightly: nightly, planHour: null, claude: claude, storage: storage, blobLines: new BlobLines(1_000_000_000, 1_800_000_000, 24_000), campaign: campaign, network: network)
+                sqlSite: null, nightly: nightly, planHour: null, claude: claude, storage: storage, blobLines: new BlobLines(1_000_000_000, 1_800_000_000), campaign: campaign, network: network)
             .Select(card => (card, (IResourceHistory)new MemoryResourceHistory("no document store in the test")))
             .ToList();
         var recorder = new CloudRecorder(cards, Build, TimeProvider.System, NullLogger<CloudRecorder>.Instance);
@@ -540,6 +550,28 @@ public sealed class CloudReadersTests
         Assert.Contains(alsoExpected, text, StringComparison.Ordinal);
         // Nothing the card draws is a swallowed exception: a row that could not be read says so in words.
         Assert.DoesNotContain("Exception", text, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The blob card's red is the alert's own line and its amber is priced at the read price Azure's retail price list
+    /// states for the account's tier, redundancy and region, the block blob product's row: both read here, neither typed
+    /// (ADR-102, the addendum "a red is earned", on the blob service).
+    /// </summary>
+    [Fact]
+    public async Task The_blob_card_reads_its_alert_s_line_and_its_read_price_from_their_sources()
+    {
+        var cloud = new RecordedCloud();
+        using var route = OutboundHttp.RouteTo(cloud);
+        var (reader, _, _) = Cards();
+
+        var report = await reader.ReadAsync("blob", "24h", CancellationToken.None);
+        await reader.ReadAsync("blob", "24h", CancellationToken.None);
+        var reading = report.Rows.Single(r => r.Key == "reading");
+
+        Assert.Contains(reading.Detail, d => d.Text.Contains("red at the alert's line of 25,000 an hour (alert-jobhunt-blob-transactions", StringComparison.Ordinal));
+        Assert.Equal("$0.004 per 10,000 reads, Hot Read Operations, Hot LRS, westus3, read " + DateTimeOffset.UtcNow.ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture), report.Readout.Lines.Single(l => l.Label == "Read price").Value);
+        Assert.Contains("skuName eq 'Hot LRS' and meterName eq 'Hot Read Operations'", Uri.UnescapeDataString(cloud.Asked.First(a => a.Contains("prices.azure.com", StringComparison.Ordinal))), StringComparison.Ordinal);
+        Assert.Equal(1, cloud.Asked.Count(a => a.Contains("prices.azure.com", StringComparison.Ordinal)));
     }
 
     /// <summary>
