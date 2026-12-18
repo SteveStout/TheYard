@@ -1,0 +1,46 @@
+// The evidence line on every part that reads amber or red (ADR: One frame for every resource, the addendum "a red is
+// earned", on the evidence lines): the action and where its line comes from, read from CardRules, in the slot the part
+// already has. Words only; a part whose card wrote its own "Needs ..." line keeps it.
+using System.Globalization;
+
+namespace TheYard.Api.Features.Admin.Cloud;
+
+/// <summary>Adds each warning or alarm part's action and line, from the rules table, to the words it already carries.</summary>
+public static class CardEvidence
+{
+    private const string Needs = "Needs ";
+    private static readonly TimeZoneInfo Central = TimeZoneInfo.FindSystemTimeZoneById(NightlySlots.ZoneId);
+
+    /// <summary>The card's report with every warning or alarm row, dial and readout line carrying its evidence; a part with no rule is left as it was.</summary>
+    /// <param name="view">The completed report.</param>
+    /// <param name="key">The card's key on the rail.</param>
+    public static CloudReport Attach(CloudReport view, string key)
+    {
+        string read = TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeMilliseconds(view.AsOfMs), Central).ToString("HH:mm", CultureInfo.InvariantCulture);
+        return view with
+        {
+            Dials = [.. view.Dials.Select(dial => Lit(dial.Tone) && !dial.Absolute.Contains(Needs, StringComparison.Ordinal) && Rule(key, dial.Name) is { } rule
+                ? dial with { Absolute = $"{dial.Absolute} · {Words(rule, read)}" } : dial)],
+            Rows = [.. view.Rows.Select(row => Lit(row.Tone) && !row.Detail.Any(line => line.Text.StartsWith(Needs, StringComparison.Ordinal)) && Rule(key, row.Key) is { } rule
+                ? row with { Detail = [.. row.Detail, new CloudLink(Words(rule, read), null)] } : row)],
+            Readout = view.Readout with
+            {
+                Lines = [.. view.Readout.Lines.Select(line => Lit(line.Tone) && !line.Value.Contains(Needs, StringComparison.Ordinal) && Rule(key, line.Label) is { } rule
+                    ? line with { Value = $"{line.Value} · {Words(rule, read)}" } : line)],
+            },
+        };
+    }
+
+    /// <summary>The first rule on the card that names the part among its parts, or null.</summary>
+    /// <param name="key">The card's key.</param>
+    /// <param name="part">The dial's name, the row's key or the readout line's label.</param>
+    public static CardRule? Rule(string key, string part) =>
+        CardRules.All.FirstOrDefault(rule => rule.Card == key && rule.Level != "limit" && rule.Part.Split(" | ").Contains(part, StringComparer.Ordinal));
+
+    /// <summary>The evidence: the action, where the line comes from and when the card was read, Central time.</summary>
+    /// <param name="rule">The part's rule.</param>
+    /// <param name="read">The read's time, "HH:mm".</param>
+    public static string Words(CardRule rule, string read) => $"{rule.Action} (the line: {rule.LimitFrom}; read {read} Central)";
+
+    private static bool Lit(string tone) => tone is "warning" or "alarm";
+}

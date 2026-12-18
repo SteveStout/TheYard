@@ -86,4 +86,43 @@ public sealed class CardContractTests(WebApplicationFactory<Program> factory) : 
         Assert.Equal("unread", old.Tone);
         Assert.Equal("amber", warned.Tone);
     }
+
+    /// <summary>Every reading at ten million for fifteen minutes: every line a reading can cross, crossed.</summary>
+    private static ResourceCardInputs Loud(ResourceCard card)
+    {
+        var values = card.Readings.ToDictionary(reading => reading, _ => (double?)10_000_000, StringComparer.Ordinal);
+        var lastHour = Enumerable.Range(0, 15).Select(i => new ResourceMinute(Now.AddMinutes(i - 15), values, "test")).ToList();
+        var buckets = new List<ResourceBucket> { new(Now.AddMinutes(-15), 15, values, values, values, "test") };
+        return new ResourceCardInputs("24h", TimeSpan.FromHours(24), Now, new PlanHistoryAvailability(true, "kept in the test"), lastHour, buckets, buckets, [], null);
+    }
+
+    /// <summary>
+    /// A part at warning or alarm carries its action ("Needs Steve: ..." or "Needs nobody: ...") and where its line comes
+    /// from, in the slot it already has (ADR-102, the addendum "a red is earned", on the evidence lines): built at the loud
+    /// fixture, every part a reading lights; the cards graded on hourly facts hold theirs at their own fixtures.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Keys))]
+    public void Every_part_at_warning_or_alarm_carries_its_action_and_its_line(string key)
+    {
+        var card = Card(key);
+        var view = CardEvidence.Attach(CardFrame.Complete(card.View(Loud(card)) with { ReadAgeSeconds = 30 }, card.SpecSource, card.Hourly), key);
+        static bool Lit(string tone) => tone is "warning" or "alarm";
+
+        Assert.All(view.Dials.Where(dial => Lit(dial.Tone)), dial => Assert.Contains("Needs ", dial.Absolute, StringComparison.Ordinal));
+        Assert.All(view.Rows.Where(row => Lit(row.Tone)), row => Assert.Contains(row.Detail, line => line.Text.StartsWith("Needs ", StringComparison.Ordinal)));
+        Assert.All(view.Readout.Lines.Where(line => Lit(line.Tone)), line => Assert.Contains("Needs ", line.Value, StringComparison.Ordinal));
+    }
+
+    /// <summary>Every part a rule names is a dial, a row or a readout line its card draws, so a renamed part is red here and not a rule that silently stops applying.</summary>
+    [Theory]
+    [MemberData(nameof(Keys))]
+    public void Every_part_the_rules_table_names_is_on_its_card(string key)
+    {
+        var card = Card(key);
+        var view = CardFrame.Complete(card.View(Quiet(card, 15)), card.SpecSource, card.Hourly);
+        var parts = view.Dials.Select(dial => dial.Name).Concat(view.Rows.Select(row => row.Key)).Concat(view.Readout.Lines.Select(line => line.Label)).ToHashSet(StringComparer.Ordinal);
+
+        Assert.All(CardRules.All.Where(rule => rule.Card == key).SelectMany(rule => rule.Part.Split(" | ")), part => Assert.Contains(part, parts));
+    }
 }

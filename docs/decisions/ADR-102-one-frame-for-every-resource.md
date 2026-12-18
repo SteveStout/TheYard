@@ -545,3 +545,23 @@ In plain words: the fifth card brought under the rule of the addendum "a red is 
 - **What it measures now.** The line stays 250 ms. The row is amber on latency only when the two newest kept hours with a reading both pass it (the lower of the two is judged), and not judged with fewer than two; the row's words name both hours. Read against the 30 days, that hold would have been amber 76 times counting kept hours with a reading, most of them in the 11 to 14 December run, which is the run worth researching. The Throttled readout is amber only when the 429 share passes 5 % of the site's requests. The 429 share and the SDK's give-ups grade as they did.
 
 `CloudThresholdTests` holds two kept hours past the line amber, one past and one under not, one kept hour alone not judged on latency, and the Throttled readout information while latency sets the row.
+
+## Addendum, @DATE@ (@VER@): a red is earned, on the rules table
+
+In plain words: the owner's rule that a correction becomes a check, applied to the colours. Five cards were corrected one at a time under the addendum "a red is earned"; this makes the rule mechanical, so the next false red is a red test, not a morning's complaint.
+
+- **What stopped being true.** A graded line could be typed anywhere, with no record of where its number came from, what harm it guards, what to do or who does it. The file share's walking row read the alert's own line from Azure and, when the alert was not read, fell back to a typed 20,000 listings an hour, while the alert read 150,000 on 18 December.
+- **What it measured, and why that was wrong.** A typed fallback beside a line read from the service is a number that drifts from the service without anybody seeing it, and with the alert not read it judged a red nobody set.
+- **What it measures now.** `CardRules` holds one entry for every red or amber rule: the card, the part, the level, the source (api, derived or config), where the limit comes from, the harm, the action ("Needs Steve: ..." or "Needs nobody: ..."), the owner and the test that holds it. Every public line in `CloudThresholds` and `PlanThresholds` has an entry; the file share's three lines and the picker's boards line moved into `CloudThresholds` so the table reaches them. A rule read from a service names its fact and has no typed figure. The walking row is amber past 7,000 listings an hour and red at the alert's own line; with the alert not read it has no red line and says so. The other graded lines the audit of 18 December found outside the two classes (the box's GPU lines in the Domain, the page's ranges, the follows card's climb) are listed in the lane's follow-on, not moved here.
+
+`CardRulesTests` fails a typed line with no entry, an entry with an empty field, a typed entry that names no record, a rule read from a service with a typed figure or no not-read test, and a fixture that is no test in the project; `StorageCardTests` holds the walking row with no red when the alert is not read.
+
+## Addendum, @DATE@ (@VER@): a red is earned, on the evidence lines
+
+In plain words: an amber or a red says what to do. Before this, a part could light with nothing but its number: the Azure SQL Database card's readout could print "Deadlocks 3" in red with no word on whose it was or what to read.
+
+- **What stopped being true.** A part's words were each card's own, and most named neither the action nor where the line came from.
+- **What it measured, and why that was wrong.** A colour with no action is a question for the owner, and the owner's rule is that red means needs action now: the action has to be on the card.
+- **What it measures now.** After a card is completed, every dial, row and readout line at warning or alarm carries, in the slot it already has (the dial's line under its figure, the row's detail, the readout line's value), its rule's action and where its line comes from, read from `CardRules`, with the time the card was read in Central time (`CardEvidence`). A part whose card already wrote its own "Needs ..." line keeps it. The table names each rule's parts by the names the card draws, and the Azure SQL Database's deadlocks, blocked and failed connections, the Insights capped hours and cost row, and the mail card's quarantined and failed messages got entries of their own (source derived).
+
+`CardContractTests` builds every card with every reading at ten million for fifteen minutes and fails a part at warning or alarm without a "Needs" line, and fails a part the table names that its card does not draw. The cards graded on hourly facts (the edge, the blob service, the box's disk, Cosmos DB's latency, the Nightly grant) are held at their own fixtures in their own test classes; the other hourly cards' parts are in the lane's follow-on.

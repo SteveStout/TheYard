@@ -74,7 +74,7 @@ public static class CloudThresholds
     /// <summary>
     /// The blob service: the last twenty-four hours' reads, at the read price Azure's retail price list states, past which
     /// the reading row is amber, in dollars a day. Source: the share card's own amber line, listings that add about a
-    /// quarter of a dollar a day (ShareCard.WalkingListings); one priced line for both storage cards (ADR-102, the
+    /// quarter of a dollar a day (<see cref="ShareWalkingListings"/>); one priced line for both storage cards (ADR-102, the
     /// addendum "a red is earned", on the blob service).
     /// </summary>
     public const double BlobReadDollarsADay = 0.25;
@@ -189,6 +189,26 @@ public static class CloudThresholds
     /// carries the space keeper's lines: the keeper holds "/" between its own lines, and BoxKeeper grades it on them.
     /// </summary>
     public static readonly (double Amber, double Red) BoxFileSystem = (80, 90);
+
+    /// <summary>
+    /// The file share's transactions dial, in per cent of the alert's own line read from Azure: half the line drawn and
+    /// chipped, never graded (amber comes from the walking row), and red at the line. Source: the alert that already emails
+    /// (ADR-158, the share alerts on a loop and on downloads).
+    /// </summary>
+    public static readonly (double Amber, double Red) ShareTransactions = (50, 100);
+
+    /// <summary>
+    /// The file share's walking row: amber past this many listings an hour, where listings alone add about a quarter of a
+    /// dollar a day at the Transaction optimized tier's list price (ADR-158). The red is the alert's own line, read from
+    /// Azure; with the alert not read there is no red line (ADR-102, the addendum "a red is earned", on the rules table).
+    /// </summary>
+    public const double ShareWalkingListings = 7_000;
+
+    /// <summary>The file share's quota dial: amber at 80 per cent of the quota Azure states for the share, red at 90 (ADR-158).</summary>
+    public static readonly (double Amber, double Red) ShareQuota = (80, 90);
+
+    /// <summary>The nightly picker's boards dial: amber when a tenth of the boards did not answer the newest scan, red at a quarter (ADR-125).</summary>
+    public static readonly (double Amber, double Red) PickerSilentBoards = (10, 25);
 
     /// <summary>The box: a temperature reads amber this many degrees under its sensor's own high mark, and red at the mark. The GPUs' row reads the box's own lines instead (BoxGpuRules).</summary>
     public const double BoxTemperatureUnder = 10;

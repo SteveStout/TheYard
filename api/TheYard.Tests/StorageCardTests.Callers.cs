@@ -83,11 +83,16 @@ public sealed partial class StorageCardTests
     }
 
     [Fact]
-    public void The_alert_s_own_line_is_the_walking_row_s_red_and_twenty_thousand_only_when_it_is_not_read()
+    public void The_alert_s_own_line_is_the_walking_row_s_red_and_with_the_alert_not_read_there_is_no_red()
     {
         var auth = new Dictionary<string, double>();
         Assert.Equal("warning", ShareCard.Walking(Inputs(3 * 20_000.0 / 60, ShareFacts()), 30_000, auth).Tone);
-        Assert.Equal("alarm", ShareCard.Walking(Inputs(3 * 20_000.0 / 60, ShareFacts()), null, auth).Tone);
+        Assert.Equal("alarm", ShareCard.Walking(Inputs(3 * 20_000.0 / 60, ShareFacts()), 20_000, auth).Tone);
+
+        // 18 December: the alert's line read 150,000; the typed 20,000 beside it is gone, so an unread alert is no red.
+        var unread = ShareCard.Walking(Inputs(3 * 20_000.0 / 60, ShareFacts()), null, auth);
+        Assert.Equal("warning", unread.Tone);
+        Assert.Contains("the alert's line is not read, so no red", unread.Detail[0].Text, StringComparison.Ordinal);
     }
 
     [Fact]
