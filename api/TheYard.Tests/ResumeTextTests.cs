@@ -39,6 +39,31 @@ public class ResumeTextTests
     }
 
     [Fact]
+    public void The_served_resume_of_18_December_holds_the_state_role_inside_the_one_Senior_entry_and_the_new_lines()
+    {
+        string joined = Regex.Replace(PdfText.Of(File.ReadAllBytes(Served())), @"\s+", "");
+
+        // Earlier Experience names all three employers on its company line, under one title dated 2014 - 2019, and
+        // the State of Missouri line sits inside that entry, after its one title.
+        int earlier = joined.IndexOf("EARLIEREXPERIENCE", StringComparison.Ordinal);
+        int employers = joined.IndexOf("HunterEngineeringandStateofMissouri", StringComparison.Ordinal);
+        int title = joined.IndexOf("SeniorFullStackDeveloper", StringComparison.Ordinal);
+        int dates = joined.IndexOf("2014-2019", StringComparison.Ordinal);
+        int state = joined.IndexOf("StateofMissouri(2014-2015)", StringComparison.Ordinal);
+        Assert.True(earlier >= 0 && employers > earlier && title > employers && dates > title && state > dates,
+            $"Earlier Experience at {earlier}, its employers at {employers}, the title at {title}, 2014-2019 at {dates}, the state's line at {state}");
+        int nextTitle = joined.IndexOf("Developer", title + "SeniorFullStackDeveloper".Length, StringComparison.Ordinal);
+        Assert.True(nextTitle < 0 || nextTitle > state, $"a second title at {nextTitle}, before the state's line at {state}");
+        Assert.DoesNotContain("previouslyStateofMissouri", joined, StringComparison.Ordinal);
+
+        // The four lines of 18 December: the definition of done at Storee, the Key Vault weekend at Conway.
+        Assert.Contains("definitionofdone", joined, StringComparison.Ordinal);
+        Assert.Contains("KeyVault", joined, StringComparison.Ordinal);
+        // Never the monthly budget (RESUME-LOCK-2026-12-18.md, its fact locks).
+        Assert.DoesNotContain("$70", joined, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_reader_maps_a_glyph_to_the_ligature_a_font_names()
     {
         // The same map shape Chrome writes; the old resume's map sent one glyph to U+FB00, which this would have read.
