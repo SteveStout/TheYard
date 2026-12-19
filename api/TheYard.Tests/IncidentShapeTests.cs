@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace TheYard.Tests;
 
 /// <summary>
-/// The shape every incident keeps (ADR: A red that lasts an hour gets a postmortem). An incident is
+/// The shape every incident keeps (ADR: A red that lasts an hour gets a root cause analysis). An incident is
 /// read beside the others, so each one has the same eight sections in the same order; its timeline
 /// names where every row was read; every version it says fixed something is a version the changelog
 /// shipped; every follow-up says its state; and the index lists it.

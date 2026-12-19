@@ -1,6 +1,6 @@
 /**
- * What broke (ADR: A red that lasts an hour gets a postmortem): every incident the
- * docs keep, each opening its postmortem, and the exceptions and 5xx answers
+ * What broke (ADR: A red that lasts an hour gets a root cause analysis): every incident the
+ * docs keep, each opening its root cause analysis, and the exceptions and 5xx answers
  * Application Insights kept over seven days, by type and where, never by message.
  * Nothing here is typed by hand: the incidents are the index's rows, and the
  * failures are the workspace's answer, read at most every five minutes.
@@ -64,8 +64,9 @@ export default function IncidentsCard({ tick }: { tick: number }) {
         <>
           <p className={styles.muted}>
             Every red that lasted an hour, and every day that cost twice the week before it, has a
-            postmortem; the failures below are what Application Insights kept from every app in the
-            last seven days, an exception by its type and an answer of 500 or more by its status.
+            root cause analysis; the failures below are what Application Insights kept from every
+            app in the last seven days, an exception by its type and an answer of 500 or more by its
+            status.
           </p>
           <DataTable
             label="Incidents"

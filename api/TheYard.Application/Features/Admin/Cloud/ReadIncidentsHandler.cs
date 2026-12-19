@@ -5,7 +5,7 @@ namespace TheYard.Application.Features.Admin.Cloud;
 
 // #region incidents
 /// <summary>
-/// Port: what broke, read only. The incidents the docs keep (ADR: A red that lasts an hour gets a postmortem), and the
+/// Port: what broke, read only. The incidents the docs keep (ADR: A red that lasts an hour gets a root cause analysis), and the
 /// failures Application Insights kept: exceptions, and answers of 500 or more, across every app that sends to it.
 /// </summary>
 public interface IIncidentsReader

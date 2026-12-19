@@ -75,4 +75,4 @@ The state of each is read from the card or the repository named.
 | --- | --- | --- |
 | The share and blob cards | shipped in 1.0.4.52 | Admin tab, Cloud infrastructure |
 | The Function's own state files off the share and onto blob storage | open | ADR: One host per process, the rings under them, "Not done" (stage B) |
-| The Foreman drafting an incident's timeline from the cards' minutes | open | ADR: A red that lasts an hour gets a postmortem |
+| The Foreman drafting an incident's timeline from the cards' minutes | open | ADR: A red that lasts an hour gets a root cause analysis |

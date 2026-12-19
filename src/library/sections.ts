@@ -277,7 +277,7 @@ export const MENUS: Record<
       .map(([key]) => ({ key })),
   },
   // #endregion records-menu
-  /** Every red that lasted an hour, the index first (ADR: A red that lasts an hour gets a postmortem). */
+  /** Every red that lasted an hour, the index first (ADR: A red that lasts an hour gets a root cause analysis). */
   incidents: {
     label: 'Incidents',
     items: [{ key: 'incidents' }, { key: 'inc001' }],

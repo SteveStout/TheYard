@@ -621,6 +621,73 @@ test('the first move goes to the work and the proof opens the top of Quality, in
   await expect.poll(() => actions).toEqual(['work', 'proof']);
 });
 
+// The Five calls card (ADR-142, the addendum "the calls behind the work"): the last card in The work, not a section of
+// its own, with five doors to their proof and one to every record; a plain click opens a record in place, and
+// /?view=review#calls lands on it.
+test('the Five calls card ends The work: five doors to their proof, a record opened in place, and #calls lands on it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await freshRoute(page);
+  await openTheYard(page, '/?view=review');
+  const card = page.getByTestId('review-calls');
+  await expect(card).toHaveAttribute('id', 'calls');
+  expect(
+    await card.evaluate((element) => [
+      element.closest('[data-mock="work"]') !== null,
+      element.previousElementSibling?.id,
+      element.nextElementSibling === null,
+    ])
+  ).toEqual([true, 'case-theyard', true]);
+  await expect(card.locator('[data-mock="call"]')).toHaveCount(5);
+  const doors = await card
+    .locator('[data-mock="call-door"]')
+    .evaluateAll((links) =>
+      links.map((link) => [link.getAttribute('href'), link.getAttribute('data-action')])
+    );
+  expect(doors).toEqual([
+    [
+      '/?view=blog&post=the-thanksgiving-outage-that-took-30-minutes-to-fix',
+      'review.calls.keyvault',
+    ],
+    [
+      '/?view=blog&post=every-new-client-could-have-needed-its-own-database-none-did',
+      'review.calls.onedatabase',
+    ],
+    ['/?doc=adr-the-store-does-the-work', 'review.calls.aicatch'],
+    ['/?doc=adr-blue-green-measured-and-held', 'review.calls.bluegreen'],
+    ['/?doc=inc-001-the-share-that-billed-for-looking', 'review.calls.ownmiss'],
+  ]);
+  const all = card.locator('[data-mock="calls-all"]');
+  await expect(all).toHaveAttribute('href', '/?doc=adr-records');
+  await expect(all).toHaveAttribute('data-action', 'review.calls.records');
+  await expect(all).toHaveText(/^All \d+ decision records/);
+
+  // A plain click on a record's door opens it in place, with no load of the page.
+  let loads = 0;
+  page.on('load', () => (loads += 1));
+  await card.locator('[data-call="bluegreen"] [data-mock="call-door"]').click();
+  await expect(page).toHaveURL(/[?&]doc=adr-blue-green-measured-and-held/);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('Blue-green on a $13 plan', {
+    timeout: 30_000,
+  });
+  expect(loads).toBe(0);
+  await page.goBack();
+  await expect(card).toBeVisible();
+
+  // A post's door opens the blog in place.
+  await card.locator('[data-call="onedatabase"] [data-mock="call-door"]').click();
+  await expect(page).toHaveURL(
+    /[?&]view=blog&post=every-new-client-could-have-needed-its-own-database-none-did/
+  );
+  expect(loads).toBe(0);
+
+  // The card's own anchor lands on it.
+  await openTheYard(page, '/?view=review#calls');
+  await expect(page.getByTestId('review-calls')).toBeInViewport();
+});
+
 /** One reading of the pulse, so the live panels draw the same figures on any machine. */
 async function answerPulse(page: Page) {
   const now = Date.now();
@@ -1081,10 +1148,10 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
       // The work's three case cards under the first screen; the profileaudit1127 picture, with Where teams are
       // heading: 3,770; the verified1129 picture, with 01 Verified under the first screen: 4,214 and 4,340; the strengths1201
       // picture, with 02 Strengths under it: 4,801; the identity1210 redraw, with what the site is under the lede and Who
-      // I am in 01 Verified: 5,156).
+      // I am in 01 Verified: 5,156; the judgment1218 picture, with the Five calls card last in The work: 5,539).
       if (width === 1568) {
         const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 5200 : 5250);
+        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 5600 : 5650);
       }
       // 3. At 390 with the tour closed: under 7,700 for the verdict, under 8,300 for the mirror (the sales1120 picture:
       // 7,415 with the work's three cards; before them 5,272 and 5,851; the
@@ -1093,8 +1160,8 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
         await page.getByTestId('review-tour-toggle').click();
         const tall = await page.evaluate(() => document.documentElement.scrollHeight);
         // Where teams are heading (A1) adds about 800 on a phone, 01 Verified about 550 (the verified1129 picture) and
-        // 02 Strengths about 1,500 (the strengths1201 picture).
-        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 11150 : 10550);
+        // 02 Strengths about 1,500 (the strengths1201 picture), the Five calls card about 950 (the judgment1218 picture).
+        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 12100 : 11500);
       }
       // 6 and 7. The primary button is on the first screen at 1568 by 900 and at 390 by 844.
       if (width === 1568 || width === 390)

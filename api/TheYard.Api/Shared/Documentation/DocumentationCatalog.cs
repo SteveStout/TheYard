@@ -150,7 +150,7 @@ public static class DocumentationCatalog
         ["adr-one-host-per-process-the-rings-under-them"] = "docs/decisions/ADR-117-one-host-per-process-the-rings-under-them.md",
         ["adr-the-campaign-sends-the-model-writes-rows"] = "docs/decisions/ADR-118-the-campaign-sends-the-model-writes-rows.md",
         ["adr-the-modular-monolith"] = "docs/decisions/ADR-119-the-modular-monolith.md",
-        ["adr-a-red-that-lasts-an-hour-gets-a-postmortem"] = "docs/decisions/ADR-120-a-red-that-lasts-an-hour-gets-a-postmortem.md",
+        ["adr-a-red-that-lasts-an-hour-gets-a-root-cause-analysis"] = "docs/decisions/ADR-120-a-red-that-lasts-an-hour-gets-a-root-cause-analysis.md",
         ["adr-the-foreman-a-place-to-start"] = "docs/decisions/ADR-121-the-foreman-a-place-to-start.md",
         ["adr-the-numbers-that-may-only-fall"] = "docs/decisions/ADR-122-the-numbers-that-may-only-fall.md",
         ["adr-ten-minutes-seven-stops"] = "docs/decisions/ADR-123-ten-minutes-seven-stops.md",
@@ -216,6 +216,24 @@ public static class DocumentationCatalog
         ["style"] = "docs/app-architecture/STYLE.md",
     };
     // #endregion docs-catalog
+
+    // #region former-addresses
+    /// <summary>
+    /// Former addresses: the slug a document was served at before it was retitled, to the slug it has now. A post or a
+    /// page outside this repository may still link the old one, so it keeps opening the document. These are not in
+    /// <see cref="Files"/>, so the sidebar, the sitemap and the page sweep name each document once; src/library/addresses.ts
+    /// carries the same table, and DocumentationCatalogTests holds the two to each other.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> FormerAddresses = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["adr-a-red-that-lasts-an-hour-gets-a-postmortem"] = "adr-a-red-that-lasts-an-hour-gets-a-root-cause-analysis",
+    };
+
+    /// <summary>The slug a document goes by now: the one asked for, or the one its former address moved to.</summary>
+    /// <param name="slug">The slug a request names.</param>
+    /// <returns>The catalogue's slug for it.</returns>
+    public static string Current(string slug) => FormerAddresses.TryGetValue(slug, out var now) ? now : slug;
+    // #endregion former-addresses
 
     // #region diagrams
     /// <summary>Diagram name to its SVG file and page title (ADR-020): each opens on its own page at /api/docs/diagrams/{name}.</summary>
