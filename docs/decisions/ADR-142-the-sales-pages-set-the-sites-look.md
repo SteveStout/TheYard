@@ -177,3 +177,16 @@ What stopped being true: that home's first proof is the releases tile, that its 
 - [`src/lib/voices.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/voices.ts) - who speaks where
 - [`src/lib/strengths.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/strengths.ts) - the ten, in their order
 - [`src/components/landing/LandingHead/LandingHead.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/LandingHead/LandingHead.tsx) - home's head
+
+## Addendum, 2026-12-18 (1.0.5.380): the calls behind the work
+
+What a reader sees: under the three case cards in The work on the review route, on the verdict and the mirror alike, one more card, "Five calls, each one click from its proof". Each call is a decision behind the work, its name, one line and one door to the page that proves it: two at Conway, the Key Vault weekend and the one database, each opening its post; and three on this site, the catalogue the AI's first design held in memory (ADR: The store does the work), blue-green priced and held (ADR: Blue-green on a $13 plan, measured and held) and the file share that billed for looking (INC-001). A door at the card's head opens all the decision records, with the count Strengths prints on the same page, from the same build value. Why: the page showed what shipped and a list of every record, and the calls between them were one bullet in Where teams are heading; nobody opens a list of 159. It is the Strengths module again, one glass card, the gold rule over each item and the same door, composed from its sheet so those rules exist once, five across on a desk, two across under 1280 with the fifth across both, one column on a phone. It is a card inside 03 The work and not a tenth section, because the path bar has no room for a tenth step at 1440: its ninth step ends at 1,104 px and the Resume button starts at 1,140. `/?view=review#calls` lands on it. The picture is `J:\mentor\judgment1218\mock-FULL-review-judgment1218.html`, with its whole-page captures at 390, 1440, 1568 and 1920 beside it, and its look check `spec-judgment1218-review.json`.
+
+### Files
+
+- [`src/lib/reviewCalls.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/reviewCalls.ts) - the card's words and the five doors
+- [`src/components/review/CallsCard/CallsCard.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/CallsCard/CallsCard.tsx) - the card
+- [`src/components/review/CallsCard/CallsCard.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/CallsCard/CallsCard.module.css) - its layout, composed from the Strengths sheet
+- [`src/components/review/ReviewWork/ReviewWork.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewWork/ReviewWork.tsx) - where it sits, last in The work
+- [`src/lib/reviewCalls.test.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/reviewCalls.test.ts) - the words, the doors and each number on the page its door opens
+- [`tests/e2e/review.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/review.spec.ts) - the card on the page, its doors and its anchor

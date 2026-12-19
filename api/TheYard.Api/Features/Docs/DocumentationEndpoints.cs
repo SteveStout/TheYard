@@ -137,6 +137,8 @@ public static class DocumentationEndpoints
 
     private static async Task<Results<ContentHttpResult, ProblemHttpResult>> Document(string slug, ReadDocumentHandler handler, HttpContext http, CanonicalSite site, CancellationToken cancellation)
     {
+        // A retitled document keeps answering at its former address, and names its page by the address it has now.
+        slug = DocumentationCatalog.Current(slug);
         if (await handler.HandleAsync(new ReadDocumentQuery(slug), cancellation) is not { Kind: ReadingKind.Read, Body: string text })
         {
             return TypedResults.Problem(detail: "No document has that slug.", statusCode: 404, title: "No such document");

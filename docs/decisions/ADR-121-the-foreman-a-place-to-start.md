@@ -6,7 +6,7 @@ Status: accepted, 2026-10-25, at 1.0.4.82, for rung 0 only. The Foreman reads ev
 
 1. Microsoft Learn, [Microsoft Agent Framework, frequently asked questions](https://learn.microsoft.com/agent-framework/support/faq): an open-source SDK for agents that reason, use tools and work with other agents, in .NET and Python. Read 2026-10-25.
 2. NuGet, [Microsoft.Agents.AI](https://www.nuget.org/packages/Microsoft.Agents.AI): version 1.26.0, last updated 2026-10-23, no prerelease suffix, with Microsoft.Agents.AI.Foundry and Microsoft.Agents.AI.OpenAI beside it. Read 2026-10-25 13:0x CDT; the version is the one to start the model rung from, read again on the day it is built.
-3. [ADR: A red that lasts an hour gets a postmortem](https://theyard.stevenstout.biz/?doc=adr-a-red-that-lasts-an-hour-gets-a-postmortem): the incidents, whose timelines the Foreman is to draft from the cards' minutes.
+3. [ADR: A red that lasts an hour gets a root cause analysis](https://theyard.stevenstout.biz/?doc=adr-a-red-that-lasts-an-hour-gets-a-root-cause-analysis): the incidents, whose timelines the Foreman is to draft from the cards' minutes.
 4. [ADR: One frame for every resource](https://theyard.stevenstout.biz/?doc=adr-one-frame-for-every-resource): the cards it reads, each with its tone, its figure and its note.
 5. [ADR: The modular monolith](https://theyard.stevenstout.biz/?doc=adr-the-modular-monolith): why the Foreman is a module of the site, not a process of its own.
 

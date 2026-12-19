@@ -1,4 +1,4 @@
-# ADR: A red that lasts an hour gets a postmortem
+# ADR: A red that lasts an hour gets a root cause analysis
 
 Status: accepted, 2026-10-25, at 1.0.4.78. Any Admin tab grade that reads red for 60 minutes or more, and any day whose cost is more than twice the median of the seven days before it, opens an incident file under `docs/incidents/` within the next lane. Every file keeps one shape, eight sections in one order, and `IncidentShapeTests` fails the build when one does not. The first is INC-001, the share that billed for looking.
 
@@ -49,8 +49,18 @@ A record about how the site is run, not how it is built: it touches no ring of t
 
 ## Addendum, 2026-10-25 (1.0.4.80): the Admin tab reads the index
 
-Decision 5 said the Admin tab gains nothing. It gains one card under What broke?, and the rail gains no row of its own: the card lists the index's rows and links each to its postmortem, beside the failures Application Insights kept over seven days, so the incidents and the errors that could become the next one are read in one place (ADR: The Admin tab, as a product, the addendum of 1.0.4.80). The index stays the one list; the card reads it and types nothing.
+Decision 5 said the Admin tab gains nothing. It gains one card under What broke?, and the rail gains no row of its own: the card lists the index's rows and links each to its page, beside the failures Application Insights kept over seven days, so the incidents and the errors that could become the next one are read in one place (ADR: The Admin tab, as a product, the addendum of 1.0.4.80). The index stays the one list; the card reads it and types nothing.
 
 ## Addendum, 2026-10-25 (1.0.4.82): the Foreman ships without drafting
 
 Decision 4 said the Foreman drafts the Timeline when it ships. It shipped at 1.0.4.82 at rung 0, a page with no model (ADR: The Foreman, a place to start), and drafts nothing: its page names the cards that moved, the nearest change and where to start, which are a timeline's first rows, but the incident file is still written by the lane after the red. The drafting waits for the Foreman's model rung.
+
+## Addendum, 2026-12-18 (1.0.5.380): the title says root cause analysis
+
+What stopped being true: the record's title and its word. Steve does not run postmortems: he runs active monitoring and health checks, corrects what they flag, and writes up the root cause so the rest of a team knows. The pages under Incidents are that write-up, and nothing about them changes: the same two triggers, the same eight sections, the same test. From this version the record's title and address say root cause analysis (`/?doc=adr-a-red-that-lasts-an-hour-gets-a-root-cause-analysis`), and so do the About page's line on what breaks, the Incidents index and the Admin tab's Incidents card. The old address, `/?doc=adr-a-red-that-lasts-an-hour-gets-a-postmortem`, still opens the record, because a published post links to it: both places a slug is resolved carry one table of former addresses, `FormerAddresses` in `DocumentationCatalog.cs` and `FORMER_ADDRESSES` in `src/library/addresses.ts`, held to each other by `DocumentationCatalogTests`. Left with the old word on purpose: the changelog's lines for 25 October (history is not rewritten), the reading list's sources, whose titles are their own, and the text of the post published on 26 October.
+
+### Files
+
+- [`api/TheYard.Api/Shared/Documentation/DocumentationCatalog.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Api/Shared/Documentation/DocumentationCatalog.cs) - the new slug, and the former address
+- [`src/library/addresses.ts`](https://github.com/SteveStout/TheYard/blob/main/src/library/addresses.ts) - the same former address, for `?doc=`
+- [`api/TheYard.Tests/DocumentationCatalogTests.cs`](https://github.com/SteveStout/TheYard/blob/main/api/TheYard.Tests/DocumentationCatalogTests.cs) - the old address answers the record, and the two tables are one

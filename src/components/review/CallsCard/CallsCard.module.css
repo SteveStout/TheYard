@@ -1,0 +1,69 @@
+/**
+ * Does:      Lays out the Five calls card, the last card in "03 The work", as the judgment1218 picture draws it, rule by
+ *            rule from its sheet: the Strengths module again (one glass card, the line over the grid, each call its number,
+ *            name, line and door under the gold rule), composed from Strengths.module.css so those rules exist once, plus
+ *            the card's own head (the eyebrow and title at its left, the door to every record at its right), its gap under
+ *            TheYard's case card, and the fifth call across both columns between a phone and a wide desk.
+ * Does not:  Draw the glass (panels.css, op-glass), the eyebrow (sales.css, op-case-eyebrow) or a door's look
+ *            (sales.css, op-door); hold the gold (Strengths.module.css does).
+ * Used by:   CallsCard.tsx.
+ */
+.calls {
+  composes: card from '../../shared/Strengths/Strengths.module.css';
+  margin-top: var(--space-3);
+  scroll-margin-top: calc(var(--space-8) + var(--space-6));
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-2);
+}
+.title {
+  margin: var(--space-1) 0 0;
+  color: var(--color-teal-deep);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  letter-spacing: var(--title-tracking);
+}
+.lede {
+  composes: lede from '../../shared/Strengths/Strengths.module.css';
+}
+.grid {
+  composes: grid from '../../shared/Strengths/Strengths.module.css';
+}
+.call {
+  composes: item from '../../shared/Strengths/Strengths.module.css';
+}
+.n {
+  composes: n from '../../shared/Strengths/Strengths.module.css';
+}
+.name {
+  composes: name from '../../shared/Strengths/Strengths.module.css';
+}
+.proof {
+  composes: proof from '../../shared/Strengths/Strengths.module.css';
+}
+.doors {
+  composes: doors from '../../shared/Strengths/Strengths.module.css';
+}
+.door {
+  composes: door from '../../shared/Strengths/Strengths.module.css';
+}
+
+/* Two across between a phone and a wide desk: the fifth call takes both columns */
+@media (max-width: 1279.98px) and (min-width: 640px) {
+  .call:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On a phone: the title a step smaller */
+@media (max-width: 639.98px) {
+  .title {
+    font-size: var(--text-xl);
+  }
+}
