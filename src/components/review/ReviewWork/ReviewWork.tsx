@@ -2,8 +2,9 @@
  * Does:      Draws "01 The work" directly under the review route's first screen (ADR: The sales pages set the site's
  *            look), as the sales1120 picture draws it: the numbered head with its line and the door to the two-page
  *            resume at its right, then the three case cards, Conway, Storee and TheYard, each the anchor its
- *            first-screen tile's door goes to. TheYard's card takes the first screen's live tests figure and the week's
- *            live rows. The proof opens Quality in place, a post opens the blog in place, the questions door scrolls.
+ *            first-screen tile's door goes to, and under them the Five calls card (CallsCard.tsx, not a section of its own).
+ *            TheYard's card takes the first screen's live tests figure and the week's live rows. The proof opens Quality in
+ *            place, a post opens the blog in place, the questions door scrolls.
  * Does not:  Hold the words (reviewCases.ts does), read the API (the page hands the readings in) or draw the look
  *            (sales.css does).
  * Used by:   ReviewPage.tsx.
@@ -18,6 +19,7 @@ import type { ReviewAction } from '../../../lib/reviewProgress';
 import { PROOF } from '../../../lib/reviewVerdict';
 import { plainClick, scrollToSection } from '../../../lib/sectionScroll';
 import { SectionHead } from '../../shared/SectionHead';
+import { CallsCard } from '../CallsCard';
 import { CaseCard } from '../CaseCard';
 import styles from './ReviewWork.module.css';
 
@@ -79,6 +81,7 @@ export function ReviewWork({
             onDoor={door}
           />
         ))}
+        <CallsCard onOpenDoc={onOpenDoc} onOpenBlog={onOpenBlog} />
       </div>
     </section>
   );

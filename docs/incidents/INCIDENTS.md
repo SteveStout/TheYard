@@ -1,6 +1,6 @@
 # Incidents
 
-Every time a grade on the Admin tab read red for an hour or more, and every day that cost more than twice the median of the seven before it, gets a postmortem here ([ADR: A red that lasts an hour gets a postmortem](https://theyard.stevenstout.biz/?doc=adr-a-red-that-lasts-an-hour-gets-a-postmortem)). Each one keeps the same eight sections in the same order, so they can be read side by side, and names the versions that fixed it.
+Every time a grade on the Admin tab read red for an hour or more, and every day that cost more than twice the median of the seven before it, gets a root cause analysis here ([ADR: A red that lasts an hour gets a root cause analysis](https://theyard.stevenstout.biz/?doc=adr-a-red-that-lasts-an-hour-gets-a-root-cause-analysis)). Each one keeps the same eight sections in the same order, so they can be read side by side, and names the versions that fixed it.
 
 ## In plain words
 

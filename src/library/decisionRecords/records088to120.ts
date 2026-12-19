@@ -234,10 +234,10 @@ export const RECORDS_088_TO_120 = {
     kind: 'adr',
     number: '119',
   },
-  adrPostmortem: {
-    title: 'ADR: A red that lasts an hour gets a postmortem',
-    menuLabel: 'ADR: A red that lasts an hour gets a postmortem',
-    url: '/api/docs/adr-a-red-that-lasts-an-hour-gets-a-postmortem',
+  adrRootCauseAnalysis: {
+    title: 'ADR: A red that lasts an hour gets a root cause analysis',
+    menuLabel: 'ADR: A red that lasts an hour gets a root cause analysis',
+    url: '/api/docs/adr-a-red-that-lasts-an-hour-gets-a-root-cause-analysis',
     kind: 'adr',
     number: '120',
   },

@@ -2,7 +2,7 @@
  * Does:      Turns a document into its address (?doc=slug) and an address back into a document.
  * Does not:  Read or write the address bar (useAddressBar.ts does), or fetch a document.
  * Used by:   useAddressBar.ts, useNavigation.ts, firstAddress.ts, heads.ts, render.ts, pageAnswer.ts, aiTeams.ts,
- *            aiTeams.test.ts, reviewStops.test.ts, strengths.test.ts.
+ *            aiTeams.test.ts, reviewStops.test.ts, strengths.test.ts, reviewCalls.ts, reviewCalls.test.ts, addresses.test.ts.
  */
 import { DOCS, type DocKey } from './documents';
 
@@ -26,6 +26,18 @@ const KEY_BY_SLUG: Record<string, DocKey> = Object.fromEntries(
  * inventory, not on an error.
  */
 export function docKeyForSlug(slug: string | null): DocKey | null {
-  return slug === null ? null : (KEY_BY_SLUG[slug] ?? null);
+  if (slug === null) return null;
+  const now = Object.hasOwn(FORMER_ADDRESSES, slug) ? FORMER_ADDRESSES[slug]! : slug;
+  return KEY_BY_SLUG[now] ?? null;
 }
+
+/**
+ * Former addresses: the slug a document was served at before it was retitled, to the slug it has now. A post or a
+ * page outside this repository may still link the old one, so it keeps opening the document. The same table as
+ * FormerAddresses in DocumentationCatalog.cs, which DocumentationCatalogTests holds to this one.
+ */
+export const FORMER_ADDRESSES: Readonly<Record<string, string>> = {
+  'adr-a-red-that-lasts-an-hour-gets-a-postmortem':
+    'adr-a-red-that-lasts-an-hour-gets-a-root-cause-analysis',
+};
 // #endregion doc-addresses

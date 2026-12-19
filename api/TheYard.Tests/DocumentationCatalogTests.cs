@@ -49,6 +49,43 @@ public class DocumentationCatalogTests(WebApplicationFactory<Program> factory)
     }
     // #endregion document-canonical-tests
 
+    // #region former-addresses-tests
+    [Fact]
+    public async Task A_retitled_record_answers_at_its_former_address_and_names_its_page_by_the_new_one()
+    {
+        // Steve's Thanksgiving post links the root cause record by the address it had before its title changed
+        // (ADR: A red that lasts an hour gets a root cause analysis, the addendum on its title).
+        var response = await _client.GetAsync("/api/docs/adr-a-red-that-lasts-an-hour-gets-a-postmortem");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        string body = await response.Content.ReadAsStringAsync();
+        Assert.StartsWith("# ADR: A red that lasts an hour gets a root cause analysis", body, StringComparison.Ordinal);
+        Assert.Equal(
+            "<https://theyard.stevenstout.biz/?doc=adr-a-red-that-lasts-an-hour-gets-a-root-cause-analysis>; rel=\"canonical\"",
+            string.Join(",", response.Headers.GetValues("Link")));
+    }
+
+    [Fact]
+    public void The_former_addresses_are_one_table_on_both_sides_and_each_moves_to_a_served_document()
+    {
+        foreach ((string former, string now) in DocumentationCatalog.FormerAddresses)
+        {
+            Assert.False(DocumentationCatalog.Files.ContainsKey(former), $"{former} is a former address and a slug the catalogue serves");
+            Assert.True(DocumentationCatalog.Files.ContainsKey(now), $"{former} moves to {now}, which the catalogue does not serve");
+            Assert.Equal(now, DocumentationCatalog.Current(former));
+        }
+        Assert.Equal("readme", DocumentationCatalog.Current("readme"));
+
+        // src/library/addresses.ts carries the same table, so ?doc= opens what /api/docs/ answers.
+        string addresses = File.ReadAllText(Path.Combine(RepoRoot(), "src", "library", "addresses.ts"));
+        string table = Regex.Match(addresses, @"FORMER_ADDRESSES[^{]*\{(?<rows>[^}]*)\}").Groups["rows"].Value;
+        var inBrowser = Regex.Matches(table, @"'(?<from>[a-z0-9-]+)':\s*'(?<to>[a-z0-9-]+)'")
+            .ToDictionary(row => row.Groups["from"].Value, row => row.Groups["to"].Value, StringComparer.Ordinal);
+        Assert.Equal(
+            DocumentationCatalog.FormerAddresses.OrderBy(row => row.Key, StringComparer.Ordinal),
+            inBrowser.OrderBy(row => row.Key, StringComparer.Ordinal));
+    }
+    // #endregion former-addresses-tests
+
     [Theory]
     [InlineData("/api/docs/nope")]
     [InlineData("/api/docs/adr-999")]

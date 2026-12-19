@@ -4,7 +4,7 @@ using TheYard.Application.Features.Admin.Cloud;
 namespace TheYard.Tests;
 
 /// <summary>
-/// The first card under 05 What broke? (ADR: A red that lasts an hour gets a postmortem): every incident the docs
+/// The first card under 05 What broke? (ADR: A red that lasts an hour gets a root cause analysis): every incident the docs
 /// keep, read from the index itself, and the failures Application Insights kept, read from the workspace; nothing
 /// typed by hand, and no failure's message, which can carry what a visitor sent.
 /// </summary>
