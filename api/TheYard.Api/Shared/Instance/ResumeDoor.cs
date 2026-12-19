@@ -29,7 +29,7 @@ public static class ResumeDoor
     public static string FileName => $"StevenStoutResume_{LockDate:yyyy-MM-dd}.pdf";
 
     /// <summary>The day the served resume was locked; a new resume moves it with the file and its hash.</summary>
-    public static readonly DateOnly LockDate = new(2026, 12, 12);
+    public static readonly DateOnly LockDate = new(2026, 12, 18);
 
     /// <summary>The door a <c>src</c> value names: one of <see cref="Doors"/> in lower case, or <c>other</c>.</summary>
     public static string Of(string? src)
