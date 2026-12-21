@@ -11,8 +11,8 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
     public static IReadOnlyList<CampaignTemplate> All { get; } = Load();
 
     /// <summary>
-    /// The version the send renders for a track: A v4 (A v2's first line and ask with the fit line after the first
-    /// line and the short check line, ADR-118's addendum on the fit line) and B v2 (approved with one link in every message,
+    /// The version the send renders for a track: A v6 (A v4 with the check line's sentence chosen by the proof key, ADR-118's
+    /// addendum on the proof line; A v4 was A v2's first line and ask with the fit line after the first line) and B v2 (approved with one link in every message,
     /// B v1's words with its links list keeping the Site line only). Templates are code, not configuration, and change only on
     /// an approval, which is why a new one arrives as its own files beside the old ones and this one line moves to it: the
     /// text that went out can still be read back at the version that sent it, A v1 to v3 among them, and nothing already sent
@@ -21,7 +21,7 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
     /// </summary>
     public static string CurrentFor(char track) => track switch
     {
-        'A' => "v4",
+        'A' => "v6",
         'B' => "v2",
         _ => "v1",
     };
@@ -34,12 +34,13 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
 
     /// <summary>
     /// The version a Track A lead gets when the leaders lane named its person, the leader one level above the seat:
-    /// A v5 (A v3's first line and close, which asks to be sent down to the team, RULE 73 check 2, with the fit line).
+    /// A v7 (A v5 with the proof line; A v5 was A v3's first line and close, which asks to be sent down to the team, RULE 73
+    /// check 2, with the fit line).
     /// </summary>
-    public const string LeaderVersion = "v5";
+    public const string LeaderVersion = "v7";
 
-    /// <summary>The posted versions from 12/9: P v3 to the poster, P v4 to the leader (P v1 and P v2 with the fit line).</summary>
-    public static string PostedVersion(bool leader) => leader ? "v4" : "v3";
+    /// <summary>The posted versions from 12/21: P v5 to the poster, P v6 to the leader (P v3 and P v4 with the proof line).</summary>
+    public static string PostedVersion(bool leader) => leader ? "v6" : "v5";
 
     /// <summary>
     /// The no-role first touch (Template N v1): a Track B lead's first email at a company on the
@@ -59,14 +60,14 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
 
     /// <summary>
     /// The template for a posted lead before its application is in: P, A's text with the "I saw" first line
-    /// in place of "I just applied", so nothing says applied before the tracker does. v3 is A v4's (the poster), v4 is A v5's
+    /// in place of "I just applied", so nothing says applied before the tracker does. v5 is A v6's (the poster), v6 is A v7's
     /// (the leader the leaders lane named, or the HR or talent leader when it named no engineering leader).
     /// </summary>
     public const string PostedId = "P";
 
     /// <summary>
-    /// The template for one lead: for a posted lead with no AppliedAt, P v4 when the leaders lane named its person and P v3
-    /// otherwise; once TrackAFeed has given it its AppliedAt, A v5 or A v4 as for any Track A lead. A v5 for a Track A lead
+    /// The template for one lead: for a posted lead with no AppliedAt, P v6 when the leaders lane named its person and P v5
+    /// otherwise; once TrackAFeed has given it its AppliedAt, A v7 or A v6 as for any Track A lead. A v7 for a Track A lead
     /// the leaders lane wrote, else the current one for its track.
     /// </summary>
     public static CampaignTemplate For(LeadRecord lead)
@@ -182,6 +183,7 @@ public static class TemplateRender
         ["RoleTitle"] = lead.RoleTitle,
         ["AppliedWhen"] = lead.AppliedAt is { } applied ? AppliedWhen.Render(applied, sendAtUtc) : null,
         ["Proof"] = ProofKey.Sentence(lead.ProofKey),
+        ["ProofLine"] = ProofLines.For(lead.ProofKey),
         ["LastDotNetPostingTitle"] = lead.Company.LastDotNetPostingTitle,
         ["LastDotNetPostingMonth"] = lead.Company.LastDotNetPostingAt?.ToString("MMMM", CultureInfo.InvariantCulture),
         ["ResumeLink"] = lead.ResumeLink,

@@ -264,26 +264,3 @@ public sealed record LeadRecord
 
 /// <summary>One real send with its thread, as the inbox side reads it.</summary>
 public sealed record SentThread(long EmailId, long LeadId, string Key, string To, string ThreadId, DateOnly CentralDay, bool Bounced, DateTimeOffset? ReplyReceivedAt);
-
-/// <summary>One email to write: what went out, whole, so it can be rebuilt without the template.</summary>
-public sealed record EmailRecord
-{
-    public required long LeadId { get; init; }
-    public required string Key { get; init; }
-    public string? ParentKey { get; init; }
-    public required string Company { get; init; }
-    public required string To { get; init; }
-    public required string TemplateId { get; init; }
-    public required string TemplateVersion { get; init; }
-    public required string Subject { get; init; }
-    public required string BodyText { get; init; }
-    public required string BodyHtml { get; init; }
-    public required DateTimeOffset SentAt { get; init; }
-    public required DateOnly CentralDay { get; init; }
-    public required int Touch { get; init; }
-    public required bool Shadow { get; init; }
-    public string? RefCode { get; init; }
-    public string? GmailMessageId { get; init; }
-    public string? GmailThreadId { get; init; }
-    public string? RfcMessageId { get; init; }
-}

@@ -34,10 +34,14 @@ public sealed record RankedLead(long LeadId, int LinkedInRank, int Strength, Dat
 
     /// <summary>A follow-up's first email day, for the order among follow-ups (oldest first); null for a first email.</summary>
     public DateOnly? FirstEmail { get; init; }
+
+    /// <summary>The company-fit score (IcpScore), higher first inside a first touch's group; a follow-up's is not read.</summary>
+    public int Icp { get; init; }
 }
 
 /// <summary>
-/// The order the day's sends go in, after every hold: Track A first, the oldest application first, because the
+/// The order the day's sends go in, after every hold: inside each group of first touches the company-fit score first, higher
+/// first (IcpScore, an order and nothing else); then Track A first, the oldest application first, because the
 /// email after an application is worth most while the application is fresh and its seven days run out; then the posted
 /// leads (a decision maker for a posting with no application yet), the oldest Day 0 first; then the Day 7 follow-ups, the oldest
 /// first email first (RULE 25 as amended 12/5, counted in the cap); then Template B by the
@@ -48,7 +52,7 @@ public static class SendOrder
 {
     /// <summary>The leads in send order.</summary>
     public static IReadOnlyList<RankedLead> Sort(IEnumerable<RankedLead> leads) =>
-        [.. leads.OrderBy(Group).ThenBy(l => Group(l) == 0 ? l.AppliedAt ?? DateTimeOffset.MaxValue : DateTimeOffset.MinValue)
+        [.. leads.OrderBy(Group).ThenByDescending(l => Group(l) == 2 ? 0 : l.Icp).ThenBy(l => Group(l) == 0 ? l.AppliedAt ?? DateTimeOffset.MaxValue : DateTimeOffset.MinValue)
             .ThenBy(l => Group(l) == 1 ? l.DayZero ?? DateOnly.MaxValue : DateOnly.MinValue)
             .ThenBy(l => Group(l) == 2 ? l.FirstEmail ?? DateOnly.MaxValue : DateOnly.MinValue)
             .ThenBy(l => l.LinkedInRank).ThenByDescending(l => l.Strength).ThenBy(l => l.CreatedAt).ThenBy(l => l.LeadId)];

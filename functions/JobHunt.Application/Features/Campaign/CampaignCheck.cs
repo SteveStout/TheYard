@@ -4,7 +4,8 @@ namespace JobHunt.Application.Features.Campaign;
 /// The send's rules for one lead, in the review's order (CampaignSend): the former employer, do-not-email, an address with
 /// its public source, not bounced, the follow-up's own rules for a lead already emailed (DaySeven), MX, the company's 30 days
 /// and the do-not-apply list, a live thread, a named person's address and never a shared box, the Track A wait, no blank,
-/// WhatTheyDo (none for the no-role first touch, N v1), no tell, sixty words (the fit line's fallback first, FitLine), and "applied today" only when true.
+/// WhatTheyDo (none for the no-role first touch, N v1), no tell, sixty words or seventy-five for a fit-line template (the fit line's fallback
+/// first, FitLine; EmailWords.MaxFor), and "applied today" only when true.
 /// </summary>
 public static class CampaignCheck
 {
@@ -106,10 +107,11 @@ public static class CampaignCheck
         {
             return (CampaignVerdict.Hold("blank: " + string.Join(", ", email.Blanks)), null, true);
         }
-        if (fit is { Full: true } && EmailWords.Count(email.Text!) > EmailWords.Max)
+        int max = EmailWords.MaxFor(template);
+        if (fit is { Full: true } && EmailWords.Count(email.Text!) > max)
         {
-            // The full line runs the email past sixty words (a long title, named twice by A v5 and P v4): the clause alone goes.
-            fit = fit with { Line = FitLine.Fallback(lead.ProofKey), Full = false, Why = "over sixty words" };
+            // The full line runs the email past its cap (a long title, named twice by A v7 and P v6): the clause alone goes.
+            fit = fit with { Line = FitLine.Fallback(lead.ProofKey), Full = false, Why = $"over {EmailWords.Words(max)} words" };
             values = TemplateRender.Values(lead, now, fit.Line);
             email = TemplateRender.Render(template, values, TemplateRender.OptionalFor(lead));
         }
@@ -123,11 +125,11 @@ public static class CampaignCheck
         {
             return (CampaignVerdict.Hold("tell in the email: " + string.Join(", ", tells)), null, true);
         }
-        // The title is the posting's, so an A email over sixty words holds this send and does not mark the lead.
+        // The title is the posting's, so an A email over its cap holds this send and does not mark the lead.
         int words = lead.Track == 'A' ? EmailWords.Count(email.Text ?? string.Empty) : 0;
-        if (words > EmailWords.Max)
+        if (words > max)
         {
-            return (CampaignVerdict.Hold($"over sixty words: {words}"), null, false);
+            return (CampaignVerdict.Hold($"over {EmailWords.Words(max)} words: {words}"), null, false);
         }
         // v1 of Template A says "so I applied today" in words: it goes out only when that is true (F8).
         if (lead.Track == 'A' && template.Text.Contains("applied today", StringComparison.Ordinal) && values["AppliedWhen"] != "today")

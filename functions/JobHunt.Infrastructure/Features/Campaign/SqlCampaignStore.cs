@@ -143,7 +143,7 @@ public sealed class SqlCampaignStore(string connectionString) : ICompanyBook, IL
             ("@template", email.TemplateId), ("@version", email.TemplateVersion), ("@subject", email.Subject),
             ("@text", email.BodyText), ("@html", email.BodyHtml), ("@sent", email.SentAt), ("@day", email.CentralDay),
             ("@touch", (byte)email.Touch), ("@shadow", email.Shadow), ("@ref", email.RefCode),
-            ("@message", email.GmailMessageId), ("@thread", email.GmailThreadId), ("@rfc", email.RfcMessageId));
+            ("@message", email.GmailMessageId), ("@thread", email.GmailThreadId), ("@rfc", email.RfcMessageId), ("@proof", email.ProofKey));
         return Convert.ToInt64(await command.ExecuteScalarAsync(ct), System.Globalization.CultureInfo.InvariantCulture);
     }
 
