@@ -159,7 +159,8 @@ public sealed class ProofLineTests
         Assert.Equal(60, EmailWords.Max);
         foreach (var template in CampaignTemplate.All)
         {
-            Assert.Equal(template.Text.Contains(FitLine.Slot, StringComparison.Ordinal) ? 75 : 60, EmailWords.MaxFor(template));
+            // Template C carries no fit line and runs to seventy-five too: Steve's 20 December approval named it with the cap (AuditTemplateTests).
+            Assert.Equal(template.Text.Contains(FitLine.Slot, StringComparison.Ordinal) || template.Id == CampaignTemplate.AuditId ? 75 : 60, EmailWords.MaxFor(template));
         }
     }
 

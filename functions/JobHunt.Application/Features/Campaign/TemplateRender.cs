@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using JobHunt.Domain.Features.Campaign;
 
 namespace JobHunt.Application.Features.Campaign;
 
@@ -49,6 +50,15 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
     /// </summary>
     public static CampaignTemplate NoRole => All.Single(t => t.Id == "N" && t.Version == "v1");
 
+    /// <summary>Template C's id: the audit and contract-to-hire first touch (AuditSplit).</summary>
+    public const string AuditId = "C";
+
+    /// <summary>
+    /// Template C v1, the audit and contract-to-hire first touch (Steve, 20 December 2026 19:00 CST, "I approve all of these"): sent to
+    /// the leads B v2 reaches whose company key hashes even (AuditSplit), so the two cold templates can be compared.
+    /// </summary>
+    public static CampaignTemplate Audit => All.Single(t => t.Id == AuditId && t.Version == "v1");
+
     /// <summary>The template for one lead, N v1 when the no-role first touch applies to it.</summary>
     /// <param name="lead">The lead.</param>
     /// <param name="noRole">Whether the no-role first touch applies (CampaignSend.NoRoleFirstTouch).</param>
@@ -68,7 +78,8 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
     /// <summary>
     /// The template for one lead: for a posted lead with no AppliedAt, P v6 when the leaders lane named its person and P v5
     /// otherwise; once TrackAFeed has given it its AppliedAt, A v7 or A v6 as for any Track A lead. A v7 for a Track A lead
-    /// the leaders lane wrote, else the current one for its track.
+    /// the leaders lane wrote; C v1 for a lead B v2 would reach when its company key hashes even (AuditSplit); else the current
+    /// one for its track.
     /// </summary>
     public static CampaignTemplate For(LeadRecord lead)
     {
@@ -79,7 +90,9 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
                 ? All.Single(t => t.Id == PostedId && t.Version == PostedVersion(leader))
                 : All.Single(t => t.Id == "A" && t.Version == (leader ? LeaderVersion : CurrentFor('A')));
         }
-        return lead.Track == 'A' && TrackAFeed.IsLeadersRun(lead.CreatedBy) ? All.Single(t => t.Id == "A" && t.Version == LeaderVersion) : For(lead.Track);
+        return lead.Track == 'A' && TrackAFeed.IsLeadersRun(lead.CreatedBy) ? All.Single(t => t.Id == "A" && t.Version == LeaderVersion)
+            : lead.Track != 'A' && AuditSplit.IsAudit(lead.Company.Key) ? Audit
+            : For(lead.Track);
     }
 
     private static List<CampaignTemplate> Load()
@@ -106,6 +119,9 @@ public sealed record RenderedEmail(string? Subject, string? Text, string? Html, 
 
     /// <summary>For a template with a fit line: true when the full line went, false for the fallback; null for any other.</summary>
     public bool? FullFit { get; init; }
+
+    /// <summary>The template it was rendered from when the send chose it (CampaignCheck), which the sent record carries.</summary>
+    public CampaignTemplate? Template { get; init; }
 }
 
 /// <summary>

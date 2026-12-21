@@ -15,8 +15,12 @@ public static class EmailWords
     /// <summary>The most words a template with the fit line may run to (A v4 on, A v5 on, P v3 on, P v4 on).</summary>
     public const int FitMax = 75;
 
-    /// <summary>A template's cap: <see cref="FitMax"/> when it carries the fit line, else <see cref="Max"/>.</summary>
-    public static int MaxFor(CampaignTemplate template) => template.Text.Contains(FitLine.Slot, StringComparison.Ordinal) ? FitMax : Max;
+    /// <summary>
+    /// A template's cap: <see cref="FitMax"/> when it carries the fit line, or for Template C (the approval of 20 December 2026 named
+    /// it with the cap), else <see cref="Max"/>.
+    /// </summary>
+    public static int MaxFor(CampaignTemplate template) =>
+        template.Text.Contains(FitLine.Slot, StringComparison.Ordinal) || template.Id == CampaignTemplate.AuditId ? FitMax : Max;
 
     /// <summary>The cap in words, as a hold reason names it.</summary>
     public static string Words(int max) => max == FitMax ? "seventy-five" : "sixty";

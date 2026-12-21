@@ -535,3 +535,21 @@ The phrases the lead run does not write are its own to fix: the domain search an
 - [`functions/JobHunt.Application/Features/Campaign/IcpOrder.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/IcpOrder.cs) - its inputs and its pass-line part
 - [`functions/JobHunt.Application/Features/Campaign/EmailWords.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/EmailWords.cs) - the two caps
 - [`functions/JobHunt.Application/Features/Campaign/Templates/A-v6.md`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/Templates/A-v6.md) - A v6; A v7, P v5 and P v6 beside it
+
+## Addendum, 2026-12-21 (1.0.5.383): Template C splits B v2's leads
+
+What stopped being true: that every cold first touch with no open role and no hiring signal goes as B v2. Steve approved Template C, the audit and contract-to-hire first touch, word for word with the seventy-five-word cap on 20 December at 19:00 CST ("I approve all of these"). Its text is J:\mentor\email-templates\TEMPLATE-C-audit-v1.md, compiled byte for byte as `Templates/C-v1.md`.
+
+From this version:
+
+1. **The split.** `AuditSplit` (the Domain) reads the first byte of the SHA-256 of the company's key, trimmed and lower-cased: even gets C v1, odd keeps B v2. `CampaignTemplate.For(lead)` applies it only where B v2 would go, so the no-role first touch (N v1), every Track A and posted template and the Day 7 follow-up are untouched. A company falls on the same side on every pass, so the two read as two groups. FNV-1a was not used: its low bit is only the parity of the key's odd bytes.
+2. **Nothing else moves.** Both templates carry `{WhatTheyDo}`, so the same leads are held and the same leads pass. C holds to seventy-five words (`EmailWords.MaxFor`); a long name and clause that run it past that send B v2 instead, so the split never holds a lead B v2 would have sent. B v2 keeps its own rules.
+3. **The record and the line.** The rendered email carries the template it was rendered from, and the sent row's `TemplateId` and `TemplateVersion` come from it, so the reply-rate read (J:\mentor\hook1220\reply-rate-by-template.sql) shows C-v1 beside B-v2. The pass line ends " | audit: <n> C sent, <m> B v2 sent".
+
+`AuditTemplateTests` holds the text, the render, the split, the unchanged count, the cap and every older version byte for byte.
+
+### Files
+
+- [`functions/JobHunt.Domain/Features/Campaign/AuditSplit.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Campaign/AuditSplit.cs) - the split
+- [`functions/JobHunt.Application/Features/Campaign/Templates/C-v1.md`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/Templates/C-v1.md) - Template C v1
+- [`functions/JobHunt.Application/Features/Campaign/CampaignCheck.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/CampaignCheck.cs) - the cap and B v2 in its place
