@@ -62,7 +62,7 @@ public sealed class LeaderTemplateTests
         Assert.Equal(Approved.Replace("\r\n", "\n", StringComparison.Ordinal), v3.Text.Replace("\r\n", "\n", StringComparison.Ordinal));
         var v2 = CampaignTemplate.All.Single(t => t.Id == "A" && t.Version == "v2");
         Assert.Equal(ApprovedV2.Replace("\r\n", "\n", StringComparison.Ordinal), v2.Text.Replace("\r\n", "\n", StringComparison.Ordinal));
-        Assert.Equal("v4", CampaignTemplate.CurrentFor('A'));
+        Assert.Equal("v6", CampaignTemplate.CurrentFor('A'));
     }
 
     // CONVENTIONS, FIRST TOUCHES LEAD WITH "CHECK MY WORK" (12/3): the first three lines after the greeting hold the
@@ -89,10 +89,10 @@ public sealed class LeaderTemplateTests
         var unknown = CampaignSendTests.Lead('A', edit: b => b.CreatedBy = null);
         var cold = CampaignSendTests.Lead('B', edit: b => b.CreatedBy = TrackAFeed.RunFor("leaders-20261111"));
 
-        // From 12/9 the leader's version is A v5 and the rest A v4 (the fit line); v3 and v2 stay readable.
-        Assert.Equal(("A", "v5"), (CampaignTemplate.For(leader).Id, CampaignTemplate.For(leader).Version));
-        Assert.Equal(("A", "v4"), (CampaignTemplate.For(jobs).Id, CampaignTemplate.For(jobs).Version));
-        Assert.Equal(("A", "v4"), (CampaignTemplate.For(unknown).Id, CampaignTemplate.For(unknown).Version));
+        // From 12/21 the leader's version is A v7 and the rest A v6 (the proof line); v5 to v2 stay readable.
+        Assert.Equal(("A", "v7"), (CampaignTemplate.For(leader).Id, CampaignTemplate.For(leader).Version));
+        Assert.Equal(("A", "v6"), (CampaignTemplate.For(jobs).Id, CampaignTemplate.For(jobs).Version));
+        Assert.Equal(("A", "v6"), (CampaignTemplate.For(unknown).Id, CampaignTemplate.For(unknown).Version));
         Assert.Equal(("B", "v2"), (CampaignTemplate.For(cold).Id, CampaignTemplate.For(cold).Version));
     }
 
@@ -129,11 +129,12 @@ public sealed class LeaderTemplateTests
     }
 
     [Theory]
-    [InlineData("Senior Staff Principal Software Engineer Lead Platform Reliability", null)]
-    [InlineData("Senior Staff Principal Software Engineer Lead Platform Reliability Data", "over sixty words: 62")]
-    public void A_v5_whose_title_runs_it_past_sixty_words_is_held_and_the_lead_is_not_blocked(string title, string? held)
+    [InlineData("Senior Staff Principal Software Engineer Lead Platform Reliability Data Systems Cloud Infrastructure and Developer Experience", null)]
+    [InlineData("Senior Staff Principal Software Engineer Lead Platform Reliability Data Systems Cloud Infrastructure and Developer Experience Tools", "over seventy-five words: 76")]
+    public void A_v7_whose_title_runs_it_past_seventy_five_words_is_held_and_the_lead_is_not_blocked(string title, string? held)
     {
-        // v5 names the title twice beside 44 fixed words with the fit line's fallback, so eight title words come to 60 and nine to 62.
+        // v7 names the title twice beside 42 fixed words with the fit line's fallback, so sixteen title words come to 74 and seventeen to 76
+        // (v5 held at sixty until 12/21; the fit-line templates run to seventy-five from then).
         var lead = CampaignSendTests.Lead('A', edit: b => { b.CreatedBy = TrackAFeed.RunFor("leaders-20261111"); b.RoleTitle = title; b.AppliedAt = Eight.AddHours(-1); });
         var (verdict, email, block) = CampaignSend.Check(lead, [], [], [], DateOnly.FromDateTime(Eight.UtcDateTime), Eight);
 
@@ -187,9 +188,9 @@ public sealed class LeaderTemplateTests
 
         var v3 = db.Emails.Single(e => e.Key == "aco1.com");
         var v2 = db.Emails.Single(e => e.Key == "aco2.com");
-        Assert.Equal(("A", "v5"), (v3.TemplateId, v3.TemplateVersion));
+        Assert.Equal(("A", "v7"), (v3.TemplateId, v3.TemplateVersion));
         Assert.Contains("Who on your team should I talk to about the Staff Software Engineer role?", v3.BodyText, StringComparison.Ordinal);
-        Assert.Equal(("A", "v4"), (v2.TemplateId, v2.TemplateVersion));
+        Assert.Equal(("A", "v6"), (v2.TemplateId, v2.TemplateVersion));
         Assert.Contains("Would it be a bad idea to set up a time to talk?", v2.BodyText, StringComparison.Ordinal);
         Assert.Equal(0, mail.Calls);
     }

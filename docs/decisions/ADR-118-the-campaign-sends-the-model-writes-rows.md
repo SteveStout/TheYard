@@ -514,3 +514,24 @@ Two of the three risks the addendum on the short night left written down, both i
 2. **A board counted twice.** A board the 1 AM run read but could not mark read again in a carry hour and counted twice, which could hide a short night. The 1 AM part now counts no more boards than the first carry found marked, so that board counts once.
 
 The third, the 2 AM carry beside the 2 AM jobs picker, is left as written: the picker has never seen a board the carry reads, so nothing is lost, and the next night's picker reads what the carry added. Held by `BoardScanCarryTests`.
+
+## Addendum, @DATE@ (@VER@): the fit line gets the room it needs, and the proof line follows the proof key
+
+What stopped being true: that a fit-line template holds to sixty words, that its check line is one sentence for every lead, and that the day's eligible first touches are ordered without the company's fit. From 14 to 20 December the pass log read "0 full" on every fit count. Read back row by row on 21 December (J:\mentor\hook1220\REPRO-HOOK1220.md), 22 of the 26 fit-template first touches since 10 December carried no phrases at all (12 of them rows the domain search wrote, which reads no posting), one had no stored posting text, one named a phrase off the resume's list, and the two whose phrases passed every guard (63 words each) were turned down by the sixty-word cap alone; every row with passing phrases came to 61 to 66 words. Steve approved the cap, the two proof lines and the order on 20 December at 19:00 CST ("I approve all of these").
+
+From this version:
+
+1. **Seventy-five words for a fit-line template.** `EmailWords.MaxFor` reads 75 for a template that carries `{FitLine}` and 60 for every other. A full line past 75 renders the fallback, and an email still past 75 holds "over seventy-five words" as before; the other templates hold at sixty unchanged.
+2. **The proof line.** `Templates/A-v6.md`, `A-v7.md`, `P-v5.md` and `P-v6.md` are A v4, A v5, P v3 and P v4 with the check line's sentence replaced by a `{ProofLine}` slot, the old versions kept byte for byte. `ProofLines` (the Domain, beside `FitLine`) is the closed list: the AI key renders "Every version passes a test gate before it ships. Check my work in two minutes:", the platform, reliability and leadership keys "Two Azure data stores, one codebase, 150+ written decisions. Check my work in two minutes:", and an empty or unknown key the sentence the old versions carry. `CurrentFor('A')` reads v6, the leader's version v7, the posted versions v5 and v6, and the Day 7 follow-up knows the four as role templates.
+3. **The company-fit score, an order only.** `IcpScore` gives two points for an engineering leader the leaders lane named one level above the seat (RULE 73 check 2), one for a company of 50 to 1,000 people on the research list (the one place the data holds a size, so no column is added), one for a remote company, one for a .NET or Azure posting in the last 14 days. `SendOrder` reads it first inside each group of first touches; the groups' order, the follow-ups' order, the cap, the 30 days and every hold are unchanged. The pass line adds `icp: <n> scored, top <k> sent`.
+4. **The sent row names its proof key.** `campaign.EmailsSent.ProofKey` (nullable, listed last, added live before this version by a guarded add-only ALTER) holds the key that chose the proof line, so the reply rate reads by template version and proof key.
+
+The phrases the lead run does not write are its own to fix: the domain search and the leaders lane are told in the follow-on. `ProofLineTests` and `IcpOrderTests` hold the cap, the swap, the old versions byte for byte, the order and the count.
+
+### Files
+
+- [`functions/JobHunt.Domain/Features/Campaign/ProofLines.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Campaign/ProofLines.cs) - the closed list of proof lines
+- [`functions/JobHunt.Domain/Features/Campaign/IcpScore.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Campaign/IcpScore.cs) - the company-fit score
+- [`functions/JobHunt.Application/Features/Campaign/IcpOrder.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/IcpOrder.cs) - its inputs and its pass-line part
+- [`functions/JobHunt.Application/Features/Campaign/EmailWords.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/EmailWords.cs) - the two caps
+- [`functions/JobHunt.Application/Features/Campaign/Templates/A-v6.md`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/Templates/A-v6.md) - A v6; A v7, P v5 and P v6 beside it

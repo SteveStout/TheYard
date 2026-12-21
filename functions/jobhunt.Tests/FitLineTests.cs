@@ -47,14 +47,14 @@ public sealed class FitLineTests
         CampaignCheck.Run(lead, [], [], [], Today, Eight, FollowUps.None, posting);
 
     [Theory]
-    [InlineData("A-v4")]
-    [InlineData("A-v5")]
-    [InlineData("P-v3")]
-    [InlineData("P-v4")]
-    public void Each_new_version_is_the_one_the_send_picks(string version)
+    [InlineData("A-v4", "A-v6")]
+    [InlineData("A-v5", "A-v7")]
+    [InlineData("P-v3", "P-v5")]
+    [InlineData("P-v4", "P-v6")]
+    public void Each_fit_line_version_is_replaced_by_its_proof_line_version(string version, string now)
     {
         var template = CampaignTemplate.For(Lead(version));
-        Assert.Equal(version, template.Id + "-" + template.Version);
+        Assert.Equal(now, template.Id + "-" + template.Version);
     }
 
     [Theory]
@@ -64,10 +64,11 @@ public sealed class FitLineTests
     [InlineData("P-v4")]
     public void Each_new_version_renders_byte_for_byte_with_the_fit_line_under_sixty_words_and_its_link_alone(string version)
     {
-        var (verdict, email, _) = Check(Lead(version));
+        var lead = Lead(version);
+        var email = TemplateRender.Render(CampaignTemplate.All.Single(t => t.Id + "-" + t.Version == version),
+            TemplateRender.Values(lead, Eight, FitLine.Build(lead.AskFor1, lead.AskFor2, lead.ProofKey, Posting).Line), TemplateRender.Optional) with { FullFit = true };
 
-        Assert.True(verdict.Allowed, verdict.Reason);
-        Assert.Equal(Fixture(version + ".subject.txt").TrimEnd('\n'), email!.Subject);
+        Assert.Equal(Fixture(version + ".subject.txt").TrimEnd('\n'), email.Subject);
         Assert.Equal(Fixture(version + ".txt"), email.Text);
         Assert.Equal(Fixture(version + ".html"), email.Html);
         Assert.True(email.FullFit);
@@ -175,25 +176,25 @@ public sealed class FitLineTests
     }
 
     [Fact]
-    public void A_full_line_over_sixty_words_renders_the_fallback()
+    public void A_full_line_over_sixty_words_in_a_fit_line_template_now_renders_full()
     {
-        // A v5 names the title twice: a long title takes the full line past sixty words, and the shorter fallback still fits.
+        // A v5 named the title twice and this title took the full line past sixty words; from 12/21 the fit line runs to seventy-five (ProofLineTests).
         var lead = Lead("A-v5", b => b.RoleTitle = "Senior Staff Software Engineer Platform");
         var (verdict, email, _) = Check(lead);
 
         Assert.True(verdict.Allowed, verdict.Reason);
-        Assert.False(email!.FullFit);
-        Assert.InRange(EmailWords.Count(email.Text!), 1, EmailWords.Max);
+        Assert.True(email!.FullFit);
+        Assert.InRange(EmailWords.Count(email.Text!), EmailWords.Max + 1, EmailWords.FitMax);
     }
 
     [Fact]
-    public void A_fallback_still_over_sixty_words_is_held_and_counted()
+    public void A_fallback_still_over_seventy_five_words_is_held_and_counted()
     {
-        var lead = Lead("A-v5", b => b.RoleTitle = "Senior Staff Principal Software Engineer Lead Platform Reliability Data Systems");
+        var lead = Lead("A-v5", b => b.RoleTitle = "Senior Staff Principal Software Engineer Lead Platform Reliability Data Systems Cloud Infrastructure and Developer Experience");
         var (verdict, email, block) = Check(lead);
 
         Assert.False(verdict.Allowed);
-        Assert.StartsWith("over sixty words", verdict.Reason, StringComparison.Ordinal);
+        Assert.StartsWith("over seventy-five words", verdict.Reason, StringComparison.Ordinal);
         Assert.Null(email);
         Assert.False(block);
     }
@@ -201,16 +202,16 @@ public sealed class FitLineTests
     [Fact]
     public void The_Day_7_bump_keeps_the_new_versions()
     {
-        Assert.All(new[] { "A-v4", "A-v5", "P-v3", "P-v4", "A-v2", "A-v3", "P-v1", "P-v2" }, id => Assert.Contains(id, DaySeven.RoleTemplates));
+        Assert.All(new[] { "A-v6", "A-v7", "P-v5", "P-v6", "A-v4", "A-v5", "P-v3", "P-v4", "A-v2", "A-v3", "P-v1", "P-v2" }, id => Assert.Contains(id, DaySeven.RoleTemplates));
     }
 
     [Fact]
     public void B_stays_v2_and_the_old_versions_stay_readable()
     {
-        Assert.Equal("v4", CampaignTemplate.CurrentFor('A'));
+        Assert.Equal("v6", CampaignTemplate.CurrentFor('A'));
         Assert.Equal("v2", CampaignTemplate.CurrentFor('B'));
-        Assert.Equal("v5", CampaignTemplate.LeaderVersion);
-        foreach (string old in new[] { "A-v2", "A-v3", "P-v1", "P-v2", "B-v2" })
+        Assert.Equal("v7", CampaignTemplate.LeaderVersion);
+        foreach (string old in new[] { "A-v2", "A-v3", "A-v4", "A-v5", "P-v1", "P-v2", "P-v3", "P-v4", "B-v2" })
         {
             Assert.Single(CampaignTemplate.All, t => t.Id + "-" + t.Version == old);
         }
@@ -233,7 +234,7 @@ public sealed class FitLineTests
 
         var result = await send.RunAsync(CampaignMode.Shadow, CancellationToken.None);
 
-        Assert.Contains("fit: A-v4 1 full 1 fallback", result.Line, StringComparison.Ordinal);
+        Assert.Contains("fit: A-v6 1 full 1 fallback", result.Line, StringComparison.Ordinal);
     }
 
     private static string[] Paragraphs(string version)

@@ -61,11 +61,11 @@ public sealed class PostedLeadTests
     }
 
     [Theory]
-    [InlineData("posted/leaders-20261024", false, "P", "v4")]
-    [InlineData("posted/server6am", false, "P", "v3")]
-    [InlineData("posted/leaders-20261024/email", false, "P", "v4")]
-    [InlineData("posted/leaders-20261024", true, "A", "v5")]
-    [InlineData("posted/server6am", true, "A", "v4")]
+    [InlineData("posted/leaders-20261024", false, "P", "v6")]
+    [InlineData("posted/server6am", false, "P", "v5")]
+    [InlineData("posted/leaders-20261024/email", false, "P", "v6")]
+    [InlineData("posted/leaders-20261024", true, "A", "v7")]
+    [InlineData("posted/server6am", true, "A", "v6")]
     public void A_posted_lead_gets_P_until_its_application_is_in_and_then_A(string createdBy, bool applied, string id, string version)
     {
         var lead = Posted(createdBy, edit: b => b.AppliedAt = applied ? Eight.AddHours(-1) : null);
@@ -229,7 +229,7 @@ public sealed class PostedLeadTests
         if (posted == CampaignMode.On)
         {
             var sent = Assert.Single(db.Emails);
-            Assert.Equal(("P", "v4", 1), (sent.TemplateId, sent.TemplateVersion, mail.Calls));
+            Assert.Equal(("P", "v6", 1), (sent.TemplateId, sent.TemplateVersion, mail.Calls));
             Assert.StartsWith("Pat,\n\nI saw the Remote Staff Software Engineer opening on your team.", sent.BodyText, StringComparison.Ordinal);
             return;
         }

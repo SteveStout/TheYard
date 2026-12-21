@@ -24,6 +24,7 @@ CREATE TABLE [campaign].[EmailsSent] (
     [Bounced]         bit            NOT NULL,
     [BounceReason]    nvarchar(400)  NULL,
     [ReplyReceivedAt] datetimeoffset NULL,
+    [ProofKey]        nvarchar(16)   NULL,      -- the proof key that chose the proof line (ai, platform, reliability, leadership), null for none
     CONSTRAINT [PK_EmailsSent] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_EmailsSent_Leads] FOREIGN KEY ([LeadId]) REFERENCES [campaign].[Leads] ([Id]),
     CONSTRAINT [CK_EmailsSent_Touch] CHECK ([Touch] IN (1, 2))
