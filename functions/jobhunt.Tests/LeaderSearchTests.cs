@@ -318,7 +318,8 @@ public sealed class LeaderSearchTests
         Assert.Equal(CampaignRules.DailyCap, result.Written);
         Assert.Equal(0, result.Room);
         Assert.Equal(2, db.Emails.Count(e => e.TemplateId == "A"));
-        Assert.Equal(8, db.Emails.Count(e => e.TemplateId + "-" + e.TemplateVersion == "B-v2"));
+        // The cold eight split by company key between B v2 and C v1 (AuditTemplateTests); the split never changes how many go.
+        Assert.Equal(8, db.Emails.Count(e => e.TemplateId + "-" + e.TemplateVersion is "B-v2" or "C-v1"));
         var again = await send.RunAsync(CampaignMode.Shadow, CancellationToken.None);
         Assert.Equal(0, again.Written);
     }

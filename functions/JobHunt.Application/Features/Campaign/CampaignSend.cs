@@ -169,7 +169,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
                 held[heldToday] = held.GetValueOrDefault(heldToday) + 1;
                 break;
             }
-            var template = first is not null ? CampaignTemplate.FollowUp : CampaignTemplate.For(lead, NoRoleFirstTouch(lead, NoRoleEmail, hiring));
+            var template = first is not null ? CampaignTemplate.FollowUp : email.Template ?? CampaignTemplate.For(lead, NoRoleFirstTouch(lead, NoRoleEmail, hiring));
             // The row first, ids empty, stamped after the send: from 11/21 to 11/25 a write after the send threw and five emails
             // went with no row. Now a refused write sends nothing, and a send that throws leaves a row SettleAsync settles.
             long id = await log.WriteAsync(new EmailRecord
@@ -211,7 +211,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         string heldWords = held.Count == 0 ? "none" : string.Join(", ", held.OrderByDescending(h => h.Value).ThenBy(h => h.Key, StringComparer.Ordinal).Select(h => $"{h.Value} {h.Key}"));
         var firsts = ready.Where(r => r.Rank.FirstEmail is null).Select(r => r.Rank.LeadId).ToHashSet();
         string icp = IcpOrder.Line(firsts.Count, emails.Count(e => firsts.Contains(e.Lead.Id)));
-        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}{settled}{postedWords}{Fits(emails)}{icp}";
+        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}{settled}{postedWords}{Fits(emails)}{icp}{Audit(emails)}";
         string came = written > 0 ? (shadow ? "planned" : "success") : "unchanged";
         var sources = open.Where(l => l.ContactEmail is not null && l.EmailSource is not null)
             .GroupBy(l => CampaignReport.SourceKind(l.EmailSource!, l.Company.Key)).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
@@ -224,6 +224,13 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         var counts = emails.Where(e => e.Email.FullFit is not null).GroupBy(e => CampaignTemplate.For(e.Lead) is var t ? t.Id + "-" + t.Version : "")
             .OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count(e => e.Email.FullFit == true)} full {g.Count(e => e.Email.FullFit == false)} fallback").ToList();
         return counts.Count == 0 ? string.Empty : " | fit: " + string.Join(", ", counts);
+    }
+
+    /// <summary>The pass line's audit part: how many first touches went as Template C and how many as B v2 (AuditSplit), zeros included.</summary>
+    public static string Audit(IEnumerable<(LeadRecord Lead, RenderedEmail Email)> emails)
+    {
+        var versions = emails.Select(e => e.Email.Template is { } t ? t.Id + "-" + t.Version : string.Empty).ToList();
+        return $" | audit: {versions.Count(v => v == "C-v1")} C sent, {versions.Count(v => v == "B-v2")} B v2 sent";
     }
 
     /// <summary>

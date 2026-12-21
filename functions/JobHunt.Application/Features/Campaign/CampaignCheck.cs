@@ -5,7 +5,7 @@ namespace JobHunt.Application.Features.Campaign;
 /// its public source, not bounced, the follow-up's own rules for a lead already emailed (DaySeven), MX, the company's 30 days
 /// and the do-not-apply list, a live thread, a named person's address and never a shared box, the Track A wait, no blank,
 /// WhatTheyDo (none for the no-role first touch, N v1), no tell, sixty words or seventy-five for a fit-line template (the fit line's fallback
-/// first, FitLine; EmailWords.MaxFor), and "applied today" only when true.
+/// first, FitLine; EmailWords.MaxFor) or Template C (B v2 in its place past that, AuditSplit), and "applied today" only when true.
 /// </summary>
 public static class CampaignCheck
 {
@@ -115,7 +115,14 @@ public static class CampaignCheck
             values = TemplateRender.Values(lead, now, fit.Line);
             email = TemplateRender.Render(template, values, TemplateRender.OptionalFor(lead));
         }
-        email = email with { FullFit = fit?.Full };
+        if (template.Id == CampaignTemplate.AuditId && EmailWords.Count(email.Text!) > max)
+        {
+            // A long name and clause run C past its seventy-five words: the lead keeps B v2, so the split moves no lead's send.
+            template = CampaignTemplate.For(lead.Track);
+            max = EmailWords.MaxFor(template);
+            email = TemplateRender.Render(template, values, TemplateRender.OptionalFor(lead));
+        }
+        email = email with { FullFit = fit?.Full, Template = template };
         if (template.Text.Contains("{WhatTheyDo}", StringComparison.Ordinal) && WhatTheyDoRule.Check(lead.WhatTheyDo, company.Names) is { } what)
         {
             return (CampaignVerdict.Hold(what), null, true);
