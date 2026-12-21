@@ -1,4 +1,5 @@
 using System.Globalization;
+using JobHunt.Domain.Shared.Companies;
 
 namespace JobHunt.Application.Features.Campaign;
 
@@ -98,6 +99,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         string rules = await store.ExistsAsync("systemRules.md", ct) ? TrackerCsvText.Decode(await store.ReadAsync("systemRules.md", ct)) : string.Empty;
         var doNotApply = ApplicationCap.DoNotApplyList(rules);
         var hiring = HiringNow.Companies(await store.ExistsAsync(HiringNow.TsvPath, ct) ? TrackerCsvText.Decode(await store.ReadAsync(HiringNow.TsvPath, ct)) : string.Empty);
+        var sizes = IcpOrder.Sizes(await store.ExistsAsync(ResearchList.Path, ct) ? TrackerCsvText.Decode(await store.ReadAsync(ResearchList.Path, ct)) : null);
         var sends = logged.Select(e => new PastSend(e.Key, e.ParentKey, e.Company, e.CentralDay)).ToList();
         // A send to a shared box never reached a person, so it starts no 30 days for an email to a person's own address
         // (ADR-118, the addendum on the paid finder). A shared box itself still waits out the 30 days after any send.
@@ -123,7 +125,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             }
             int strength = Strength.Score(Inputs(lead), today, lead.StrengthStep, HiringNow.Has(hiring, Company(lead).Names));
             int linkedIn = LinkedInOrder.Rank(lead.LinkedInAcceptedAt, lead.LinkedInInviteSentAt, now);
-            ready.Add((lead, email!, new RankedLead(lead.Id, linkedIn, strength, lead.CreatedAt) { Track = lead.Track, AppliedAt = lead.AppliedAt, Posted = posted, DayZero = posted ? PostedFeed.DayTwo(lead, master, today).DayZero : null, FirstEmail = DaySeven.First(lead, followUps.Real)?.CentralDay }));
+            ready.Add((lead, email!, new RankedLead(lead.Id, linkedIn, strength, lead.CreatedAt) { Track = lead.Track, AppliedAt = lead.AppliedAt, Posted = posted, DayZero = posted ? PostedFeed.DayTwo(lead, master, today).DayZero : null, FirstEmail = DaySeven.First(lead, followUps.Real)?.CentralDay, Icp = IcpScore.Score(IcpOrder.Inputs(lead, sizes), today) }));
         }
 
         int written = 0;
@@ -187,6 +189,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
                 Touch = first is null ? 1 : 2,
                 Shadow = shadow,
                 RefCode = lead.RefCode,
+                ProofKey = ProofLines.Key(lead.ProofKey),
             }, ct);
             var (sent, refused) = shadow ? (null, null) : await UnstampedSends.SendAsync(log, mail, id, outgoing, ct);
             if (refused is not null)
@@ -206,7 +209,9 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         string postedWords = wouldSend.Count > 0 ? await PostedFeed.ShadowAsync(store, today, wouldSend, ct) : string.Empty;
         postedWords += wouldFollow.Count > 0 ? await DaySeven.ShadowAsync(store, today, wouldFollow, ct) : string.Empty;
         string heldWords = held.Count == 0 ? "none" : string.Join(", ", held.OrderByDescending(h => h.Value).ThenBy(h => h.Key, StringComparer.Ordinal).Select(h => $"{h.Value} {h.Key}"));
-        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}{settled}{postedWords}{Fits(emails)}";
+        var firsts = ready.Where(r => r.Rank.FirstEmail is null).Select(r => r.Rank.LeadId).ToHashSet();
+        string icp = IcpOrder.Line(firsts.Count, emails.Count(e => firsts.Contains(e.Lead.Id)));
+        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}{settled}{postedWords}{Fits(emails)}{icp}";
         string came = written > 0 ? (shadow ? "planned" : "success") : "unchanged";
         var sources = open.Where(l => l.ContactEmail is not null && l.EmailSource is not null)
             .GroupBy(l => CampaignReport.SourceKind(l.EmailSource!, l.Company.Key)).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);

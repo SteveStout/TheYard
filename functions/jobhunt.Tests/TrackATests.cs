@@ -17,12 +17,12 @@ public sealed partial class TrackATests
     [Fact]
     public void A_v4_is_the_only_A_the_send_selects_and_v1_to_v3_stay_in_the_code_for_history()
     {
-        // A v4 from 12/9 (ADR-118, the addendum on the fit line); before it A v2 was current.
-        Assert.Equal(("A", "v4"), (CampaignTemplate.For('A').Id, CampaignTemplate.For('A').Version));
+        // A v6 from 12/21 (ADR-118, the addendum on the proof line); A v4 from 12/9, A v2 before it.
+        Assert.Equal(("A", "v6"), (CampaignTemplate.For('A').Id, CampaignTemplate.For('A').Version));
         Assert.Equal("v2", CampaignTemplate.For('B').Version);
         Assert.Contains(CampaignTemplate.All, t => t.Id == "A" && t.Version == "v1");
         Assert.Contains(CampaignTemplate.All, t => t.Id == "A" && t.Version == "v2");
-        Assert.Equal(["v4"], CampaignTemplate.All.Where(t => t.Id == "A" && t.Version == CampaignTemplate.CurrentFor('A')).Select(t => t.Version));
+        Assert.Equal(["v6"], CampaignTemplate.All.Where(t => t.Id == "A" && t.Version == CampaignTemplate.CurrentFor('A')).Select(t => t.Version));
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public sealed partial class TrackATests
         Assert.Equal(12, result.Eligible);
         Assert.Equal(10, result.Written);
         Assert.Equal(["aco1.com", "aco2.com", "aco3.com", "aco4.com"], db.Emails.Take(4).Select(e => e.Key).Order());
-        Assert.All(db.Emails.Take(4), e => Assert.Equal("v4", e.TemplateVersion));
+        Assert.All(db.Emails.Take(4), e => Assert.Equal("v6", e.TemplateVersion));
         Assert.All(db.Emails, e => Assert.True(e.Shadow));
         Assert.Equal(0, mail.Calls);
     }

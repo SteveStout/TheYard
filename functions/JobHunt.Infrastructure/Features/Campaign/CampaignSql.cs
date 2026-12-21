@@ -55,10 +55,10 @@ internal static class CampaignSql
 
     internal const string Write = """
         INSERT INTO [campaign].[EmailsSent] ([LeadId], [Key], [ParentKey], [Company], [To], [TemplateId], [TemplateVersion], [Subject], [BodyText], [BodyHtml],
-            [SentAt], [CentralDay], [Touch], [Shadow], [RefCode], [GmailMessageId], [GmailThreadId], [RfcMessageId], [Bounced])
+            [SentAt], [CentralDay], [Touch], [Shadow], [RefCode], [GmailMessageId], [GmailThreadId], [RfcMessageId], [Bounced], [ProofKey])
         OUTPUT INSERTED.[Id]
         VALUES (@lead, @key, @parent, @company, @to, @template, @version, @subject, @text, @html,
-            @sent, @day, @touch, @shadow, @ref, @message, @thread, @rfc, 0)
+            @sent, @day, @touch, @shadow, @ref, @message, @thread, @rfc, 0, @proof)
         """;
 
     // A real send is recorded before it is made, with no Gmail ids, and stamped once Gmail answers. A row still without
