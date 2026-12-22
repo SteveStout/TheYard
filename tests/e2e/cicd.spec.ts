@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openTheYard, openSection } from './app';
+import { openSection, openWithTheRail } from './app';
 
 test('the CI/CD section opens its overview and Hosting serves the Bicep file', async ({ page }) => {
-  await openTheYard(page);
+  await openWithTheRail(page);
   const nav = page.getByRole('navigation', { name: 'Project documents' });
   await openSection(nav, 'CI/CD');
   await nav.getByRole('button', { name: 'CI/CD overview' }).click();

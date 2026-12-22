@@ -107,6 +107,24 @@ export async function openTheYard(page: Page, path = '/?view=inventory'): Promis
   await expect(announcement).not.toHaveText('Loading inventory', { timeout: 20_000 });
 }
 
+/**
+ * Opens the docked rail the way a visitor does, with its own button, when it is closed. Every view starts with the
+ * rail closed (ADR: One layout on every page), so a spec about the open rail's rows opens it first; the press is kept
+ * as the visitor's choice, as any press of it is.
+ */
+export async function expandTheRail(page: Page): Promise<void> {
+  const rail = page.getByTestId('side-rail');
+  if ((await rail.getAttribute('data-collapsed')) !== 'true') return;
+  await rail.getByRole('button', { name: 'Expand the sidebar' }).click();
+  await expect(rail).toHaveAttribute('data-collapsed', 'false');
+}
+
+/** Opens a view and then the rail: a spec about the open rail's rows at a desk. */
+export async function openWithTheRail(page: Page, path?: string): Promise<void> {
+  await openTheYard(page, path);
+  await expandTheRail(page);
+}
+
 // #region sections
 /**
  * Open the sidebar section a row lives in.

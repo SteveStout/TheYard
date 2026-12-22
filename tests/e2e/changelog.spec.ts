@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openTheYard, openSection } from './app';
+import { openSection, openWithTheRail } from './app';
 
 /**
  * The Changelog section (ADR-012): one item, one file, one sentence per
@@ -8,7 +8,7 @@ import { openTheYard, openSection } from './app';
 test('the Changelog section opens the version list, newest first, and its record sits under Best Practices', async ({
   page,
 }) => {
-  await openTheYard(page);
+  await openWithTheRail(page);
   const nav = page.getByRole('navigation', { name: 'Project documents' });
   await openSection(nav, 'Changelog');
   await nav.getByRole('button', { name: 'Version history' }).click();

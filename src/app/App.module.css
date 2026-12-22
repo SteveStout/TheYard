@@ -229,10 +229,12 @@
 }
 /* #endregion a11y */
 
+/* Every view sits in the review route's box, both edges shared (ADR-142's addendum on the landing views; ADR: One
+   layout on every page), so a press from a landing page to the stack, the inventory or Admin moves nothing. */
 .main {
   flex: 1;
   width: 100%;
-  max-width: var(--page-width);
+  max-width: var(--landing-width);
   margin: 0 auto;
   padding: var(--space-6);
   /* The inventory grid asks this box how wide it is, rather than asking the
@@ -243,11 +245,6 @@
      box inside a narrower container of its own (the landing page's left column)
      can still ask the page how wide the page is. */
   container: page / inline-size;
-}
-
-/* Every landing view sits in the review route's box, both edges shared (ADR-142's addendum on the landing views). */
-.main[data-landing] {
-  max-width: var(--landing-width);
 }
 
 /* The review route, a landing view, keeps its own room above and below, as its whole-page picture's .page. */

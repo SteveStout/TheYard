@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openTheYard, openSection } from './app';
+import { openTheYard, openSection, openWithTheRail } from './app';
 import { signIn } from './signIn';
 import { CLOUD_RESOURCES } from '../../src/lib/workbench';
 import { REACHED_KEY } from '../../src/lib/reviewProgress';
@@ -117,7 +117,7 @@ test.describe('WCAG 2.1 AA, on every view', () => {
   });
 
   test('a document, open', async ({ page }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const nav = page.getByRole('navigation', { name: 'Project documents' });
     await openSection(nav, 'About TheYard');
     await nav.getByRole('button', { name: 'Project README' }).click();
@@ -133,7 +133,7 @@ test.describe('WCAG 2.1 AA, on every view', () => {
   });
 
   test('the records index, open', async ({ page }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const nav = page.getByRole('navigation', { name: 'Project documents' });
     // Closed, the index's rows are not in the accessibility tree at all, so
     // every other test in this file was scanning a rail with a third of its

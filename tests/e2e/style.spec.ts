@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openSection, openTheYard } from './app';
+import { openSection, openWithTheRail } from './app';
 
 /**
  * The Style section (ADR-016, the addendum on the style section): one page,
@@ -9,7 +9,8 @@ import { openSection, openTheYard } from './app';
 test('the Style section opens Colour and style, and its swatches are the tokens the page is running on', async ({
   page,
 }) => {
-  await openTheYard(page);
+  // Every view starts with the rail closed (ADR: One layout on every page): a visitor opens it.
+  await openWithTheRail(page);
   const rail = page.getByTestId('side-rail');
   await openSection(rail, 'Style');
   await rail.getByRole('button', { name: 'Colour and style' }).click();

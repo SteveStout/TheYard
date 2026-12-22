@@ -206,7 +206,7 @@ export function useAddressBar() {
   const homeShowing = !inventoryOpen && nothingCovers;
   /** The inventory list is what shows. */
   const listShowing = inventoryOpen && nothingCovers;
-  /** A landing view shows: the rail starts closed and the band is the review route's (ADR-142). */
+  /** A landing view shows: the band is the review route's (ADR-142); the rail starts closed on every view. */
   const landingOpen = landingOf({ page, homeShowing, adminOpen, accountOpen });
 
   // The four ways the rest of the app changes history, each one line of the
