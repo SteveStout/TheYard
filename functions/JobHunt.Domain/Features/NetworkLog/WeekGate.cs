@@ -21,11 +21,15 @@ public sealed record WeekContext(ThreadSummary Thread, IReadOnlyList<NeverRow> N
 
     /// <summary>True when a thread of the row would not read.</summary>
     public bool Unread { get; init; }
+
+    /// <summary>networklog/holds.tsv's rows: a person held to a Central day.</summary>
+    public IReadOnlyList<DatedHold> Holds { get; init; } = [];
 }
 
 /// <summary>
 /// RULE 89 items 4 and 5: who never gets the week's follow-up, in order. never.tsv (the closed threads it names: Work
-/// Truck Solutions and Magna, "make him chase me" at RethinkFirst, the companies he withdrew from); the reconnect's
+/// Truck Solutions and Magna, "make him chase me" at RethinkFirst, the companies he withdrew from); a dated hold in
+/// holds.tsv before its Central day; the reconnect's
 /// identity guards (BLACKLIST.md, a red flag, a former employer, an ATS relay or no-reply sender, a shared mailbox, a
 /// personal address, a thread that would not read); a rejection, close or withdrawal on the tracker for the company
 /// since the person last wrote; and a follow-up of the network log's still waiting or sent inside its quiet window.
@@ -51,6 +55,10 @@ public static partial class WeekGate
         if (Never(row, c.Never) is { } never)
         {
             held.Add($"never.tsv: {never.Value}{(never.Source.Length > 0 ? " (" + never.Source + ")" : string.Empty)}");
+        }
+        if (DatedHolds.For(row, c.Holds, DateOnly.FromDateTime(CentralClock.Local(c.Now))) is { } hold)
+        {
+            held.Add($"holds.tsv: until {hold.Until:yyyy-MM-dd}{(hold.Why.Length > 0 ? " (" + hold.Why + ")" : string.Empty)}");
         }
         var guards = ReconnectGuards.All(row, new ReconnectContext(c.Thread, c.Blacklist, 0, 0, c.Now) { Subjects = c.Subjects, Unread = c.Unread, Tracker = c.Tracker });
         held.AddRange(guards.Where(IdentityGuards.Contains));

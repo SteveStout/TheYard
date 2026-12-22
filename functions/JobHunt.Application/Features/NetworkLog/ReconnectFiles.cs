@@ -4,11 +4,15 @@ using JobHunt.Domain.Shared.Companies;
 
 namespace JobHunt.Application.Features.NetworkLog;
 
-/// <summary>What the reconnect guards read from the share at the start of a pass: BLACKLIST.md, the tracker and every code already taken.</summary>
+/// <summary>What the reconnect guards read from the share at the start of a pass: BLACKLIST.md, the tracker, every code already taken and the dated holds.</summary>
 /// <param name="Blacklist">BLACKLIST.md's rows.</param>
 /// <param name="Tracker">The tracker's rows of seven cells or more.</param>
 /// <param name="Taken">Every code link-tokens.csv and its spool hold.</param>
-public sealed record ReconnectInputs(Blacklist Blacklist, IReadOnlyList<string[]> Tracker, HashSet<string> Taken);
+public sealed record ReconnectInputs(Blacklist Blacklist, IReadOnlyList<string[]> Tracker, HashSet<string> Taken)
+{
+    /// <summary>networklog/holds.tsv's rows, none when the file is missing.</summary>
+    public IReadOnlyList<DatedHold> Holds { get; init; } = [];
+}
 
 /// <summary>
 /// The reconnects' files on the share: what the guards read, the HTML that would send, a send's records (the code's
@@ -17,11 +21,17 @@ public sealed record ReconnectInputs(Blacklist Blacklist, IReadOnlyList<string[]
 /// <param name="share">The share.</param>
 public sealed class ReconnectFiles(IMergeStore share)
 {
-    /// <summary>BLACKLIST.md, the tracker and the codes taken, read once a pass.</summary>
+    /// <summary>BLACKLIST.md, the tracker, the codes taken and the dated holds, read once a pass.</summary>
     public async Task<ReconnectInputs> InputsAsync(CancellationToken ct) => new(
         Blacklist.Read(await TextAsync(Blacklist.File, ct)),
         TrackerCsvText.Parse(await TextAsync(MergePaths.Master, ct)).Where(r => r.Length >= 7).ToList(),
-        await TakenAsync(ct));
+        await TakenAsync(ct))
+    {
+        Holds = await HoldsAsync(ct),
+    };
+
+    /// <summary>networklog/holds.tsv's rows, none when the file is missing.</summary>
+    public async Task<IReadOnlyList<DatedHold>> HoldsAsync(CancellationToken ct) => DatedHolds.Read(await TextAsync(DatedHolds.Path, ct));
 
     /// <summary>The exact HTML that would send, one file a row under the day's would-sends folder.</summary>
     public async Task WouldSendAsync(DateOnly day, Conversation row, FollowUpDraft mail, CancellationToken ct)

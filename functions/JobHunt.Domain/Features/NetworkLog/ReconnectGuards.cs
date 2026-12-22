@@ -22,11 +22,14 @@ public sealed record ReconnectContext(ThreadSummary Thread, Blacklist Blacklist,
 
     /// <summary>The tracker's rows, for a red flag verdict on the address or the company.</summary>
     public IReadOnlyList<string[]> Tracker { get; init; } = [];
+
+    /// <summary>networklog/holds.tsv's rows: a person held to a Central day.</summary>
+    public IReadOnlyList<DatedHold> Holds { get; init; } = [];
 }
 
 /// <summary>
 /// The guards before an email reconnect is drafted or sent, in order; the first that holds is the reason logged and
-/// nothing is written for the row: a name or company BLACKLIST.md blocks; a red flag verdict in the tracker; a former
+/// nothing is written for the row: a name or company BLACKLIST.md blocks; a dated hold in holds.tsv before its day; a red flag verdict in the tracker; a former
 /// employer; an ATS relay or a no-reply address; a shared mailbox, which is no person; a personal mail address; a
 /// thread that would not read; a message from the person still unanswered in any of the row's threads, which is a
 /// reply owed and not a reconnect; a reconnect or a draft to the person in the last 21 days, read from the row and
@@ -84,6 +87,10 @@ public static partial class ReconnectGuards
         if (c.Blacklist.Hit(company, row.FullName) is not null || (row.CompanyKey is { Length: > 0 } key && c.Blacklist.Hit(key) is not null))
         {
             held.Add("blacklist");
+        }
+        if (DatedHolds.For(row, c.Holds, DateOnly.FromDateTime(CentralClock.Local(c.Now))) is not null)
+        {
+            held.Add(DatedHolds.Reason);
         }
         if (RedFlag(address, company, c.Tracker, DateOnly.FromDateTime(CentralClock.Local(c.Now))))
         {

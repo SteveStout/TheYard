@@ -132,6 +132,7 @@ public sealed class Reconnects(IConversationStore rows, IThreadReader gmail, IDr
             CompanyToday = ReconnectJudge.CompanyToday(row, day, all, pass.GoneTo, null),
             Unread = threads.Unread,
             Tracker = pass.Inputs.Tracker,
+            Holds = pass.Inputs.Holds,
         };
         var reasons = ReconnectGuards.All(row, context);
         if (reasons.Count > 0)
@@ -199,10 +200,19 @@ public sealed class Reconnects(IConversationStore rows, IThreadReader gmail, IDr
         return ReconnectOutcome.Drafted;
     }
 
-    /// <summary>A retry Sent never showed, settled a day later: the reconnect is rendered again and handed to Steve as a draft.</summary>
+    /// <summary>
+    /// A retry Sent never showed, settled a day later: the reconnect is rendered again and handed to Steve as a draft.
+    /// A stored topic the rule now refuses writes no draft: the row is closed, so it never sends itself again.
+    /// </summary>
     private async Task MissedAsync(DateOnly day, Conversation row, ReconnectPass pass, DateTimeOffset now, CancellationToken ct)
     {
         var thread = await gmail.ReadSummaryAsync(row.ThreadIds[0], ct);
+        if (TopicLineRule.Fails(row.TopicLine ?? "", row.LastSubject ?? thread.Subject) is { } topic)
+        {
+            await rows.SetStateAsync(row.Id, ConversationState.Closed, "missed twice, topic refused", ct);
+            pass.Fail(row, $"sent twice, not in Sent; topic: {topic}");
+            return;
+        }
         string code = RefCodes.New(pass.Inputs.Taken);
         var mail = ReconnectTemplate.Render(row.FirstName, row.TopicLine ?? "", row.LastSubject ?? thread.Subject, ReconnectTemplate.QuestionFor(row.Company ?? row.CompanyKey, pass.Inputs.Tracker, day), code);
         await Sender.SecondMissAsync(day, row, mail, code, thread.Messages.LastOrDefault(m => m.RfcMessageId is not null)?.RfcMessageId, now, ct);
@@ -211,7 +221,8 @@ public sealed class Reconnects(IConversationStore rows, IThreadReader gmail, IDr
 
     /// <summary>
     /// A bounced reconnect sent again to the address Hunter verified instead: the same text with a
-    /// fresh code, into the same thread, read back from Sent. Only `on` sends; in shadow it answers false.
+    /// fresh code, into the same thread, read back from Sent. Only `on` sends; in shadow, under a dated hold, or with a
+    /// stored topic the rule now refuses, it answers false.
     /// </summary>
     /// <param name="day">The Central day.</param>
     /// <param name="row">The row, its Email the new address.</param>
@@ -223,6 +234,11 @@ public sealed class Reconnects(IConversationStore rows, IThreadReader gmail, IDr
             return false;
         }
         var thread = await gmail.ReadSummaryAsync(row.ThreadIds[0], ct);
+        if (TopicLineRule.Fails(row.TopicLine ?? "", row.LastSubject ?? thread.Subject) is not null
+            || DatedHolds.For(row, await _files.HoldsAsync(ct), day) is not null)
+        {
+            return false;
+        }
         string code = RefCodes.New(await _files.TakenAsync(ct));
         var mail = ReconnectTemplate.Render(row.FirstName, row.TopicLine ?? "", row.LastSubject ?? thread.Subject, question, code);
         return ReconnectTemplate.Check(mail, code).Count == 0

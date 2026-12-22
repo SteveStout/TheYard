@@ -37,7 +37,7 @@ public sealed class WeekFollowUps(IConversationStore rows, IThreadReader gmail, 
         var blacklist = Blacklist.Read(await TextAsync(Blacklist.File, ct));
         var tracker = TrackerCsvText.Parse(await TextAsync(MergePaths.Master, ct)).Where(r => r.Length >= 7).ToList();
         var topics = TopicLineRule.Parse(await TextAsync(WeekFiles.Topics, ct), WeekFiles.Topics).GroupBy(t => t.PersonKey, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last().TopicLine, StringComparer.Ordinal);
-        var pass = new WeekPass(never, blacklist, tracker, topics, await new LinkCodes(share).TakenAsync(ct));
+        var pass = new WeekPass(never, blacklist, tracker, topics, await new LinkCodes(share).TakenAsync(ct)) { Holds = DatedHolds.Read(await TextAsync(DatedHolds.Path, ct)) };
         var sender = new ReconnectSender(rows, drafts, new ReconnectFiles(share), time);
         foreach (var row in open.Where(r => r.State == ConversationState.Open && r.LastExchangeAt is { } at && Days(at, now) is >= WeekRule.Days and <= LatestDay).OrderBy(r => r.PersonKey, StringComparer.Ordinal))
         {
@@ -78,7 +78,7 @@ public sealed class WeekFollowUps(IConversationStore rows, IThreadReader gmail, 
         {
             return WeekReread.Line("skipped", row, quiet, WeekRule.Reason(read.Verdict), link, live);
         }
-        var context = new WeekContext(threads.All, pass.Never, pass.Blacklist, pass.Tracker, now) { Subjects = threads.Subjects, Unread = threads.Unread };
+        var context = new WeekContext(threads.All, pass.Never, pass.Blacklist, pass.Tracker, now) { Subjects = threads.Subjects, Unread = threads.Unread, Holds = pass.Holds };
         if (WeekGate.All(row, context) is { Count: > 0 } held)
         {
             return WeekReread.Line("skipped", row, quiet, string.Join("; ", held), link, live);
@@ -133,4 +133,7 @@ internal sealed record WeekPass(IReadOnlyList<NeverRow> Never, Blacklist Blackli
 {
     /// <summary>Drafts written or listed this pass.</summary>
     public int Drafted { get; set; }
+
+    /// <summary>networklog/holds.tsv's rows.</summary>
+    public IReadOnlyList<DatedHold> Holds { get; init; } = [];
 }
