@@ -1163,8 +1163,9 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
         // 02 Strengths about 1,500 (the strengths1201 picture), the Five calls card about 950 (the judgment1218 picture).
         expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 12100 : 11500);
       }
-      // 6 and 7. The primary button is on the first screen at 1568 by 900 and at 390 by 844.
-      if (width === 1568 || width === 390)
+      // 6 and 7. The primary button is on the first screen at every width but 1024 by 768: 1280 by 800 is a
+      // laptop's window, where it ended at 805 before the moves came first (ADR: One layout on every page).
+      if (width !== 1024)
         expect(
           await bottomOf(page, 'review-proof'),
           `${at}: the primary button`
@@ -1188,8 +1189,34 @@ test('at 1568 by 900 the primary button is on the first screen and Verified come
   expect(await bottomOf(page, 'review-proof')).toBeLessThanOrEqual(900);
   await expect(page.getByRole('heading', { level: 2, name: '01 Verified' })).toBeVisible();
   const work = (await page.getByTestId('review-verified').boundingBox())!;
-  expect(work.y - (await bottomOf(page, 'review-proof'))).toBeLessThan(200);
+  const tiles = (await page.locator('[data-mock="hero-tiles"]').boundingBox())!;
+  expect(work.y - (tiles.y + tiles.height)).toBeLessThan(200);
 });
+
+// Moves first (ADR: One layout on every page): from 640 the head reads the moves, the roles card with its five doors,
+// then the proof tiles, the phone's order; at a laptop's 1280 by 800 window See the work and the five doors are on the
+// first screen, as they are at 1440 by 900.
+for (const [width, height] of [
+  [1280, 800],
+  [1440, 900],
+] as const)
+  test(`at ${width} by ${height} the moves and the five doors come before the proof tiles, on the first screen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await freshRoute(page);
+    await openTheYard(page, '/?view=review');
+    const moves = (await page.locator('[data-mock="hero-moves"]').boundingBox())!;
+    const roles = (await page.locator('[data-mock="roles"]').boundingBox())!;
+    const tiles = (await page.locator('[data-mock="hero-tiles"]').boundingBox())!;
+    expect(moves.y + moves.height).toBeLessThanOrEqual(roles.y);
+    expect(roles.y + roles.height).toBeLessThanOrEqual(tiles.y);
+    expect(await bottomOf(page, 'review-proof')).toBeLessThanOrEqual(height);
+    for (const door of await page.locator('[data-mock="roles"] [data-mock="door"]').all())
+      expect(
+        (await door.boundingBox())!.y + (await door.boundingBox())!.height
+      ).toBeLessThanOrEqual(height);
+  });
 
 // 8. Alive: on the seeded catalogue the lot tile shows a vehicle and a dollar amount, and never "No auction is live".
 for (const address of ['/?view=review', '/?view=review&for=ai']) {

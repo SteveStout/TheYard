@@ -38,7 +38,8 @@
   width: 100%;
 }
 
-/* Beside the body from 1280 up, the side ends on the moves' bottom line; the newest post takes the height. */
+/* Beside the body from 1280 up, the side ends on the proof tiles' bottom line, the tiles standing under the moves
+   (ADR: One layout on every page); the newest post takes the height. */
 @media (min-width: 1280px) {
   .heroSide {
     align-self: stretch;
@@ -83,10 +84,12 @@
     0 10px 24px color-mix(in srgb, var(--color-teal-deep) 28%, transparent);
 }
 
-/* From 640 up the four moves are one grid whose edges are the proof tiles' edges, two by two under the two tiles and
-   one size each; the gold resume takes the same size through the row's own rule. */
+/* From 640 up the four moves are one grid whose edges are the proof tiles' edges, two by two over the tiles and
+   one size each, 20 px under the block that says what the site is; the gold resume takes the same size through the
+   row's own rule. */
 @media (min-width: 640px) {
   .moves {
+    margin-top: var(--space-5);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
