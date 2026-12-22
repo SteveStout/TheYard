@@ -42,7 +42,7 @@ export function gaugeArc(cx: number, cy: number, r: number, from: number, to: nu
 
 /** One threshold named on the dial: its tick across the ring, its leader line, and where its words sit. */
 export type GaugeLabel = {
-  key: 'amber' | 'red' | 'p95';
+  key: 'amber' | 'red' | 'p95' | 'low';
   text: string;
   tick: { x1: number; y1: number; x2: number; y2: number };
   leader: string;
@@ -65,7 +65,7 @@ export const LABEL_GAP = 15;
  * inside the drawing.
  */
 export function gaugeLabels(
-  dial: Pick<CloudDial, 'amber' | 'red' | 'p95'>,
+  dial: Pick<CloudDial, 'amber' | 'red' | 'p95' | 'low'>,
   cx: number,
   cy: number,
   r: number,
@@ -77,6 +77,9 @@ export function gaugeLabels(
     wanted.push({ key: 'amber', text: `amber ${level(dial.amber)} %`, percent: dial.amber });
   if (dial.red !== null)
     wanted.push({ key: 'red', text: `red ${level(dial.red)} %`, percent: dial.red });
+  // A low line (the space keeper's, on the box's "/") is one amber tick of its own, named for what it is.
+  if (dial.low != null)
+    wanted.push({ key: 'low', text: `low ${Math.round(dial.low)} %`, percent: dial.low });
   if (dial.p95 !== null)
     wanted.push({ key: 'p95', text: `p95 ${Math.round(dial.p95)} %`, percent: dial.p95 });
   const placed = wanted.map((w) => {

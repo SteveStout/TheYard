@@ -27,6 +27,15 @@ test('the box card draws its four live panels and polls the ring only while the 
     );
   }
   await expect(card.getByTestId('box-live-stale')).toContainText('no live sample');
+  // The disks at the front (the addendum on the disks at the front): a dial a drive above the processor, and their day
+  // among the live panels after the memory; with no agent posting, both wait in blue and never read fine.
+  const disks = card.locator('[data-mock="disk-dials"]');
+  await expect(disks.getByTestId('cloud-dial-disk-root')).toHaveAttribute('data-tone', 'info');
+  await expect(disks.getByTestId('cloud-dial-disk-media')).toHaveAttribute('data-tone', 'info');
+  await expect(card.getByTestId('box-live').locator('figure').nth(2)).toHaveAttribute(
+    'data-testid',
+    'box-live-disks'
+  );
   await expect(card.getByTestId('cloud-rows').locator('[data-tone]')).toHaveCount(8);
 
   // Visible: about three reads in six seconds, at one every two.

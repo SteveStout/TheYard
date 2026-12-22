@@ -26,7 +26,11 @@ const R = 64;
 
 function Label({ label }: { label: GaugeLabel }) {
   return (
-    <g className={styles[label.key]} data-testid="dial-threshold" data-key={label.key}>
+    <g
+      className={styles[label.key === 'low' ? 'amber' : label.key]}
+      data-testid="dial-threshold"
+      data-key={label.key}
+    >
       <line
         className={styles.tick}
         x1={label.tick.x1}

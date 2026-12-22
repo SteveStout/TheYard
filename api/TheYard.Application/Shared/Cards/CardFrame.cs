@@ -47,14 +47,16 @@ public static class CardFrame
         // dial keeps its tone, because a dial whose newest minute is missing still holds the tone its
         // sustained minutes earned (CloudTones.Dial), and that is a reading, not a gap.
         int cadence = hourly ? HourCadence : MinuteCadence;
-        var tone = CardTones.Of(report.Dials.Select(dial => Level(dial.Tone)).Concat(report.Rows.Select(row => Level(Unread(row.Answer) ? "info" : row.Tone))), report.ReadAgeSeconds, cadence);
+        // A card's lead dials (the box's disks) colour it the way its two dials do: one reading, one rule.
+        var tone = CardTones.Of(report.Dials.Concat(report.LeadDials).Select(dial => Level(dial.Tone)).Concat(report.Rows.Select(row => Level(Unread(row.Answer) ? "info" : row.Tone))), report.ReadAgeSeconds, cadence);
         bool held = !hourly;
         var first = report.Dials.Count > 0 ? report.Dials[0] : null;
         return (tone == CardTone.Unread ? Unjudged(report) : report) with
         {
             Tone = CardTones.Wire(tone),
             SpecSource = specSource,
-            Headline = first is null || first.Percent is null ? null : first.Big,
+            // A card that declares its rail figures (the box's two disks) has them printed, joined; every other card, its first dial's.
+            Headline = report.RailFigures.Count > 0 ? string.Join(" · ", report.RailFigures) : first is null || first.Percent is null ? null : first.Big,
             // A card graded by more than its dials' marks (the two cost lines) hands its own chips, which follow the dials'.
             Thresholds = [.. Chips(report.Dials, held), .. report.Thresholds],
             CadenceSeconds = cadence,
@@ -71,6 +73,7 @@ public static class CardFrame
     public static CloudReport Unjudged(CloudReport report) => report with
     {
         Dials = [.. report.Dials.Select(dial => dial.Tone == "good" ? dial with { Tone = "info" } : dial)],
+        LeadDials = [.. report.LeadDials.Select(dial => dial.Tone == "good" ? dial with { Tone = "info" } : dial)],
         Rows = [.. report.Rows.Select(row => row.Tone == "good" ? row with { Tone = "info" } : row)],
         Readout = report.Readout with { Lines = [.. report.Readout.Lines.Select(line => line.Tone == "good" ? line with { Tone = "info" } : line)] },
     };

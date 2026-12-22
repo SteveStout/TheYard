@@ -1,7 +1,7 @@
 /**
  * Does:      Draws every card under Cloud infrastructure from its report, in one frame (ADR: The onion cut into
  *            vertical slices, the CardShell; ADR: One frame for every resource): a lead block (the header, the colour
- *            legend, the sub line, the two dial panels as the approved canvas draws them, each with its name, its
+ *            legend, the sub line, a card's lead dials in a row of their own (the box's drives), the two dial panels as the approved canvas draws them, each with its name, its
  *            thresholds named on the dial, one quiet hold line and its sixty minutes, and the quiet line under them saying how often
  *            the card is read and when it reads unread) with the readout beside it, then a card's own live block
  *            when it hands one, the chart, the processes and the rows across the card's full width. The parts are in the folders beside it:
@@ -79,14 +79,16 @@ function DialPanel({
   testId,
   hold,
   spark,
+  mock,
 }: {
   dial: Dial;
   testId: string;
   hold: string;
   spark: { name: string; values: (number | null)[] } | undefined;
+  mock?: string;
 }) {
   return (
-    <div className={styles.dialBox} role="group" aria-label={dial.name}>
+    <div className={styles.dialBox} role="group" aria-label={dial.name} data-mock={mock}>
       <h3 className={styles.dialName}>{dial.name}</h3>
       <CloudDial dial={dial} testId={testId} />
       {hold !== '' && <p className={styles.hold}>{hold}</p>}
@@ -200,6 +202,21 @@ export function CardShell({
             <p className={cardStyles.muted} data-testid="cloud-note">
               {report.note}
             </p>
+          )}
+          {/* A card's lead dials, in a row of their own above its two: the box's drives (ADR: The box reports itself, the addendum on the disks at the front). */}
+          {report.lead_dials !== undefined && report.lead_dials.length > 0 && (
+            <div className={styles.dials} data-mock="disk-dials">
+              {report.lead_dials.map((dial) => (
+                <DialPanel
+                  key={dial.key ?? dial.name}
+                  dial={dial}
+                  testId={`cloud-dial-disk-${dial.key ?? 'lead'}`}
+                  mock={`disk-dial-${dial.key ?? 'lead'}`}
+                  hold={hold}
+                  spark={undefined}
+                />
+              ))}
+            </div>
           )}
           <div className={styles.dials}>
             {report.dials.slice(0, 2).map((dial, index) => (

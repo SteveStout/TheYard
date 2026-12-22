@@ -1,5 +1,5 @@
 // The box's card (ADR: The box reports itself): WickedAwsome, the Linux box that supports the job hunt, in the
-// one frame every resource gets. The processor and the memory on the dials, an hour of the processor, the memory
+// one frame every resource gets. The two drives first (BoxDisks), then the processor and the memory on the dials, an hour of the processor, the memory
 // and each GPU by its role on the sparks, the processor, the memory and each GPU's load over the window, the eight
 // rows, and the readout. Every figure is the box's own snapshot; before the first lands, every row and line says it waits.
 using TheYard.Application.Features.Admin.Cloud;
@@ -43,7 +43,10 @@ public static class BoxCard
     {
         var snapshot = box.Newest;
         DateTimeOffset? newestKept = inputs.LastHour.Count == 0 ? null : inputs.LastHour[^1].At;
-        var rows = BoxRows.All(snapshot, newestKept, box.Started, inputs.Now, inputs.LastHour.Count, BoxKeeper.LowADay(inputs.Month, inputs.Now, snapshot?.SpaceKeeper));
+        bool lowADay = BoxKeeper.LowADay(inputs.Month, inputs.Now, snapshot?.SpaceKeeper);
+        var rows = BoxRows.All(snapshot, newestKept, box.Started, inputs.Now, inputs.LastHour.Count, lowADay);
+        // Each drive read once; its dial, its tile line, its row and the rail all print this reading.
+        IReadOnlyList<BoxDriveReading> drives = snapshot is null ? BoxDrives.Waiting(BoxSource.Waiting) : [BoxDrives.Root(snapshot, lowADay), BoxDrives.Media(snapshot)];
         var dials = new[]
         {
             ResourceView.Dial(inputs, "cpu", "Processor, all cores", 100, CloudThresholds.BoxCpu, value => snapshot is null ? BoxSource.Waiting : $"load {snapshot.Loadavg.FirstOrDefault():0.00}", percentReading: true),
@@ -64,7 +67,13 @@ public static class BoxCard
                 ResourceView.Spark(inputs, "gpu_hot", "GPU hot, 60 min", 100, true), ResourceView.Spark(inputs, "gpu_steady", "GPU steady, 60 min", 100, true)],
             chart with { Series = [.. chart.Series, ResourceView.Series(inputs, "gpu_hot", "GPU hot (bottom) load"), ResourceView.Series(inputs, "gpu_steady", "GPU steady (top) load")] },
             rows,
-            Readout(inputs, box, snapshot));
+            Readout(inputs, box, snapshot))
+        {
+            LeadDials = [.. drives.Select(drive => BoxDisks.Dial(inputs, drive))],
+            DayTile = BoxDisks.Tile(inputs, drives),
+            RailFigures = BoxDisks.RailFigures(drives),
+            RailTitle = snapshot is null ? null : BoxDisks.RailTitle(drives),
+        };
         return CardFrame.Sourced(report, Sources);
     }
 

@@ -1,7 +1,7 @@
 /**
  * WickedAwsome, the box that supports the job hunt (ADR: The box reports itself): the card the server draws in the
- * shared frame, read from GET /api/admin/cloud/box for the tab's window, with the four live panels handed to the
- * frame between its lead block and its chart.
+ * shared frame, read from GET /api/admin/cloud/box for the tab's window, with the live panels (and the card's own day
+ * of the disks among them) handed to the frame between its lead block and its chart.
  */
 import type { ReactNode } from 'react';
 import type { CloudReport } from '../../../lib/cloud';
@@ -29,7 +29,7 @@ export default function BoxCard({
       title={title}
       testId="box-card"
       toolbar={toolbar}
-      live={<BoxLivePanels />}
+      live={<BoxLivePanels day={report === null || report === 'failed' ? null : report.day_tile} />}
     />
   );
 }

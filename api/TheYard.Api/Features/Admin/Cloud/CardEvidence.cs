@@ -23,6 +23,9 @@ public static class CardEvidence
             // ring, and folded into it the words ran past the ring and across the card beside it.
             Dials = [.. view.Dials.Select(dial => Lit(dial.Tone) && !dial.Absolute.Contains(Needs, StringComparison.Ordinal) && Rule(key, dial.Name) is { } rule
                 ? dial with { Evidence = Words(rule, read) } : dial)],
+            // A lead dial (the box's disks) carries its evidence at every tone, green included: its own words, then its line.
+            LeadDials = [.. view.LeadDials.Select(dial => Rule(key, LeadPart(dial.Name)) is { } rule
+                ? dial with { Evidence = $"{(dial.Evidence is { Length: > 0 } words && (!Lit(dial.Tone) || words.StartsWith(Needs, StringComparison.Ordinal)) ? words : rule.Action)} (the line: {rule.LimitFrom}; read {read} Central)" } : dial)],
             Rows = [.. view.Rows.Select(row => Lit(row.Tone) && !row.Detail.Any(line => line.Text.StartsWith(Needs, StringComparison.Ordinal)) && Rule(key, row.Key) is { } rule
                 ? row with { Detail = [.. row.Detail, new CloudLink(Words(rule, read), null)] } : row)],
             Readout = view.Readout with
@@ -37,7 +40,11 @@ public static class CardEvidence
     /// <param name="key">The card's key.</param>
     /// <param name="part">The dial's name, the row's key or the readout line's label.</param>
     public static CardRule? Rule(string key, string part) =>
-        CardRules.All.FirstOrDefault(rule => rule.Card == key && rule.Level != "limit" && rule.Part.Split(" | ").Contains(part, StringComparer.Ordinal));
+        CardRules.All.FirstOrDefault(rule => rule.Card == key && rule.Level is not ("limit" or CardRules.NoLine) && rule.Part.Split(" | ").Contains(part, StringComparer.Ordinal));
+
+    /// <summary>A lead dial's part in the rules table: its name before the comma, so "Media drive, 20 TB" is "Media drive" whatever size it reads.</summary>
+    /// <param name="name">The dial's name.</param>
+    public static string LeadPart(string name) => name.Split(',')[0].Trim();
 
     /// <summary>The evidence: the action, where the line comes from and when the card was read, Central time.</summary>
     /// <param name="rule">The part's rule.</param>

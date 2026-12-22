@@ -25,6 +25,9 @@ public sealed record BoxDriveReading(string Key, string Name, string Mount, doub
     /// <summary>True when the box reported the drive.</summary>
     public bool Read => Percent is not null;
 
+    /// <summary>Its size as the drive is sold, in whole TB of 1e12 bytes: "20 TB"; empty when not read.</summary>
+    public string SizeWords => SizeB is { } size ? string.Create(CultureInfo.InvariantCulture, $"{size / 1e12:0} TB") : "";
+
     /// <summary>Free space in whole GB of 1e9 bytes, as the disks row prints it: "1,743".</summary>
     public string FreeGb => FreeB is { } free ? (free / 1e9).ToString("N0", CultureInfo.InvariantCulture) : "not read";
 }
@@ -94,8 +97,16 @@ public static class BoxDrives
         string words = tone == "good"
             ? $"Fine: {Gb(drive.FreeB)} GB free, under the {amber:0} % amber line"
             : $"Needs Steve: the files on the media drive ({drive.Mount}); nothing on the box clears it on its own";
-        return new("media", $"Media drive, {drive.SizeB / 1e12:0} TB", drive.Mount, share, drive.UsedB, drive.SizeB, drive.FreeB, tone, null, amber, red, words);
+        return new("media", string.Create(CultureInfo.InvariantCulture, $"Media drive, {drive.SizeB / 1e12:0} TB"), drive.Mount, share, drive.UsedB, drive.SizeB, drive.FreeB, tone, null, amber, red, words);
     }
+
+    /// <summary>Both drives before the box's first snapshot: information, waiting, never green.</summary>
+    /// <param name="words">What the card says while it waits.</param>
+    public static IReadOnlyList<BoxDriveReading> Waiting(string words) =>
+    [
+        new("root", "Disk /", "/", null, null, null, null, "info", null, null, null, $"Not read: {words}"),
+        new("media", "Media drive", MediaMount, null, null, null, null, "info", null, CloudThresholds.BoxFileSystem.Amber, CloudThresholds.BoxFileSystem.Red, $"Not read: {words}"),
+    ];
 
     /// <summary>"1.0 of 2.7 TiB": used of size, one unit for both.</summary>
     /// <param name="reading">The drive's reading.</param>
