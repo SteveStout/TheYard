@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openSection, openTheYard } from './app';
+import { openSection, openTheYard, openWithTheRail } from './app';
 import { listAnswer, made } from './blogFake';
 
 /**
@@ -99,7 +99,8 @@ test('About Steven opens from the sidebar and from the phone drawer, offers four
 }) => {
   await answerPosts(page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await openTheYard(page);
+  // Every view starts with the rail closed (ADR: One layout on every page): a visitor opens it.
+  await openWithTheRail(page);
   const wide = await theAuthorPage(page, page.getByTestId('side-rail'));
   // A page, not a window: nothing opens over it, and the parts stand in the manager's order.
   await expect(wide.locator('dialog[open]')).toHaveCount(0);

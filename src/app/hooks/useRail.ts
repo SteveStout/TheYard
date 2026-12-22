@@ -1,7 +1,7 @@
 /**
  * Does:      Says how the sidebar sits: docked open, docked collapsed, a drawer on a narrow screen, or not known yet
  *            while a page drawn at build time is taken over, remembers a collapsed rail between visits, and starts
- *            it collapsed on a page that asks for that when nothing is remembered.
+ *            it collapsed when nothing is remembered.
  * Does not:  Draw the sidebar (SideNav does) or choose what is in it.
  * Used by:   App.tsx, Shell.tsx.
  */
@@ -32,9 +32,10 @@ const pastTheDockingLine = () => window.matchMedia(DESK).matches;
 // #endregion known-after-hydration
 
 /**
- * The sidebar's state. On the review route nothing kept draws it collapsed (ADR: The review route gives a reason
- * before it asks), on the server too, so the first screen is the page's own; a kept choice wins everywhere.
- * @param collapsedByDefault the page's default when this browser keeps no choice
+ * The sidebar's state. With nothing kept it starts collapsed on every view (ADR: One layout on every
+ * page, after ADR: The review route gives a reason before it asks), on the server too, so the first screen is the page's own and
+ * opening a car from the inventory never throws the rail open; a kept choice wins everywhere.
+ * @param collapsedByDefault the default when this browser keeps no choice (App.tsx passes true)
  */
 export function useRail(collapsedByDefault = false) {
   // #region docking

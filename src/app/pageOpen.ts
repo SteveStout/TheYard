@@ -33,8 +33,9 @@ export const pageOf = (
 export const LANDING_PAGES: readonly PageKey[] = ['review', 'about', 'blog', 'recommendations'];
 
 /**
- * Whether the view on screen is a landing view, so the rail starts closed and the band is the review route's live
- * sentence: home (nothing open over it), or a landing page with no Admin or Account view drawn in its place.
+ * Whether the view on screen is a landing view, so the band is the review route's live sentence in place of the store
+ * toggle: home (nothing open over it), or a landing page with no Admin or Account view drawn in its place. The rail
+ * starts closed on every view (ADR: One layout on every page), so it no longer reads this.
  * @param view the open page, whether home shows, and the two views drawn ahead of every page
  */
 export const landingOf = (view: {

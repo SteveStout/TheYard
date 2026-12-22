@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openTheYard, openSection } from './app';
+import { openTheYard, openSection, openWithTheRail } from './app';
 
 /**
  * A record has an address (ADR: A record with no address).
@@ -23,7 +23,7 @@ test.describe('a record has an address', () => {
   test('opening one from the rail puts it in the address bar, and Back closes it', async ({
     page,
   }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const rail = page.getByTestId('side-rail');
     await openSection(rail, 'Decision Records');
     await rail.getByRole('button', { name: 'ADR: The changelog' }).click();
@@ -92,7 +92,7 @@ test.describe('the index marks which records a test holds', () => {
   for (const width of [1024, 1280, 1920]) {
     test(`on the docked rail at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await openTheYard(page);
+      await openWithTheRail(page);
       const rail = page.getByTestId('side-rail');
       const asked = page.waitForResponse((response) =>
         response.url().endsWith('/api/docs/enforced')

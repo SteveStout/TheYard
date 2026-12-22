@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openTheYard, openSection } from './app';
+import { openSection, openWithTheRail } from './app';
 
 test('the Hosting section opens the hosting overview and the deployment ADRs', async ({ page }) => {
-  await openTheYard(page);
+  await openWithTheRail(page);
   const nav = page.getByRole('navigation', { name: 'Project documents' });
   await openSection(nav, 'Hosting');
   await nav.getByRole('button', { name: 'Hosting overview' }).click();

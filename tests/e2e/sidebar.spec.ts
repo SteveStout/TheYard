@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { openTheYard, openSection } from './app';
+import { openTheYard, openSection, openWithTheRail } from './app';
 
 /**
  * The sidebar's docked shape (ADR-013): at 1024px and up the panel is a
  * persistent left rail, the header is gone, and every doc and action is one
- * click away. The drawer shape is proven by mobile.spec at 375px.
+ * click away. The drawer shape is proven by mobile.spec at 375px. Every view
+ * starts with the rail closed (ADR: One layout on every page), so the docked
+ * rail's tests open it with its own button first, as a visitor does.
  */
 test.describe('the docked rail', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
@@ -20,7 +22,7 @@ test.describe('the docked rail', () => {
    * than the box it was given.
    */
   test('no row in the rail is cut off by its own width', async ({ page }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const rail = page.getByTestId('side-rail');
     await openSection(rail, 'Decision Records');
     await expect(rail.getByRole('button', { name: 'ADR: Front Door origin' })).toBeVisible();
@@ -39,7 +41,7 @@ test.describe('the docked rail', () => {
   });
 
   test('a laptop gets the rail, no hamburger, and no dropdowns', async ({ page }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const rail = page.getByTestId('side-rail');
     await expect(rail).toBeVisible();
     await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
@@ -101,7 +103,7 @@ test.describe('the docked rail', () => {
   test('the API Reference section links to the page and the document, and both answer', async ({
     page,
   }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const rail = page.getByTestId('side-rail');
     // Its own heading, right under the architecture, so a reader who came to
     // see the API finds it without opening anything (ADR: The API describes itself).
@@ -147,7 +149,7 @@ test.describe('the docked rail', () => {
   test('the page about him is one row, About Steven, and /about still answers for search', async ({
     page,
   }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const rail = page.getByTestId('side-rail');
     await openSection(rail, 'About TheYard');
     // The About section is the project; the person is About Steven in the Author section, one page.
@@ -179,7 +181,7 @@ test.describe('the docked rail', () => {
   test('the rail collapses to icons, keeps its names, and remembers the choice', async ({
     page,
   }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const rail = page.getByTestId('side-rail');
     // The icons rail keeps its rows: there are no headings to collapse there.
     await rail.getByRole('button', { name: 'Collapse the sidebar' }).click();
@@ -202,7 +204,7 @@ test.describe('the docked rail', () => {
   test('every section starts closed, and opening one leaves the others closed', async ({
     page,
   }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const rail = page.getByTestId('side-rail');
     const sections = rail.locator('details');
 
@@ -230,7 +232,7 @@ test.describe('the docked rail', () => {
   test('a doc opens from the rail and its row reads as current while it is open', async ({
     page,
   }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const rail = page.getByTestId('side-rail');
     await openSection(rail, 'Hosting');
     await rail.getByRole('button', { name: 'Hosting overview' }).click();
@@ -250,7 +252,7 @@ test.describe('the docked rail', () => {
   test('Admin opens from the rail, reads as the current page, and the brand goes home', async ({
     page,
   }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     const rail = page.getByTestId('side-rail');
     await rail.getByRole('button', { name: 'Admin', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Admin' })).toBeVisible();

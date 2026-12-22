@@ -20,8 +20,8 @@ export function readRailStored(): 'collapsed' | 'open' | null {
 
 /**
  * Whether the rail starts collapsed: what this browser kept when it kept anything, otherwise the page's own default.
- * The review route's first screen defaults to collapsed (ADR: The review route gives a reason before it asks), and
- * that default is never written, so a visitor's own choice is the only thing ever kept.
+ * Every view defaults to collapsed (ADR: One layout on every page, after ADR: The review route gives a reason before
+ * it asks), and that default is never written, so a visitor's own choice is the only thing ever kept.
  */
 export function railStartsCollapsed(collapsedByDefault: boolean): boolean {
   const kept = readRailStored();
