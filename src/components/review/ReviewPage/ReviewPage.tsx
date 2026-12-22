@@ -32,6 +32,7 @@ import {
 } from '../../../lib/reviewVerdict';
 import { gateTotals, type ReviewScreen } from '../../../lib/reviewMirror';
 import { shippedWords, storeTotal } from '../../../lib/reviewPath';
+import { PATH_STEPS } from '../../../lib/pathSteps';
 import { gateFacts } from '../../layout/StoreBar/gateFacts';
 import { LatestPosts } from '../../landing/LatestPosts';
 import { BookSheet } from '../BookSheet';
@@ -236,7 +237,9 @@ export function ReviewPage({
       />
       <Suspense fallback={null}>
         <PathBar
+          steps={PATH_STEPS}
           watch='[data-testid="review-proof"]'
+          prefix="review"
           hidden={booking}
           onAction={review.action}
           onBook={book}

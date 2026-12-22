@@ -6,18 +6,21 @@
  *            the side, straight after the title on a phone); then 01 Strengths, the ten the sales pages carry (ADR-142, the
  *            addendum on Strengths); then How I lead, the work and the voices numbered 02 to 04 with the personal rows
  *            between them, the coaching card, Why I write, the couple's photographs and the one close, numbered 05. Talk about a role opens the booking sheet beside the email app.
+ *            Once the primary move has left the window the numbered path names the steps (ADR: One layout on every
+ *            page), its phone row on the window's bottom edge, since this page has no dock.
  * Does not:  Hold a word of its own beyond its eyebrow (the document, reviewVerdict.ts and the review parts do), read the
  *            API (useAuthorParts.ts and useReviewReadings.ts do), choose the order or a row's side (aboutOrder.ts does),
  *            or draw the document's colleagues column or its own closing panel: a page has one ask.
  * Used by:   App.tsx.
  */
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useState, type ReactNode } from 'react';
 import { useAuthorParts } from '../../../hooks/useAuthorParts';
 import { useReviewReadings } from '../../../hooks/useReviewReadings';
 import { placed, VOICES_FIRST, type AboutPart } from '../../../lib/aboutOrder';
 import { ABOUT_ADDRESS, ABOUT_EYEBROW, heroOf, titleOf } from '../../../lib/aboutPage';
 import { weave } from '../../../lib/aboutWeave';
 import { MOVES } from '../../../lib/landingMoves';
+import { ABOUT_STEPS } from '../../../lib/pathSteps';
 import { WORK } from '../../../lib/reviewCases';
 import { REVIEW_ADDRESS } from '../../../lib/reviewStops';
 import {
@@ -47,6 +50,11 @@ import styles from './AboutPage.module.css';
 /** The quality numbers this build held, as the review route's live tile reads them. */
 const GATE = gateFacts();
 const QUALITY = GATE.quality === null ? null : { held: GATE.quality.held, of: GATE.quality.of };
+
+// The numbered path is loaded after the first screen, as the review route loads it, so no first screen grows.
+const PathBar = lazy(() =>
+  import('../../shared/PathBar').then((module) => ({ default: module.PathBar }))
+);
 
 /** The document's sheets a photograph's frame needs. */
 const PROSE = `${prose.prose} ${author.prose}`;
@@ -171,7 +179,12 @@ export function AboutPage() {
       case 'work':
         return (
           ready && (
-            <section key={name} aria-labelledby="about-work-title" data-mock="section">
+            <section
+              key={name}
+              id="the-work"
+              aria-labelledby="about-work-title"
+              data-mock="section"
+            >
               <SectionHead id="about-work-title" number="03" title={WORK.title} hint={WORK.hint} />
               <ul className={styles.proof} aria-label="The proof" data-mock="proof">
                 {tiles.map((tile) => (
@@ -261,6 +274,17 @@ export function AboutPage() {
           return card && <AboutRow key={entry.row} card={card} side={entry.side} label={label} />;
         })}
       </section>
+      {/* No dock on this page: the phone's path row sits on the window's bottom edge. */}
+      <Suspense fallback={null}>
+        <PathBar
+          steps={ABOUT_STEPS}
+          watch='[data-action="about.review"]'
+          prefix="about"
+          hidden={booking}
+          alone
+          onBook={book}
+        />
+      </Suspense>
       <BookSheet open={booking} onClose={() => setBooking(false)} onAction={counted} />
     </>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { useReviewReadings } from '../../../hooks/useReviewReadings';
 import { INTRO } from '../../../lib/intro';
 import { landingHealth, storesUp, type LandingHealth } from '../../../lib/landingHealth';
@@ -37,6 +37,7 @@ import { request } from '../../../lib/request';
 import { liveVersion, type RunningVersion } from '../../../lib/verified';
 import { useLandOnSection } from '../../../hooks/useLandOnSection';
 import { STRENGTHS_TITLE_ID } from '../../../lib/strengths';
+import { HOME_STEPS } from '../../../lib/pathSteps';
 
 /**
  * The landing page: what the address opens with no query (ADR-082, the addendum on the home page's order). It opens
@@ -54,15 +55,24 @@ import { STRENGTHS_TITLE_ID } from '../../../lib/strengths';
  * and the way to all of them; the build, the gate's three figures and the stack's summary with the way to the whole
  * table on its own page; the small tiles under their groups, drawn from the same site map the sidebar is drawn from
  * (src/lib/siteMap.ts), Sign in and Admin left to the sidebar; and the close, the page's last section. On a phone a
- * dock keeps the next step in reach once the moves have scrolled away. Every section has the page's one width and one
+ * dock keeps the next step in reach once the moves have scrolled away, and from the moves on the numbered path names
+ * the eleven steps (ADR: One layout on every page, PathBar loaded after the first screen), each section holding the
+ * anchor its step scrolls to. Every section has the page's one width and one
  * gap. It takes the sales pages' look (ADR: The sales pages set the site's look): the live readings are the dark live
  * panel on its side, every group opens with the shared section head and its number, 01 to 10, and the close asks the
  * review route's question under 11.
  */
 /** The day never changes under a mounted page in a way worth a redraw, so nothing is subscribed. */
+// The numbered path is loaded after the first screen, as the review route loads it, so no first screen grows.
+const PathBar = lazy(() =>
+  import('../../shared/PathBar').then((module) => ({ default: module.PathBar }))
+);
+
 const noSubscription = () => () => {};
 const visitorsDay = () => centralDay(new Date());
 const buildsDay = () => RELEASES.builtOn;
+const inBrowser = () => true;
+const notYet = () => false;
 
 const HOOK = hookFor('landing');
 const HOOK_TREND = hookTrend(HOOK);
@@ -110,6 +120,9 @@ export function Landing({
   // the two draws agree, then from the visitor's own Central day (ADR-132).
   const today = useSyncExternalStore(noSubscription, visitorsDay, buildsDay);
   const releases = releasesInLastSevenDays(RELEASES.days, today);
+  // The numbered path waits until the browser has taken the page over: the build draws this page with renderToString,
+  // which cannot wait for a part loaded later, so the drawn page carries none and the first draw here matches it.
+  const takenOver = useSyncExternalStore(noSubscription, inBrowser, notYet);
   const lines = landingLines(HOOK, releases);
   // A tagged address that names a section (…#verified, #case-conway) lands on it after the first draw.
   useLandOnSection();
@@ -174,6 +187,7 @@ export function Landing({
         />
         <PulseBand onOpenDoc={onOpenDoc} />
         <section
+          id="start"
           className={styles.section}
           aria-labelledby="landing-start"
           data-mock="start"
@@ -194,6 +208,7 @@ export function Landing({
           <LandingVoices recommendations={recommendations} />
         </section>
         <section
+          id="tech-stack"
           className={`${styles.section} ${styles.build}`}
           aria-labelledby="landing-stack"
           data-mock="stack"
@@ -220,6 +235,7 @@ export function Landing({
           {explore.map((group) => (
             <section
               key={group.key}
+              id={group.key}
               className={styles.group}
               aria-labelledby={`landing-group-${group.key}`}
               data-mock={group.key === 'who' ? 'who' : undefined}
@@ -250,6 +266,17 @@ export function Landing({
           { label: MOVES.resume, href: LINKS.resume.href, onClick: () => {}, resume: true },
         ]}
       />
+      {takenOver && (
+        <Suspense fallback={null}>
+          <PathBar
+            steps={HOME_STEPS}
+            watch='[data-testid="landing-primary"]'
+            prefix="landing"
+            hidden={booking}
+            onBook={() => setBooking(true)}
+          />
+        </Suspense>
+      )}
       <BookSheet open={booking} onClose={() => setBooking(false)} onAction={() => {}} />
     </>
   );

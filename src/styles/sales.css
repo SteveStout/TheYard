@@ -565,6 +565,12 @@
     display: inline;
   }
 }
+
+/* Past nine steps the names do not fit beside the two moves at any width the site draws (ten end past where the moves
+   start at 1440 px): the bar names only the current step, at every width (ADR: One layout on every page). */
+.op-pathbar[data-compact] li a:not([aria-current='true']) span {
+  display: none;
+}
 /* #endregion op-pathbar */
 
 /* #region op-pathdock */
@@ -588,7 +594,9 @@
     position: fixed;
     z-index: var(--layer-header);
     right: 0;
-    bottom: 64px;
+    /* On the dock's top: its rule, its two 8 px pads, its thumb-high moves and the phone's own bottom inset
+       (ReviewDock.module.css), so no strip of the page shows between them. */
+    bottom: calc(1px + 2 * var(--space-2) + var(--touch-target) + env(safe-area-inset-bottom, 0px));
     left: 0;
     align-items: center;
     gap: var(--space-2);
@@ -606,6 +614,11 @@
   .op-pathdock.is-on {
     visibility: visible;
     transform: none;
+  }
+
+  /* A page with no dock (About, the recommendations) holds the row on the window's bottom edge. */
+  .op-pathdock[data-alone] {
+    bottom: 0;
   }
 
   .op-pathdock i {

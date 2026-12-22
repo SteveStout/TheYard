@@ -110,6 +110,12 @@
   margin-top: var(--space-8);
 }
 
+/* A step of the numbered path lands on its group or the close with the bar's room left clear. */
+.group,
+.close {
+  scroll-margin-top: calc(var(--space-8) + var(--space-6));
+}
+
 .groupTitle {
   margin: 0;
   color: var(--color-heading);
@@ -207,9 +213,11 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+/* The side follows the reader below the numbered path, never under it: the room the sections' scroll margin leaves
+   clear for the bar (sales.css, op-case). Under a desk's width it does not follow (below). */
 .index {
   position: sticky;
-  top: var(--space-4);
+  top: calc(var(--space-8) + var(--space-6));
 }
 
 /* From a desk's width the groups stand a section's step apart (ADR: The sales pages set the site's look, M3). */

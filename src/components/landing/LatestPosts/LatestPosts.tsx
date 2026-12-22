@@ -103,6 +103,7 @@ export function LatestPosts({
   }
   return (
     <section
+      id="blog"
       className={styles.band}
       aria-labelledby="landing-latest"
       data-mock="posts"
