@@ -46,6 +46,15 @@ public sealed class RecommendationFactsTests
     }
 
     [Fact]
+    public void The_senior_groups_line_says_the_people_he_led_in_plain_english()
+    {
+        string lead = RecommendationFacts.Order.Single(group => group.Key == "led").Lead;
+
+        Assert.Equal("The view from the people he led, years apart, the same account.", lead);
+        Assert.DoesNotContain(RecommendationFacts.Order, group => group.Lead.Contains(" lead to", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_fourteenth_entry_from_above_moves_the_count_the_span_and_opens_its_group()
     {
         var thirteen = Enumerable.Range(1, 13).Select(i => ($"P{i}", "P worked with Steven on the same team", "March 2024")).ToList();

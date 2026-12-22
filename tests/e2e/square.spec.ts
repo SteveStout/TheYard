@@ -4,7 +4,8 @@ import { answerBlog, made } from './blogFake';
 
 /**
  * Square on a desk (ADR: Square on a desk): from 1280 every page that opens with the shared page head ends its two
- * columns on one line, read from the page head itself so the next page that uses it is held too; the blog's posts run
+ * columns on one line (a head with no side is one column), read from the page head itself so the next page that uses
+ * it is held too; the blog's posts run
  * the page's full width under them, so does a post, and a post's panel fills its column. Nothing
  * scrolls sideways. A phone keeps its own order, held by hooks.spec.ts and the design checks.
  */
@@ -25,13 +26,18 @@ const PAGES: [string, string][] = [
   ['the review route', '/?view=review'],
   ['About', '/?view=about'],
   ['the blog list', '/?view=blog'],
+  ['the stack', '/?view=stack'],
+  ['Admin', '/?view=admin'],
   ...POSTS.map((post): [string, string] => [
     `a post: ${post.title.slice(0, 24)}`,
     `/?view=blog&post=${post.slug}`,
   ]),
 ];
 
-/** Where the main column and the side end, from the page head's own parts, and how far the page scrolls sideways. */
+/**
+ * Where the main column and the side end, from the page head's own parts, and how far the page scrolls sideways. A head
+ * with no side (the stack, Admin; ADR: One layout on every page) is one column, so both ends are its own.
+ */
 function ends(page: Page) {
   return page.evaluate(() => {
     const head = document.querySelector('[data-mock="page-head"]')!;
@@ -41,12 +47,17 @@ function ends(page: Page) {
       const last = parts[parts.length - 1] ?? column;
       return last.getBoundingClientRect().bottom;
     };
+    const sideways = document.documentElement.scrollWidth - innerWidth;
+    if (head.getAttribute('data-side') === 'none') {
+      const one = end(head);
+      return { main: one, side: one, sideways };
+    }
     const [title, body] = [...head.children];
     const side = [...head.children].pop()!;
     return {
       main: Math.max(end(title), end(body)),
       side: end(side),
-      sideways: document.documentElement.scrollWidth - innerWidth,
+      sideways,
     };
   });
 }

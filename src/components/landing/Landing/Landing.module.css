@@ -2,7 +2,7 @@
  * Does:      Styles the landing page as its picture draws it (ADR-082, the addendum on the home page's order): one
  *            column of sections with one gap, the head's three proof tiles, its side and the four moves (on a phone three
  *            in two rows, the auction move left to the card's door), Start here's four doors with their chips, the posts beside the voices, the build row,
- *            the small tiles under their numbered heads and each tile's badge, and the stack page's one heading.
+ *            the small tiles under their numbered heads and each tile's badge, and the stack page's column.
  * Does not:  Decide which sections exist (siteMap.ts does), or draw a tile's glass (panels.css does).
  * Used by:   Landing.tsx, LandingHead.tsx, LandingTile.tsx, LandingVoices.tsx, ProofStrip.tsx, StackPage.tsx.
  */
@@ -18,10 +18,9 @@
   margin: 0 auto;
 }
 
-/* The page's title, the hook's sentence (ADR-132), in the review route's title (sales.css, op-title) and its measure. */
-.heading {
-  max-width: 720px;
-  font-weight: var(--title-weight);
+/* The stack page's close stands 48 px under its table, a section's step at a desk (ADR: One layout on every page). */
+.stackClose {
+  margin-top: var(--space-8);
 }
 
 /* ---- the head's own parts (profileaudit1127): the review route's tiles and side, as the picture draws them ---- */
@@ -490,15 +489,6 @@
 .headingLink:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
-}
-
-/* The stack page's one heading: plain bold words, the shared section head's look (SectionHead.module.css). */
-.stackHeading {
-  margin: 0;
-  color: var(--color-heading);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--title-tracking);
 }
 
 .big {

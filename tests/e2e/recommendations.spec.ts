@@ -114,4 +114,41 @@ test('the names fold under their title on a phone and stand open on a desk; each
   await expect(names.getByRole('link')).toHaveCount(api.recommendations.length);
   expect((await toggle.boundingBox())!.height).toBeLessThanOrEqual(60);
 });
+
+// One grid (ADR: One layout on every page, decisions 3 and 4): from 1280 the head, the tiles and the groups stand in
+// the page head's main column, On this page is its 344 px side 32 px beside it, the groups are numbered from 01 in the
+// API's order and the close takes the next number; the senior group's line says "the people he led".
+test('at 1440 the recommendations take the page head grid, numbered groups and a numbered close', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const api = await answer(page);
+  await openTheYard(page, '/?view=recommendations');
+  const view = page.getByTestId('recommendations-page');
+  await expect(view).toHaveAttribute('data-state', 'ready');
+  const box = async (hook: string) => (await view.locator(`[data-mk="${hook}"]`).boundingBox())!;
+  const [head, tiles, list, side] = [
+    await box('recs-head'),
+    await box('recs-tiles'),
+    await box('recs-list'),
+    await box('recs-side'),
+  ];
+  for (const part of [head, tiles]) {
+    expect(Math.abs(part.x - list.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(part.x + part.width - (list.x + list.width))).toBeLessThanOrEqual(2);
+  }
+  expect(Math.round(list.width)).toBe(810);
+  expect(Math.round(side.width)).toBe(344);
+  expect(Math.round(side.x - (list.x + list.width))).toBe(32);
+  expect(side.y).toBeLessThanOrEqual(head.y + 1);
+  const numbers = api.groups.map((_, index) => String(index + 1).padStart(2, '0'));
+  await expect(view.locator('[data-mock="section-num"]')).toHaveText([
+    ...numbers,
+    String(api.groups.length + 1).padStart(2, '0'),
+  ]);
+  if (api.groups.some((group) => group.key === 'led'))
+    await expect(view.locator('section[aria-labelledby="group-led"] header')).toContainText(
+      'The view from the people he led,'
+    );
+});
 // #endregion recommendations

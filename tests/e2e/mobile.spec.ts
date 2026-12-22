@@ -599,7 +599,7 @@ test.describe('the Admin tab on the narrowest phone', () => {
 });
 // #endregion phone-tables
 
-test('on a phone the Admin tab opens on its tiles, with the paragraph under them (1.0.3.130)', async ({
+test('on a phone the Admin tab opens on its head and its tiles, with the paragraph under them (1.0.3.130)', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -607,13 +607,22 @@ test('on a phone the Admin tab opens on its tiles, with the paragraph under them
   const strip = page.getByTestId('stat-strip').first();
   await expect(strip).toBeVisible();
   const where = await page.evaluate(() => {
-    const top = (id: string) =>
-      document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().top ?? -1;
-    return { tile: top('tile-version'), intro: top('admin-intro'), height: window.innerHeight };
+    const box = (id: string) =>
+      document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+    const tile = box('tile-version');
+    return {
+      head: document.querySelector('[data-mk="pagehead"]')?.getBoundingClientRect().bottom ?? -1,
+      tile: tile?.top ?? -1,
+      tileEnd: tile?.bottom ?? -1,
+      intro: box('admin-intro')?.top ?? -1,
+      height: window.innerHeight,
+    };
   });
-  // The first tile starts on the first screen, and the words come after the tiles.
-  expect(where.tile).toBeGreaterThan(0);
-  expect(where.tile).toBeLessThan(where.height / 2);
+  // The first tile stands whole on the first screen, under the shared page head (ADR: One layout on every page), and
+  // the words come after the tiles.
+  expect(where.head).toBeGreaterThan(0);
+  expect(where.tile).toBeGreaterThan(where.head);
+  expect(where.tileEnd).toBeLessThanOrEqual(where.height);
   expect(where.intro).toBeGreaterThan(where.tile);
   // In the document too, not only on the screen: a keyboard reaches the tiles before the words
   // (1.0.3.143). On a desk the words come first, as the page reads there.

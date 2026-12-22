@@ -9,7 +9,11 @@
  *            on a desk).
  * Does not:  Hold a word of its own (each page hands in its eyebrow, title, lede, body and side), draw a card's glass
  *            (panels.css does) or the title's and eyebrow's look (sales.css, op-title and op-eyebrow, does).
- * Used by:   ReviewVerdict.tsx, AboutPage.tsx, BlogPage.tsx, LandingHead.tsx, HelloLine.tsx.
+ *            A page with no side (the stack, the inventory, Admin) draws the head alone in one column, its title the main
+ *            column's 810 px with its gold rule, and Admin's way back at the far end of the title's row (ADR: One layout
+ *            on every page).
+ * Used by:   ReviewVerdict.tsx, AboutPage.tsx, BlogPage.tsx, LandingHead.tsx, HelloLine.tsx, StackPage.tsx,
+ *            InventoryView.tsx, AdminPanel.tsx.
  */
 import type { ReactNode, Ref } from 'react';
 import { Eyebrow } from '../Eyebrow';
@@ -18,7 +22,7 @@ import styles from './PageHead.module.css';
 /** The head's one sentence under the title, in the lede's look: PageHead draws it, and a row in its place reuses it. */
 export function PageLede({ children }: { children: ReactNode }) {
   return (
-    <p className={styles.lede} data-mock="lede">
+    <p className={styles.lede} data-mock="lede" data-mk="lede">
       {children}
     </p>
   );
@@ -34,6 +38,7 @@ export function PageHead({
   lede,
   greeting,
   framing,
+  titleEnd,
   side,
   sideLabel,
   sideMock = 'page-side',
@@ -43,6 +48,7 @@ export function PageHead({
   full,
   holder,
   testId,
+  hook,
   children,
 }: {
   /** The eyebrow's parts, "Steven Stout" first. */
@@ -62,8 +68,11 @@ export function PageHead({
   greeting?: ReactNode;
   /** What stands right after the lede or the greeting, inside the head: the block that says what the site is. */
   framing?: ReactNode;
-  /** What stands in the 344 px column. */
-  side: ReactNode;
+  /** What stands at the far end of the title's row (Admin's way back); none, the title stands alone. */
+  titleEnd?: ReactNode;
+  /** What stands in the 344 px column; none, the head is one column, its title the main column's 810 px (the stack,
+      the inventory and Admin: ADR: One layout on every page). */
+  side?: ReactNode;
   /** When given, the side is an aside a screen reader names by these words. */
   sideLabel?: string;
   /** The side's data-mock name, which the design checks read. */
@@ -79,40 +88,59 @@ export function PageHead({
   /** The ref a page's motions watch the head through. */
   holder?: Ref<HTMLDivElement>;
   testId?: string;
-  /** The body: what the main column holds under the head. */
-  children: ReactNode;
+  /** The page's name in data/hooks.json, when the head is the page's hook (the stack: ADR-132). */
+  hook?: string;
+  /** The body: what the main column holds under the head; none on a page whose head stands alone. */
+  children?: ReactNode;
 }) {
   const Side = sideLabel === undefined ? 'div' : 'aside';
   const Title = titleLevel;
+  const alone = side === undefined;
+  const heading = (
+    <Title id={titleId} className={`op-title ${titleClass}`} data-mock="title">
+      {title}
+    </Title>
+  );
   return (
     <div
       ref={holder}
       className={styles.grid}
-      data-side={sideOnPhone}
+      data-side={alone ? 'none' : sideOnPhone}
       data-mock="page-head"
+      data-mk={alone ? 'pagehead' : undefined}
       data-full={full === undefined ? undefined : ''}
       data-testid={testId}
+      data-hook={hook}
     >
       <div className={styles.head}>
         <Eyebrow parts={eyebrow} testId={eyebrowTestId} />
-        <Title id={titleId} className={`op-title ${titleClass}`} data-mock="title">
-          {title}
-        </Title>
+        {titleEnd === undefined ? (
+          heading
+        ) : (
+          <div className={styles.row} data-mk="headrow">
+            {heading}
+            {titleEnd}
+          </div>
+        )}
         {lede !== undefined && <PageLede>{lede}</PageLede>}
         {greeting}
         {framing}
       </div>
-      <div className={`${styles.body} ${bodyClass}`} data-mock="page-body" data-mk="body">
-        {children}
-      </div>
+      {children !== undefined && (
+        <div className={`${styles.body} ${bodyClass}`} data-mock="page-body" data-mk="body">
+          {children}
+        </div>
+      )}
       {full !== undefined && (
         <div className={styles.full} data-mock="page-full">
           {full}
         </div>
       )}
-      <Side className={`${styles.side} ${sideClass}`} aria-label={sideLabel} data-mock={sideMock}>
-        {side}
-      </Side>
+      {!alone && (
+        <Side className={`${styles.side} ${sideClass}`} aria-label={sideLabel} data-mock={sideMock}>
+          {side}
+        </Side>
+      )}
     </div>
   );
 }

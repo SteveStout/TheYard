@@ -6,7 +6,7 @@
  *            other motion (the home page's).
  * Does not:  Keep the place or pick the words (the section hands them in), or draw the badge's look (sales.css does).
  * Used by:   ReviewPath.tsx, ReviewTour.tsx, ReviewVoices.tsx, ReviewWork.tsx, ReviewPage.tsx, Landing.tsx,
- *            LatestPosts.tsx, AiTeams.tsx, Strengths.tsx.
+ *            LatestPosts.tsx, AiTeams.tsx, Strengths.tsx, TechStack.tsx, RecommendationsPage.tsx.
  */
 import type { ReactNode } from 'react';
 import { useFirstSeen } from '../../../hooks/useFirstSeen';
@@ -35,7 +35,7 @@ export function SectionHead({
 }) {
   const [holder] = useFirstSeen<HTMLElement>();
   return (
-    <header ref={seen ? holder : undefined}>
+    <header ref={seen ? holder : undefined} data-mk="sechead">
       <div className={styles.head}>
         <h2 id={id} className={styles.title}>
           {number && (

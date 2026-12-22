@@ -16,6 +16,8 @@ public class SquareOnADeskTests
         ["ReviewVerdict.tsx"] = "'/?view=review'",
         ["AboutPage.tsx"] = "'/?view=about'",
         ["BlogPage.tsx"] = "'/?view=blog'",
+        ["StackPage.tsx"] = "'/?view=stack'",
+        ["AdminPanel.tsx"] = "'/?view=admin'",
     };
 
     private static string Read(params string[] parts) => File.ReadAllText(Path.Combine([Repo.Root(), .. parts]));
