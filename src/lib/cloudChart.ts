@@ -233,7 +233,8 @@ export function peakBand(
 /** The newest reading of a series as its right-edge label: "now 6 %", or nothing when none was read. */
 export function nowLabel(series: ChartSeries): string {
   const newest = newestValue(series.points.map((p) => p.value));
-  return newest === null ? '' : `now ${Math.round(newest)} %`;
+  // A history-only series with nothing read yet says when its history starts.
+  return newest === null ? (series.empty ?? '') : `now ${Math.round(newest)} %`;
 }
 
 /** A line's label as the panel prints it beside the line: "amber 60", "red 85". */

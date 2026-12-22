@@ -138,6 +138,25 @@ public sealed class BoxDisksTests
     }
 
     [Fact]
+    public void Both_drives_histories_follow_the_window_as_panels_of_their_own_with_no_line_and_no_rolls()
+    {
+        var report = View(Six());
+        var five = View(BoxSamples.Snapshot() with { AgentVersion = "5", SpaceKeeper = BoxDrivesTests.Keeper });
+        var disks = report.Chart.Series.Where(series => series.Hook is not null).ToList();
+        var waiting = five.Chart.Series.Single(series => series.Hook == "disk-chart-media");
+
+        Assert.StartsWith("Processor, memory, the GPUs and the disks, ", report.Chart.Title, StringComparison.Ordinal);
+        Assert.Equal(["cpu", "memory", "GPU hot (bottom) load", "GPU steady (top) load", "disk / (SSD array) space used", "disk media drive (20 TB) space used"], report.Chart.Series.Select(series => series.Name));
+        Assert.Equal(["disk-chart-root", "disk-chart-media"], disks.Select(series => series.Hook));
+        Assert.All(disks, series => Assert.Equal((false, 2, (double?)null, (double?)null), (series.Marks, series.Colour!.Value, series.Amber, series.Red)));
+        Assert.Equal(288, disks[1].Points.Count);
+        Assert.All(disks[1].Points, point => Assert.Equal(report.LeadDials[1].Percent, point.Value));
+        Assert.Equal("disk media drive space used", waiting.Name);
+        Assert.All(waiting.Points, point => Assert.Null(point.Value));
+        Assert.Equal("history starts when agent 6 reports", waiting.Empty);
+    }
+
+    [Fact]
     public void Every_other_card_keeps_its_first_dial_on_the_rail_and_no_lead_dials()
     {
         var plain = CardFrame.Complete(View(Six()) with { RailFigures = [], LeadDials = [] }, null);

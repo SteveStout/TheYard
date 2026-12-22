@@ -67,6 +67,25 @@ public static class BoxDisks
     public static string RailTitle(IReadOnlyList<BoxDriveReading> drives) =>
         $"{BoxCard.Title} disks: {string.Join(", ", drives.Select(drive => $"{Short(drive)} {Big(drive)}"))}";
 
+    /// <summary>
+    /// A drive's history over the card's window, a panel of its own in the chart under the GPUs: each bucket's mean with its
+    /// peak shaded, 0 % at the floor, no line (history only) and no rolls. The media drive's starts the day agent 6 reports;
+    /// before that its panel says so.
+    /// </summary>
+    /// <param name="inputs">The window's kept buckets.</param>
+    /// <param name="drive">The drive's reading.</param>
+    public static CloudSeries History(ResourceCardInputs inputs, BoxDriveReading drive) =>
+        ResourceView.Series(inputs, Reading(drive), $"disk {Legend(drive)} space used") with
+        {
+            Hook = $"disk-chart-{drive.Key}",
+            Marks = false,
+            Colour = HistoryColour,
+            Empty = drive.Key == "media" ? $"history starts when agent {BoxDrives.MediaAgent} reports" : "history starts with the box's first snapshot",
+        };
+
+    /// <summary>The chart colour both drives' histories are drawn in, the third, as the approved mock draws them.</summary>
+    public const int HistoryColour = 2;
+
     /// <summary>The kept reading a drive's history is under.</summary>
     /// <param name="drive">The drive's reading.</param>
     public static string Reading(BoxDriveReading drive) => drive.Key == "root" ? BoxDrives.RootReading : BoxDrives.MediaReading;

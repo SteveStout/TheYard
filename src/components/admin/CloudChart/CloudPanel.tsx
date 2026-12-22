@@ -45,6 +45,8 @@ export function CloudPanel({
   x: (atMs: number) => number;
   endMs: number;
 }) {
+  // A history-only panel (a drive's space) draws no rolls and no events: a deploy does not move it.
+  const marked = panel.series.some((s) => s.marks !== false);
   const plot = height - TOP - BOTTOM;
   const y = (percent: number) => TOP + yOf(percent, plot);
   const wide = isWide(window);
@@ -71,7 +73,8 @@ export function CloudPanel({
       </text>
       {/* #region deploy-bands */}
       {/* Each roll shaded behind the lines at an hour or a day, so a spike inside one reads as the deploy it was. */}
-      {bandsShown(window) &&
+      {marked &&
+        bandsShown(window) &&
         chart.bands.map((band) => (
           <rect
             key={`${band.start_ms}-${band.title}`}
@@ -107,7 +110,7 @@ export function CloudPanel({
       ))}
       {/* #region plan-markers */}
       {/* What Azure did as a red dotted line at full height; a roll as a gold line with a triangle, at an hour or a day. */}
-      {fullLines(chart.marks, window).map((mark) =>
+      {(marked ? fullLines(chart.marks, window) : []).map((mark) =>
         mark.kind === 'deploy' ? (
           <g key={`${mark.at_ms}-${mark.title}`} className={styles.deploy}>
             <line x1={x(mark.at_ms)} x2={x(mark.at_ms)} y1={TOP} y2={TOP + plot} />
@@ -133,7 +136,7 @@ export function CloudPanel({
       {/* #endregion plan-markers */}
       {panel.series.map((series) => {
         const at = Math.max(0, chart.series.indexOf(series));
-        const tone = styles[SERIES[at % SERIES.length]];
+        const tone = styles[SERIES[(series.colour ?? at) % SERIES.length]];
         return (
           <g key={series.name}>
             {wide && (

@@ -3,6 +3,7 @@ import { cellHook, dayPanel, type CloudDayTile } from './boxDisks';
 import { LIVE_BOX } from './boxLive';
 import { gaugeLabels } from '../cloudGauge';
 import { railGlance } from '../cloud';
+import { nowLabel } from '../cloudChart';
 
 const tile: CloudDayTile = {
   key: 'disks',
@@ -58,5 +59,16 @@ describe('the disks at the front of the box card', () => {
       title: 'WickedAwsome disks: / 37 %, media drive 8 %',
     });
     expect(railGlance({ tone: 'fine', headline: '5 %' }).title).toBeUndefined();
+  });
+
+  it('says when a drive’s history starts in place of a figure while it has none, and its figure once it has one', () => {
+    const empty = {
+      name: 'disk media drive space used',
+      points: [{ at_ms: 1, value: null }],
+      empty: 'history starts when agent 6 reports',
+    };
+    expect(nowLabel(empty)).toBe('history starts when agent 6 reports');
+    expect(nowLabel({ ...empty, points: [{ at_ms: 1, value: 8.1 }] })).toBe('now 8 %');
+    expect(nowLabel({ name: 'cpu', points: [] })).toBe('');
   });
 });
