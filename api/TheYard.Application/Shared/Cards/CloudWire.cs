@@ -169,6 +169,18 @@ public sealed record CloudSeries(string Name, IReadOnlyList<CloudPoint> Points)
 
     /// <summary>The series' own red line in percent; null when it has none. A chart whose series carry lines draws one panel a series, each against its own.</summary>
     public double? Red { get; init; }
+
+    /// <summary>A stable name for the series' panel, for the page's checks; null on most series.</summary>
+    public string? Hook { get; init; }
+
+    /// <summary>False on a history-only series, whose panel draws no rolls and no events: a drive's space is not moved by a deploy.</summary>
+    public bool Marks { get; init; } = true;
+
+    /// <summary>Which of the chart's four colours it is drawn in, from 0; null for its place in the list.</summary>
+    public int? Colour { get; init; }
+
+    /// <summary>What its panel says in place of its newest figure while it has no reading: "history starts when agent 6 reports"; null otherwise.</summary>
+    public string? Empty { get; init; }
 }
 
 /// <summary>One point of a series.</summary>

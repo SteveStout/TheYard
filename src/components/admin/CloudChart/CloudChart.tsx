@@ -84,7 +84,11 @@ export function CloudChart({
         {toolbar}
       </div>
       {panels.map((panel) => (
-        <div key={panel.name} className={styles.panelBox}>
+        <div
+          key={panel.name}
+          className={styles.panelBox}
+          data-mock={panel.series.length === 1 ? (panel.series[0].hook ?? undefined) : undefined}
+        >
           <p className={styles.panelHead}>
             <span>
               <span className={styles.panelName}>{panel.name}</span>
