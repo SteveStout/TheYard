@@ -190,6 +190,7 @@ public static class DocumentationCatalog
         ["adr-the-site-says-what-it-is-on-its-first-screen"] = "docs/decisions/ADR-157-the-site-says-what-it-is-on-its-first-screen.md",
         ["adr-the-share-alerts-on-a-loop-and-on-downloads"] = "docs/decisions/ADR-158-the-share-alerts-on-a-loop-and-on-downloads.md",
         ["adr-a-below-range-reply-keeps-the-door-open"] = "docs/decisions/ADR-159-a-below-range-reply-keeps-the-door-open.md",
+        ["adr-one-layout-on-every-page"] = "docs/decisions/ADR-@ADR@-one-layout-on-every-page.md",
         ["incidents"] = "docs/incidents/INCIDENTS.md",
         ["inc-001-the-share-that-billed-for-looking"] = "docs/incidents/INC-001-the-share-that-billed-for-looking.md",
         ["style-guide"] = "docs/style/STYLE-GUIDE.md",

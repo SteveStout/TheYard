@@ -1,10 +1,11 @@
 /**
  * Does:      Draws the review route's first screen (ADR: The review route gives a reason before it asks, and ADR: The
  *            sales pages set the site's look) as the sales1120 picture draws it: the eyebrow, the claim, the lede, the
- *            lead that says what the site is (WhatThisIs, without its doors: the roles card already holds them), four
- *            proof tiles (the team first, two from the record, one live from this build), each a door to its case card,
- *            the first moves in order (See the work, the gold Resume (PDF), Talk about a role), the roles card under them
- *            with its five doors (Recommendations, About Steven, GitHub, LinkedIn, Blog), and at the side the dark live
+ *            lead that says what the site is (WhatThisIs, without its doors: the roles card already holds them), the
+ *            first moves in order (See the work, the gold Resume (PDF), Talk about a role), the roles card under them
+ *            with its five doors (Recommendations, About Steven, GitHub, LinkedIn, Blog), then four proof tiles (the
+ *            team first, two from the record, one live from this build), each a door to its case card, in that order at
+ *            every width (ADR: One layout on every page), and at the side the dark live
  *            panel, "TheYard, right now", over the one named quote and the home page head's second voice under it
  *            (levelanchor1208). Every button reports its action; See the work and the tiles' doors scroll down to the
  *            work and report work.
@@ -110,16 +111,7 @@ export function ReviewVerdict({
         </>
       }
     >
-      <ul
-        className={`${styles.tiles} ${styles.tilesFour}`}
-        aria-label="The proof"
-        data-mock="hero-tiles"
-      >
-        {tiles.map((tile) => (
-          <ProofTile key={tile.key} tile={tile} onDoor={() => onAction('work')} />
-        ))}
-      </ul>
-      <div className={`${styles.moves} ${styles.moveRow}`} data-mock="hero-moves">
+      <div className={`${styles.moves} ${styles.moveRow}`} data-mock="hero-moves" data-mk="moves">
         <a
           className={`op-pill-primary ${styles.proof}`}
           href={`#${WORK_ID}`}
@@ -163,6 +155,7 @@ export function ReviewVerdict({
         className={`${styles.roles} op-glass op-roles-row`}
         aria-label="Roles"
         data-mock="roles"
+        data-mk="roles"
       >
         <p className={styles.rolesLine}>{VERDICT.roles}</p>
         <ul className={styles.roleLinks} aria-label="Go straight to" data-mock="doors">
@@ -183,6 +176,16 @@ export function ReviewVerdict({
           ))}
         </ul>
       </section>
+      <ul
+        className={`${styles.tiles} ${styles.tilesFour}`}
+        aria-label="The proof"
+        data-mock="hero-tiles"
+        data-mk="tiles"
+      >
+        {tiles.map((tile) => (
+          <ProofTile key={tile.key} tile={tile} onDoor={() => onAction('work')} />
+        ))}
+      </ul>
     </PageHead>
   );
 }

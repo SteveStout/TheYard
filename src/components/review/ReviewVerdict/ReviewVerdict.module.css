@@ -1,11 +1,13 @@
 /**
- * Does:      Lays out the review route's first screen as the sales1120 picture: from 1280 the claim, the tiles, the
- *            moves and the roles row in a wide column with the live panel and the quote beside it; under 1280 one column
- *            with those two side by side under it; on a phone the moves come straight after the lede, then the roles
- *            card, then the tiles, so every door is on the first screen. From 640 the four tiles stand in four columns
+ * Does:      Lays out the review route's first screen as the sales1120 picture: from 1280 the claim, the moves, the
+ *            roles row and the tiles in a wide column with the live panel and the quote beside it; under 1280 one column
+ *            with those two side by side under it; at every width the moves come straight after the lede, then the roles
+ *            card, then the tiles, so every door is on the first screen (ADR: One layout on every page, the phone's
+ *            order from 640 too). From 640 the four tiles stand in four columns
  *            and the three moves in the same four, See the work across the first two, so every button meets a tile's
  *            edges (levelanchor1208); from 1280 the two columns end on one line, the side's last card level with the
- *            roles row, the quote and the voice under it sharing the spare height. The roles card holds its sentence
+ *            tiles, which take the spare height, and the quote and the voice in the side sharing theirs. The home page's
+ *            head takes the same body (moves, then its three tiles). The roles card holds its sentence
  *            over one row of five doors, each an icon and its name; on a phone it comes straight after the moves, two
  *            doors over three.
  * Does not:  Lay out the head's grid, its eyebrow, title and lede (PageHead and sales.css do), draw a panel's glass
@@ -123,6 +125,41 @@ section.roles {
   stroke: none;
 }
 
+/* Moves first at every width (ADR: One layout on every page): the moves, the roles card, the tiles, the phone's order.
+   The roles row's own order in sales.css (op-roles-row) would put it last, so the body sets all three. From 640 the
+   parts stand 16 px apart, the moves 20 px under what the head holds, and the tiles take what height the body has
+   over, so from 1280 they end on the side's bottom line. */
+.main > .moves {
+  order: 1;
+}
+
+.main > section.roles {
+  order: 2;
+}
+
+.main > .tiles {
+  order: 3;
+}
+
+@media (min-width: 640px) {
+  .main {
+    gap: var(--space-4);
+  }
+
+  .main > .moves {
+    margin-top: var(--space-5);
+  }
+
+  .main > section.roles {
+    margin-top: 0;
+  }
+
+  .main > .tiles {
+    flex: 1 1 auto;
+    margin-top: 0;
+  }
+}
+
 /* From 640 the first screen's four tiles (not the mirror's three, which share .tiles) stand in four columns, and its
    three moves (not the mirror's, which shares .moves) take the same four columns and gap: See the work spans the first
    two tiles and Resume (PDF) and Talk about a role one each, so every button meets a tile's edges, all three the
@@ -156,16 +193,12 @@ section.roles {
 
 /* From 1280 the two columns end on one line (herogap1130): the side stretches to the grid's full height and the quote
    and the voice under it share what is left, so neither stands alone with all of it (levelanchor1208); the main column
-   fills its row too, and any room it has over goes between the moves and the roles row, so the roles row's bottom
-   meets the side's last card's at every desk width. PageHead's grid starts both at the top, which left a band under
+   fills its row too, and any room it has over goes to the tiles, so the tiles' bottom meets the side's last card's at
+   every desk width. PageHead's grid starts both at the top, which left a band under
    whichever column was shorter. */
 @media (min-width: 1280px) {
   .main {
     align-self: stretch;
-  }
-
-  .moveRow {
-    margin-bottom: auto;
   }
 
   aside.sideFill {
@@ -197,7 +230,6 @@ section.roles {
   }
 
   .moves {
-    order: 2;
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-3);
@@ -220,7 +252,6 @@ section.roles {
   }
 
   section.roles {
-    order: 3;
     margin-top: var(--space-3);
   }
 
@@ -244,7 +275,6 @@ section.roles {
   }
 
   .tiles {
-    order: 4;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     margin-top: var(--space-5);

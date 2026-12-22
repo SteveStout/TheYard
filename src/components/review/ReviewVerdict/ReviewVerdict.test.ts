@@ -81,4 +81,11 @@ describe('the roles card on the review route', () => {
       /<a class="op-pill-resume" href="\/resume\?pdf=1"[^>]*data-testid="review-resume" data-mock="door-resume">/
     );
   });
+
+  it('draws the moves, then the roles card, then the proof tiles, the phone’s order at every width (ADR: One layout on every page)', () => {
+    const at = (hook: string) => html.indexOf(`data-mock="${hook}"`);
+    expect(at('hero-moves')).toBeGreaterThan(-1);
+    expect(at('hero-moves')).toBeLessThan(at('roles'));
+    expect(at('roles')).toBeLessThan(at('hero-tiles'));
+  });
 });

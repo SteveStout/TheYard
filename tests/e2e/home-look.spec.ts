@@ -99,8 +99,8 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
         Math.abs(door.height - firstRow[0].height),
         `${at}: doors share a height`
       ).toBeLessThanOrEqual(1);
-    // 17. The four moves stand on the proof tiles' left and right edges; from 1280, beside the side, the side ends on
-    // the moves' bottom line (squaremoves1201).
+    // 17. The four moves stand on the proof tiles' left and right edges and above them at every width (ADR: One layout
+    // on every page, moves first); from 1280, beside the side, the side ends on the tiles' bottom line.
     // The pills themselves, so a row that is wider than its last pill does not pass; the ones drawn (on a phone the
     // auction move is not, idmobile1211).
     const proof = (await page.locator('[data-mock="home-proof"]').boundingBox())!;
@@ -113,11 +113,12 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
       Math.abs(right - (proof.x + proof.width)),
       `${at}: the moves' right edge`
     ).toBeLessThanOrEqual(2);
+    expect(row.y + row.height, `${at}: the moves above the tiles`).toBeLessThanOrEqual(proof.y);
     if (width >= 1280) {
       const side = (await page.locator('[data-mock="hero-side"]').boundingBox())!;
       expect(
-        Math.abs(side.y + side.height - (row.y + row.height)),
-        `${at}: the side ends on the moves' bottom`
+        Math.abs(side.y + side.height - (proof.y + proof.height)),
+        `${at}: the side ends on the tiles' bottom`
       ).toBeLessThanOrEqual(2);
     }
     // 15. Nothing scrolls sideways at any width.
@@ -125,9 +126,10 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
     expect(sideways, `${at}: sideways`).toBeLessThanOrEqual(0);
-    // 14 and 15. The primary move is on the first screen at 1568 by 900 and at 390 by 844; at 390 the first proof
-    // tile starts on it too (idmobile1211: the moves in two rows, the tile at 806 in its picture, 938 before).
-    if (width === 1568 || width === 390)
+    // 14 and 15. The primary move is on the first screen at every width but 1024 by 768: 1280 by 800 is a laptop's
+    // window (ADR: One layout on every page); at 390 by 844 the first proof tile starts on it too
+    // (idmobile1211: the moves in two rows, the tile at 806 in its picture, 938 before).
+    if (width !== 1024)
       expect(
         await bottomOf(page, 'landing-primary'),
         `${at}: the primary move`
@@ -443,7 +445,7 @@ for (const [width, height] of [
       expect(rowBox.height, 'two rows, not four').toBeLessThanOrEqual(110);
     }
     if (width === 1440) {
-      // The four buttons share one line under the head's tiles (squaremoves1201).
+      // The four buttons share one line over the head's tiles (squaremoves1201; moves first since layout1222).
       const tops = await moves.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().top));
       for (const top of tops.slice(1)) expect(Math.abs(tops[0] - top)).toBeLessThanOrEqual(4);
     }

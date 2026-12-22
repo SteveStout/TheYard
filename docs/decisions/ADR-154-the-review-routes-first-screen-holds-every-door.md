@@ -42,3 +42,7 @@ The page only: one list in `src/lib/reviewVerdict.ts`, the markup and its icons 
 - [`src/components/review/ReviewVerdict/DoorIcon.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewVerdict/DoorIcon.tsx): their icons.
 - [`src/components/review/ReviewVerdict/ReviewVerdict.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewVerdict/ReviewVerdict.module.css): the card's row and the phone's layout.
 - [`tests/e2e/review.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/review.spec.ts): the first screen at both sizes.
+
+## Addendum, @DATE@ (@VER@): the phone's order from 640 px
+
+Decision 3's order, the first moves, then the roles card, then the proof tiles, was the phone's alone; at a desk the tiles stood over the moves. From this version it is the order from 640 px up too, and it is the document's own order, so a keyboard meets the moves first (ADR: One layout on every page, decision 1). At 1280 by 800, a laptop's window, See the work had ended at 805 px, under the fold; it now ends inside it with the five doors. What stopped being true: that the tiles come first at a desk. What holds it: `ReviewVerdict.test.ts` (the order in the document) and `review.spec.ts`, which now reads the first screen at 1280 by 800 beside 1440 by 900 and 390 by 844.

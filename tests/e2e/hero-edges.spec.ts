@@ -4,10 +4,11 @@ import { openTheYard } from './app';
 // #region hero-edges
 /**
  * The review route's first screen reads as one unit (herogap1130, one width and one set of edges). From 1280 the side
- * column's last card, the voice under the quote, ends level with the main column's roles row, so no band of empty
- * ground sits under either column, and the quote and the voice share the spare height, so neither stands alone with
- * all of it (levelanchor1208). From 640 the three first moves stand on the four proof tiles' edges: See the work across
- * the first two, Resume (PDF) and Talk about a role one each, all three one height, and each button's words (icon and
+ * column's last card, the voice under the quote, ends level with the main column's last part, the proof tiles since
+ * the moves and the roles row come first (ADR: One layout on every page), so no band of empty ground sits under either
+ * column, and the quote and the voice share the spare height, so neither stands alone with all of it
+ * (levelanchor1208). From 640 the three first moves stand on the four proof tiles' edges: See the work across the
+ * first two, Resume (PDF) and Talk about a role one each, all three one height, and each button's words (icon and
  * arrow included) centred in it.
  */
 async function openReview(page: Page, width: number) {
@@ -18,18 +19,18 @@ async function openReview(page: Page, width: number) {
 }
 
 for (const width of [1280, 1440, 1568, 1920]) {
-  test(`at ${width} the voice under the quote ends level with the roles row, and the two share the spare height`, async ({
+  test(`at ${width} the voice under the quote ends level with the proof tiles, and the two share the spare height`, async ({
     page,
   }) => {
     await openReview(page, width);
     const voice = page.locator('[data-mock="hero-side"] [data-mock="hero-voice"]');
     await expect(voice).toHaveAttribute('data-name', /\S/);
-    const roles = (await page.locator('[data-mock="roles"]').boundingBox())!;
+    const tiles = (await page.locator('[data-mock="hero-tiles"]').boundingBox())!;
     const voiceBox = (await voice.boundingBox())!;
     const bottom = voiceBox.y + voiceBox.height;
     expect(
-      Math.abs(roles.y + roles.height - bottom),
-      `at ${width}: roles row bottom ${roles.y + roles.height}, voice bottom ${bottom}`
+      Math.abs(tiles.y + tiles.height - bottom),
+      `at ${width}: proof tiles bottom ${tiles.y + tiles.height}, voice bottom ${bottom}`
     ).toBeLessThanOrEqual(2);
     // Each grows past its own words: the voice under the quote is never left at its least height while the quote
     // takes everything, nor the other way round.
