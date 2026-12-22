@@ -1,10 +1,12 @@
 /**
- * Does:      Holds the review route's numbered path (ADR: The sales pages set the site's look): its nine steps, each a
- *            number, a name and the anchor of its section, in the page's order, and the rules the bar and the phone's
- *            row read: which step the reader is in (the last whose section's top has passed 45 per cent of the
- *            window, or at the page's foot the last in view), which steps are done, and the phone row's line, "02 of 09, Strengths".
+ * Does:      Holds the numbered paths (ADR: The sales pages set the site's look; ADR: One layout on every page), one list
+ *            a page: the review route's nine, the home page's eleven and About's, each step a number, a name and the
+ *            anchor of its section in the page's order, and the recommendations' built from the groups the page draws,
+ *            then Talk. Then the rules the bar and the phone's row read: which step the reader is in (the last whose
+ *            section's top has passed 45 per cent of the window, or at the page's foot the last in view), which steps
+ *            are done, whether the bar names only the current step (past nine), and the phone row's line, "02 of 09, Strengths".
  * Does not:  Read the page or draw anything (PathBar.tsx does); no React in here.
- * Used by:   PathBar.tsx, pathSteps.test.ts.
+ * Used by:   PathBar.tsx, ReviewPage.tsx, Landing.tsx, AboutPage.tsx, RecommendationsPage.tsx, pathSteps.test.ts.
  */
 
 /** One step of the path: its number, its name and its section's anchor. */
@@ -22,6 +24,48 @@ export const PATH_STEPS: readonly PathStep[] = [
   { number: '08', name: 'The tour', id: 'review-tour' },
   { number: '09', name: 'Talk', id: 'talk' },
 ];
+
+/** Numbers a page's rows 01 up, in the order given. */
+function numbered(rows: readonly { name: string; id: string }[]): PathStep[] {
+  return rows.map((row, index) => ({ number: String(index + 1).padStart(2, '0'), ...row }));
+}
+
+/** The home page's eleven, Verified to Talk; the posts are the review route's anchor, as the same part draws them. */
+export const HOME_STEPS: readonly PathStep[] = numbered([
+  { name: 'Verified', id: 'verified' },
+  { name: 'Strengths', id: 'strengths' },
+  { name: 'Start here', id: 'start' },
+  { name: 'Where teams are heading', id: 'ai-teams' },
+  { name: 'Latest posts', id: 'blog' },
+  { name: 'What colleagues say', id: 'voices' },
+  { name: 'Tech stack', id: 'stack' },
+  { name: 'How it is built', id: 'built' },
+  { name: 'How it is run', id: 'run' },
+  { name: 'Who and why', id: 'who' },
+  { name: 'Talk', id: 'talk' },
+]);
+
+/** About Steven's, in its order, the close numbered next. */
+export const ABOUT_STEPS: readonly PathStep[] = numbered([
+  { name: 'Strengths', id: 'strengths' },
+  { name: 'How I lead', id: 'lead' },
+  { name: 'The work', id: 'the-work' },
+  { name: 'Who worked with him says', id: 'voices' },
+  { name: 'Talk', id: 'talk' },
+]);
+
+/** The recommendations': one step a group the page draws, in the wire's order and words, then Talk. */
+export function groupSteps(groups: readonly { key: string; title: string }[]): PathStep[] {
+  return numbered([
+    ...groups.map((group) => ({ name: group.title, id: `group-${group.key}` })),
+    { name: 'Talk', id: 'talk' },
+  ]);
+}
+
+/** Past nine steps the names do not fit beside the two moves: the bar names only the current one, at every width. */
+export function compactPath(steps: readonly PathStep[]): boolean {
+  return steps.length > 9;
+}
 
 /** The path's name for a screen reader. */
 export const PATH_LABEL = 'The path down this page';

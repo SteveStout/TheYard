@@ -40,7 +40,9 @@ for (const width of [1280, 390]) {
       ).toHaveAttribute('href', entry.profile);
     }
     for (const group of api.groups) {
-      await expect(view.locator(`section[aria-labelledby="group-${group.key}"]`)).toBeVisible();
+      await expect(
+        view.locator(`section[aria-labelledby="group-${group.key}-title"]`)
+      ).toBeVisible();
     }
     // Every name stays in the page, folded under its title on a phone (I10).
     await expect(
@@ -147,7 +149,7 @@ test('at 1440 the recommendations take the page head grid, numbered groups and a
     String(api.groups.length + 1).padStart(2, '0'),
   ]);
   if (api.groups.some((group) => group.key === 'led'))
-    await expect(view.locator('section[aria-labelledby="group-led"] header')).toContainText(
+    await expect(view.locator('section[aria-labelledby="group-led-title"] header')).toContainText(
       'The view from the people he led,'
     );
 });

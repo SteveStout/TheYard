@@ -6,10 +6,11 @@
  * the vantage points, each group's head carries its count in a badge, and an index of every name sits beside them,
  * folded under its own title on a phone. The last card, That is everyone, leads to the review
  * route and About, and the site's one closing row (AskClose), numbered next, follows it, its Talk about a role opening
- * the booking sheet.
+ * the booking sheet. Once the three tiles have left the window the numbered path names the groups and Talk (ADR: One
+ * layout on every page), its phone row on the window's bottom edge, since this page has no dock.
  * Every number and group comes off the wire; this file draws what /api/recommendations answers and works nothing out.
  */
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { BookSheet } from '../../review/BookSheet';
 import { AskClose } from '../../shared/AskClose';
 import { Eyebrow } from '../../shared/Eyebrow';
@@ -22,9 +23,15 @@ import {
   type RecommendationsAnswer,
 } from '../../../lib/recommendations';
 import { anchorOf, indexOf, sectionsOf, tilesOf, titleOf } from '../../../lib/recommendationsPage';
+import { groupSteps } from '../../../lib/pathSteps';
 import { request } from '../../../lib/request';
 import { useFirstLoad } from '../../../hooks/useFirstLoad';
 import styles from './RecommendationsPage.module.css';
+
+// The numbered path is loaded after the first screen, as the review route loads it, so no first screen grows.
+const PathBar = lazy(() =>
+  import('../../shared/PathBar').then((module) => ({ default: module.PathBar }))
+);
 
 type Reading =
   { state: 'reading' } | { state: 'ready'; answer: RecommendationsAnswer } | { state: 'failed' };
@@ -62,7 +69,9 @@ export function RecommendationsPage() {
   }, []);
 
   const answer = reading.state === 'ready' ? reading.answer : null;
-  const sections = answer ? sectionsOf(answer) : [];
+  const sections = useMemo(() => (answer ? sectionsOf(answer) : []), [answer]);
+  // The path's steps are the groups the page draws, in the wire's words, then Talk.
+  const steps = useMemo(() => groupSteps(sections), [sections]);
   return (
     <section
       className={styles.page}
@@ -106,11 +115,12 @@ export function RecommendationsPage() {
               {sections.map((section, place) => (
                 <section
                   key={section.key}
+                  id={`group-${section.key}`}
                   className={styles.group}
-                  aria-labelledby={`group-${section.key}`}
+                  aria-labelledby={`group-${section.key}-title`}
                 >
                   <SectionHead
-                    id={`group-${section.key}`}
+                    id={`group-${section.key}-title`}
                     number={numbered(place + 1)}
                     hint={section.lead}
                     title={
@@ -191,11 +201,23 @@ export function RecommendationsPage() {
             <RecommendationsIndex items={indexOf(sections)} className={styles.index} />
           </div>
           <AskClose
+            id="talk"
             onBook={() => setBooking(true)}
             number={numbered(sections.length + 1)}
             spaced={false}
             className={styles.close}
           />
+          {/* No dock on this page: the phone's path row sits on the window's bottom edge. */}
+          <Suspense fallback={null}>
+            <PathBar
+              steps={steps}
+              watch='[data-mk="recs-tiles"]'
+              prefix="next"
+              hidden={booking}
+              alone
+              onBook={() => setBooking(true)}
+            />
+          </Suspense>
         </>
       )}
       <BookSheet open={booking} onClose={() => setBooking(false)} onAction={() => {}} />
