@@ -169,7 +169,47 @@ public sealed class BoxAgentTests
             Assert.Contains(found.RootElement.GetProperty("space_low").ValueKind, new[] { JsonValueKind.True, JsonValueKind.False });
             Assert.True(found.RootElement.GetProperty("free_b").GetInt64() > 0);
             Assert.Equal("null", none);
-            Assert.Equal("5", Python("import theyard_box_agent as a; print(a.VERSION)", null).Trim());
+            Assert.Equal("6", Python("import theyard_box_agent as a; print(a.VERSION)", null).Trim());
+        }
+        finally
+        {
+            Directory.Delete(bin, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Agent 6 finds the media drive by its mount point, from df's own line for /mnt/mediastore: size, used and avail as
+    /// df prints them. With nothing mounted there df answers with the file system above it, "/", and the agent reports none;
+    /// the device name is never what it looks for, because a device name can move between boots.
+    /// </summary>
+    [Fact]
+    public void Agent_6_reads_the_media_drive_by_its_mount_point_and_reports_none_when_nothing_is_mounted_there()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        string bin = Path.Combine(Path.GetTempPath(), $"box-agent-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(bin);
+        try
+        {
+            string df = Path.Combine(bin, "df");
+            File.WriteAllText(df, $$"""
+                #!/bin/sh
+                echo "Mounted on 1B-blocks Used Avail"
+                if [ -f "{{bin}}/unmounted" ]; then echo "/ 2994157805568 1084737265664 1757424353280"; else echo "/mnt/mediastore 19993137274880 1609494151168 18383626346496"; fi
+                """.Replace("\r", "", StringComparison.Ordinal));
+            File.SetUnixFileMode(df, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            using var found = JsonDocument.Parse(Python("import json, theyard_box_agent as a\nprint(json.dumps(a.media()))", bin));
+            File.WriteAllText(Path.Combine(bin, "unmounted"), "");
+            string none = Python("import json, theyard_box_agent as a\nprint(json.dumps(a.media()))", bin).Trim();
+
+            Assert.Equal("/mnt/mediastore", found.RootElement.GetProperty("mount").GetString());
+            Assert.Equal(19_993_137_274_880, found.RootElement.GetProperty("size_b").GetInt64());
+            Assert.Equal(1_609_494_151_168, found.RootElement.GetProperty("used_b").GetInt64());
+            Assert.Equal(18_383_626_346_496, found.RootElement.GetProperty("free_b").GetInt64());
+            Assert.Equal("null", none);
+            Assert.DoesNotContain("/dev/sd", File.ReadAllText(Path.Combine(Repo.Root(), "scripts", "box-agent", "theyard_box_agent.py")), StringComparison.Ordinal);
         }
         finally
         {

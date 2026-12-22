@@ -28,6 +28,7 @@ namespace TheYard.Domain.Features.Admin;
 /// <param name="AgentCpuPercent">The agent's share of one core over the last minute.</param>
 /// <param name="At">When the snapshot was read, by the box's clock.</param>
 /// <param name="SpaceKeeper">The space keeper's own lines and state, which "/" is graded on; null from an agent before version 5 or a box with no keeper.</param>
+/// <param name="Media">The media drive, found by its mount point; null from an agent before version 6, or when nothing is mounted there.</param>
 public sealed record BoxSnapshot(
     string Host,
     string Kernel,
@@ -46,7 +47,18 @@ public sealed record BoxSnapshot(
     string AgentVersion,
     double AgentCpuPercent,
     DateTimeOffset At,
-    BoxSpaceKeeper? SpaceKeeper = null);
+    BoxSpaceKeeper? SpaceKeeper = null,
+    BoxDrive? Media = null);
+
+/// <summary>
+/// The media drive (agent 6): the file system mounted at the agent's media mount point, read from df's line for that
+/// mount, never by its device name, which can move between boots. df's own size, used and available bytes.
+/// </summary>
+/// <param name="Mount">Where it is mounted.</param>
+/// <param name="SizeB">Its size.</param>
+/// <param name="UsedB">What is used.</param>
+/// <param name="FreeB">What a program could still write, df's avail.</param>
+public sealed record BoxDrive(string Mount, long SizeB, long UsedB, long FreeB);
 
 /// <summary>
 /// The space keeper (spacekeeper.service on the box): it does nothing at its low line of free space or more, clears safe
