@@ -3,12 +3,14 @@
  * built and the file that proves it, drawn only from the generated table in src/lib/techStack.ts.
  * A dark band with the gold bar and four headline chips, then Layer, What we use, Where it runs, On AWS,
  * Version and Proof where the panel has room; narrower, each layer is a bar over its rows; on a phone each
- * row stacks under its layer. The stack page draws it whole; the home page draws its summary, the band and
+ * row stacks under its layer. The stack page draws it whole, under the shared section head with its number (ADR: One
+ * layout on every page); the home page draws its summary, the band and
  * its chips with a link to the stack page, and no element of the table (ADR: The stack has a page of its own).
  * The On AWS column is a mapping, never a claim that AWS was run: the band says "Mapped, not yet run on AWS"
  * and on a phone every AWS cell carries its own "On AWS, mapped" label.
  */
 import { MENUS } from '../../../library/sections';
+import { SectionHead } from '../../shared/SectionHead';
 import { STACK, rowSpan } from '../../../lib/techStack';
 import summary from './TechStackSummary.module.css';
 import styles from './TechStack.module.css';
@@ -54,12 +56,10 @@ export function TechStackSummary() {
   );
 }
 
-export function TechStack({ headingClass }: { headingClass: string }) {
+export function TechStack({ number }: { number: string }) {
   return (
     <section className={styles.stack} aria-labelledby="landing-stack" data-testid="landing-stack">
-      <h2 id="landing-stack" className={headingClass}>
-        Tech stack
-      </h2>
+      <SectionHead id="landing-stack" title="Tech stack" number={number} />
       <div className="op-glass op-tile">
         <Band />
         <table className={styles.table} data-testid="landing-stack-table">

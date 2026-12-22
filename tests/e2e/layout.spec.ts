@@ -53,3 +53,51 @@ test.describe('the inventory grid at a laptop width', () => {
       .toBe(3);
   });
 });
+
+/**
+ * One page head on every page (ADR: One layout on every page, decision 3): the stack, the inventory and Admin open
+ * with the eyebrow, the 40 px title on its gold rule, the main column's 810 px at a desk, as the landing pages do; the
+ * inventory's head says the cars are sample data, and Admin's way back stands at the title row's far end.
+ */
+for (const [address, eyebrow, title] of [
+  ['/?view=stack', 'Steven Stout/How it is built/Tech stack', /^What it runs on/],
+  ['/?view=inventory', 'Steven Stout/Car auction demo/Sample data', /^Inventory$/],
+  ['/?view=admin', 'Steven Stout/How it runs/Admin', /^Admin$/],
+] as const)
+  test(`${address} opens with the shared page head: the eyebrow and the 40 px title the main column wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openTheYard(page, address);
+    const head = page.locator('[data-mk="pagehead"]');
+    await expect(head).toHaveCount(1);
+    await expect(head.locator('[data-mock="eyebrow"]')).toHaveText(eyebrow);
+    const h1 = head.locator('h1');
+    await expect(h1).toHaveText(title);
+    await expect(h1).toHaveClass(/op-title/);
+    expect(await h1.evaluate((e) => getComputedStyle(e).fontSize)).toBe('40px');
+    expect(Math.round((await h1.boundingBox())!.width)).toBe(810);
+    if (address === '/?view=inventory')
+      await expect(head.locator('[data-mk="lede"]')).toHaveText(
+        'The vehicles are sample data and nothing here is for sale.'
+      );
+    if (address === '/?view=admin') {
+      const back = head.locator('[data-mk="headrow"] button');
+      await expect(back).toHaveText(/^Back to (inventory|home)$/);
+      expect((await back.boundingBox())!.x).toBeGreaterThan((await h1.boundingBox())!.x + 810);
+    }
+  });
+
+// The stack page: the head is still the page's hook (ADR-132), its one section numbered 01, then the one close, 02.
+test('the stack page reads its head, 01 Tech stack, then the close numbered 02', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openTheYard(page, '/?view=stack');
+  const hook = page.locator('[data-testid="hook"][data-hook="stack"]');
+  await expect(hook).toHaveAttribute('data-mk', 'pagehead');
+  await expect(page.locator('main [data-mock="section-num"]')).toHaveText(['01', '02']);
+  const section = (await page.getByTestId('landing-stack').boundingBox())!;
+  const close = (await page.locator('main [data-mock="close"]').boundingBox())!;
+  expect(close.y).toBeGreaterThan(section.y + section.height);
+});

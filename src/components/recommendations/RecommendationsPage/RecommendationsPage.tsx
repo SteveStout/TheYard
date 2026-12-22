@@ -5,13 +5,16 @@
  * recommendation on LinkedIn and the writer's profile. Three tiles above the groups give the count, the years and
  * the vantage points, each group's head carries its count in a badge, and an index of every name sits beside them,
  * folded under its own title on a phone. The last card, That is everyone, leads to the review
- * route and About, and the site's one closing row (AskClose) follows it, its Talk about a role opening the booking sheet.
+ * route and About, and the site's one closing row (AskClose), numbered next, follows it, its Talk about a role opening
+ * the booking sheet.
  * Every number and group comes off the wire; this file draws what /api/recommendations answers and works nothing out.
  */
 import { useEffect, useState } from 'react';
 import { BookSheet } from '../../review/BookSheet';
 import { AskClose } from '../../shared/AskClose';
 import { Eyebrow } from '../../shared/Eyebrow';
+import { SectionHead } from '../../shared/SectionHead';
+import { RecommendationsIndex } from '../RecommendationsIndex';
 import {
   RECOMMENDATIONS_SOURCE,
   RECOMMENDATIONS_URL,
@@ -25,6 +28,9 @@ import styles from './RecommendationsPage.module.css';
 
 type Reading =
   { state: 'reading' } | { state: 'ready'; answer: RecommendationsAnswer } | { state: 'failed' };
+
+/** A section's place on the page as its badge reads it, "01". */
+const numbered = (place: number) => String(place).padStart(2, '0');
 
 /** The writer's first name, for their profile pill. */
 const firstName = (name: string) => name.split(' ')[0];
@@ -40,8 +46,6 @@ export function RecommendationsPage() {
   );
   // Talk about a role in the closing row opens the review page's booking sheet beside the email app.
   const [booking, setBooking] = useState(false);
-  // The names' list on a phone, folded under its title until it is pressed.
-  const [namesOpen, setNamesOpen] = useState(false);
   useEffect(() => {
     let live = true;
     request(RECOMMENDATIONS_URL, undefined, { background: true })
@@ -62,12 +66,13 @@ export function RecommendationsPage() {
   return (
     <section
       className={styles.page}
+      data-mk="recs-page"
       aria-labelledby="recommendations-title"
       aria-busy={reading.state === 'reading'}
       data-testid="recommendations-page"
       data-state={reading.state}
     >
-      <header className={styles.head}>
+      <header className={styles.head} data-mk="recs-head">
         <Eyebrow parts={EYEBROW} />
         <h1 id="recommendations-title" className={`op-title ${styles.title}`}>
           {answer ? titleOf(answer) : 'The people who worked with Steven'}
@@ -83,7 +88,11 @@ export function RecommendationsPage() {
       )}
       {answer && (
         <>
-          <ul className={styles.tiles} aria-label="The recommendations in three numbers">
+          <ul
+            className={styles.tiles}
+            aria-label="The recommendations in three numbers"
+            data-mk="recs-tiles"
+          >
             {tilesOf(answer).map((tile) => (
               <li key={tile.label} className={`${styles.tile} op-glass op-tile`}>
                 <span className={styles.tileLabel}>{tile.label}</span>
@@ -92,22 +101,28 @@ export function RecommendationsPage() {
               </li>
             ))}
           </ul>
-          <div className={styles.body}>
-            <div className={styles.groups}>
-              {sections.map((section) => (
+          <div className={styles.body} data-mk="recs-body">
+            <div className={styles.groups} data-mk="recs-list">
+              {sections.map((section, place) => (
                 <section
                   key={section.key}
                   className={styles.group}
                   aria-labelledby={`group-${section.key}`}
                 >
-                  <h2 id={`group-${section.key}`} className={styles.groupTitle}>
-                    {/* The space keeps the name a screen reader hears whole: "People on his team 3". */}
-                    {section.title}{' '}
-                    <span className={styles.groupCount} data-mock="group-count">
-                      {section.entries.length}
-                    </span>
-                  </h2>
-                  <p className={styles.groupLead}>{section.lead}</p>
+                  <SectionHead
+                    id={`group-${section.key}`}
+                    number={numbered(place + 1)}
+                    hint={section.lead}
+                    title={
+                      <>
+                        {/* The space keeps the name a screen reader hears whole: "People on his team 3". */}
+                        {section.title}{' '}
+                        <span className={styles.groupCount} data-mock="group-count">
+                          {section.entries.length}
+                        </span>
+                      </>
+                    }
+                  />
                   {section.entries.map((entry) => (
                     <article
                       key={entry.name}
@@ -173,29 +188,14 @@ export function RecommendationsPage() {
                 </p>
               </section>
             </div>
-            <nav className={`${styles.index} op-glass`} aria-label="On this page">
-              {/* A button over a list, not <details>: one drawn page serves a phone, where the list folds under its
-                  title until it is pressed, and a desk, where it stands open whatever the button says. */}
-              <button
-                type="button"
-                className={styles.indexTitle}
-                aria-expanded={namesOpen}
-                aria-controls="recommendations-names"
-                data-mock="names-toggle"
-                onClick={() => setNamesOpen((open) => !open)}
-              >
-                On this page
-              </button>
-              <ul id="recommendations-names" data-mock="names-list">
-                {indexOf(sections).map((item) => (
-                  <li key={item.anchor}>
-                    <a href={`#${item.anchor}`}>{item.name}</a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+            <RecommendationsIndex items={indexOf(sections)} className={styles.index} />
           </div>
-          <AskClose onBook={() => setBooking(true)} />
+          <AskClose
+            onBook={() => setBooking(true)}
+            number={numbered(sections.length + 1)}
+            spaced={false}
+            className={styles.close}
+          />
         </>
       )}
       <BookSheet open={booking} onClose={() => setBooking(false)} onAction={() => {}} />

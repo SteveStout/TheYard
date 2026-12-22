@@ -145,9 +145,20 @@ for (const [width, height] of [
         await answerBlog(page, [made('a-made-up-post', 'A made-up post', 0, { slides: 0 })]);
         await openTheYard(page, spoke.address);
       }
+      // The recommendations number their close after their groups, as many as the API answers (ADR-126).
+      const number =
+        spoke.page === 'recommendations'
+          ? String(
+              (
+                (await (await page.request.get('/api/recommendations')).json()) as {
+                  groups: unknown[];
+                }
+              ).groups.length + 1
+            ).padStart(2, '0')
+          : (spoke.number ?? '');
       const close = page.locator('[data-mock="close"]');
       await expect(close.locator('[data-mock="close-question"]')).toHaveText(
-        `${spoke.number ?? ''}${QUESTION}`,
+        `${number}${QUESTION}`,
         {
           timeout: 30_000,
         }

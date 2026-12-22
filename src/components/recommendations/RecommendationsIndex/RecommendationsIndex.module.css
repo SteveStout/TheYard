@@ -1,0 +1,76 @@
+/**
+ * Does:      Styles the recommendations page's On this page: its padding, its quiet uppercase title, the list of names
+ *            a thumb tall each, and on a phone the title as a button with a chevron and the list folded under it.
+ * Does not:  Place it on the page (RecommendationsPage.module.css does) or draw its glass (panels.css does).
+ * Used by:   RecommendationsIndex.tsx.
+ */
+.index {
+  padding: var(--space-3) var(--space-4);
+}
+
+.title {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: default;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--title-tracking);
+  text-transform: uppercase;
+}
+
+.index ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+}
+
+.title:focus-visible,
+.index a:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* A phone: the index folds under its title, a button with a chevron, so the first recommendation is on the second
+   screen; every name stays in the page. */
+@media (max-width: 639.98px) {
+  .title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--touch-target);
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .title::after {
+    content: '';
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-right: 2px solid var(--color-accent);
+    border-bottom: 2px solid var(--color-accent);
+    transform: rotate(45deg);
+  }
+
+  .title[aria-expanded='true']::after {
+    transform: rotate(-135deg);
+  }
+
+  .title[aria-expanded='false'] + ul {
+    display: none;
+  }
+}

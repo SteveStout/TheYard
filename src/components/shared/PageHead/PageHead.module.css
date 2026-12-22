@@ -73,6 +73,48 @@
   }
 }
 
+/* A head with no side (ADR: One layout on every page): one column, the title and its gold rule the main column's
+   810 px, as on the pages with a side; a title's row holds the title and what stands at its far end (Admin's way
+   back), the title taking the row's room up to the same 810 px. */
+.grid[data-side='none'] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  grid-template-areas:
+    'head'
+    'body';
+  margin-bottom: var(--space-6);
+}
+
+.grid[data-side='none'] > .head {
+  gap: var(--space-3);
+}
+
+.grid[data-side='none'] :global(.op-title) {
+  max-width: 810px;
+}
+
+.grid[data-side='none'] .lede {
+  margin-top: 0;
+  font-size: var(--text-md);
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.row > :global(.op-title) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.row > :last-child:not(:global(.op-title)) {
+  flex: none;
+  margin-left: auto;
+}
+
 /* The review route's lede: the 17 px line at a 700 px measure. */
 .lede {
   max-width: 700px;

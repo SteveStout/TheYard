@@ -8,7 +8,7 @@
  *            and one more piece under the link, and can stand on the ground with no frame (ADR-142).
  * Does not:  Read anything: every word and figure is handed in, so the box draws on the server with no read and the
  *            browser's first draw matches it.
- * Used by:   Landing.tsx, StackPage.tsx.
+ * Used by:   Landing.tsx.
  */
 import type { MouseEvent, ReactNode } from 'react';
 import styles from './Hook.module.css';

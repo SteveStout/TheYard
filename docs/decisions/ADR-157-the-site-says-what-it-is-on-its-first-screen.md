@@ -64,3 +64,7 @@ On a phone (under 640 px) the first screen read tight, so it makes room. The car
 ## Addendum, 2026-12-22 (1.0.5.388): the side ends on the tiles' bottom line
 
 Decision 5 said that from 1280 px the home page's side ends on the moves' bottom line. From this version the moves stand right under the block that says what the site is and the three proof tiles under them (ADR: One layout on every page, decision 1), so the side ends on the tiles' bottom line, and the tiles take what height the column has over. The newest post still takes the side's. What holds it: `home-look.spec.ts`.
+
+## Addendum, @DATE@ (@VER@): the inventory's head says the cars are sample data
+
+What stopped being true: that only the two sales pages say what the cars are. The inventory now opens with the page head every landing page draws (ADR: One layout on every page), the eyebrow "Steven Stout / Car auction demo / Sample data", the title Inventory and one line under it: "The vehicles are sample data and nothing here is for sale." The sentence is written once, in `src/lib/whatThisIs.ts`, where the What this is line already ends on it, so the two can never say different things. What holds it: `layout.spec.ts` (the inventory's eyebrow, title and line).

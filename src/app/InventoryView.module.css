@@ -1,30 +1,10 @@
 /**
- * Does:      Styles the inventory page: its title with the gold underline, the count, the loading and error notices,
+ * Does:      Styles the inventory page (its head is the shared PageHead's): the count, the loading and error notices,
  *            the stale banner, and Load more with its waiting state.
  * Does not:  Style the frame around it (App.module.css does) or the grid and cards (InventoryGrid and VehicleCard have
  *            their own sheets), or hold a colour of its own.
  * Used by:   InventoryView.tsx.
  */
-.listHeader {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin-bottom: var(--space-5);
-}
-
-/* A page's title, with the gold underline: trim, on a heading that is read
-   in the heading colour, so the gold carries no meaning of its own. */
-.listTitle {
-  margin: 0;
-  padding-bottom: var(--space-1);
-  border-bottom: var(--rule-gold);
-  border-image: var(--gradient-gold) 1;
-  font-size: var(--text-2xl);
-  /* Bold, as the Admin and Account titles are: one page title across the site. */
-  font-weight: var(--weight-bold);
-  color: var(--color-heading);
-}
-
 .listCount {
   color: var(--color-text);
 }

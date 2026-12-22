@@ -16,6 +16,7 @@ import { PHONE } from '../../../lib/breakpoints';
 import { adminKey, browserStorage, forgetAdminKey, rememberAdminKey } from '../../../lib/adminKey';
 import type { CardSlug } from '../../../lib/workbench';
 import { prefetchWhenIdle } from '../../../lib/prefetch';
+import { PageHead } from '../../shared/PageHead';
 import styles from './AdminPanel.module.css';
 import cardStyles from '../shared/card.module.css';
 import { About } from '../shared/common';
@@ -45,6 +46,9 @@ const ADMIN_KEY = adminKey();
  * broken source (say, Azure) never hides the rest. The tab is public on
  * purpose; ADR-010 explains why.
  */
+/** The line over the title, as every page's head draws it (ADR: One layout on every page). */
+const EYEBROW = ['Steven Stout', 'How it runs', 'Admin'];
+
 export function AdminPanel({
   onBack,
   backTo = 'inventory',
@@ -143,12 +147,16 @@ export function AdminPanel({
   // #endregion admin-panel-order
   return (
     <section className={styles.wrap} aria-label="Admin">
-      <div className={styles.head}>
-        <h1 className={styles.title}>Admin</h1>
-        <button type="button" className={cardStyles.back} onClick={onBack}>
-          {backTo === 'home' ? 'Back to home' : 'Back to inventory'}
-        </button>
-      </div>
+      <PageHead
+        eyebrow={EYEBROW}
+        title="Admin"
+        titleId="admin-title"
+        titleEnd={
+          <button type="button" className={cardStyles.back} onClick={onBack}>
+            {backTo === 'home' ? 'Back to home' : 'Back to inventory'}
+          </button>
+        }
+      />
       {phone ? null : intro}
       <AdminStatStrip
         tiles={tiles}

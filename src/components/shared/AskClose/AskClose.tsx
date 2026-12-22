@@ -10,7 +10,7 @@
  * Does not:  Open the booking sheet (the page does, on onBook), count anything (each address is the counted one the
  *            rest of the site uses; the review route reports its own actions through onAction) or hold a colour of its
  *            own (sales.css draws the row, pills.css the pills).
- * Used by:   ReviewClose.tsx, BlogPage.tsx, RecommendationsPage.tsx.
+ * Used by:   ReviewClose.tsx, BlogPage.tsx, RecommendationsPage.tsx, StackPage.tsx.
  */
 import type { ReactNode } from 'react';
 import { CLOSE, CLOSE_MOVES } from '../../../lib/reviewVerdict';
@@ -79,6 +79,7 @@ export function AskClose({
       aria-labelledby={headingId}
       data-form={form}
       data-mock="close"
+      data-mk="close"
       data-testid={testId}
     >
       {heading !== undefined && (
