@@ -25,7 +25,7 @@ public sealed record RecommendationFacts(int Count, string From, string To, IRea
     public static readonly IReadOnlyList<(string Key, string Title, string Lead)> Order =
     [
         ("above", "People he reported to", "The view from above."),
-        ("led", "People he was senior to", "The view from the people he was lead to, years apart, the same account."),
+        ("led", "People he was senior to", "The view from the people he led, years apart, the same account."),
         ("team", "People on his team", "The people who sat beside him on the same team."),
         ("other", "People on other teams at the same company", "The reputation as it travelled across a building."),
         ("outside", "People from outside the company", "Partners, contractors and vendors who worked with him from the other side of the table."),

@@ -6,13 +6,16 @@
  *            answer lands the line reads without it, never a 0, as tourLine (reviewStops.ts) does.
  * Does not:  Hold a typed count (every number is read: the recommendations, the posts, the records and the store's
  *            vehicles), read an answer or draw anything (components/shared/WhatThisIs does); no React in here.
- * Used by:   WhatThisIs.tsx, LandingHead.tsx, whatThisIs.test.ts.
+ * Used by:   WhatThisIs.tsx, LandingHead.tsx, InventoryView.tsx, whatThisIs.test.ts.
  */
+
+/** The lead's last sentence, which the inventory's head says too (ADR: One layout on every page). */
+export const SAMPLE_DATA = 'The vehicles are sample data and nothing here is for sale.';
 
 /** The lead, in two parts: the bold opening and the sentences after it. */
 export const WHAT_THIS_IS = {
   label: 'What this is:',
-  lead: 'my portfolio. The Yard is a demo car auction I built and run on Azure to show how I work. The vehicles are sample data and nothing here is for sale.',
+  lead: `my portfolio. The Yard is a demo car auction I built and run on Azure to show how I work. ${SAMPLE_DATA}`,
 } as const;
 
 /** The live counts a door's line may carry, each written once in its line as {name}. */

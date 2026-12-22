@@ -1,14 +1,20 @@
 /**
- * Does:      Draws the inventory page: its title, the filter bar, the grid, Load more, and what shows while the list loads or when the API cannot be reached.
+ * Does:      Draws the inventory page: the shared page head (the eyebrow, the title on its gold rule and the line that
+ *            says the cars are sample data: ADR: One layout on every page), the filter bar, the grid, Load more, and what shows while the list loads or when the API cannot be reached.
  * Does not:  Fetch the list (useInventory.ts does), keep the filters (useAddressBar.ts does), or draw a vehicle's own page.
  * Used by:   App.tsx.
  */
 import type { Vehicle } from '../lib/types';
 import type { InventoryFilters, SortKey } from '../lib/inventory';
 import { FilterBar } from '../components/inventory/FilterBar';
+import { PageHead } from '../components/shared/PageHead';
+import { SAMPLE_DATA } from '../lib/whatThisIs';
 import { InventoryGrid } from '../components/inventory/InventoryGrid';
 import type { Inventory } from './hooks/useInventory';
 import styles from './InventoryView.module.css';
+
+/** The line over the title: his name, the part of the site, what the page holds. */
+const EYEBROW = ['Steven Stout', 'Car auction demo', 'Sample data'];
 
 export function InventoryView({
   inventory,
@@ -33,9 +39,7 @@ export function InventoryView({
   return (
     <section aria-label="Vehicle inventory">
       {/* No welcome banner here: the landing page owns that copy. */}
-      <div className={styles.listHeader}>
-        <h1 className={styles.listTitle}>Inventory</h1>
-      </div>
+      <PageHead eyebrow={EYEBROW} title="Inventory" titleId="inventory-title" lede={SAMPLE_DATA} />
       <FilterBar
         filters={filters}
         onFiltersChange={onFiltersChange}

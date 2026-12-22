@@ -394,7 +394,7 @@ public class StyleRulesTests
     private static readonly Dictionary<string, string> GoldAllowed = new(StringComparer.Ordinal)
     {
         ["src/app/App.module.css"] = "the rule under the phone's header, the site name on it, its focus rings",
-        ["src/app/InventoryView.module.css"] = "the inventory title's underline, the ring round Load more",
+        ["src/app/InventoryView.module.css"] = "the ring round Load more",
         ["src/components/shared/Verified/Verified.module.css"] = "the thin edge round the Verified seal and its check, and the rule over its way on",
         ["src/components/shared/WhatThisIs/WhatThisIs.module.css"] = "the small square before each of the six doors under what the site is, as the identity1210 redraw draws them",
         ["src/components/shared/Strengths/Strengths.module.css"] = "the 3 px rule over each strength and its number in the bar's dark tone, about 6 to 1 on white, as the strengths1201 picture draws them",
@@ -402,7 +402,6 @@ public class StyleRulesTests
         ["src/components/landing/PulseBand/PulseBand.module.css"] = "the home page's band on the dark live panel, as the saleshome1120 picture draws it: the light gold marks set through the chart tokens, the gauges' fill and the bars, and the light gold links with their gold underline, never on a light ground",
         ["src/components/landing/NewestPost/NewestPost.module.css"] = "the home page's NEW POST badge, the same trim as the Blog row's in the rail",
         ["src/components/account/AccountPanel/AccountPanel.module.css"] = "the Account title's underline, the same trim as the Admin title's",
-        ["src/components/admin/AdminPanel/AdminPanel.module.css"] = "the Admin title's underline",
         ["src/components/blog/BlogPage/BlogPage.module.css"] = "the Blog title's underline, the same trim as the Admin title's",
         ["src/components/review/ReviewPage/ReviewPage.module.css"] = "the review route's title underline, the same trim as the Blog title's",
         ["src/components/review/ReviewPath/PathTile.module.css"] = "the short path's tiles, as the whole-page picture draws them: the soft area and the dashed mark at the ratchet on the quality spark, its caption in the bar's dark tone, the lot's wheels and the three dots of the room bidding",
@@ -501,7 +500,9 @@ public class StyleRulesTests
             }
         }
 
-        Assert.True(found >= 6, $"only {found} title underlines were found, so this scan is reading the wrong files");
+        // Four since the inventory's and Admin's titles became the shared page head's (sales.css, op-title), one rule
+        // where there were three (ADR: One layout on every page).
+        Assert.True(found >= 4, $"only {found} title underlines were found, so this scan is reading the wrong files");
         Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
     }
     // #endregion the gold bar
@@ -645,8 +646,9 @@ public class StyleRulesTests
         }
         var titles = new (string Sheet, string Selector)[]
         {
-            ("src/components/landing/Landing/Landing.module.css", ".heading"),
-            ("src/components/admin/AdminPanel/AdminPanel.module.css", ".title"),
+            // The page head's title, which the landing pages, the stack, the inventory and Admin all draw
+            // (ADR: One layout on every page).
+            ("src/styles/sales.css", ".op-title"),
             ("src/components/account/AccountPanel/AccountPanel.module.css", ".title"),
             ("src/components/vehicle/VehicleDetail/VehicleDetail.module.css", ".title"),
         };
