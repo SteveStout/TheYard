@@ -108,8 +108,9 @@ public static class BoxRows
     }
 
     /// <summary>
-    /// Each file system and the array: red when the array is not whole; "/" graded on the space keeper's own lines when
-    /// the snapshot carries them (BoxKeeper), and every other file system, and "/" from an older agent, on 80 and 90 %.
+    /// Each file system and the array, read through the drives' one reading (BoxDrives): "/" on the space keeper's lines (or
+    /// the file system lines from an older agent) and red when the array is not whole, the media drive on the file system
+    /// lines once agent 6 reports it, and every other file system on 80 and 90 %. The detail names both drives' free space.
     /// </summary>
     /// <param name="snapshot">The newest snapshot.</param>
     /// <param name="lowADay">True when "/" has stayed under the keeper's low line for a day of kept minutes.</param>
@@ -117,15 +118,20 @@ public static class BoxRows
     {
         var (amber, red) = CloudThresholds.BoxFileSystem;
         double Fill(BoxDisk disk) => disk.SizeB > 0 ? 100.0 * disk.UsedB / disk.SizeB : 0;
+        var root = BoxDrives.Root(snapshot, lowADay);
+        var media = BoxDrives.Media(snapshot);
         var array = snapshot.Disks.FirstOrDefault(disk => disk.RaidState is not null);
-        bool broken = array is not null && (array.MembersActive < array.Members || array.RaidState!.Contains("(F)", StringComparison.Ordinal)
-            || array.RaidState.Contains("inactive", StringComparison.OrdinalIgnoreCase) || array.RaidState.Contains("degraded", StringComparison.OrdinalIgnoreCase));
+        bool broken = BoxDrives.BrokenArray(array);
         var keeper = snapshot.Disks.Any(disk => disk.Mount == "/") ? snapshot.SpaceKeeper : null;
-        double fullest = snapshot.Disks.Where(disk => keeper is null || disk.Mount != "/").Select(Fill).DefaultIfEmpty(0).Max();
-        string rootTone = BoxKeeper.Tone(keeper, lowADay);
-        string tone = broken || fullest >= red || rootTone == "alarm" ? "alarm" : fullest >= amber || rootTone == "warning" ? "warning" : "good";
+        // Before agent 6 the media drive is still in df's list and keeps its 80 and 90 % lines there: no tone gets kinder.
+        double fullest = snapshot.Disks.Where(disk => disk.Mount != "/" && !(media.Read && disk.Mount == media.Mount)).Select(Fill).DefaultIfEmpty(0).Max();
+        string others = fullest >= red ? "alarm" : fullest >= amber ? "warning" : "good";
+        string tone = Worst([root.Tone == "info" ? "good" : root.Tone, media.Read ? media.Tone : "good", others]);
         string answer = array is null ? "no array" : broken ? $"the array is not whole: {array.MembersActive} of {array.Members} active" : $"{BoxWords.Scrub(array.RaidState)}, {array.MembersActive} of {array.Members} active";
-        var detail = new List<CloudLink> { new(BoxKeeper.Words(keeper), null) };
+        string mediaWords = media.Read ? $"the media drive ({media.Mount}, {media.SizeWords}) has about {media.FreeGb} GB free" : $"the media drive ({BoxDrives.MediaMount}) is not reported yet";
+        string keeperWords = BoxKeeper.Words(keeper);
+        string first = keeper is null ? $"/ has {root.FreeGb} GB free · {mediaWords} · {keeperWords}" : $"{keeperWords[..keeperWords.IndexOf(" · ", StringComparison.Ordinal)]} · {mediaWords}{keeperWords[keeperWords.IndexOf(" · ", StringComparison.Ordinal)..]}";
+        var detail = new List<CloudLink> { new(first, null) };
         detail.Add(new(keeper is null
             ? $"red when the array reports a missing or failed member, or any file system passes {red} %; amber from {amber} %"
             : $"red when the array reports a missing or failed member, SPACE-LOW is written, or the keeper is not running with / under its low line; amber when / has stayed under its low line for a day; any other file system amber from {amber} % and red at {red} %", null));
@@ -139,11 +145,21 @@ public static class BoxRows
         }
         else if (!broken && tone != "good")
         {
-            detail.Add(new("Needs Steve: a file system other than / passed its line; nothing on the box clears it on its own", null));
+            detail.Add(new(media.Read && media.Tone != "good" ? media.Words : "Needs Steve: a file system other than / passed its line; nothing on the box clears it on its own", null));
         }
+        var disks = snapshot.Disks.ToList();
+        int mediaRow = disks.FindIndex(disk => disk.Mount == BoxDrives.MediaMount);
+        string State(BoxDisk disk) =>
+            disk.RaidState is not null ? $"{BoxWords.Scrub(disk.RaidState)}, {disk.MembersActive} of {disk.Members} active"
+            : disk.Mount == BoxDrives.MediaMount ? media.Read ? $"mounted at {media.Mount}, about {media.FreeGb} GB free" : "not reported yet"
+            : "";
+        // The media drive's line prints its one reading once agent 6 reports it, so the table and its dial cannot disagree.
+        var shown = disks.Select(listed => listed.Mount == media.Mount && media is { SizeB: { } size, UsedB: { } used } ? listed with { SizeB = size, UsedB = used } : listed);
+        var table = Table(["Mount", "Type", "Size", "Used", "Share", "State"], shown.Select(disk => new[] { $"{disk.Mount} ({BoxWords.Scrub(disk.Device)})", disk.Fstype, BoxWords.Bytes(disk.SizeB), BoxWords.Bytes(disk.UsedB), BoxWords.Percent(Math.Round(Fill(disk), 1)), State(disk) }));
         return new CloudRow("disks", "Are the disks and file systems healthy?", answer, detail, tone)
         {
-            Table = Table(["Mount", "Type", "Size", "Used", "Share", "State"], snapshot.Disks.Select(disk => new[] { $"{disk.Mount} ({BoxWords.Scrub(disk.Device)})", disk.Fstype, BoxWords.Bytes(disk.SizeB), BoxWords.Bytes(disk.UsedB), BoxWords.Percent(Math.Round(Fill(disk), 1)), disk.RaidState is null ? "" : $"{BoxWords.Scrub(disk.RaidState)}, {disk.MembersActive} of {disk.Members} active" })),
+            Hook = "disk-row",
+            Table = table with { Hooks = mediaRow < 0 ? [] : [new CloudCellHook(mediaRow, 5, "disk-state-media")] },
         };
     }
 

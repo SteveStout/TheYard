@@ -10,7 +10,7 @@ namespace TheYard.Api.Features.Admin.Cloud;
 /// <param name="Line">The typed line, or "api:" and the fact read.</param>
 /// <param name="Card">The card's key on the rail, or "plan" for the App Service plan's lines.</param>
 /// <param name="Part">The dial, row or readout line the rule colours.</param>
-/// <param name="Level">"amber", "red", "amber and red", or "limit" for the figure a graded line divides by.</param>
+/// <param name="Level">"amber", "red", "amber and red", "limit" for the figure a graded line divides by, or "none" for a part with no line of its own.</param>
 /// <param name="Source">"api" (read from the service), "derived" (computed from what was read) or "config" (typed).</param>
 /// <param name="LimitFrom">Where the limit comes from; a config rule names its record (ADR-nnn) here.</param>
 /// <param name="Why">The harm the rule guards against.</param>
@@ -26,6 +26,11 @@ public static class CardRules
     private const string NotRead = "CardContractTests.Nothing_read_names_a_source_everywhere_and_colours_nothing";
     private const string Frame = "ADR-102, One frame for every resource";
     private const string Earned = "ADR-102, the addendum \"a red is earned\"";
+
+    /// <summary>The level of a part graded by no line of its own: history only, or a cell whose line is another part's.</summary>
+    public const string NoLine = "none";
+
+    private const string Drives = "BoxDisksTests.Dial_row_tile_and_rail_print_one_reading_per_drive";
 
     /// <summary>Every rule, card by card in the rail's order, the App Service plan's last.</summary>
     public static readonly IReadOnlyList<CardRule> All =
@@ -75,6 +80,10 @@ public static class CardRules
         new("CloudThresholds.BoxSwapNearlyFull", "box", "memory", "amber", "config", "ADR-102, the addendum on the honesty rule", "a swap the memory could not take back", "Needs Steve: the process the memory table names", "Steve, WickedAwsome", "BoxRowsTests.Parked_swap_with_nothing_paging_is_green_and_paging_pressure_or_a_swap_the_memory_cannot_take_back_is_amber"),
         new("CloudThresholds.BoxFileSystem", "box", "disks", "amber and red", "config", $"ADR-127; {Earned}, on the box's disk", "writes fail on a full file system", "Needs Steve: the files on the file system the row names", "Steve, WickedAwsome", "BoxRowsTests.An_older_agent_keeps_the_eighty_and_ninety_lines_on_root_and_a_failed_member_is_red_either_way"),
         new("api:space_keeper", "box", "disks", "amber and red", "api", "the space keeper's own LOW_GB, HIGH_GB and STOP_GB and its state, read by agent 5", "rips stop at the keeper's STOP line", "Needs Steve: the duplicates the keeper is waiting on", "Steve, WickedAwsome", $"BoxRowsTests.Space_low_or_a_stopped_keeper_under_its_low_line_is_red_and_names_steve_s_action; {NotRead}"),
+        new("api:space_keeper", "box", "Disk /", "amber and red", "api", "ADR-127, the box reports itself", "rips stop at the keeper's STOP line, and a missing member loses the array", "Needs Steve: the duplicates the keeper is waiting on, or the array's member", "Steve, WickedAwsome", $"BoxDisksTests.The_root_dial_reads_the_keeper_s_low_line_and_its_evidence_at_every_tone; {NotRead}"),
+        new("CloudThresholds.BoxFileSystem", "box", "Media drive", "amber and red", "config", $"any other file system, amber {CloudThresholds.BoxFileSystem.Amber} %, red {CloudThresholds.BoxFileSystem.Red} %; ADR-127, the box reports itself", "the media drive holds the finished library; a full drive stops every rip placed on it", "Needs Steve: the files on the media drive; nothing on the box clears it on its own", "Steve, WickedAwsome", "BoxDisksTests.The_media_dial_turns_at_eighty_and_ninety_and_the_row_and_the_card_turn_with_it"),
+        new("derived:box.disk_tile", "box", BoxDisks.TileTitle, NoLine, "derived", "no line, history only: the kept minutes' disk_root and disk_media", "a drive filling over hours shows before it crosses a line", "Needs nobody: history only", "automatic, the box agent and this site's recorder", Drives),
+        new("derived:box.media_state", "box", "disks", NoLine, "derived", "no line of its own: the media drive's State cell prints the Media drive dial's reading", "the table said nothing of the media drive", "Needs nobody: the Media drive dial carries the line", "automatic, the box agent", "BoxDisksTests.Before_agent_6_the_media_parts_read_not_read_and_never_green"),
         new("CloudThresholds.BoxTemperatureUnder", "box", "temps", "amber", "config", "ADR-127; of each sensor's own high mark", "a part at its high mark throttles or shuts down", "Needs Steve: the fans or the load", "Steve, WickedAwsome", "BoxRowsTests.The_temperature_table_shows_each_sensors_own_marks_and_none_for_one_without"),
         new("CloudThresholds.PickerSilentBoards", "picker", "Boards that did not answer", "amber and red", "config", "ADR-125, the nightly picker", "boards that do not answer leave their postings unread", "Needs Steve: the boards the scan row names", "Steve, the picker", "PickerCardTests.The_boards_dial_turns_amber_at_a_tenth_silent_and_red_at_a_quarter"),
         new("derived:sqldb.deadlocks", "sqldb", "Deadlocks", "red", "derived", "Azure Monitor's deadlock count for the database, any one in the window", "a deadlock ends one of the two queries in an error", "Needs Steve: the two queries the deadlock names, Azure portal, the database's Query Performance Insight", "Steve, Azure portal", "CardContractTests.Every_part_at_warning_or_alarm_carries_its_action_and_its_line"),

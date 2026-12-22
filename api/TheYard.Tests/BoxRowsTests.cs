@@ -154,7 +154,7 @@ public sealed class BoxRowsTests
         var tight = BoxRows.Disks(Keeper(freeGb: 120, usedB: 2_900_000_000_000));
 
         Assert.Equal(("good", "good"), (row.Tone, tight.Tone));
-        Assert.StartsWith("/ has 285 GB free · the space keeper clears it on its own below 200 GB, to 300 GB", row.Detail[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("/ has 285 GB free · the media drive (/mnt/mediastore) is not reported yet · the space keeper clears it on its own below 200 GB, to 300 GB", row.Detail[0].Text, StringComparison.Ordinal);
         Assert.EndsWith("needs Steve only at SPACE-LOW", row.Detail[0].Text, StringComparison.Ordinal);
         Assert.Equal(2, row.Detail.Count);
     }
@@ -200,7 +200,7 @@ public sealed class BoxRowsTests
         var failed = BoxRows.Disks(Keeper() with { Disks = [Keeper().Disks[0] with { MembersActive = 5 }, Keeper().Disks[1]] });
 
         Assert.Equal("alarm", old.Tone);
-        Assert.StartsWith("the space keeper's state is not read", old.Detail[0].Text, StringComparison.Ordinal);
+        Assert.Contains(" · the media drive (/mnt/mediastore) is not reported yet · the space keeper's state is not read", old.Detail[0].Text, StringComparison.Ordinal);
         Assert.Equal("alarm", failed.Tone);
         Assert.Contains(failed.Detail, d => d.Text.StartsWith("Needs Steve: the array is not whole", StringComparison.Ordinal));
         Assert.Equal(Math.Round(285_000_000_000 / 1e9, 1), BoxSource.Values(Keeper())[BoxKeeper.FreeReading]);

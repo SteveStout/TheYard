@@ -5,6 +5,7 @@
  */
 
 import type { CloudDescription, CloudProcess } from './cloudProcesses';
+import type { CloudCellHook, DialMarks, LeadParts } from './box/boxDisks';
 
 // #region cloud-wire
 export type CloudTone = 'good' | 'info' | 'warning' | 'alarm';
@@ -18,7 +19,7 @@ export type CloudChip = { label: string; tone: 'amber' | 'red' | 'held' };
 /** A piece of text that may link to a resource's portal blade. */
 export type CloudLink = { text: string; href: string | null };
 
-export type CloudDial = {
+export type CloudDial = DialMarks & {
   name: string;
   percent: number | null;
   big: string;
@@ -36,7 +37,7 @@ export type CloudDial = {
 /** One colour of the legend every Cloud infrastructure card carries: its tone, its name and what it means, from the API. */
 export type CloudLegendEntry = { tone: CardTone; name: string; words: string };
 
-export type CloudReport = {
+export type CloudReport = LeadParts & {
   window: string;
   windows: string[];
   available: boolean;
@@ -86,9 +87,10 @@ export type CloudReport = {
     detail: CloudLink[];
     tone: CloudTone;
     /** The row's list as a table; no columns and no rows when the row has none. */
-    table: { columns: string[]; rows: CloudLink[][] };
+    table: { columns: string[]; rows: CloudLink[][]; hooks?: CloudCellHook[] };
     /** Where the row's answer comes from. */
     source: string | null;
+    hook?: string | null;
   }[];
   readout: {
     title: string;
@@ -126,11 +128,13 @@ export function toneWord(tone: CloudTone): string {
   }
 }
 /** What the rail prints beside a card's name: its tone dot and its headline figure. */
-export type RailGlance = { tone: CardTone; headline: string | null };
+export type RailGlance = { tone: CardTone; headline: string | null; title?: string | null };
 
 /** A card's rail glance, from its report. */
-export function railGlance(report: Pick<CloudReport, 'tone' | 'headline'>): RailGlance {
-  return { tone: report.tone, headline: report.headline };
+export function railGlance(
+  report: Pick<CloudReport, 'tone' | 'headline' | 'rail_title'>
+): RailGlance {
+  return { tone: report.tone, headline: report.headline, title: report.rail_title };
 }
 
 /** The chip a card's header prints for its tone. */

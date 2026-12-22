@@ -12,7 +12,7 @@ namespace TheYard.Tests;
 /// </summary>
 public sealed partial class CardRulesTests
 {
-    private static readonly string[] Levels = ["amber", "red", "amber and red", "limit"];
+    private static readonly string[] Levels = ["amber", "red", "amber and red", "limit", CardRules.NoLine];
     private static readonly string[] Sources = ["api", "derived", "config"];
 
     private static IEnumerable<string> TypedLines() =>

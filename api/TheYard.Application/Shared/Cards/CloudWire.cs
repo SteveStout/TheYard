@@ -68,7 +68,35 @@ public sealed record CloudReport(
 
     /// <summary>What each colour on the card means, the same four entries on every card (CardLegend), printed under the title.</summary>
     public IReadOnlyList<CloudLegendEntry> Legend { get; init; } = CardLegend.Entries;
+
+    /// <summary>Dials drawn in a row of their own above the two, each with its key; empty on every card but the box's, whose disks come first.</summary>
+    public IReadOnlyList<CloudDial> LeadDials { get; init; } = [];
+
+    /// <summary>A day's tile among the card's live panels, read from the kept minutes; null on every card but the box's.</summary>
+    public CloudDayTile? DayTile { get; init; }
+
+    /// <summary>The figures the rail prints for a card that declares more than one, joined by a dot; empty, and the rail prints the first dial's, on every other card.</summary>
+    public IReadOnlyList<string> RailFigures { get; init; } = [];
+
+    /// <summary>What the rail's line says when pointed at, naming each figure; null on a card with one figure.</summary>
+    public string? RailTitle { get; init; }
 }
+
+/// <summary>A day of kept readings drawn among a card's live panels, every line on 0 to 100 %.</summary>
+/// <param name="Key">Its key: "disks".</param>
+/// <param name="Title">"Disks, live, the last 24 hours".</param>
+/// <param name="Figures">The newest figures, the ones the card's dials read: "/ 37.3 % · media drive 8.1 %".</param>
+/// <param name="Lines">Each line, oldest first, one value a kept bucket; a line not read is left out.</param>
+/// <param name="Span">The span its axis starts at: "24 h".</param>
+/// <param name="Legend">The lines in words, and what is not drawn and why.</param>
+/// <param name="Source">Where it is read.</param>
+public sealed record CloudDayTile(string Key, string Title, string Figures, IReadOnlyList<CloudSpark> Lines, string Span, string Legend, string Source);
+
+/// <summary>A stable name on one cell of a row's table, for the page's checks.</summary>
+/// <param name="Row">The table row, from 0.</param>
+/// <param name="Column">The column, from 0.</param>
+/// <param name="Hook">The name.</param>
+public sealed record CloudCellHook(int Row, int Column, string Hook);
 
 /// <summary>One threshold as a chip: "CPU amber 60 %".</summary>
 /// <param name="Label">What the chip says.</param>
@@ -92,7 +120,17 @@ public sealed record CloudLink(string Text, string? Href);
 /// <param name="Tone">good, info, warning or alarm.</param>
 /// <param name="Evidence">On a dial at warning or alarm, its action and where its line comes from, drawn under the ring where it
 /// wraps; null on a dial that is not lit or has no rule. Never folded into <paramref name="Absolute"/>, which is one line in the ring.</param>
-public sealed record CloudDial(string Name, double? Percent, string Big, string Absolute, double? Amber, double? Red, double? P95, double? Peak, [property: Description("good, info, warning or alarm")] string Tone, string? Evidence = null);
+public sealed record CloudDial(string Name, double? Percent, string Big, string Absolute, double? Amber, double? Red, double? P95, double? Peak, [property: Description("good, info, warning or alarm")] string Tone, string? Evidence = null)
+{
+    /// <summary>A lead dial's key, which its page hooks are named for ("root", "media"); null on a card's two dials.</summary>
+    public string? Key { get; init; }
+
+    /// <summary>A low line drawn as one amber tick, "low 93 %", in percent; null on a dial without one.</summary>
+    public double? Low { get; init; }
+
+    /// <summary>Where a lead dial is read; null on a card's two dials, whose source is the card's.</summary>
+    public string? Source { get; init; }
+}
 
 /// <summary>One sixty-minute sparkline.</summary>
 /// <param name="Name">Its label: "CPU, 60 min".</param>
@@ -164,6 +202,9 @@ public sealed record CloudRow(string Key, string Question, string Answer, IReadO
 
     /// <summary>Where the row's answer comes from.</summary>
     public string? Source { get; init; }
+
+    /// <summary>A stable name for the row, for the page's checks; null on most rows.</summary>
+    public string? Hook { get; init; }
 }
 
 /// <summary>A row's list as a table: its column names, and its rows as cells any of which may link to a portal blade.</summary>
@@ -173,6 +214,9 @@ public sealed record CloudTable(IReadOnlyList<string> Columns, IReadOnlyList<IRe
 {
     /// <summary>No table: no columns and no rows.</summary>
     public static readonly CloudTable None = new([], []);
+
+    /// <summary>Stable names on single cells, for the page's checks; empty, never null.</summary>
+    public IReadOnlyList<CloudCellHook> Hooks { get; init; } = [];
 
     /// <summary>
     /// A table from a fact a card kept as text: one row a line, cells split by tabs. Facts are kept

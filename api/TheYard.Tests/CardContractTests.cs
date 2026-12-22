@@ -109,6 +109,8 @@ public sealed class CardContractTests(WebApplicationFactory<Program> factory) : 
         var view = CardEvidence.Attach(CardFrame.Complete(card.View(Loud(card)) with { ReadAgeSeconds = 30 }, card.SpecSource, card.Hourly), key);
         static bool Lit(string tone) => tone is "warning" or "alarm";
 
+        Assert.All(view.LeadDials, dial => Assert.True(CardEvidence.Rule(key, CardEvidence.LeadPart(dial.Name)) is not null && dial.Source is not null && dial.Evidence?.Contains("(the line: ", StringComparison.Ordinal) == true, dial.Name));
+        Assert.All(view.LeadDials.Where(dial => Lit(dial.Tone)), dial => Assert.StartsWith("Needs ", dial.Evidence, StringComparison.Ordinal));
         Assert.All(view.Dials.Where(dial => Lit(dial.Tone)), dial => Assert.True(dial.Absolute.Contains("Needs ", StringComparison.Ordinal) || dial.Evidence?.StartsWith("Needs ", StringComparison.Ordinal) == true, dial.Name));
         Assert.All(view.Rows.Where(row => Lit(row.Tone)), row => Assert.Contains(row.Detail, line => line.Text.StartsWith("Needs ", StringComparison.Ordinal)));
         Assert.All(view.Readout.Lines.Where(line => Lit(line.Tone)), line => Assert.Contains("Needs ", line.Value, StringComparison.Ordinal));
@@ -137,7 +139,8 @@ public sealed class CardContractTests(WebApplicationFactory<Program> factory) : 
     {
         var card = Card(key);
         var view = CardFrame.Complete(card.View(Quiet(card, 15)), card.SpecSource, card.Hourly);
-        var parts = view.Dials.Select(dial => dial.Name).Concat(view.Rows.Select(row => row.Key)).Concat(view.Readout.Lines.Select(line => line.Label)).ToHashSet(StringComparer.Ordinal);
+        var parts = view.Dials.Select(dial => dial.Name).Concat(view.LeadDials.Select(dial => CardEvidence.LeadPart(dial.Name))).Concat(view.Rows.Select(row => row.Key))
+            .Concat(view.Readout.Lines.Select(line => line.Label)).Concat(view.DayTile is { } tile ? [tile.Title] : []).ToHashSet(StringComparer.Ordinal);
 
         Assert.All(CardRules.All.Where(rule => rule.Card == key).SelectMany(rule => rule.Part.Split(" | ")), part => Assert.Contains(part, parts));
     }

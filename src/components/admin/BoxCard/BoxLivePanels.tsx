@@ -1,7 +1,9 @@
 /**
- * The box's four live panels (ADR: The box reports itself, the addendum on the live panels): each core, the memory
+ * The box's live panels (ADR: The box reports itself, the addendum on the live panels): each core, the memory
  * and swap, the network and the GPUs over the last sixty seconds, read from GET /api/admin/cloud/box/live every two
- * seconds while the card is open and the tab is in view, and never otherwise. Past ten seconds without a sample the
+ * seconds while the card is open and the tab is in view, and never otherwise. After the memory, the disks over the
+ * last day, the card's own day tile from the kept minutes (the addendum on the disks at the front), because a
+ * drive's space moves in hours. Past ten seconds without a sample the
  * panels say so in blue; the GPUs' panel says when the cards were read, amber when that is stale. The layout is
  * src/lib/box/boxLive.ts; this draws it.
  */
@@ -10,10 +12,12 @@ import {
   type BoxLiveReport,
   isStale,
   LIVE_BOX,
+  type LivePanel,
   livePanels,
   readBoxLive,
   shouldPoll,
 } from '../../../lib/box/boxLive';
+import { type CloudDayTile, dayPanel } from '../../../lib/box/boxDisks';
 import styles from './BoxCard.module.css';
 
 /** How often the panels ask, in milliseconds: the box's own cadence. */
@@ -53,10 +57,16 @@ function useLiveRing(): BoxLiveReport | null {
   return report;
 }
 
-export function BoxLivePanels() {
+export function BoxLivePanels({ day }: { day?: CloudDayTile | null }) {
   const report = useLiveRing();
   const stale = isStale(report);
-  const panels = report === null ? [] : livePanels(report);
+  const live: (LivePanel & { span?: string; legend?: string })[] =
+    report === null
+      ? livePanels({ as_of_ms: 0, cadence_seconds: 2, silent_seconds: null, samples: [] })
+      : livePanels(report);
+  // The disks' day goes right after the memory, as the approved mock draws it.
+  const at = live.findIndex((panel) => panel.key === 'memory') + 1;
+  const panels = day == null ? live : [...live.slice(0, at), dayPanel(day), ...live.slice(at)];
   return (
     <section className={styles.live} data-testid="box-live" aria-label="The box, live">
       {stale && (
@@ -68,14 +78,12 @@ export function BoxLivePanels() {
         </p>
       )}
       <div className={styles.panels}>
-        {(panels.length > 0
-          ? panels
-          : livePanels({ as_of_ms: 0, cadence_seconds: 2, silent_seconds: null, samples: [] })
-        ).map((panel) => (
+        {panels.map((panel) => (
           <figure
             key={panel.key}
             className={`${styles.panel} op-glass`}
             data-testid={`box-live-${panel.key}`}
+            data-mock={panel.span === undefined ? undefined : `disk-live-tile`}
           >
             <figcaption className={styles.caption}>
               <span className={styles.panelTitle}>{panel.title}</span>
@@ -94,7 +102,11 @@ export function BoxLivePanels() {
               className={styles.chart}
               viewBox={`0 0 ${LIVE_BOX.width} ${LIVE_BOX.height}`}
               role="img"
-              aria-label={`${panel.title}, the last 60 seconds${panel.figures === '' ? ', nothing read yet' : `: ${panel.figures}`}`}
+              aria-label={
+                panel.span === undefined
+                  ? `${panel.title}, the last 60 seconds${panel.figures === '' ? ', nothing read yet' : `: ${panel.figures}`}`
+                  : `${panel.title}: ${panel.figures}`
+              }
             >
               {panel.lines.map((line, index) => (
                 <path
@@ -105,11 +117,13 @@ export function BoxLivePanels() {
               ))}
             </svg>
             <p className={styles.axis}>
-              <span>60 s</span>
+              <span>{panel.span ?? '60 s'}</span>
               <span>top {panel.top}</span>
               <span>now</span>
             </p>
-            <p className={styles.legend}>{panel.lines.map((line) => line.name).join(' · ')}</p>
+            <p className={styles.legend}>
+              {panel.legend ?? panel.lines.map((line) => line.name).join(' · ')}
+            </p>
           </figure>
         ))}
       </div>

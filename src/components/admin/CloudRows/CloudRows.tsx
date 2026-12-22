@@ -3,6 +3,7 @@
  * it, any piece of which links to a resource's portal blade, with a middle dot between two pieces that are
  * separate facts. The colour sits on the border.
  */
+import { cellHook } from '../../../lib/box/boxDisks';
 import { Fragment } from 'react';
 import {
   detailJoint,
@@ -44,6 +45,7 @@ export function CloudRows({ rows }: { rows: CloudReport['rows'] }) {
           className={`${rowStyles.row} ${TONE[row.tone]}`}
           data-testid={`cloud-row-${row.key}`}
           data-tone={row.tone}
+          data-mock={row.hook ?? undefined}
         >
           <span className={rowStyles.question}>
             {row.question}
@@ -68,9 +70,11 @@ export function CloudRows({ rows }: { rows: CloudReport['rows'] }) {
                 label={row.question}
                 columns={row.table.columns.map((name, at) => ({
                   name,
-                  cell: (cells: CloudLink[]) => (
-                    <PortalLink link={cells[at] ?? { text: '', href: null }} />
-                  ),
+                  cell: (cells: CloudLink[]) => {
+                    const link = <PortalLink link={cells[at] ?? { text: '', href: null }} />;
+                    const hook = cellHook(row.table.hooks, row.table.rows.indexOf(cells), at);
+                    return hook === undefined ? link : <span data-mock={hook}>{link}</span>;
+                  },
                   rowHeader: at === 0,
                 }))}
                 rows={row.table.rows}

@@ -89,6 +89,7 @@ export function AdminRailContent({
                       aria-current={candidate.slug === open ? 'page' : undefined}
                       data-testid={`bench-link-${candidate.slug}`}
                       data-mock={`rail-${candidate.slug}`}
+                      title={seen?.title ?? undefined}
                       onClick={(event) => followCardLink(event, () => onOpen(candidate.slug))}
                       onKeyDown={(event) => walk(event, candidate.slug)}
                     >
