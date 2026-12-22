@@ -71,7 +71,7 @@ export function ReviewClose({
   return (
     <AskClose
       holder={holder}
-      id={home ? undefined : 'talk'}
+      id="talk"
       headingId="review-close-title"
       className={styles.close}
       testId="review-close"

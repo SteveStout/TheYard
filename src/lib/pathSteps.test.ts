@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { currentStep, dockLine, PATH_LABEL, PATH_STEPS, stepState } from './pathSteps';
+import {
+  ABOUT_STEPS,
+  compactPath,
+  currentStep,
+  dockLine,
+  groupSteps,
+  HOME_STEPS,
+  PATH_LABEL,
+  PATH_STEPS,
+  stepState,
+} from './pathSteps';
 
 describe('the numbered path (sales1120)', () => {
   it('names the nine steps in the page’s order, 01 Verified to 09 with no gap, each with its section’s anchor', () => {
@@ -53,5 +63,53 @@ describe('the numbered path (sales1120)', () => {
     expect(dockLine(4)).toBe('05 of 09, Where teams are heading');
     expect(dockLine(8)).toBe('09 of 09, Talk');
     expect(dockLine(-1)).toBe('');
+  });
+});
+
+describe('the numbered path on every sales page (ADR: One layout on every page)', () => {
+  it('names the home page’s eleven steps, 01 Verified to 11 Talk, each with its section’s anchor', () => {
+    expect(HOME_STEPS.map((step) => `${step.number} ${step.name} #${step.id}`)).toEqual([
+      '01 Verified #verified',
+      '02 Strengths #strengths',
+      '03 Start here #start',
+      '04 Where teams are heading #ai-teams',
+      '05 Latest posts #blog',
+      '06 What colleagues say #voices',
+      '07 Tech stack #tech-stack',
+      '08 How it is built #built',
+      '09 How it is run #run',
+      '10 Who and why #who',
+      '11 Talk #talk',
+    ]);
+  });
+
+  it('names About’s steps in its order, the close numbered next', () => {
+    expect(ABOUT_STEPS.map((step) => `${step.number} ${step.name} #${step.id}`)).toEqual([
+      '01 Strengths #strengths',
+      '02 How I lead #lead',
+      '03 The work #the-work',
+      '04 Who worked with him says #voices',
+      '05 Talk #talk',
+    ]);
+  });
+
+  it('builds the recommendations’ steps from the groups the page draws, then Talk', () => {
+    const groups = [
+      { key: 'led', title: 'People he was senior to' },
+      { key: 'team', title: 'People on his team' },
+    ];
+    expect(groupSteps(groups).map((step) => `${step.number} ${step.name} #${step.id}`)).toEqual([
+      '01 People he was senior to #group-led',
+      '02 People on his team #group-team',
+      '03 Talk #talk',
+    ]);
+    expect(groupSteps([]).map((step) => step.name)).toEqual(['Talk']);
+  });
+
+  it('names only the current step past nine, and counts the phone row against the page’s own list', () => {
+    expect(compactPath(PATH_STEPS)).toBe(false);
+    expect(compactPath(HOME_STEPS)).toBe(true);
+    expect(dockLine(2, ABOUT_STEPS)).toBe('03 of 05, The work');
+    expect(dockLine(10, HOME_STEPS)).toBe('11 of 11, Talk');
   });
 });

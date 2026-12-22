@@ -22,7 +22,7 @@ export function LandingVoices({
   recommendations: Recommendation[] | null;
 }) {
   return (
-    <div className={styles.voices} data-mock="voices" data-testid="landing-voices">
+    <div id="voices" className={styles.voices} data-mock="voices" data-testid="landing-voices">
       <SectionHead
         id="landing-voices"
         number={SECTION_NUMBERS.voices}

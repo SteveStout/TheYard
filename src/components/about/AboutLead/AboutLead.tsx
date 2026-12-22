@@ -75,7 +75,7 @@ export function AboutLead({
       </div>
     ) : null;
   return (
-    <section aria-labelledby="about-lead-title" data-mock="section">
+    <section id="lead" aria-labelledby="about-lead-title" data-mock="section">
       <SectionHead
         id="about-lead-title"
         number={number}
