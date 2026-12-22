@@ -52,7 +52,7 @@ public static class BoxCard
             ResourceView.Dial(inputs, "cpu", "Processor, all cores", 100, CloudThresholds.BoxCpu, value => snapshot is null ? BoxSource.Waiting : $"load {snapshot.Loadavg.FirstOrDefault():0.00}", percentReading: true),
             ResourceView.Dial(inputs, "memory", "Memory", 100, CloudThresholds.BoxMemory, value => snapshot is null ? BoxSource.Waiting : $"{BoxWords.Bytes(snapshot.Memory.UsedB)} of {BoxWords.Bytes(snapshot.Memory.TotalB)}", percentReading: true),
         };
-        var chart = ResourceView.Chart(inputs, "Processor, memory and the GPUs", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxCpu.Red,
+        var chart = ResourceView.Chart(inputs, "Processor, memory, the GPUs and the disks", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxCpu.Red,
             $"cpu teal · memory gold · each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · amber {CloudThresholds.BoxCpu.Amber} % · red {CloudThresholds.BoxCpu.Red} %",
             firstLines: CloudThresholds.BoxCpu, secondLines: CloudThresholds.BoxMemory);
         var report = new CloudReport(
@@ -65,7 +65,7 @@ public static class BoxCard
             dials,
             [ResourceView.Spark(inputs, "cpu", "cpu, 60 min", 100, true), ResourceView.Spark(inputs, "memory", "memory, 60 min", 100, true),
                 ResourceView.Spark(inputs, "gpu_hot", "GPU hot, 60 min", 100, true), ResourceView.Spark(inputs, "gpu_steady", "GPU steady, 60 min", 100, true)],
-            chart with { Series = [.. chart.Series, ResourceView.Series(inputs, "gpu_hot", "GPU hot (bottom) load"), ResourceView.Series(inputs, "gpu_steady", "GPU steady (top) load")] },
+            chart with { Series = [.. chart.Series, ResourceView.Series(inputs, "gpu_hot", "GPU hot (bottom) load"), ResourceView.Series(inputs, "gpu_steady", "GPU steady (top) load"), .. drives.Select(drive => BoxDisks.History(inputs, drive))] },
             rows,
             Readout(inputs, box, snapshot))
         {

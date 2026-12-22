@@ -140,7 +140,7 @@ public sealed class CardContractTests(WebApplicationFactory<Program> factory) : 
         var card = Card(key);
         var view = CardFrame.Complete(card.View(Quiet(card, 15)), card.SpecSource, card.Hourly);
         var parts = view.Dials.Select(dial => dial.Name).Concat(view.LeadDials.Select(dial => CardEvidence.LeadPart(dial.Name))).Concat(view.Rows.Select(row => row.Key))
-            .Concat(view.Readout.Lines.Select(line => line.Label)).Concat(view.DayTile is { } tile ? [tile.Title] : []).ToHashSet(StringComparer.Ordinal);
+            .Concat(view.Readout.Lines.Select(line => line.Label)).Concat(view.DayTile is { } tile ? [tile.Title] : []).Concat(view.Chart.Series.Select(series => series.Hook).OfType<string>()).ToHashSet(StringComparer.Ordinal);
 
         Assert.All(CardRules.All.Where(rule => rule.Card == key).SelectMany(rule => rule.Part.Split(" | ")), part => Assert.Contains(part, parts));
     }

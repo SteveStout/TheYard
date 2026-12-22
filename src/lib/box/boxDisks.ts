@@ -39,6 +39,17 @@ export type DialMarks = {
   low?: number | null;
 };
 
+/**
+ * What a history-only series adds (CloudWire.cs, CloudSeries): a hook for its panel, no rolls or events on it, which of
+ * the chart's four colours it is drawn in, and what its panel says in place of a figure while it has no reading.
+ */
+export type SeriesFlags = {
+  hook?: string | null;
+  marks?: boolean;
+  colour?: number | null;
+  empty?: string | null;
+};
+
 /** A day tile as one more live panel: every line on 0 to 100 %, oldest on the left, now at the right. */
 export function dayPanel(tile: CloudDayTile): LivePanel & { span: string; legend: string } {
   const line = (values: (number | null)[]) =>
