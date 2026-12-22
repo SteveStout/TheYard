@@ -15,7 +15,7 @@ namespace TheYard.Api.Features.Admin.Cloud;
 public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart start, TimeProvider clock)
 {
     /// <summary>The readings a kept minute holds, each a share or a count the chart and the sparks read.</summary>
-    public static IReadOnlyList<string> Readings { get; } = ["cpu", "memory", "swap", "gpu_hot", "gpu_steady", "disk_root", "temp_cpu", "net_in_bps", "net_out_bps", "load1", BoxKeeper.FreeReading];
+    public static IReadOnlyList<string> Readings { get; } = ["cpu", "memory", "swap", "gpu_hot", "gpu_steady", BoxDrives.RootReading, BoxDrives.MediaReading, "temp_cpu", "net_in_bps", "net_out_bps", "load1", BoxKeeper.FreeReading];
 
     /// <summary>The words every row and line says before the first snapshot lands.</summary>
     public const string Waiting = "waiting for the box's first snapshot";
@@ -43,7 +43,7 @@ public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart 
         return Task.FromResult(new ResourceHour(hour, "", null, facts, []));
     }
 
-    /// <summary>A snapshot's readings: shares of their limits, each GPU's load by its role, the root file system's fill, the package temperature, the rates and the load.</summary>
+    /// <summary>A snapshot's readings: shares of their limits, each GPU's load by its role, the fill of "/" and of the media drive (BoxDrives), the package temperature, the rates and the load.</summary>
     public static IReadOnlyDictionary<string, double?> Values(BoxSnapshot snapshot)
     {
         double? Share(long used, long total) => total > 0 ? Math.Round(100.0 * used / total, 2) : null;
@@ -56,7 +56,8 @@ public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart 
             ["swap"] = Share(snapshot.Swap.UsedB, snapshot.Swap.TotalB),
             ["gpu_hot"] = Load(snapshot, BoxGpuRules.Hot),
             ["gpu_steady"] = Load(snapshot, BoxGpuRules.Steady),
-            ["disk_root"] = root is null ? null : Share(root.UsedB, root.SizeB),
+            [BoxDrives.RootReading] = root is null ? null : BoxDrives.Share(root.UsedB, root.SizeB),
+            [BoxDrives.MediaReading] = snapshot.Media is { } media ? BoxDrives.Share(media.UsedB, media.SizeB) : null,
             ["temp_cpu"] = Package(snapshot)?.Now,
             ["net_in_bps"] = Math.Round(real.Sum(net => net.InBps), 0),
             ["net_out_bps"] = Math.Round(real.Sum(net => net.OutBps), 0),
