@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openTheYard, openSection } from './app';
+import { openTheYard, openSection, openWithTheRail } from './app';
 import { bidTheMinimum } from './bidding';
 
 /**
@@ -89,7 +89,7 @@ test('tile clicks are GET navigation: URL updates, Back works, deep links restor
 // #endregion get-navigation
 
 test('the About section shows the README in-app and links the résumé PDF', async ({ page }) => {
-  await openTheYard(page);
+  await openWithTheRail(page);
   const nav = page.getByRole('navigation', { name: 'Project documents' });
   await openSection(nav, 'About TheYard');
   await nav.getByRole('button', { name: 'Project README' }).click();

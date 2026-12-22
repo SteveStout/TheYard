@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openTheYard } from './app';
+import { openTheYard, openWithTheRail } from './app';
 
 /**
  * The inventory grid sizes itself to the box it is in, not to the window.
@@ -22,7 +22,8 @@ test.describe('the inventory grid at a laptop width', () => {
       );
 
   test('gives two columns while the rail is taking its 270 pixels', async ({ page }) => {
-    await openTheYard(page);
+    // Every view starts with the rail closed (ADR: One layout on every page): a visitor opens it.
+    await openWithTheRail(page);
     await expect(page.getByTestId('side-rail')).toBeVisible();
 
     const [first, second, third] = await rowTops(page);
@@ -43,7 +44,7 @@ test.describe('the inventory grid at a laptop width', () => {
   });
 
   test('takes the third column back when the rail collapses', async ({ page }) => {
-    await openTheYard(page);
+    await openWithTheRail(page);
     await page.getByRole('button', { name: 'Collapse the sidebar' }).click();
     // The rail animates; the grid reflows when it has finished.
     await expect(page.getByTestId('side-rail')).toHaveAttribute('data-collapsed', 'true');

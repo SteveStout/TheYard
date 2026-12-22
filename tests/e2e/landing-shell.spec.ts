@@ -8,7 +8,8 @@ import { VOICES } from '../../src/lib/voices';
 
 /**
  * The six landing views share the review route's shell (ADR-142, the addendum on the landing views): the rail opens
- * closed, the band is the live sentence and the box is the review route's. These hold what a returning visitor keeps,
+ * closed, the band is the live sentence and the box is the review route's. Every other view opens with the rail closed
+ * in the same box too, and keeps the store toggle (ADR: One layout on every page). These hold what a returning visitor keeps,
  * what the About page puts on a phone's first screen, the blog's bylines, and a post whose code has one long line.
  * The blog's reads are the test's own stand-ins (blogFake.ts); nothing here reads or writes a real store (RULE 79).
  */
@@ -45,6 +46,42 @@ test('every landing view opens with the rail closed and the live band, and the i
   await openTheYard(page, '/?view=inventory');
   await expect(page.locator('main')).not.toHaveAttribute('data-landing', '');
   await expect(page.getByTestId('store-bar')).not.toHaveAttribute('data-state', 'review');
+});
+
+/** The id of a vehicle the list answers, read from the API, never typed. */
+async function aVehicle(page: Page): Promise<string> {
+  const answer = (await (await page.request.get('/api/vehicles?limit=1')).json()) as {
+    vehicles?: { id: string }[];
+  };
+  return answer.vehicles?.[0]?.id ?? '';
+}
+
+// Every view, not only the landing ones (ADR: One layout on every page, decision 2): the rail starts closed and the
+// page takes the landing views' one column, so a press from a landing page moves nothing; the store toggle keeps its
+// place over every view that is not a landing view.
+test('every other view opens with the rail closed, in the landing views’ column, with the store toggle', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await fresh(page);
+  await openTheYard(page, '/?view=review');
+  const column = (await page.locator('main').boundingBox())!;
+  const vehicle = await aVehicle(page);
+  expect(vehicle, 'the list answers a vehicle').not.toBe('');
+  for (const path of [
+    '/?view=stack',
+    '/?view=inventory',
+    '/?view=admin',
+    '/?view=account',
+    `/?vehicle=${vehicle}`,
+  ]) {
+    await openTheYard(page, path);
+    await expect(page.getByTestId('side-rail'), path).toHaveAttribute('data-collapsed', 'true');
+    await expect(page.getByTestId('store-bar'), path).not.toHaveAttribute('data-state', 'review');
+    const box = (await page.locator('main').boundingBox())!;
+    expect(Math.round(box.x), `${path}: the column's left edge`).toBe(Math.round(column.x));
+    expect(Math.round(box.width), `${path}: the column's width`).toBe(Math.round(column.width));
+  }
 });
 
 test('a returning visitor who opened the rail keeps it open on a landing view', async ({

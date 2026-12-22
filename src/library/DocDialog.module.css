@@ -118,7 +118,7 @@
    dialog that is open and not modal sits in the page's flow, so it is placed where the
    modal will stand, and opening it again as a modal moves nothing; in the flow it read
    a layout shift of 1.0 on a desk. On a desk the rail is "auto" until the page is
-   taken over, so the docked column is set for that too. */
+   taken over, so the docked column is set for that too, open or closed as the frame was drawn. */
 .dialog[open]:not(:modal) {
   position: fixed;
   inset: 0;
@@ -137,6 +137,12 @@
     height: auto;
     max-height: none;
     margin: 0 auto;
+  }
+
+  /* Every view starts with the rail closed (ADR: One layout on every page), so a frame drawn with the closed rail's
+     column places its window beside that column, where the modal will stand once the page is taken over. */
+  :global([data-rail='auto'][data-rail-start='collapsed']) .dialog[open]:not(.dialogBroad) {
+    --dialog-left: var(--rail-width-collapsed);
   }
 
   :global([data-rail='auto']) .dialogBroad[open] {
