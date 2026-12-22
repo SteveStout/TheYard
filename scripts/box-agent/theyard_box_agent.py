@@ -10,7 +10,7 @@ connection, behind the operator's key read from a file of mode 600. Standard lib
 """
 import datetime, http.client, json, os, re, signal, socket, subprocess, sys, time, urllib.parse
 
-VERSION = "5"
+VERSION = "6"
 TICK, SNAPSHOT_EVERY, KEEP_SNAPSHOTS, GPU_EVERY = 2.0, 30, 60, 5
 BACKOFF = [2, 4, 8, 16, 32, 60]
 CONFIG = os.path.expanduser("~/.config/theyard")
@@ -21,6 +21,7 @@ USER_UNITS = ["claude-remote-control.service", "jdrive.service", "theyard-box-ag
               "jobhunt-blogscan.timer", "jobhunt-outcomes.timer", "msgtext.service", "docker.service"]
 SYSTEM_UNITS = ["tailscaled.service", "ssh.service", "xrdp.service", "unattended-upgrades.service"]
 KEEPER_UNIT, SPACE_LOW = "spacekeeper.service", os.path.expanduser("~/media-work/status/SPACE-LOW")
+MEDIA_MOUNT = "/mnt/mediastore"
 REAL_FS = {"ext4", "ext3", "xfs", "btrfs", "vfat", "ntfs", "exfat", "f2fs", "zfs"}
 
 def now_iso():
@@ -120,6 +121,15 @@ def disks():
         found.append({"mount": parts[0], "device": device, "fstype": parts[2], "size_b": int(parts[3]), "used_b": int(parts[4]),
                       "raid_state": state + sudo if state and parts[0] == "/" else state, "members": members, "members_active": active})
     return found
+
+def media(mount=MEDIA_MOUNT):
+    """The media drive by its mount point, never by its device, which can move: df's own size, used and available bytes for
+    the file system mounted there; None when nothing is mounted there (df lists no line whose target is the mount)."""
+    for line in run("df", "-B1", "--output=target,size,used,avail", mount).splitlines()[1:]:
+        parts = line.split()
+        if len(parts) == 4 and parts[0] == mount:
+            return {"mount": mount, "size_b": int(parts[1]), "used_b": int(parts[2]), "free_b": int(parts[3])}
+    return None
 
 def space_keeper():
     """The space keeper's own lines (LOW_GB, HIGH_GB, STOP_GB from the script its unit runs), whether it wrote SPACE-LOW,
@@ -273,7 +283,7 @@ class Reader:
                 "uptime_s": int(uptime), "loadavg": [float(v) for v in read("/proc/loadavg").split()[:3]], "cores": cores[:64],
                 "memory": memory, "swap": swap, "nets": rates[:32], "disks": disks()[:32], "gpus": self.gpus[:16],
                 "temps": temps(self.gpus), "services": services(), "agent_version": VERSION, "agent_cpu_percent": share, "at": now_iso(),
-                "space_keeper": space_keeper()}
+                "space_keeper": space_keeper(), "media": media()}
 
 class Poster:
     """One kept-open HTTPS connection to the site, reopened on any error."""

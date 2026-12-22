@@ -55,7 +55,8 @@ public static partial class BoxSnapshotRules
 
     /// <summary>The snapshot's other lists and every number in it.</summary>
     private static string? Rest(BoxSnapshot snapshot) =>
-        snapshot.Disks.Count > MostDisks ? $"disks holds at most {MostDisks}."
+        snapshot.Media is { } drive && (string.IsNullOrEmpty(drive.Mount) || drive.Mount.Length > 64) ? "media.mount is 1 to 64 characters."
+        : snapshot.Disks.Count > MostDisks ? $"disks holds at most {MostDisks}."
         : snapshot.Temps.Count > MostTemps ? $"temps holds at most {MostTemps}."
         : snapshot.Services.Count > MostServices ? $"services holds at most {MostServices}."
         : snapshot.Cores.Any(core => !Percent(core.Load)) || snapshot.Gpus.Any(gpu => !Percent(gpu.Load) || gpu.EncoderLoad is { } encoder && !Percent(encoder)) || !Percent(snapshot.AgentCpuPercent)
@@ -64,6 +65,7 @@ public static partial class BoxSnapshotRules
             || snapshot.Swap.TotalB < 0 || snapshot.Swap.UsedB < 0 || snapshot.Memory.AvailableB < 0 || snapshot.Swap.InBps < 0 || snapshot.Swap.OutBps < 0
             || snapshot.Nets.Any(net => net.InBps < 0 || net.OutBps < 0 || net.InTotalB < 0 || net.OutTotalB < 0)
             || snapshot.Disks.Any(disk => disk.SizeB < 0 || disk.UsedB < 0)
+            || snapshot.Media is { } media && (media.SizeB < 0 || media.UsedB < 0 || media.FreeB < 0)
             || snapshot.Gpus.Any(gpu => gpu.MemUsedB < 0 || gpu.MemTotalB < 0)
             ? "every byte count and rate is zero or more."
         : null;
