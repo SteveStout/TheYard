@@ -33,6 +33,9 @@ public static class ReconnectTemplate
     /// <summary>The question for everything else, and the one asked when unsure.</summary>
     public const string RemoteQuestion = "Has anything fully remote come across your desk?";
 
+    /// <summary>The sentence the topic clause completes.</summary>
+    public const string Opening = "It's been a few weeks since we talked about ";
+
     /// <summary>The question every reconnect asks first.</summary>
     public const string StayInContact = "Is it a bad idea to stay in contact?";
 
@@ -46,7 +49,7 @@ public static class ReconnectTemplate
         string name = (firstName ?? string.Empty).Trim();
         string topic = (topicLine ?? string.Empty).Trim().TrimEnd('.', '!', '?', ';', ',').Trim();
         string second = question == ReconnectQuestion.Status ? StatusQuestion : RemoteQuestion;
-        string[] head = [$"{name},", "", $"It's been a few weeks since we talked about {topic}.", "", StayInContact, "", second, ""];
+        string[] head = [$"{name},", "", $"{Opening}{topic}.", "", StayInContact, "", second, ""];
         string[] tail = ["", "Thanks,", "Steve"];
         string text = string.Join("\n", [.. head, Portfolio.Line(null, code), .. tail]);
         string html = string.Concat(head.Select(Portfolio.Div)) + Portfolio.Html(null, code) + string.Concat(tail.Select(Portfolio.Div));
@@ -74,7 +77,7 @@ public static class ReconnectTemplate
 
     private static int Count(string cell) => int.TryParse(cell.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
 
-    /// <summary>Every check the reconnect fails, empty when it may go: FOLLOWUP-v1's dash, tell, blank and subject checks, two questions, and the one link carrying the code.</summary>
+    /// <summary>Every check the reconnect fails, empty when it may go: FOLLOWUP-v1's dash, tell, blank and subject checks, a topic sentence that speaks of Steve in the third person, two questions, and the one link carrying the code.</summary>
     /// <param name="draft">The rendered reconnect.</param>
     /// <param name="code">The code its links must carry.</param>
     public static IReadOnlyList<string> Check(FollowUpDraft draft, string code)
@@ -83,6 +86,10 @@ public static class ReconnectTemplate
         if (draft.Text.StartsWith(",", StringComparison.Ordinal) || draft.Text.Contains("about .", StringComparison.Ordinal))
         {
             failed.Add("blank");
+        }
+        if (draft.Text.Split('\n').Any(line => line.StartsWith(Opening, StringComparison.Ordinal) && TopicLineRule.ThirdPerson(line)))
+        {
+            failed.Add("voice");
         }
         if (!draft.Text.Contains(StayInContact, StringComparison.Ordinal) || !(draft.Text.Contains(StatusQuestion, StringComparison.Ordinal) ^ draft.Text.Contains(RemoteQuestion, StringComparison.Ordinal)))
         {

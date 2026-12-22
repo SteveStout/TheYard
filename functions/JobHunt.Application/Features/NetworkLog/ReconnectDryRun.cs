@@ -96,6 +96,7 @@ public sealed class ReconnectDryRun(IConversationReader rows, IThreadReader gmai
             CompanyToday = ReconnectJudge.CompanyToday(row, passDay, others, goneTo, asOf),
             Unread = threads.Unread,
             Tracker = inputs.Tracker,
+            Holds = inputs.Holds,
         };
         var reasons = ReconnectGuards.All(row, context).ToList();
         if (TopicLineRule.Fails(row.TopicLine ?? "", row.LastSubject ?? threads.First.Subject) is { } topic)

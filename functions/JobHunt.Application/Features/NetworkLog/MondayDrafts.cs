@@ -104,7 +104,8 @@ public sealed class MondayDrafts(IConversationStore rows, IThreadReader gmail, I
         return (row, plain, Checks(row, plain));
     }
 
-    /// <summary>The template's checks, less the subject's for a LinkedIn row: a LinkedIn message has no subject line.</summary>
+    /// <summary>The template's checks, less the subject's for a LinkedIn row (a LinkedIn message has no subject line), and the topic clause's voice.</summary>
     private static IReadOnlyList<string> Checks(Conversation row, FollowUpDraft draft) =>
-        row.LastChannel == Channel.LinkedIn ? [.. DraftTemplate.Check(draft).Where(c => c != "subject")] : DraftTemplate.Check(draft);
+        [.. (row.LastChannel == Channel.LinkedIn ? DraftTemplate.Check(draft).Where(c => c != "subject") : DraftTemplate.Check(draft))
+            .Concat(TopicLineRule.ThirdPerson(row.TopicLine ?? string.Empty) ? ["topic: " + TopicLineRule.Voice] : [])];
 }
