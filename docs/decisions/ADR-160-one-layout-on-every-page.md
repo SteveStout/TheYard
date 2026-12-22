@@ -1,0 +1,49 @@
+# ADR: One layout on every page
+
+Status: accepted, 2026-12-22, at 1.0.5.388. Steve's words, 22 December 2026, 14:17 CST, on the whole-page pictures of nine pages at six widths: "all of this lookks good to me". Decision 1 lands in this version; the other six decisions land one version at a time, each as an addendum to this record that says what it changed.
+
+## Reading list
+
+Read on 22 December 2026.
+
+1. [ADR: The sales pages set the site's look](https://theyard.stevenstout.biz/?doc=adr-the-sales-pages-set-the-sites-look): the shared parts (the page head, the numbered sections, the numbered path, the one close) this record carries to every page.
+2. [ADR: The review route's first screen holds every door](https://theyard.stevenstout.biz/?doc=adr-the-review-routes-first-screen-holds-every-door): the phone's order, moves then the roles card then the tiles, which decision 1 takes to a desk.
+3. [ADR: Square on a desk](https://theyard.stevenstout.biz/?doc=adr-square-on-a-desk): the side that still ends on the main column's line.
+4. [ADR: The site says what it is on its first screen](https://theyard.stevenstout.biz/?doc=adr-the-site-says-what-it-is-on-its-first-screen): the block over the moves, and the line its side ends on.
+
+## In plain words
+
+The pages a reader is sent to did not look like one site. The landing pages drew one column and the stack, the inventory and Admin another; titles came in three sizes; three pages had no eyebrow; the recommendations had a grid of their own. And on a laptop's window the page's one ask, "Check my work", sat under the fold. This record sets one layout for every page. Its first step moves the buttons up: from a 640 px window the head reads the title, the lede, what the site is, the moves, then the proof tiles, the order a phone already had.
+
+## Context
+
+Measured on the live pages at 1440 wide on 22 December 2026:
+
+- **Two columns.** The six landing pages drew 1186 px of content, from 159 to 1345, while the stack, the inventory and Admin drew 1120 px, from 296 to 1416, with the rail open. A press from a landing page to one of those three moved the page 137 px right and made it 66 px narrower.
+- **Three title sizes** (40, 28 and 24 px), and three pages with no eyebrow.
+- **A grid of its own.** The recommendations drew 910 px and 260 px, where every other page with a side draws 810 and 344.
+- **The ask under the fold.** At 1280 by 800, a common laptop window, the home page's "Check my work" ended at 843 px and the review route's "See the work" at 805: both under the fold. The browser tests read 1440 by 900, a screen size, and a window on that screen is about 100 px shorter.
+
+## Decision
+
+1. **Moves before proof from 640 px.** On home and the review route the head's body reads the moves, then (on the review route) the roles card with its five doors, then the proof tiles, as on a phone. From 1280 the tiles take the height the body has over, so the side ends on the tiles' bottom line. The order is the document's own, so a keyboard and a screen reader meet the moves first too.
+
+## Not chosen
+
+- **Folding the Strengths on a phone**, four shown and one press for the other six. It would make the phone's home page about 785 px shorter, but it hides six of ten behind a press, and nothing is removed from a page to make it shorter.
+
+## Consequences
+
+- What stops being true: that from 640 px the proof tiles stand between what the site is and the moves.
+- What holds it: `ReviewVerdict.test.ts` (the moves, the roles card, then the tiles, in the document's order), `home-look.spec.ts` (the moves over the tiles at every width, the side ending on the tiles' bottom from 1280, the primary move on the first screen at 1280 by 800 beside 1440 by 900), `review.spec.ts` (See the work and the five doors before the tiles and on the first screen at 1280 by 800 and 1440 by 900), and the design check specs beside the pictures, run against the live pages at 390, 1024, 1280, 1440, 1568 and 1920.
+
+## Where it sits
+
+The presentation only: the order of three parts in two components and their rules in the head's sheets. No ring of the API is touched, nothing is stored, and nothing new runs in Azure.
+
+## Files
+
+- [`src/components/landing/LandingHead/LandingHead.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/LandingHead/LandingHead.tsx): the home page's moves over its tiles.
+- [`src/components/review/ReviewVerdict/ReviewVerdict.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewVerdict/ReviewVerdict.tsx): the review route's moves, roles card and tiles.
+- [`src/components/review/ReviewVerdict/ReviewVerdict.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewVerdict/ReviewVerdict.module.css) and [`src/components/landing/Landing/Landing.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/Landing/Landing.module.css): the order and the gaps.
+- [`tests/e2e/home-look.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/home-look.spec.ts) and [`tests/e2e/review.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/review.spec.ts): what holds it.

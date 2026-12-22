@@ -73,4 +73,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '159',
   },
+  adrOneLayoutOnEveryPage: {
+    title: 'ADR: One layout on every page',
+    menuLabel: 'ADR: One layout on every page',
+    url: '/api/docs/adr-one-layout-on-every-page',
+    kind: 'adr',
+    number: '160',
+  },
 } as const satisfies Record<string, RecordEntry>;

@@ -2,9 +2,10 @@
  * Does:      Draws the home page's head (profileaudit1127, H1 to H4; ADR-082 and ADR-142, the addenda on the head with
  *            his face) through the shared page head the review route, About and the blog open with: the name line, the
  *            review route's claim as the page's one h1, his photo beside "Hi, I'm Steve.", the block that says what the
- *            site is with its six doors and their live counts (WhatThisIs), three proof tiles, the team
- *            first and the two from the record (each a door to its case on the review route), the four moves (Check my
- *            work, the resume, Talk about a role and the auction demo, the fourth pill; before the tiles on a phone), and
+ *            site is with its six doors and their live counts (WhatThisIs), the four moves (Check my work, the resume,
+ *            Talk about a role and the auction demo, the fourth pill), then three proof tiles under them at every width
+ *            (ADR: One layout on every page), the team first and the two from the record (each a door to its case on
+ *            the review route), and
  *            at the side the two colleagues the head names (voices.ts, hero), the first as the lead quote and the
  *            second as a voice, over the newest post. The primary move's arrow nudges right when the moves are first
  *            seen.
@@ -92,6 +93,7 @@ export function LandingHead({
       titleId="landing-title"
       titleClass={verdict.title}
       titleLevel={titleLevel}
+      bodyClass={verdict.main}
       greeting={<HelloLine />}
       framing={<WhatThisIs doors counts={counts} />}
       sideLabel="Who vouches for him"
@@ -116,16 +118,13 @@ export function LandingHead({
         </>
       }
     >
-      <ul
-        className={`${verdict.tiles} ${styles.homeProof}`}
-        aria-label="The proof"
-        data-mock="home-proof"
+      <div
+        ref={moves}
+        className={styles.moves}
+        data-mock="home-moves"
+        data-testid="landing-moves"
+        data-mk="moves"
       >
-        {[TEAM_TILE, ...RECORD_TILES].map((tile) => (
-          <ProofTile key={tile.key} tile={tile} onDoor={counted} leaves action="landing.work" />
-        ))}
-      </ul>
-      <div ref={moves} className={styles.moves} data-mock="home-moves" data-testid="landing-moves">
         <a
           className={`op-pill-primary ${styles.primaryMove}`}
           href={REVIEW_ADDRESS}
@@ -165,6 +164,16 @@ export function LandingHead({
           {MOVES.inventory}
         </a>
       </div>
+      <ul
+        className={`${verdict.tiles} ${styles.homeProof}`}
+        aria-label="The proof"
+        data-mock="home-proof"
+        data-mk="tiles"
+      >
+        {[TEAM_TILE, ...RECORD_TILES].map((tile) => (
+          <ProofTile key={tile.key} tile={tile} onDoor={counted} leaves action="landing.work" />
+        ))}
+      </ul>
     </PageHead>
   );
 }

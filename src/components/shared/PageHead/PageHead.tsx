@@ -102,7 +102,7 @@ export function PageHead({
         {greeting}
         {framing}
       </div>
-      <div className={`${styles.body} ${bodyClass}`} data-mock="page-body">
+      <div className={`${styles.body} ${bodyClass}`} data-mock="page-body" data-mk="body">
         {children}
       </div>
       {full !== undefined && (
