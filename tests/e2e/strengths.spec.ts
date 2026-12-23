@@ -35,7 +35,8 @@ const PAGES = [
     number: '02',
     before: '[data-mock="verified"]',
     after: '#the-work',
-    numbers: 9,
+    // Ten since Keep going (ADR: One layout on every page, decision 6).
+    numbers: 10,
   },
   {
     name: 'About',
@@ -43,7 +44,7 @@ const PAGES = [
     number: '01',
     before: '[data-mock="page-head"]',
     after: '[aria-labelledby="about-lead-title"]',
-    numbers: 5,
+    numbers: 6,
   },
 ] as const;
 
@@ -145,8 +146,12 @@ test("on the review route a door to Conway's case card scrolls to it in place, k
   expect(loads).toBe(0);
 });
 
+// Ten steps since Keep going (ADR: One layout on every page, decision 5): past nine the bar names only the current
+// step at every width, so the ten still fit one row beside the two moves.
 for (const width of [1440, 1568, 1920])
-  test(`at ${width} the review route's path holds its nine steps on one row`, async ({ page }) => {
+  test(`at ${width} the review route's path holds its ten steps on one row, naming only the current one`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 900 });
     await answerBlog(page, POSTS);
     await openTheYard(page, '/?view=review');
@@ -158,10 +163,19 @@ for (const width of [1440, 1568, 1920])
     const bar = page.locator('[data-mock="pathbar"]');
     await expect(bar).toBeInViewport();
     const steps = bar.locator('[data-mock="path-step"]');
-    await expect(steps).toHaveCount(9);
+    await expect(steps).toHaveCount(10);
+    await expect(bar).toHaveAttribute('data-compact', '');
     await expect(steps.nth(1)).toHaveText('02Strengths');
+    await expect(bar.locator('[aria-current="true"]')).toHaveText('04Three questions');
+    await expect(bar.locator('[aria-current="true"] span')).toBeVisible();
+    await expect(steps.nth(1).locator('span')).toBeHidden();
     const tops = await steps.evaluateAll((all) =>
       all.map((step) => Math.round(step.getBoundingClientRect().top))
     );
     expect(Math.max(...tops) - Math.min(...tops), 'one row').toBeLessThanOrEqual(2);
+    const last = (await steps.nth(9).boundingBox())!;
+    const moves = (await bar.locator('.op-pathbar-moves').boundingBox())!;
+    expect(last.x + last.width, 'the steps end before the moves start').toBeLessThanOrEqual(
+      moves.x
+    );
   });

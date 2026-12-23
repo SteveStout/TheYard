@@ -4,8 +4,8 @@
  * the writer's name linking to their own page, the relationship line and the month, the full text, and two pills: the
  * recommendation on LinkedIn and the writer's profile. Three tiles above the groups give the count, the years and
  * the vantage points, each group's head carries its count in a badge, and an index of every name sits beside them,
- * folded under its own title on a phone. The last card, That is everyone, leads to the review
- * route and About, and the site's one closing row (AskClose), numbered next, follows it, its Talk about a role opening
+ * folded under its own title on a phone. The last card, That is everyone, says the list is whole; Keep going, three
+ * doors onward numbered next, and the site's one closing row (AskClose) after it follow, its Talk about a role opening
  * the booking sheet. Once the three tiles have left the window the numbered path names the groups and Talk (ADR: One
  * layout on every page), its phone row on the window's bottom edge, since this page has no dock.
  * Every number and group comes off the wire; this file draws what /api/recommendations answers and works nothing out.
@@ -14,6 +14,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { BookSheet } from '../../review/BookSheet';
 import { AskClose } from '../../shared/AskClose';
 import { Eyebrow } from '../../shared/Eyebrow';
+import { KeepGoing } from '../../shared/KeepGoing';
 import { SectionHead } from '../../shared/SectionHead';
 import { RecommendationsIndex } from '../RecommendationsIndex';
 import {
@@ -188,22 +189,20 @@ export function RecommendationsPage() {
                   Every recommendation on the profile is on this page, whole. The review route shows
                   the work they describe.
                 </p>
-                <p className={styles.pills}>
-                  <a className={styles.pill} href="/?view=review" data-mock="next-link">
-                    Check my work
-                  </a>
-                  <a className={styles.pill} href="/?view=about" data-mock="next-link">
-                    About Steven
-                  </a>
-                </p>
               </section>
             </div>
             <RecommendationsIndex items={indexOf(sections)} className={styles.index} />
           </div>
+          <KeepGoing
+            page="recommendations"
+            number={numbered(sections.length + 1)}
+            recommendations={answer.count}
+            className={styles.onward}
+          />
           <AskClose
             id="talk"
             onBook={() => setBooking(true)}
-            number={numbered(sections.length + 1)}
+            number={numbered(sections.length + 2)}
             spaced={false}
             className={styles.close}
           />

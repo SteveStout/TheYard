@@ -56,3 +56,7 @@ The page is a view of the React app, beside the recommendations page: its flag i
 ## Addendum, 2026-12-22 (1.0.5.389): the shared page head, a numbered section and the close
 
 What stopped being true: that the page opens on a glass hook with a 28 px title and ends on Where next with no close. It now opens with the page head every landing page draws (ADR: One layout on every page): the eyebrow "Steven Stout / How it is built / Tech stack" and the 40 px title on its gold rule, the main column's 810 px; the title is still the hook's own line, word for word, and the head still carries the hook's `data-testid` and `data-hook="stack"` (ADR-132). The table opens with the shared section head, 01 Tech stack, and the page's one close follows it, numbered 02, its Talk about a role opening the booking sheet; Where next stays under it for now. What holds it: `layout.spec.ts` (the eyebrow, the 40 px title 810 px wide, the hook, 01 then the close 02) and `landing.spec.ts`.
+
+## Addendum, @DATE@ (@VER@): Keep going in place of Where next
+
+What stopped being true: that the page ends on its close and Where next. After 01 Tech stack stands 02 Keep going (ADR: One layout on every page, decision 6), three doors: Check my work, About Steven and Blog, then the close as 03; Where next is no longer drawn here. What holds it: `layout.spec.ts` (01, 02 and 03 in order, the row between the table and the close) and `next.spec.ts` (no Where next, and a visit's code carried through the row's Blog door).

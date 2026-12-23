@@ -55,8 +55,8 @@ export const CLOSE = {
   /** The heading a screen reader lands on in the home page's close, over the question drawn as words. */
   label: 'Next step',
   linkedin: 'Message me on LinkedIn',
-  /** "08 Talk": the review route's closing question, the three the booking email asks (sales1120). */
-  number: '09',
+  /** "10 Talk": the review route's closing question, the three the booking email asks (sales1120), after Keep going. */
+  number: '10',
   question: 'What has to work, where is it today, and what does success look like?',
   line: 'Talk about a role starts an email to me with those three questions in it, and I answer with a time.',
 } as const;

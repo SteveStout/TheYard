@@ -3,7 +3,7 @@
  *            with its one line of reason and its minutes, the same list the API draws on /about.
  *            Its hooks for the picture checks (data-mock where-next and next-link) are on every page that draws it.
  * Does not:  Choose the links (the file does), type a count, or link to Admin (pageHooks.test.ts holds the file to that).
- * Used by:   StackPage.tsx, BlogPage.tsx, DocDialog.tsx.
+ * Used by:   DocDialog.tsx.
  */
 import { useSyncExternalStore } from 'react';
 import { holdCode, sessionOrNull, withCode } from '../../../lib/links';
