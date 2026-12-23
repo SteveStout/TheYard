@@ -228,3 +228,7 @@ What stopped being true: that the review route's description, the words a link p
 
 - [`render/heads.ts`](https://github.com/SteveStout/TheYard/blob/main/render/heads.ts) - the review route's head
 - [`render/heads.test.ts`](https://github.com/SteveStout/TheYard/blob/main/render/heads.test.ts) - the opening words, held
+
+## Addendum, @DATE@ (@VER@): the quote and the voice fill their share with the rest of their words
+
+What stopped being true: the 1.0.5.310 addendum's "the quote and the voice share its spare height", as an equal share of empty ground. From 1280 each held about 101 px of blank space under its words (111 at 1280), which Steve circled on 23 December 2026. From this version the two share the spare height by how much more of the writer's recommendation is left to say, and each draws those words under its pull, small and muted, cut to whole lines with the last one fading (ADR: Square on a desk, the addendum of this version). Henry Crans's and Khushbu Shah's recommendations then stand whole in the side at 1280 to 1920 with the menu closed. A card with no rest keeps an equal share, so with neither the two share it as before; under 1280 nothing is added and the side is as it was. What holds it: `tests/e2e/side-fill.spec.ts`, beside `hero-edges.spec.ts`.

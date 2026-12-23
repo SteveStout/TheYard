@@ -6,7 +6,8 @@
  *            order from 640 too). From 640 the four tiles stand in four columns
  *            and the three moves in the same four, See the work across the first two, so every button meets a tile's
  *            edges (levelanchor1208); from 1280 the two columns end on one line, the side's last card level with the
- *            tiles, which take the spare height, and the quote and the voice in the side sharing theirs. The home page's
+ *            tiles, which take the spare height, and the quote and the voice in the side sharing theirs by how much more of
+ *            each recommendation is left to draw in it. The home page's
  *            head takes the same body (moves, then its three tiles). The roles card holds its sentence
  *            over one row of five doors, each an icon and its name; on a phone it comes straight after the moves, two
  *            doors over three.
@@ -208,6 +209,17 @@ section.roles {
   aside.sideFill > [data-testid='review-lead-quote'],
   aside.sideFill > [data-mock='hero-voice'] {
     flex: 1 1 auto;
+  }
+
+  /* Where the rest of each recommendation can be drawn in whole lines (sales.css, op-side-fill), the two share the
+     spare height by how much more each has to say (--side-fill, its rest's length) and fill it with those words; a
+     card with no rest keeps a share of one, so with neither the two share it equally as before (ADR: Square on a
+     desk, the addendum on the side's spare height). */
+  @supports (height: round(down, 100cqh, 1lh)) {
+    aside.sideFill > [data-testid='review-lead-quote'],
+    aside.sideFill > [data-mock='hero-voice'] {
+      flex: var(--side-fill, 1) 1 auto;
+    }
   }
 }
 

@@ -107,12 +107,14 @@ export function LandingHead({
             onFollow={counted}
             testId="landing-lead-quote"
             action="landing.recommendations"
+            sideFill
           />
           <Voice
             name={voice}
             recommendations={recommendations}
             onFollow={counted}
             hook="hero-voice"
+            sideFill
           />
           <NewestPost onOpenBlog={onOpenBlog} />
         </>

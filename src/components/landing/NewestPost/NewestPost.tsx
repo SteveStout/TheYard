@@ -1,8 +1,10 @@
 /**
  * Does:      Draws the home page's newest post on its first screen, under the chart and its link, as the picture draws
  *            it: one link to the post with its badge ("New post" while it is under a week old, else "Latest post"), its
- *            title and its reading time. From 1280, where the side ends on the moves' bottom line and this card takes the
- *            spare height, it also draws the post's own summary (clamped at eight lines) and "Read the post" at its foot,
+ *            title and its reading time. From 1280, where the side ends on the tiles' bottom line, it also draws the post's
+ *            own summary (clamped at eight lines) and "Read the post" at its foot, as tall as those words beside the two
+ *            quote cards that fill the side's spare height (ADR: Square on a desk, the addendum on the side's spare
+ *            height), and taking that height itself only when they have nothing more to say,
  *            a part of the one link; a post with no summary draws the title and the door only. Its row keeps its height
  *            while the posts are read, so nothing under it moves when it fills; with no post, or a read that fails, it
  *            is not drawn.

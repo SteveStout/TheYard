@@ -1,8 +1,9 @@
 /**
  * Does:      Lays out the newest post as the home page's picture draws it (its .eh-newpost, ported rule by rule): one
  *            line the width of its column, the badge, the title and the reading time, a thumb tall at least; on a phone
- *            the title takes a row of its own. From 1280, ported from the identity1210 redraw, the card fills the side's
- *            spare height: the badge and the reading time on one row, the title, the summary and the door at its foot.
+ *            the title takes a row of its own. From 1280, ported from the identity1210 redraw, the badge and the reading
+ *            time on one row, the title, the summary and the door at its foot, the door on the card's bottom edge when
+ *            the card is given the side's spare height.
  * Does not:  Draw the glass or the gold rule (panels.css does, through .op-glass and .op-tile).
  * Used by:   NewestPost.tsx.
  */

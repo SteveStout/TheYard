@@ -39,7 +39,10 @@
 }
 
 /* Beside the body from 1280 up, the side ends on the proof tiles' bottom line, the tiles standing under the moves
-   (ADR: One layout on every page); the newest post takes the height. */
+   (ADR: One layout on every page). The lead quote and the voice under it share the side's spare height by how much
+   more each recommendation has to say (--side-fill, its rest's length) and fill it with those words (sales.css,
+   op-side-fill); the newest post keeps a share of one, so it is as tall as its words beside them and takes the height
+   only when neither card has more to say (ADR: Square on a desk, the addendum on the side's spare height). */
 @media (min-width: 1280px) {
   .heroSide {
     align-self: stretch;
@@ -47,6 +50,13 @@
 
   .heroSide [data-testid='landing-newest'] {
     flex: 1 1 auto;
+  }
+
+  @supports (height: round(down, 100cqh, 1lh)) {
+    .heroSide > [data-testid='landing-lead-quote'],
+    .heroSide > [data-mock='hero-voice'] {
+      flex: var(--side-fill, 0) 1 auto;
+    }
   }
 }
 
