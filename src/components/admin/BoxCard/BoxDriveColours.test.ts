@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { type CloudDayTile, dayPanel, driveColour } from '../../../lib/box/boxDisks';
+import { NOT_DRAWN } from '../../../lib/seriesKey';
 import { CloudPanel } from '../CloudChart/CloudPanel';
 
 /**
@@ -86,7 +87,7 @@ describe('one colour a drive on the box card', () => {
     expect(driveColour('root')).not.toBe(driveColour('media'));
   });
 
-  it('names each drive with its total in the percent tile’s key, and a drive not drawn by why', () => {
+  it('names each drive with its total in the percent tile’s key, and a drive not drawn by why beside an open grey chip', () => {
     expect(dayPanel(tile(null)).keyEntries?.map((e) => e.name)).toEqual([
       '/ (RAID 0, 6 disks, 2.7 TiB)',
       'media drive (18.2 TiB, sold as 20 TB)',
@@ -96,7 +97,7 @@ describe('one colour a drive on the box card', () => {
     expect(unread.keyEntries?.[1]).toEqual({
       id: 'media',
       name: 'media drive: not reported by agent 5',
-      colour: driveColour('media'),
+      ...NOT_DRAWN,
     });
   });
 });

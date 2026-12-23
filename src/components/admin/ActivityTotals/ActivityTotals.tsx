@@ -16,11 +16,13 @@ import styles from '../ActivityCard/ActivityCard.module.css';
 import chartStyles from '../../shared/charts/charts.module.css';
 import cardStyles from '../shared/card.module.css';
 import { storeName, storeTone } from '../ActivityCard/activitySeriesLook';
+import { SeriesChip } from '../SeriesKey';
 
 /**
  * The summary list and the scanner strip for the report, for the people alone or all
- * traffic. Under By store the totals line carries the everybody swatch, since the chart
- * above it draws everybody as a line of its own.
+ * traffic. Under By store the totals line carries the everybody chip and each store's line its
+ * store's chip, since the chart above draws each as a line of its own; by kind it draws no store
+ * line, so no store chip shows.
  */
 export function ActivityTotals({
   report,
@@ -37,17 +39,12 @@ export function ActivityTotals({
     <>
       <ul className={chartStyles.summaryList} data-testid="activity-totals">
         <li>
-          {view === 'store' && (
-            <span className={`${chartStyles.swatch} ${chartStyles.allLine}`} aria-hidden="true" />
-          )}
+          {view === 'store' && <SeriesChip entry={{ tone: chartStyles.allLine }} inline />}
           {totalsSentence(report, who)}
         </li>
         {shown.by_store.map((store) => (
           <li key={store.store}>
-            <span
-              className={`${chartStyles.swatch} ${storeTone(store.store)}`}
-              aria-hidden="true"
-            />
+            {view === 'store' && <SeriesChip entry={{ tone: storeTone(store.store) }} inline />}
             {storeName(report, store.store)}: {store.visitor_days.toLocaleString()} visitor-days,{' '}
             {store.requests.toLocaleString()} requests over those days.
           </li>

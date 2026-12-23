@@ -6,18 +6,27 @@
  *            a sample of the mark it names (a rule, a dash, dots, a dot, a tick) or an open square.
  * Does not:  Hold a colour of its own, name a colour in words, decide which series a chart has, or say what a tone means
  *            (CardLegend does that, and is a different thing).
- * Used by:   src/components/admin/BoxCard/BoxLivePanels.tsx, src/components/admin/CloudChart/CloudChart.tsx,
- *            src/components/admin/CloudProcesses/CloudProcesses.tsx, through index.ts.
+ * Used by:   the Admin tab's drawings, through index.ts: BoxLivePanels, CloudChart, CloudProcesses, MachineChart,
+ *            ActivityGraph, ActivityTotals, ActivityReadout, PeopleReadouts, SpendCard, SpendSpike and
+ *            AdminHourAtAGlance (seriesKeyContract.test.ts holds every drawing to it).
  */
 import type { CSSProperties, ReactNode } from 'react';
 import type { SeriesEntry } from '../../../lib/seriesKey';
 import styles from './SeriesKey.module.css';
 
 /** One chip: the line's own class or token, its shape, hidden from a screen reader because the name is beside it. */
-export function SeriesChip({ entry }: { entry: Pick<SeriesEntry, 'tone' | 'colour' | 'shape'> }) {
+export function SeriesChip({
+  entry,
+  inline = false,
+}: {
+  entry: Pick<SeriesEntry, 'tone' | 'colour' | 'shape'>;
+  /** True for a chip set in running words, which keeps a gap of its own before them. */
+  inline?: boolean;
+}) {
+  const own = inline ? `${styles.chip} ${styles.inline}` : styles.chip;
   return (
     <i
-      className={entry.tone === undefined ? styles.chip : `${styles.chip} ${entry.tone}`}
+      className={entry.tone === undefined ? own : `${own} ${entry.tone}`}
       data-mock="series-swatch"
       data-shape={entry.shape ?? 'chip'}
       aria-hidden="true"
@@ -33,6 +42,7 @@ export function SeriesKey({
   label = 'Which colour is which',
   className,
   hook,
+  testId,
 }: {
   entries: SeriesEntry[];
   variant?: 'key' | 'figures';
@@ -40,6 +50,8 @@ export function SeriesKey({
   className?: string;
   /** A page hook in place of the default one, for a key the checks find by its own name. */
   hook?: string;
+  /** The test id a chart's key already answers to. */
+  testId?: string;
 }) {
   if (entries.length === 0) return null;
   const own = variant === 'figures' ? `${styles.key} ${styles.figures}` : styles.key;
@@ -48,6 +60,7 @@ export function SeriesKey({
       className={className === undefined ? own : `${own} ${className}`}
       data-mock={hook ?? (variant === 'figures' ? 'series-figures' : 'series-key')}
       aria-label={label}
+      data-testid={testId}
     >
       {entries.map((entry) => (
         <li key={entry.id} data-series={entry.id}>

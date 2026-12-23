@@ -23,7 +23,7 @@ import {
   windowOf,
 } from '../../../lib/cloudChart';
 import { legendRest, markKey } from '../../../lib/cloudChartKey';
-import { groupByColour, sharedNote } from '../../../lib/seriesKey';
+import { groupByColour, NOT_DRAWN, sharedNote } from '../../../lib/seriesKey';
 import { SeriesChip, SeriesHead, SeriesKey } from '../SeriesKey';
 import { CloudPanel, LEFT, RIGHT, seriesLook } from './CloudPanel';
 import styles from './CloudChart.module.css';
@@ -121,7 +121,12 @@ export function CloudChart({
         >
           <p className={styles.panelHead}>
             <span>
-              {panel.series.length === 1 ? (
+              {panel.series.length === 0 ? (
+                // Nothing read in the window: the head's chip is the open grey of a line not drawn.
+                <SeriesHead entry={{ id: '', name: panel.name, ...NOT_DRAWN }}>
+                  <span className={styles.panelName}>{panel.name}</span>
+                </SeriesHead>
+              ) : panel.series.length === 1 ? (
                 <SeriesHead
                   entry={{
                     id: panel.series[0].drive ?? panel.series[0].name,

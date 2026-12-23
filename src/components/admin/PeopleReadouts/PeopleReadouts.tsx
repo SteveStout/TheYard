@@ -18,6 +18,7 @@ import {
 import { DayMarks } from '../DayMarks';
 import chartStyles from '../../shared/charts/charts.module.css';
 import styles from './PeopleReadouts.module.css';
+import { SeriesKey } from '../SeriesKey';
 
 /** The chart's box, in viewBox units: room under the plot for the day labels, left of it for the scale. */
 const BOX = { width: 640, height: 170, top: 10, right: 8, bottom: 28, left: 32 };
@@ -185,12 +186,17 @@ export function PeopleReadouts({
           />
         )}
       </svg>
-      <ul className={styles.legend}>
-        <li className={styles.legendPeople}>people, first seen that day</li>
-        <li className={chartStyles.thirdLine}>
-          everybody who came that day, as people (the visitor-days the card draws below)
-        </li>
-      </ul>
+      <SeriesKey
+        className={styles.legend}
+        entries={[
+          { id: 'people', name: 'people, first seen that day', tone: styles.people },
+          {
+            id: 'everybody',
+            name: 'everybody who came that day, as people (the visitor-days the card draws below)',
+            tone: chartStyles.thirdLine,
+          },
+        ]}
+      />
     </section>
   );
 }

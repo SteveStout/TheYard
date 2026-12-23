@@ -17,6 +17,7 @@ import cardStyles from '../shared/card.module.css';
 import { TONE_WORDS, tonePill } from '../shared/common';
 import { DataTable } from '../DataTable';
 import styles from './SpendCard.module.css';
+import { SeriesKey } from '../SeriesKey';
 
 const BOX = { width: 320, height: 120, gap: 6 };
 
@@ -60,6 +61,15 @@ export function SpendSpike({ report }: { report: CostReport }) {
           );
         })}
       </svg>
+      <SeriesKey
+        className={styles.spikeKey}
+        label="What the spike chart draws"
+        entries={[
+          { id: 'day', name: 'a day’s cost', tone: styles.spikeBar },
+          { id: 'today', name: 'today so far', tone: `${styles.spikeBar} ${styles.spikePartial}` },
+          { id: 'line', name: 'that day’s own spike line', tone: styles.spikeLine, shape: 'dash' },
+        ]}
+      />
       <DataTable<SpikeDay>
         label="The last days against the week before each"
         testId="spend-spike-table"
