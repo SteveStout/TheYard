@@ -9,6 +9,7 @@
  */
 import { linePath } from '../cloud';
 import { request } from '../request';
+import type { SeriesEntry } from '../seriesKey';
 
 /** One live sample, as GET /api/admin/cloud/box/live writes it (BoxSnapshot.cs, BoxLiveSample). */
 export type BoxLiveSample = {
@@ -48,8 +49,17 @@ export type BoxLiveReport = {
   gpus?: BoxLiveCard[];
 };
 
-/** One line of a panel: its name and its path. */
-export type LiveLine = { name: string; path: string };
+/**
+ * One line of a panel: its name and its path; its figure on the title line ("swap 100 %"), so the page never splits a
+ * sentence to find one; and, for a line with a colour of its own (a drive), its id and its token.
+ */
+export type LiveLine = {
+  name: string;
+  path: string;
+  figure?: string;
+  id?: string;
+  colour?: string;
+};
 
 /**
  * A panel: its title line with the newest figures, its lines, the top of its axis in words, and for the GPUs when the
@@ -62,6 +72,10 @@ export type LivePanel = {
   lines: LiveLine[];
   top: string;
   asOf?: { words: string; stale: boolean };
+  /** The figures on the title line, an entry a line, when the server's tile hands them whole (the disks). */
+  figureEntries?: SeriesEntry[];
+  /** The key under the chart, when it is not one entry a line by the line's name (the disks, by their long labels). */
+  keyEntries?: SeriesEntry[];
 };
 
 /** The panel's box, in SVG units. */
@@ -204,12 +218,20 @@ export function livePanels(report: BoxLiveReport): LivePanel[] {
         y: LIVE_BOX.height * (1 - Math.min(1, value(s) / top)),
       }))
     );
+  // Each line's figure on the newest sample, or none before the first: the title line joins them.
+  const now = (words: (s: BoxLiveSample) => string) =>
+    newest === undefined ? undefined : words(newest);
+  const memory = now((s) => `${shareOf(s.memory_used_b, s.memory_total_b)} %`);
+  const swap = now((s) => `swap ${shareOf(s.swap_used_b, s.swap_total_b)} %`);
+  const gpus = cards.map((card) =>
+    now((s) => `${card.label} ${Math.round(loadOf(s, card) ?? 0)} %`)
+  );
+  const net = [now((s) => `in ${rateWords(inOf(s))}`), now((s) => `out ${rateWords(outOf(s))}`)];
   return [
     {
       key: 'cores',
       title: 'Processor, each core, live',
-      figures:
-        newest === undefined ? '' : `${newest.cores.map((load) => load.toFixed(1)).join(' · ')} %`,
+      figures: now((s) => `${s.cores.map((load) => load.toFixed(1)).join(' · ')} %`) ?? '',
       lines: Array.from({ length: cores }, (_, i) => ({
         name: `CPU${i + 1}`,
         path: share((s) => s.cores[i] ?? 0),
@@ -219,41 +241,35 @@ export function livePanels(report: BoxLiveReport): LivePanel[] {
     {
       key: 'memory',
       title: 'Memory and swap, live',
-      figures:
-        newest === undefined
-          ? ''
-          : `${shareOf(newest.memory_used_b, newest.memory_total_b)} % · swap ${shareOf(newest.swap_used_b, newest.swap_total_b)} %`,
+      figures: memory === undefined ? '' : `${memory} · ${swap}`,
       lines: [
-        { name: 'memory', path: share((s) => shareOf(s.memory_used_b, s.memory_total_b)) },
-        { name: 'swap', path: share((s) => shareOf(s.swap_used_b, s.swap_total_b)) },
+        {
+          name: 'memory',
+          path: share((s) => shareOf(s.memory_used_b, s.memory_total_b)),
+          figure: memory === undefined ? undefined : `memory ${memory}`,
+        },
+        { name: 'swap', path: share((s) => shareOf(s.swap_used_b, s.swap_total_b)), figure: swap },
       ],
       top: '100 %',
     },
     {
       key: 'network',
       title: 'Network, live',
-      figures:
-        newest === undefined
-          ? ''
-          : `in ${rateWords(inOf(newest))} · out ${rateWords(outOf(newest))}`,
+      figures: net.every((f) => f !== undefined) ? net.join(' · ') : '',
       lines: [
-        { name: 'receiving', path: rate(inOf) },
-        { name: 'sending', path: rate(outOf) },
+        { name: 'receiving', path: rate(inOf), figure: net[0] },
+        { name: 'sending', path: rate(outOf), figure: net[1] },
       ],
       top: rateWords(top),
     },
     {
       key: 'gpus',
       title: 'GPUs, live',
-      figures:
-        newest === undefined
-          ? ''
-          : cards
-              .map((card) => `${card.label} ${Math.round(loadOf(newest, card) ?? 0)} %`)
-              .join(' · '),
-      lines: cards.map((card) => ({
+      figures: newest === undefined ? '' : gpus.join(' · '),
+      lines: cards.map((card, i) => ({
         name: card.label,
         path: share((s) => loadOf(s, card) ?? 0),
+        figure: gpus[i],
       })),
       top: '100 %',
       asOf: gpuAsOf(cards),

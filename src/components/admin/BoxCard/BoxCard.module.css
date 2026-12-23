@@ -1,10 +1,10 @@
 /**
- * Does:      Lays out the box's four live panels: two across at a desk's width and one column on a phone, each a glass
- *            panel with its title line, its sixty-second chart, its axis words and its legend, the lines in the series
+ * Does:      Lays out the box's live panels, the size tile's rows and bars among them: two across at a desk's width
+ *            and one column on a phone, each a glass panel with its title line, its sixty-second chart, its axis words and its legend, the lines in the series
  *            colours, the line that says when the GPUs were read (amber when stale), and the blue line that says no
  *            live sample has come.
  * Does not:  Draw the card's frame, dials, chart or rows (CardShell does) or decide a figure (the server does).
- * Used by:   BoxLivePanels.tsx.
+ * Used by:   BoxLivePanels.tsx, BoxSizeTile.tsx.
  */
 .live {
   display: flex;
@@ -105,4 +105,49 @@
   .panels {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* The size tile: a row a drive, its bar on one scale in the drive's own colour (--sk-c), the rest a tint of it. */
+.sizes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+.sizeRow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sizeName {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.sizeName b {
+  font-weight: var(--weight-semibold);
+  color: var(--color-heading);
+}
+
+.sizeTrack {
+  height: 14px;
+  min-width: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--sk-c) 20%, var(--color-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sk-c) 62%, #000);
+}
+
+.sizeFill {
+  display: block;
+  height: 100%;
+  background: var(--sk-c);
 }

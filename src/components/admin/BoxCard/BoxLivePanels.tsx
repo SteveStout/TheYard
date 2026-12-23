@@ -3,7 +3,8 @@
  * and swap, the network and the GPUs over the last sixty seconds, read from GET /api/admin/cloud/box/live every two
  * seconds while the card is open and the tab is in view, and never otherwise. After the memory, the disks over the
  * last day, the card's own day tile from the kept minutes (the addendum on the disks at the front), because a
- * drive's space moves in hours. Past ten seconds without a sample the
+ * drive's space moves in hours, then each drive's space used of its total (BoxSizeTile). Every tile's figures and key
+ * are the one series key (SeriesKey), each chip the colour its line is drawn in. Past ten seconds without a sample the
  * panels say so in blue; the GPUs' panel says when the cards were read, amber when that is stale. The layout is
  * src/lib/box/boxLive.ts; this draws it.
  */
@@ -17,13 +18,64 @@ import {
   readBoxLive,
   shouldPoll,
 } from '../../../lib/box/boxLive';
-import { type CloudDayTile, dayPanel } from '../../../lib/box/boxDisks';
+import { type CloudDayTile, type CloudSizeTile, dayPanel } from '../../../lib/box/boxDisks';
+import { groupByColour, sharedNote, type SeriesEntry } from '../../../lib/seriesKey';
+import { SeriesKey } from '../SeriesKey';
+import { BoxSizeTile } from './BoxSizeTile';
 import styles from './BoxCard.module.css';
 
 /** How often the panels ask, in milliseconds: the box's own cadence. */
 const POLL_MS = 2000;
 
 const SERIES = [styles.series1, styles.series2, styles.series3, styles.series4];
+
+type Panel = LivePanel & { span?: string; legend?: string };
+
+/** Each line as a key entry, coloured by the very class or token it is drawn with. */
+function lineEntries(panel: Panel): SeriesEntry[] {
+  return panel.lines.map((line, index) => ({
+    id: line.id ?? line.name,
+    name: line.name,
+    ...(line.colour === undefined
+      ? { tone: SERIES[index % SERIES.length] }
+      : { colour: line.colour }),
+  }));
+}
+
+/** The figures on a tile's title line: a chip a line when each line has its figure, else the numbers as they are. */
+function Figures({ panel }: { panel: Panel }) {
+  const lines = lineEntries(panel);
+  const entries =
+    panel.figureEntries ??
+    (panel.lines.length > 0 && panel.lines.every((line) => line.figure !== undefined)
+      ? lines.map((entry, i) => ({ ...entry, name: panel.lines[i].figure ?? '' }))
+      : null);
+  return entries === null ? (
+    <span className={styles.figures}>{panel.figures}</span>
+  ) : (
+    <SeriesKey entries={entries} variant="figures" label={`${panel.title}, now`} />
+  );
+}
+
+/** The key under a tile: one entry a line, or one a colour with the line that says so where colours repeat. */
+function Key({ panel }: { panel: Panel }) {
+  const lines = panel.keyEntries ?? lineEntries(panel);
+  const grouped = groupByColour(lines);
+  const note =
+    grouped.length < lines.length
+      ? sharedNote(lines, panel.key === 'cores' ? 'cores' : 'lines', true)
+      : null;
+  return (
+    <>
+      <SeriesKey entries={grouped} />
+      {note !== null && (
+        <p className={styles.legend} data-mock="cores-key-note">
+          {note}
+        </p>
+      )}
+    </>
+  );
+}
 
 /** The ring, read every two seconds while the card is mounted and the tab is visible. */
 function useLiveRing(): BoxLiveReport | null {
@@ -57,10 +109,16 @@ function useLiveRing(): BoxLiveReport | null {
   return report;
 }
 
-export function BoxLivePanels({ day }: { day?: CloudDayTile | null }) {
+export function BoxLivePanels({
+  day,
+  sizes,
+}: {
+  day?: CloudDayTile | null;
+  sizes?: CloudSizeTile | null;
+}) {
   const report = useLiveRing();
   const stale = isStale(report);
-  const live: (LivePanel & { span?: string; legend?: string })[] =
+  const live: Panel[] =
     report === null
       ? livePanels({ as_of_ms: 0, cadence_seconds: 2, silent_seconds: null, samples: [] })
       : livePanels(report);
@@ -78,7 +136,7 @@ export function BoxLivePanels({ day }: { day?: CloudDayTile | null }) {
         </p>
       )}
       <div className={styles.panels}>
-        {panels.map((panel) => (
+        {panels.flatMap((panel) => [
           <figure
             key={panel.key}
             className={`${styles.panel} op-glass`}
@@ -87,7 +145,7 @@ export function BoxLivePanels({ day }: { day?: CloudDayTile | null }) {
           >
             <figcaption className={styles.caption}>
               <span className={styles.panelTitle}>{panel.title}</span>
-              <span className={styles.figures}>{panel.figures}</span>
+              <Figures panel={panel} />
             </figcaption>
             {panel.asOf !== undefined && (
               <p
@@ -111,9 +169,17 @@ export function BoxLivePanels({ day }: { day?: CloudDayTile | null }) {
               {panel.lines.map((line, index) => (
                 <path
                   key={line.name}
-                  className={`${styles.line} ${SERIES[index % SERIES.length]}`}
+                  className={
+                    line.colour === undefined
+                      ? `${styles.line} ${SERIES[index % SERIES.length]}`
+                      : styles.line
+                  }
+                  style={line.colour === undefined ? undefined : { color: line.colour }}
+                  data-series={line.id ?? line.name}
                   d={line.path}
-                />
+                >
+                  <title>{line.name}</title>
+                </path>
               ))}
             </svg>
             <p className={styles.axis}>
@@ -121,11 +187,12 @@ export function BoxLivePanels({ day }: { day?: CloudDayTile | null }) {
               <span>top {panel.top}</span>
               <span>now</span>
             </p>
-            <p className={styles.legend}>
-              {panel.legend ?? panel.lines.map((line) => line.name).join(' · ')}
-            </p>
-          </figure>
-        ))}
+            <Key panel={panel} />
+          </figure>,
+          ...(panel.span !== undefined && sizes != null
+            ? [<BoxSizeTile key={sizes.key} tile={sizes} />]
+            : []),
+        ])}
       </div>
     </section>
   );

@@ -29,7 +29,12 @@ export default function BoxCard({
       title={title}
       testId="box-card"
       toolbar={toolbar}
-      live={<BoxLivePanels day={report === null || report === 'failed' ? null : report.day_tile} />}
+      live={
+        <BoxLivePanels
+          day={report === null || report === 'failed' ? null : report.day_tile}
+          sizes={report === null || report === 'failed' ? null : report.size_tile}
+        />
+      }
     />
   );
 }

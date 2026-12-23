@@ -37,6 +37,22 @@ test('the box card draws its four live panels and polls the ring only while the 
     'box-live-disks'
   );
   await expect(card.getByTestId('cloud-rows').locator('[data-tone]')).toHaveCount(8);
+  // The size tile right after the percent tile (the addendum on the drives' sizes): before the first snapshot both rows
+  // say the card's waiting words and draw no bar, and every tile's key is the one series key, a chip a series.
+  await expect(card.getByTestId('box-live').locator('figure').nth(3)).toHaveAttribute(
+    'data-testid',
+    'box-live-disk-sizes'
+  );
+  const sizes = card.getByTestId('box-live-disk-sizes');
+  await expect(sizes.locator('[data-mock="disk-size-root"]')).toContainText('/');
+  await expect(sizes.locator('[data-mock="disk-size-media"]')).toContainText('media drive');
+  await expect(sizes.locator('[data-mock^="disk-size-"] div[style*="width"]')).toHaveCount(0);
+  await expect(sizes.locator('[data-mock="disk-size-key"] li')).toHaveCount(3);
+  await expect(
+    card
+      .getByTestId('box-live-memory')
+      .locator('[data-mock="series-key"] [data-mock="series-swatch"]')
+  ).toHaveCount(2);
 
   // Visible: about three reads in six seconds, at one every two.
   const from = asked.length;
