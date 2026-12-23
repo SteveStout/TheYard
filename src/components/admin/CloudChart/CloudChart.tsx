@@ -24,7 +24,8 @@ import {
   ticksOf,
   windowOf,
 } from '../../../lib/cloudChart';
-import { CloudPanel, LEFT, RIGHT } from './CloudPanel';
+import { SeriesHead } from '../SeriesKey';
+import { CloudPanel, LEFT, RIGHT, seriesLook } from './CloudPanel';
 import styles from './CloudChart.module.css';
 
 /** The width a chart is drawn at before the page has measured it, and in a test with no layout. */
@@ -91,7 +92,19 @@ export function CloudChart({
         >
           <p className={styles.panelHead}>
             <span>
-              <span className={styles.panelName}>{panel.name}</span>
+              {panel.series.length === 1 ? (
+                <SeriesHead
+                  entry={{
+                    id: panel.series[0].drive ?? panel.series[0].name,
+                    name: panel.name,
+                    ...seriesLook(chart, panel.series[0]),
+                  }}
+                >
+                  <span className={styles.panelName}>{panel.name}</span>
+                </SeriesHead>
+              ) : (
+                <span className={styles.panelName}>{panel.name}</span>
+              )}
               {how === '' ? '' : ` · ${how}`}
             </span>
             {panel.series.length === 1 && (

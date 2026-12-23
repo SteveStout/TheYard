@@ -21,7 +21,7 @@ public sealed class BoxDisksTests
         return new ResourceCardInputs("24h", TimeSpan.FromDays(1), Nine, new PlanHistoryAvailability(true, "kept in the test"), lastHour, day, day, [], null);
     }
 
-    private static CloudReport View(BoxSnapshot snapshot)
+    internal static CloudReport View(BoxSnapshot snapshot)
     {
         var snapshots = new MemoryBoxSnapshots();
         snapshots.Accept(snapshot);
@@ -30,7 +30,7 @@ public sealed class BoxDisksTests
     }
 
     /// <summary>Agent 6's snapshot, df's own list carrying the media drive as agent 5 sent it.</summary>
-    private static BoxSnapshot Six(BoxDrive? media = null, BoxDisk? listed = null)
+    internal static BoxSnapshot Six(BoxDrive? media = null, BoxDisk? listed = null)
     {
         var six = BoxDrivesTests.Six(media);
         return six with { Disks = [.. six.Disks, listed ?? new BoxDisk("/mnt/mediastore", "sdx1", "ext4", 19_993_137_274_880, 1_609_494_151_168, null, null, null)] };
@@ -43,7 +43,7 @@ public sealed class BoxDisksTests
     {
         var report = View(Six());
 
-        Assert.Equal(["Disk /, SSD array", "Media drive, 20 TB"], report.LeadDials.Select(dial => dial.Name));
+        Assert.Equal(["Disk /, RAID 0, 6 disks, 2.5 TiB", "Media drive, 18.2 TiB (sold as 20 TB)"], report.LeadDials.Select(dial => dial.Name));
         Assert.Equal(["root", "media"], report.LeadDials.Select(dial => dial.Key));
         Assert.Equal(["Processor, all cores", "Memory"], report.Dials.Select(dial => dial.Name));
         var (root, media) = (report.LeadDials[0], report.LeadDials[1]);
@@ -99,13 +99,14 @@ public sealed class BoxDisksTests
         Assert.Equal("mounted at /mnt/mediastore, about 18,384 GB free", cells[5].Text);
         Assert.Equal(new CloudCellHook(2, 5, "disk-state-media"), row.Table.Hooks.Single());
         Assert.Equal("disk-row", row.Hook);
-        Assert.StartsWith("/ has 1,721 GB free · the media drive (/mnt/mediastore, 20 TB) has about 18,384 GB free · the space keeper clears it", row.Detail[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("/ (RAID 0, 6 disks, 2.5 TiB) has 1,721 GB free · the media drive (/mnt/mediastore, 18.2 TiB, sold as 20 TB) has about 18,384 GB free · the space keeper clears it", row.Detail[0].Text, StringComparison.Ordinal);
         Assert.Equal("/ 0.7 % · media drive 8.1 %", report.DayTile!.Figures);
-        Assert.Equal(["/ (SSD array)", "media drive (20 TB)"], report.DayTile.Lines.Select(line => line.Name));
+        Assert.Equal(["/ (RAID 0, 6 disks, 2.5 TiB)", "media drive (18.2 TiB, sold as 20 TB)"], report.DayTile.Lines.Select(line => line.Name));
+        Assert.Equal([("root", "/", "0.7 %"), ("media", "media drive", "8.1 %")], report.DayTile.Drives.Select(drive => (drive.Key, drive.Short, drive.Figure)));
         Assert.All(report.DayTile.Lines[1].Values, value => Assert.Equal(report.LeadDials[1].Percent, value));
         Assert.Equal(288, report.DayTile.Lines[0].Values.Count);
-        Assert.Equal("1 % · 8 %", report.Headline);
-        Assert.Equal("WickedAwsome disks: / 1 %, media drive 8 %", report.RailTitle);
+        Assert.Equal(report.Dials[0].Big, report.Headline);
+        Assert.Equal($"WickedAwsome: processor {report.Dials[0].Big}; disks: / 1 % of 2.5 TiB, media drive 8 % of 18.2 TiB", report.RailTitle);
     }
 
     [Fact]
@@ -120,10 +121,12 @@ public sealed class BoxDisksTests
         Assert.StartsWith("Not read: the box has not reported /mnt/mediastore (agent 5; install agent 6)", media.Evidence, StringComparison.Ordinal);
         Assert.Equal("not reported yet", row.Table.Rows[row.Table.Hooks.Single().Row][5].Text);
         Assert.Contains("the media drive (/mnt/mediastore) is not reported yet", row.Detail[0].Text, StringComparison.Ordinal);
-        Assert.Equal(["/ (SSD array)"], report.DayTile!.Lines.Select(line => line.Name));
+        Assert.Equal(["/ (RAID 0, 6 disks, 2.5 TiB)"], report.DayTile!.Lines.Select(line => line.Name));
+        Assert.StartsWith("media drive not drawn: the box has not reported", report.DayTile.Drives[1].NotDrawn, StringComparison.Ordinal);
         Assert.Equal("/ 0.7 % · media drive not reported", report.DayTile.Figures);
         Assert.Contains("media drive not drawn: the box has not reported /mnt/mediastore", report.DayTile.Legend, StringComparison.Ordinal);
-        Assert.Equal("1 %", report.Headline);
+        Assert.Equal(report.Dials[0].Big, report.Headline);
+        Assert.Equal($"WickedAwsome: processor {report.Dials[0].Big}; disks: / 1 % of 2.5 TiB, media drive not read", report.RailTitle);
         Assert.Equal("good", row.Tone);
     }
 
@@ -146,9 +149,10 @@ public sealed class BoxDisksTests
         var waiting = five.Chart.Series.Single(series => series.Hook == "disk-chart-media");
 
         Assert.StartsWith("Processor, memory, the GPUs and the disks, ", report.Chart.Title, StringComparison.Ordinal);
-        Assert.Equal(["cpu", "memory", "GPU hot (bottom) load", "GPU steady (top) load", "disk / (SSD array) space used", "disk media drive (20 TB) space used"], report.Chart.Series.Select(series => series.Name));
+        Assert.Equal(["cpu", "memory", "GPU hot (bottom) load", "GPU steady (top) load", "disk / (RAID 0, 6 disks, 2.5 TiB) space used", "disk media drive (18.2 TiB, sold as 20 TB) space used"], report.Chart.Series.Select(series => series.Name));
         Assert.Equal(["disk-chart-root", "disk-chart-media"], disks.Select(series => series.Hook));
-        Assert.All(disks, series => Assert.Equal((false, 2, (double?)null, (double?)null), (series.Marks, series.Colour!.Value, series.Amber, series.Red)));
+        Assert.All(disks, series => Assert.Equal((false, (double?)null, (double?)null), (series.Marks, series.Amber, series.Red)));
+        Assert.Equal(["root", "media"], disks.Select(series => series.Drive));
         Assert.Equal(288, disks[1].Points.Count);
         Assert.All(disks[1].Points, point => Assert.Equal(report.LeadDials[1].Percent, point.Value));
         Assert.Equal("disk media drive space used", waiting.Name);

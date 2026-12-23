@@ -1,13 +1,13 @@
 // The box's disks at the front of its card (ADR: The box reports itself, the addendum on the disks at the front): a dial
-// for each drive above the processor and the memory, a day of each drive's share among the live panels, and the two
-// figures the rail prints. Every one is drawn from the drive's one reading (BoxDrives), so a dial, its tile line, its
+// for each drive above the processor and the memory, a day of each drive's share among the live panels, each drive's history,
+// and what the rail's title names. Every one is drawn from the drive's one reading (BoxDrives), so a dial, its tile line, its
 // row and the rail cannot say two things about the same snapshot.
 using System.Globalization;
 
 namespace TheYard.Api.Features.Admin.Cloud;
 
 // #region box-disks
-/// <summary>The box's disk dials, its day tile and its rail figures, from the drives' readings.</summary>
+/// <summary>The box's disk dials, its day tile, its histories and the rail's title, from the drives' readings.</summary>
 public static class BoxDisks
 {
     /// <summary>The day tile's title.</summary>
@@ -50,22 +50,27 @@ public static class BoxDisks
     {
         var day = inputs.Month.Where(bucket => bucket.At >= inputs.Now - Day).OrderBy(bucket => bucket.At).ToList();
         var read = drives.Where(drive => drive.Read).ToList();
-        string figures = string.Join(" · ", drives.Select(drive => $"{Short(drive)} {(drive.Percent is { } p ? string.Create(CultureInfo.InvariantCulture, $"{p:0.0} %") : "not reported")}"));
-        string legend = string.Join(" · ", read.Select(Legend))
-            + string.Concat(drives.Where(drive => !drive.Read).Select(drive => $" · {Short(drive)} not drawn: {drive.Words.Replace("Not read: ", "", StringComparison.Ordinal)}"));
+        string Figure(BoxDriveReading drive) => drive.Percent is { } p ? string.Create(CultureInfo.InvariantCulture, $"{p:0.0} %") : "not reported";
+        string NotDrawn(BoxDriveReading drive) => $"{drive.Short} not drawn: {drive.Words.Replace("Not read: ", "", StringComparison.Ordinal)}";
+        string figures = string.Join(" · ", drives.Select(drive => $"{drive.Short} {Figure(drive)}"));
+        string legend = string.Join(" · ", read.Select(drive => drive.Label))
+            + string.Concat(drives.Where(drive => !drive.Read).Select(drive => $" · {NotDrawn(drive)}"));
         return new CloudDayTile("disks", TileTitle, figures,
-            [.. read.Select(drive => new CloudSpark(Legend(drive), [.. day.Select(bucket => bucket.Means.GetValueOrDefault(Reading(drive)))]))],
-            "24 h", legend, TileSource);
+            [.. read.Select(drive => new CloudSpark(drive.Label, [.. day.Select(bucket => bucket.Means.GetValueOrDefault(Reading(drive)))]))],
+            "24 h", legend, TileSource)
+        {
+            Drives = [.. drives.Select(drive => new CloudDayDrive(drive.Key, drive.Short, drive.Label, Figure(drive), drive.Read ? null : NotDrawn(drive)))],
+        };
     }
 
-    /// <summary>The rail's figures, "/" then the media drive, each its dial's big figure; a drive not read is left out.</summary>
+    /// <summary>
+    /// What the rail's line says when pointed at, every figure read: "WickedAwsome: processor 81 %; disks: / 42 % of 2.7 TiB,
+    /// media drive 9 % of 18.2 TiB". The line itself prints the processor's figure, as on every card that declares none.
+    /// </summary>
+    /// <param name="processor">The processor dial's big figure.</param>
     /// <param name="drives">The drives' readings.</param>
-    public static IReadOnlyList<string> RailFigures(IReadOnlyList<BoxDriveReading> drives) => [.. drives.Where(drive => drive.Read).Select(Big)];
-
-    /// <summary>What the rail's line says when pointed at: "WickedAwsome disks: / 37 %, media drive 8 %".</summary>
-    /// <param name="drives">The drives' readings.</param>
-    public static string RailTitle(IReadOnlyList<BoxDriveReading> drives) =>
-        $"{BoxCard.Title} disks: {string.Join(", ", drives.Select(drive => $"{Short(drive)} {Big(drive)}"))}";
+    public static string RailTitle(string processor, IReadOnlyList<BoxDriveReading> drives) =>
+        $"{BoxCard.Title}: processor {processor}; disks: {string.Join(", ", drives.Select(drive => drive.Read ? $"{drive.Short} {Big(drive)} of {drive.SizeTib}" : $"{drive.Short} not read"))}";
 
     /// <summary>
     /// A drive's history over the card's window, a panel of its own in the chart under the GPUs: each bucket's mean with its
@@ -75,29 +80,16 @@ public static class BoxDisks
     /// <param name="inputs">The window's kept buckets.</param>
     /// <param name="drive">The drive's reading.</param>
     public static CloudSeries History(ResourceCardInputs inputs, BoxDriveReading drive) =>
-        ResourceView.Series(inputs, Reading(drive), $"disk {Legend(drive)} space used") with
+        ResourceView.Series(inputs, Reading(drive), $"disk {drive.Label} space used") with
         {
             Hook = $"disk-chart-{drive.Key}",
             Marks = false,
-            Colour = HistoryColour,
+            Drive = drive.Key,
             Empty = drive.Key == "media" ? $"history starts when agent {BoxDrives.MediaAgent} reports" : "history starts with the box's first snapshot",
         };
-
-    /// <summary>The chart colour both drives' histories are drawn in, the third, as the approved mock draws them.</summary>
-    public const int HistoryColour = 2;
 
     /// <summary>The kept reading a drive's history is under.</summary>
     /// <param name="drive">The drive's reading.</param>
     public static string Reading(BoxDriveReading drive) => drive.Key == "root" ? BoxDrives.RootReading : BoxDrives.MediaReading;
-
-    /// <summary>A drive's name in a figure: "/" or "media drive".</summary>
-    private static string Short(BoxDriveReading drive) => drive.Key == "root" ? "/" : "media drive";
-
-    /// <summary>A drive's line in the legend: "/ (SSD array)" or "media drive (20 TB)".</summary>
-    private static string Legend(BoxDriveReading drive)
-    {
-        string[] name = drive.Name.Split(", ", 2);
-        return name.Length < 2 ? Short(drive) : $"{Short(drive)} ({name[1]})";
-    }
 }
 // #endregion box-disks

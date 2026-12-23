@@ -128,9 +128,10 @@ public static class BoxRows
         string others = fullest >= red ? "alarm" : fullest >= amber ? "warning" : "good";
         string tone = Worst([root.Tone == "info" ? "good" : root.Tone, media.Read ? media.Tone : "good", others]);
         string answer = array is null ? "no array" : broken ? $"the array is not whole: {array.MembersActive} of {array.Members} active" : $"{BoxWords.Scrub(array.RaidState)}, {array.MembersActive} of {array.Members} active";
-        string mediaWords = media.Read ? $"the media drive ({media.Mount}, {media.SizeWords}) has about {media.FreeGb} GB free" : $"the media drive ({BoxDrives.MediaMount}) is not reported yet";
+        string mediaWords = media.Read ? $"the media drive ({media.Mount}, {media.Parts}) has about {media.FreeGb} GB free" : $"the media drive ({BoxDrives.MediaMount}) is not reported yet";
         string keeperWords = BoxKeeper.Words(keeper);
-        string first = keeper is null ? $"/ has {root.FreeGb} GB free · {mediaWords} · {keeperWords}" : $"{keeperWords[..keeperWords.IndexOf(" · ", StringComparison.Ordinal)]} · {mediaWords}{keeperWords[keeperWords.IndexOf(" · ", StringComparison.Ordinal)..]}";
+        // Each drive named by its one long label: "/ (RAID 0, 6 disks, 2.7 TiB) has ... GB free".
+        string first = keeper is null ? $"{root.Label} has {root.FreeGb} GB free · {mediaWords} · {keeperWords}" : $"{root.Label}{keeperWords[1..keeperWords.IndexOf(" · ", StringComparison.Ordinal)]} · {mediaWords}{keeperWords[keeperWords.IndexOf(" · ", StringComparison.Ordinal)..]}";
         var detail = new List<CloudLink> { new(first, null) };
         detail.Add(new(keeper is null
             ? $"red when the array reports a missing or failed member, or any file system passes {red} %; amber from {amber} %"
