@@ -7,7 +7,7 @@
  * Does not:  Hold a colour of its own, name a colour in words, decide which series a chart has, or say what a tone means
  *            (CardLegend does that, and is a different thing).
  * Used by:   src/components/admin/BoxCard/BoxLivePanels.tsx, src/components/admin/CloudChart/CloudChart.tsx,
- *            through index.ts.
+ *            src/components/admin/CloudProcesses/CloudProcesses.tsx, through index.ts.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import type { SeriesEntry } from '../../../lib/seriesKey';

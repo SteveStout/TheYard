@@ -15,8 +15,6 @@ import {
   dayLabels,
   isWide,
   joinClose,
-  legendRest,
-  markKey,
   midnights,
   nowLabel,
   panelsOf,
@@ -24,7 +22,9 @@ import {
   ticksOf,
   windowOf,
 } from '../../../lib/cloudChart';
-import { SeriesHead } from '../SeriesKey';
+import { legendRest, markKey } from '../../../lib/cloudChartKey';
+import { groupByColour, sharedNote } from '../../../lib/seriesKey';
+import { SeriesChip, SeriesHead, SeriesKey } from '../SeriesKey';
 import { CloudPanel, LEFT, RIGHT, seriesLook } from './CloudPanel';
 import styles from './CloudChart.module.css';
 
@@ -51,6 +51,35 @@ function useWidth(): [RefObject<HTMLElement | null>, number] {
     return () => observer.disconnect();
   }, []);
   return [ref, width];
+}
+
+/**
+ * A panel that holds more than one line (the picker's leads and passed, the Claude card's lanes): a key in place of the
+ * joined name, one entry a colour, and where colours repeat, the line that says so.
+ */
+function PanelKey({
+  chart,
+  panel,
+}: {
+  chart: CloudReport['chart'];
+  panel: ReturnType<typeof panelsOf>[number];
+}) {
+  const lines = panel.series.map((series) => ({
+    id: series.name,
+    name: series.name,
+    ...seriesLook(chart, series, panel),
+  }));
+  const note = sharedNote(lines, 'lines');
+  return (
+    <>
+      <SeriesKey entries={groupByColour(lines)} className={styles.panelKey} label={panel.name} />
+      {note !== null && (
+        <span className={styles.sharedNote} data-mock="shared-colour-note">
+          {note}
+        </span>
+      )}
+    </>
+  );
 }
 
 export function CloudChart({
@@ -103,7 +132,7 @@ export function CloudChart({
                   <span className={styles.panelName}>{panel.name}</span>
                 </SeriesHead>
               ) : (
-                <span className={styles.panelName}>{panel.name}</span>
+                <PanelKey chart={chart} panel={panel} />
               )}
               {how === '' ? '' : ` · ${how}`}
             </span>
@@ -193,11 +222,22 @@ export function CloudChart({
       </svg>
       <figcaption className={styles.legend}>
         <ul className={styles.legendChips} aria-label="Legend">
-          {[...markKey(chart, window), ...legendRest(chart.legend)].map((chip) => (
-            <li key={chip} className={styles.legendChip}>
-              {chip}
-            </li>
-          ))}
+          {[...markKey(chart, window), ...legendRest(chart.legend)].map((chip) =>
+            chip.shape === undefined ? (
+              <li key={chip.text} className={styles.legendChip}>
+                {chip.text}
+              </li>
+            ) : (
+              <li
+                key={chip.text}
+                className={`${styles.legendChip} ${styles.keyChip}`}
+                data-mock="key-chip"
+              >
+                <SeriesChip entry={chip} />
+                {chip.text}
+              </li>
+            )
+          )}
         </ul>
       </figcaption>
     </figure>

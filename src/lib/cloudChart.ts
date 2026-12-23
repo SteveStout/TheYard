@@ -2,11 +2,11 @@
  * Does:      Says how a Cloud infrastructure card draws time (ADR: One frame for every resource, the addendum on how
  *            a card draws time): which panels a chart splits into, which marks are full-height lines and which are
  *            counted ticks on the time axis, the day labels and the "now" mark, the peak band of a wide window, what
- *            a narrow axis joins or drops, and what the legend still says once the chart labels its own lines. Plain
- *            functions over the server's chart.
+ *            a narrow axis joins or drops. Plain functions over the server's chart; its key's chips are cloudChartKey.ts.
  * Does not:  Draw anything (CloudChart.tsx and CloudPanel.tsx do), read a route, or decide a tone or a line (the
  *            server does). No React in here.
- * Used by:   src/components/admin/CloudChart/CloudChart.tsx, src/components/admin/CloudChart/CloudPanel.tsx.
+ * Used by:   src/components/admin/CloudChart/CloudChart.tsx, src/components/admin/CloudChart/CloudPanel.tsx,
+ *            src/lib/cloudChartKey.ts.
  */
 import { newestValue, type CloudReport } from './cloud';
 
@@ -240,44 +240,4 @@ export function nowLabel(series: ChartSeries): string {
 /** A line's label as the panel prints it beside the line: "amber 60", "red 85". */
 export function lineLabel(kind: 'amber' | 'red', level: number): string {
   return `${kind} ${Number.isInteger(level) ? level : level.toFixed(1)}`;
-}
-
-/**
- * What the legend still says once the chart names its own series, labels its own lines and keys its own marks:
- * every chip of the server's legend but the colour of a series ("teal CPU"), the dashed line ("dashed 80 %"), the
- * roll ("gold deploys ...") and the red mark of an Azure event, a capped hour or a throttle, each now on the chart.
- */
-export function legendRest(legend: string): string[] {
-  return legend
-    .split(' · ')
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0)
-    .filter(
-      (part) =>
-        !/^(teal|green|gold|dashed) /.test(part) &&
-        !/^red (Azure restart|event|429s|capped hour)$/.test(part)
-    );
-}
-
-/** The time axis's words for the marks on it, in the order the chart draws them. */
-export function markKey(chart: Chart, window: string): string[] {
-  const keys: string[] = [];
-  const ticks = ticksOf(chart.marks, window);
-  if (ticks.some((t) => t.kind === 'deploy'))
-    keys.push(
-      'gold: the rolls within an hour of each other, counted; the day view shades each roll'
-    );
-  if (!isWide(window) && chart.marks.some((m) => m.kind === 'deploy'))
-    keys.push('gold line: a roll, shaded while it runs');
-  if (ticks.some((t) => t.kind === 'change'))
-    keys.push('grey tick: an app’s settings written, counted, hover for each');
-  if (ticks.some((t) => t.kind === 'count'))
-    keys.push('red tick: a tally in that bucket, hover for it');
-  const events = chart.marks.filter((m) => m.kind === 'event').length;
-  keys.push(
-    events === 0
-      ? 'a restart or maintenance, at full height: none in this window'
-      : `a restart or maintenance, at full height: ${events}`
-  );
-  return keys;
 }

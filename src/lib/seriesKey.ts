@@ -5,7 +5,8 @@
  * Does not:  Draw anything (src/components/admin/SeriesKey does), hold a colour of its own for a series (a chip takes the
  *            class or token its line is drawn with), or name a colour in words. No React in here.
  * Used by:   src/components/admin/SeriesKey/SeriesKey.tsx, src/components/admin/BoxCard/BoxLivePanels.tsx,
- *            src/components/admin/BoxCard/BoxSizeTile.tsx, src/components/admin/CloudChart/CloudChart.tsx.
+ *            src/components/admin/CloudChart/CloudChart.tsx, src/components/admin/CloudChart/CloudPanel.tsx,
+ *            src/lib/cloudChart.ts.
  */
 
 /** How a chip is drawn: a square for a line, a bar or an area; a sample for a mark; an open square for a run that did not happen. */
