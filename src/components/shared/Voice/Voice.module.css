@@ -5,10 +5,12 @@
  * Does not:  Draw the glass or the gold rule (panels.css does, through .op-glass and .op-tile).
  * Used by:   Voice.tsx.
  */
+/* Its gap is named, so the rest of the recommendation under the line (sales.css, op-side-fill) can cancel it. */
 .voice {
+  --side-gap: var(--space-2);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--side-gap);
   min-height: var(--touch-target);
   padding: var(--space-3) var(--space-4);
   color: inherit;

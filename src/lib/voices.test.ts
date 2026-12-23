@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import file from '../../data/recommendations.json';
-import { READ_IN_FULL, VOICES, voiceOf } from './voices';
+import type { Recommendation } from './recommendations';
+import { READ_IN_FULL, restOf, VOICES, voiceOf } from './voices';
 
 /** Every source file under src, as text, so the test can say no one's words are typed into one. */
 const sources = import.meta.glob('../**/*.{ts,tsx}', {
@@ -55,6 +56,38 @@ describe('the named voices (ADR: The review route gives a reason before it asks,
     const first = henry.paragraphs[0].slice(0, henry.paragraphs[0].indexOf('. ') + 1);
     expect(henry.pull).toBe(first);
     expect(henry.pull).toMatch(/the Lead Engineer/);
+  });
+
+  it('gives the rest of a recommendation only when its pull opens or ends it, as one run of the writer’s own words', () => {
+    const made = (paragraphs: string[], pull: string): Recommendation => ({
+      name: 'A Writer',
+      title: 'Engineer',
+      profile: 'https://www.linkedin.com/in/a-writer',
+      relationship: 'Worked together',
+      when: 'May 2024',
+      paragraphs,
+      pull,
+    });
+    expect(restOf(made(['One line. Two more words.', 'A third.'], 'One line.'))).toBe(
+      'Two more words. A third.'
+    );
+    expect(restOf(made(['Before it.', 'The end line.'], 'The end line.'))).toBe('Before it.');
+    expect(restOf(made(['Before. The middle. After.'], 'The middle.'))).toBeNull();
+    expect(restOf(made(['Nothing here matches.'], 'Not in it.'))).toBeNull();
+    expect(restOf(made(['The whole of it.'], 'The whole of it.'))).toBeNull();
+  });
+
+  it('for each name in the head, the pull and the rest together are the whole recommendation, character for character', () => {
+    for (const name of VOICES.hero) {
+      const entry = voiceOf(entries, name)!;
+      const whole = entry.paragraphs.join(' ');
+      const rest = restOf(entry);
+      expect(rest, name).not.toBeNull();
+      const joined = whole.startsWith(entry.pull)
+        ? `${entry.pull} ${rest}`
+        : `${rest} ${entry.pull}`;
+      expect(joined, name).toBe(whole);
+    }
   });
 
   it('finds nothing before the answer or for a name the answer does not hold, so the place closes up', () => {

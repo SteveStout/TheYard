@@ -101,12 +101,14 @@ export function ReviewVerdict({
             quote={quote}
             count={recommendations?.length ?? 0}
             onFollow={() => onAction('recommendations')}
+            sideFill
           />
           <Voice
             name={VOICES.hero[1]}
             recommendations={recommendations}
             onFollow={() => onAction('recommendations')}
             hook="hero-voice"
+            sideFill
           />
         </>
       }

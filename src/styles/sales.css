@@ -3,7 +3,7 @@
  *            part, ported rule by rule from the sales1120 picture's SALES_CSS: a landing view's eyebrow and title (the
  *            review route's own), the number badge before a section's
  *            heading, the dark live panel with its rows, its two-by-two facts and its band form, the case card, a door,
- *            a tile's door, the roles row, the closing question beside its moves, and the motions (the arrow's dip
+ *            a tile's door, the roles row, the rest of a head card's recommendation, the closing question beside its moves, and the motions (the arrow's dip
  *            on the review route and its nudge on the home page). Every colour, size and radius is
  *            a token from src/styles; a component draws these by class and never writes a colour of its own.
  * Does not:  Declare a token (colors.css, sizes.css and typography.css do), draw a pill (pills.css does) or a panel's
@@ -390,6 +390,56 @@
   margin: 0;
 }
 /* #endregion op-roles-row */
+
+/* #region op-side-fill */
+/* The rest of a recommendation in the head's two quote cards (ADR: Square on a desk, the addendum on the side's spare
+   height), ported rule by rule from the sidefill1223 sheet. Under 1280, and in a browser that cannot snap a box to whole
+   lines, it is not drawn and the card is as it was. From 1280 the box has no height of its own, so it never makes the
+   card, the side or the page taller; it takes the height the card was given over its words (each page's sheet shares
+   the side's spare height between the two cards by --side-fill), and its negative top margin and equal padding cancel
+   the one extra gap a new child adds (--side-gap, the card's own gap). The words are the small size and muted under the
+   pull, cut to a whole number of lines, never through a line of letters, and the last line fades out to the right; the
+   box clips and cannot be scrolled, so a search of the page never moves the words. */
+.op-side-fill {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  @supports (height: round(down, 100cqh, 1lh)) {
+    .op-side-fill {
+      display: block;
+      box-sizing: border-box;
+      flex: 1 1 0;
+      min-height: 0;
+      margin: calc(-1 * var(--side-gap)) 0 0;
+      padding: var(--side-gap) 0 0;
+      overflow: clip;
+      container-type: size;
+    }
+
+    .op-side-rest {
+      display: block;
+      height: round(down, 100cqh, 1lh);
+      margin: 0;
+      overflow: clip;
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-regular);
+      line-height: 1.5;
+      mask-image:
+        linear-gradient(var(--palette-white), var(--palette-white)),
+        linear-gradient(to right, var(--palette-white) 70%, transparent 100%);
+      mask-size:
+        100% calc(100% - 1lh),
+        100% 1lh;
+      mask-position:
+        0 0,
+        0 100%;
+      mask-repeat: no-repeat;
+    }
+  }
+}
+/* #endregion op-side-fill */
 
 /* #region op-ask */
 /* The closing question beside its moves; on a phone the moves sit under it. */
