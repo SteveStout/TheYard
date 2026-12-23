@@ -66,6 +66,16 @@ describe('the box live panels (ADR: The box reports itself)', () => {
     expect(panels[3].lines.map((line) => line.name)).toEqual(['GPU 0', 'GPU 1']);
   });
 
+  it('hands each line its own figure beside the joined string, so the page never splits a sentence', () => {
+    const [cores, memory, network] = livePanels(report([sample(4, 20), sample(0, 26.8)]));
+    expect(memory.lines.map((l) => l.figure)).toEqual(
+      memory.figures.replace(/^/, 'memory ').split(' · ')
+    );
+    expect(network.lines.map((l) => l.figure?.split(' ')[0])).toEqual(['in', 'out']);
+    expect(cores.lines.every((l) => l.figure === undefined)).toBe(true);
+    expect(livePanels(report([], null))[1].lines.every((l) => l.figure === undefined)).toBe(true);
+  });
+
   it('names each GPU by the role the server gives it, found by UUID whatever its index', () => {
     const HOT = 'GPU-462a8a8c-9f77-dc4c-de2b-e4f6f5b25b91';
     const STEADY = 'GPU-c4c738be-b518-0d74-66d4-73ac84e906e9';

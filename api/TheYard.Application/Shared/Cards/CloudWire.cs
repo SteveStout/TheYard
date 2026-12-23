@@ -82,16 +82,6 @@ public sealed record CloudReport(
     public string? RailTitle { get; init; }
 }
 
-/// <summary>A day of kept readings drawn among a card's live panels, every line on 0 to 100 %.</summary>
-/// <param name="Key">Its key: "disks".</param>
-/// <param name="Title">"Disks, live, the last 24 hours".</param>
-/// <param name="Figures">The newest figures, the ones the card's dials read: "/ 37.3 % · media drive 8.1 %".</param>
-/// <param name="Lines">Each line, oldest first, one value a kept bucket; a line not read is left out.</param>
-/// <param name="Span">The span its axis starts at: "24 h".</param>
-/// <param name="Legend">The lines in words, and what is not drawn and why.</param>
-/// <param name="Source">Where it is read.</param>
-public sealed record CloudDayTile(string Key, string Title, string Figures, IReadOnlyList<CloudSpark> Lines, string Span, string Legend, string Source);
-
 /// <summary>A stable name on one cell of a row's table, for the page's checks.</summary>
 /// <param name="Row">The table row, from 0.</param>
 /// <param name="Column">The column, from 0.</param>
@@ -176,8 +166,8 @@ public sealed record CloudSeries(string Name, IReadOnlyList<CloudPoint> Points)
     /// <summary>False on a history-only series, whose panel draws no rolls and no events: a drive's space is not moved by a deploy.</summary>
     public bool Marks { get; init; } = true;
 
-    /// <summary>Which of the chart's four colours it is drawn in, from 0; null for its place in the list.</summary>
-    public int? Colour { get; init; }
+    /// <summary>The drive a history-only series is ("root" or "media"), so it is drawn in its drive's one colour; null on every other series.</summary>
+    public string? Drive { get; init; }
 
     /// <summary>What its panel says in place of its newest figure while it has no reading: "history starts when agent 6 reports"; null otherwise.</summary>
     public string? Empty { get; init; }

@@ -1,6 +1,6 @@
 /**
- * Does:      Lays out the box's four live panels: two across at a desk's width and one column on a phone, each a glass
- *            panel with its title line, its sixty-second chart, its axis words and its legend, the lines in the series
+ * Does:      Lays out the box's live panels: two across at a desk's width
+ *            and one column on a phone, each a glass panel with its title line, its sixty-second chart, its axis words and its legend, the lines in the series
  *            colours, the line that says when the GPUs were read (amber when stale), and the blue line that says no
  *            live sample has come.
  * Does not:  Draw the card's frame, dials, chart or rows (CardShell does) or decide a figure (the server does).

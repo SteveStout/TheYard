@@ -1,0 +1,98 @@
+/**
+ * Does:      The series key's look, in the site's own tokens: a 12 px rounded chip with a darker 1 px edge of its own
+ *            colour, its shapes (the tint, a rule, a dash, dots, a dot, a tick, an outline), the key's wrapping row, the
+ *            figures on a title line in tabular numbers, and a chip before a name.
+ * Does not:  Hold a series colour: the chip reads the token its entry hands it (--sk-c), else the line class's own
+ *            --series-colour, else the class's colour.
+ * Used by:   SeriesKey.tsx.
+ */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--color-text);
+  min-width: 0;
+}
+
+.key li {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.key li > span {
+  min-width: 0;
+}
+
+.figures {
+  justify-content: flex-end;
+  font-size: var(--text-sm);
+  gap: var(--space-1) var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.figures .chip {
+  width: 10px;
+  height: 10px;
+}
+
+.head {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chip {
+  --sk-own: var(--sk-c, var(--series-colour, currentColor));
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0.25em 0 0;
+  border-radius: var(--radius-xs);
+  background: var(--sk-own);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sk-own) 62%, var(--color-heading));
+  vertical-align: middle;
+}
+
+.chip[data-shape='dash'],
+.chip[data-shape='dots'],
+.chip[data-shape='rule'] {
+  width: 18px;
+  height: 0;
+  margin-top: 0.65em;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-top: 2px dashed var(--sk-own);
+}
+
+.chip[data-shape='dots'] {
+  border-top-style: dotted;
+}
+
+.chip[data-shape='rule'] {
+  border-top-style: solid;
+}
+
+.chip[data-shape='dot'] {
+  border-radius: 50%;
+}
+
+.chip[data-shape='tick'] {
+  width: 3px;
+  height: 12px;
+  border-radius: 0;
+}
+
+.chip[data-shape='open'] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--sk-own);
+}
