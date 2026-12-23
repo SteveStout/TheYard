@@ -53,6 +53,30 @@ public static partial class ReplyQueueTwo
     public static IReadOnlyList<string> Unread(string queue) =>
         [.. Body(queue).Where(entry => !Item().IsMatch(entry.Line) && !entry.Line.StartsWith("Note: ", StringComparison.Ordinal)).Select(entry => $"{entry.Section}: {entry.Line}")];
 
+    /// <summary>
+    /// The tracker's name for the person a line names, found by the Count the line cites: that row's Person cell when it is a
+    /// LinkedIn row at the same company with the same family name, else the queue's name. A queue that greets "Mo" where
+    /// every tracker row says "Mohamed" found no row by name, so the 06:00 lane got no profile address, no thread line and
+    /// no Rule 25 read for him on four mornings.
+    /// </summary>
+    /// <param name="reference">The line's reference, "Count 4404".</param>
+    /// <param name="person">The queue's name for the person.</param>
+    /// <param name="company">The line's company.</param>
+    /// <param name="rows">Tracker rows, seven cells each.</param>
+    public static string Tracked(string reference, string person, string company, IReadOnlyList<string[]> rows)
+    {
+        if (CountOf().Match(reference) is not { Success: true } count
+            || rows.FirstOrDefault(row => row.Length >= 7 && row[0].Trim() == count.Groups[1].Value) is not { } row
+            || !TrackerKinds.IsLinkedIn(row) || !ApplicationCap.Same(row[2], company))
+        {
+            return person;
+        }
+        string family = Family(person);
+        return family.Length > 0 && Family(row[1]) == family ? row[1].Trim() : person;
+    }
+
+    private static string Family(string person) => PersonGate.Name(person).Split(' ')[^1];
+
     private static string Field(string value) => value.Trim() is "-" or "" ? string.Empty : value.Trim();
 
     private static IEnumerable<(string Section, string Line)> Body(string queue)
@@ -77,6 +101,9 @@ public static partial class ReplyQueueTwo
             }
         }
     }
+
+    [GeneratedRegex(@"\bCount (\d+)\b")]
+    private static partial Regex CountOf();
 
     [GeneratedRegex(@"^## ([A-Z])\. ")]
     private static partial Regex Heading();

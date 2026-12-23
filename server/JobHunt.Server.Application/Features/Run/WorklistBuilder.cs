@@ -15,7 +15,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// <param name="Pair">RULE 87's marker its tracker row ends on, empty for none.</param>
 /// <param name="Remote">An application's READY row read as remote, null when unread.</param>
 /// <param name="Sequence">True for the campaign's Day 7 follow-up (SequenceFile), built by code with no link, so no code is minted for it.</param>
-public sealed record Candidate(string Person, string Company, WorkAction Action, string Text, string Url, string Source, string Role = "", bool Budget = false, bool FollowUp = false, string Pair = "", bool? Remote = null, bool Sequence = false);
+/// <param name="Queued">The queue's name for the person when the tracker's differs (ReplyQueueTwo.Tracked), empty otherwise; the message gate reads both.</param>
+public sealed record Candidate(string Person, string Company, WorkAction Action, string Text, string Url, string Source, string Role = "", bool Budget = false, bool FollowUp = false, string Pair = "", bool? Remote = null, bool Sequence = false, string Queued = "");
 
 /// <summary>A lane's worklist: the rows, their texts, and what the gates left out.</summary>
 /// <param name="Rows">The rows, cut to the day's room.</param>

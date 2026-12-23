@@ -10,7 +10,8 @@ public sealed partial class WorklistBuilder
     /// another section that points at section B is no hold on the person section B carries with a draft, and a held reason
     /// for a person whose only earlier outbound is the invite note never cites Rule 25 (LeftOut.FirstFollowUp). A "company unread"
     /// hold for a person whose profile was read (EmployerReads) reads the verdict instead: closed for good, the company read, or,
-    /// at a hiring-signal or research company, SAMPLE 73 Version A written by the program.
+    /// at a hiring-signal or research company, SAMPLE 73 Version A written by the program. A drafted item's person is the tracker's,
+    /// found by the Count the line cites (ReplyQueueTwo.Tracked), and its address the tracker's newest, else the employer read's.
     /// </summary>
     private async Task<Worklist> MessagesTwoAsync(string newest, string queue, DayReads reads, List<Candidate> candidates, IReadOnlyList<SequencePerson> sequence, int room, bool dry, CancellationToken ct)
     {
@@ -75,7 +76,10 @@ public sealed partial class WorklistBuilder
                 dropped.Add(new Dropped(name, $"the draft greets {first}, and no one tracker person at {company} by that name gives a full name to check Rule 25 by"));
                 continue;
             }
-            candidates.Add(new Candidate(person, company, WorkAction.Message, body, Profile(reads, person, company), $"linkedin-queue.md {line.Section}, {line.Reference}, {line.Draft}", FollowUp: true));
+            string tracked = ReplyQueueTwo.Tracked(line.Reference, person, company, reads.Rows);
+            string url = Profile(reads, tracked, company) is { Length: > 0 } address ? address : Read(employers, tracked) ?? Read(employers, person) ?? string.Empty;
+            candidates.Add(new Candidate(tracked, company, WorkAction.Message, body, url, $"linkedin-queue.md {line.Section}, {line.Reference}, {line.Draft}", FollowUp: true,
+                Queued: tracked == person ? string.Empty : person));
         }
         if (earlier > 0)
         {
@@ -89,4 +93,8 @@ public sealed partial class WorklistBuilder
         Worklist list = await FinishAsync(candidates, reads, candidate => SequenceMessageGate(reads, candidate, sequence), room, dry, ct);
         return list with { Dropped = [.. dropped, .. list.Dropped] };
     }
+
+    /// <summary>The profile address an employer read holds for the person (nightly/accept-employers.tsv), or null.</summary>
+    private static string? Read(IReadOnlyDictionary<string, EmployerRead> employers, string person) =>
+        employers.TryGetValue(PersonGate.Name(person), out EmployerRead? read) && ProfileLink().Match(read.Profile) is { Success: true } link ? "https://www." + link.Value : null;
 }

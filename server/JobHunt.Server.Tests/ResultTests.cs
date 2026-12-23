@@ -362,6 +362,20 @@ public sealed class ResultTests
     }
 
     [Fact]
+    public void A_messages_card_counts_the_rows_skipped_for_no_profile_address()
+    {
+        static LaneReport Messages(params string[] reasons) =>
+            new(Lane.Messages, "claude-sonnet-5-5", false, At, At.AddMinutes(9), new OutreachCounts(19, 2, 0, 2), [Row(WorkAction.Message), Row(WorkAction.Message) with { Row = 2 }],
+                [new Dropped("Sam Roe", "Rule 25: already messaged")], new LaneResult([.. reasons.Select((reason, at) => new RowResult(at + 1, "skipped", reason, null, null, null, null))], null, "none", null, null), [], ["read the files"], null);
+
+        string card = RunCard.Render(new DateOnly(2026, 12, 23), false, [Messages("no profile url", "no profile url: 0 first-degree results by that name")], []);
+        string plain = RunCard.Render(new DateOnly(2026, 12, 23), false, [Messages("thread not empty", "the profile names another person")], []);
+
+        Assert.Contains("messages: 0 sent verified of 2, 2 with no profile address, 1 left out", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("no profile address", plain, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_unverified_send_makes_a_run_unclean_and_says_so_on_the_card()
     {
         SendRecord thin = Verified() with { Missing = ["no screenshot"] };

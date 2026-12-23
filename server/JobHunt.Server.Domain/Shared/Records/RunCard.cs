@@ -14,6 +14,9 @@ public static class RunCard
     /// <summary>The most lines a card may hold.</summary>
     public const int MostLines = 6;
 
+    /// <summary>The opening words of the messages lane's reason for a row it skipped for want of a profile address (LINKEDIN-MESSAGES-LANE.md step 3).</summary>
+    public const string NoProfile = "no profile url";
+
     /// <summary>The card.</summary>
     /// <param name="day">The Central day.</param>
     /// <param name="dry">True for a dry run.</param>
@@ -86,9 +89,20 @@ public static class RunCard
         {
             line.Append(", cut short, read DONE.md");
         }
+        if (NoAddress(report) is > 0 and int missing)
+        {
+            line.Append($", {missing} with no profile address");
+        }
         line.Append($", {report.Dropped.Count} left out{UnreadLeads(report)}");
         return report.Recovery is { } recovery ? line.Append($". {recovery}").ToString() : line.ToString();
     }
+
+    /// <summary>
+    /// The messages rows the model skipped with a reason opening <see cref="NoProfile"/>. Two people with drafts ready sat
+    /// skipped so for five and four mornings behind a card that said only "0 sent verified of 2".
+    /// </summary>
+    private static int NoAddress(LaneReport report) =>
+        report.Lane != Lane.Messages ? 0 : report.Answer?.Rows.Count(row => row.Outcome == "skipped" && (row.Reason ?? string.Empty).StartsWith(NoProfile, StringComparison.Ordinal)) ?? 0;
 
     /// <summary>The apply line's ", LEADS.md: ..." when the scored leads' file read no line (<see cref="ApplyBoards.Unread"/>), else empty.</summary>
     private static string UnreadLeads(LaneReport report) =>

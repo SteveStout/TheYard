@@ -33,12 +33,14 @@ public sealed partial class WorklistBuilder
     /// <summary>
     /// The messages gate with the sequence in it: the Day 7 row is held only by a hold for Steve, the company gates, the
     /// person writing in, or the follow-up already on the tracker; any other message to a person in the file is left out.
+    /// A row whose queue named the person otherwise than the tracker passes the same gate under both names.
     /// </summary>
     private static string? SequenceMessageGate(DayReads reads, Candidate candidate, IReadOnlyList<SequencePerson> people)
     {
         if (!candidate.Sequence)
         {
-            return MessageGate(reads, candidate) ?? SequenceFile.Message(people, candidate.Person, candidate.Company);
+            return MessageGate(reads, candidate) ?? SequenceFile.Message(people, candidate.Person, candidate.Company)
+                ?? (candidate.Queued.Length > 0 ? SequenceMessageGate(reads, candidate with { Person = candidate.Queued, Queued = string.Empty }, people) : null);
         }
         string[]? sent = reads.Rows.FirstOrDefault(row => row.Length >= 7 && PersonGate.Name(row[1]) == PersonGate.Name(candidate.Person)
             && row[6].Contains(SequenceFile.Mark.Trim(), StringComparison.Ordinal) && TrackerKinds.Sent(row));
