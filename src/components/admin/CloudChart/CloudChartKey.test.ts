@@ -64,6 +64,14 @@ describe('the shared frame’s chart keys its lines', () => {
       /data-mock="key-chip"><i[^>]*data-shape="dash"[^>]*--sk-c:var\(--color-warning\)[^>]*><\/i>amber 70 %/
     );
   });
+
+  it('puts the open grey chip of a line not drawn before a panel with nothing read, never a series colour', () => {
+    const html = draw([]);
+    expect(html).toMatch(
+      /data-mock="series-key" data-series=""><i[^>]*data-shape="open"[^>]*--sk-c:var\(--color-text-muted\)/
+    );
+    expect(html).not.toMatch(/--sk-c:var\(--color-(accent|series)/);
+  });
 });
 
 describe('the nightly strips', () => {

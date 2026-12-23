@@ -7,6 +7,7 @@
  * Used by:   src/lib/cloud.ts, src/components/admin/BoxCard/BoxLivePanels.tsx, src/components/admin/CloudRows/CloudRows.tsx.
  */
 import { linePath, type CloudDial } from '../cloud';
+import { NOT_DRAWN } from '../seriesKey';
 import { LIVE_BOX, type LivePanel } from './boxLive';
 
 /** One drive in the day tile (BoxWire.cs, CloudDayDrive): its short name and figure, its long label, why it is not drawn. */
@@ -90,6 +91,9 @@ export function dayPanel(tile: CloudDayTile): LivePanel & { span: string; legend
     );
   const drives = tile.drives ?? [];
   const drawn = drives.filter((d) => d.not_drawn === null);
+  // A drive the tile draws carries its line's colour; one it does not draws an open grey chip, so no chip has a colour no line has.
+  const look = (d: CloudDayDrive) =>
+    d.not_drawn === null ? { colour: driveColour(d.key) } : NOT_DRAWN;
   return {
     key: tile.key,
     title: tile.title,
@@ -106,12 +110,12 @@ export function dayPanel(tile: CloudDayTile): LivePanel & { span: string; legend
     figureEntries: drives.map((d) => ({
       id: d.key,
       name: `${d.short} ${d.figure}`,
-      colour: driveColour(d.key),
+      ...look(d),
     })),
     keyEntries: drives.map((d) => ({
       id: d.key,
       name: d.not_drawn ?? d.label,
-      colour: driveColour(d.key),
+      ...look(d),
     })),
   };
 }

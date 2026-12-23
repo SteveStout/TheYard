@@ -25,6 +25,12 @@ export type SeriesEntry = {
   shape?: SeriesShape;
 };
 
+/** The chip of a series nothing is drawn for: an open square in the muted grey, never a series colour. */
+export const NOT_DRAWN: Pick<SeriesEntry, 'colour' | 'shape'> = {
+  colour: 'var(--color-text-muted)',
+  shape: 'open',
+};
+
 /**
  * The colours lines that share one panel take, furthest apart first: teal, gold, grey, then dark green. Teal and gold
  * measure 56 apart in CIE Lab (46 under the common colour-blind kinds); teal and dark green only 16.
@@ -53,7 +59,8 @@ function colourKey(entry: SeriesEntry): string {
 export function groupByColour(entries: SeriesEntry[]): SeriesEntry[] {
   const groups = new Map<string, SeriesEntry[]>();
   for (const entry of entries) {
-    const key = colourKey(entry);
+    // An open chip names a series nothing is drawn for: it shares no line, so it is never grouped with another.
+    const key = entry.shape === 'open' ? `open ${entry.id}` : colourKey(entry);
     groups.set(key, [...(groups.get(key) ?? []), entry]);
   }
   return [...groups.values()].map((group) => ({

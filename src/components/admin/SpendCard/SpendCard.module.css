@@ -86,14 +86,27 @@
 
 .legendRow {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 0 var(--space-3);
   font-size: var(--text-sm);
 }
 
 .legendName {
+  display: inline-flex;
+  align-items: flex-start;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* The cost ring's key: a row a resource, its name beside its chip and its figure under it where the column is narrow. */
+.ringKey {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
+.ringKey .legendName > i {
+  margin-top: 0.3em;
 }
 
 /* The spike chart: a bar a day in the series colour, red past its own line, the day still being added to lighter. */
@@ -105,11 +118,13 @@
 }
 
 .spikeBar {
-  fill: var(--color-series-1);
+  --series-colour: var(--color-series-1);
+  fill: var(--series-colour);
 }
 
 .spikePartial {
-  fill: color-mix(in srgb, var(--color-series-1) 55%, var(--color-surface));
+  --series-colour: color-mix(in srgb, var(--color-series-1) 55%, var(--color-surface));
+  fill: var(--series-colour);
 }
 
 .spikeBad {
@@ -117,7 +132,13 @@
 }
 
 .spikeLine {
-  stroke: var(--color-text);
+  --series-colour: var(--color-text);
+  stroke: var(--series-colour);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
+}
+
+/* The spike chart's key, under the bars. */
+.spikeKey {
+  margin: var(--space-2) 0;
 }

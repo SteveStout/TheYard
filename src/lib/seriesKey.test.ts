@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { coloursOf, groupByColour, SHARED_ORDER, sharedColour, sharedNote } from './seriesKey';
+import {
+  coloursOf,
+  groupByColour,
+  NOT_DRAWN,
+  SHARED_ORDER,
+  sharedColour,
+  sharedNote,
+} from './seriesKey';
 
 /** The one series key's rules (ADR-080, the addendum on the series key): grouping by colour, the shared order, the note. */
 const cores = Array.from({ length: 16 }, (_, i) => ({
@@ -43,5 +50,17 @@ describe('the series key', () => {
     expect(SHARED_ORDER[0]).toBe('var(--color-accent)');
     expect(SHARED_ORDER[1]).toBe('var(--color-gold-bar-dark)');
     expect(sharedColour(4)).toBe(sharedColour(0));
+  });
+
+  it('never groups two series nothing is drawn for: each keeps its own open grey chip and its name', () => {
+    const unread = [
+      { id: 'root', name: '/ not drawn: waiting', ...NOT_DRAWN },
+      { id: 'media', name: 'media drive not drawn: waiting', ...NOT_DRAWN },
+    ];
+    expect(groupByColour(unread).map((e) => [e.id, e.name, e.shape])).toEqual([
+      ['root', '/ not drawn: waiting', 'open'],
+      ['media', 'media drive not drawn: waiting', 'open'],
+    ]);
+    expect(NOT_DRAWN.colour).toBe('var(--color-text-muted)');
   });
 });

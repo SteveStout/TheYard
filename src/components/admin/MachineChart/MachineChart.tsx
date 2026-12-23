@@ -26,6 +26,7 @@ import { PlotFrame } from '../../shared/PlotFrame';
 import { useFittedBox } from '../../shared/charts/useFittedBox';
 import styles from '../../shared/charts/charts.module.css';
 import cardStyles from '../shared/card.module.css';
+import { SeriesKey } from '../SeriesKey';
 
 /**
  * One resource, one chart (ADR: What the machines are doing): up to two lines
@@ -200,15 +201,16 @@ export function MachineChart({
       </svg>
       {/* Two or more series get a legend. One series needs none: the chart's title names it. */}
       {series.length > 1 && (
-        <ul className={styles.legend} data-testid={`${testId}-legend`}>
-          {series.map((line, index) => (
-            <li key={line.key}>
-              <span className={`${styles.swatch} ${colour(index)}`} aria-hidden="true" />
-              {line.name}
-              {unit === undefined ? '' : ` (${unit})`}
-            </li>
-          ))}
-        </ul>
+        <SeriesKey
+          className={styles.legend}
+          testId={`${testId}-legend`}
+          label={`${label}: which colour is which`}
+          entries={series.map((line, index) => ({
+            id: line.key,
+            name: unit === undefined ? line.name : `${line.name} (${unit})`,
+            tone: colour(index),
+          }))}
+        />
       )}
     </>
   );
