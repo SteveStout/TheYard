@@ -5,7 +5,8 @@
  *            rule, the role line and his two paragraphs, the three moves, the roles row, and his and Katie's photo as
  *            the side, straight after the title on a phone); then 01 Strengths, the ten the sales pages carry (ADR-142, the
  *            addendum on Strengths); then How I lead, the work and the voices numbered 02 to 04 with the personal rows
- *            between them, the coaching card, Why I write, the couple's photographs and the one close, numbered 05. Talk about a role opens the booking sheet beside the email app.
+ *            between them, the coaching card, Why I write, the couple's photographs, 05 Keep going (three doors onward)
+ *            and the one close, numbered 06. Talk about a role opens the booking sheet beside the email app.
  *            Once the primary move has left the window the numbered path names the steps (ADR: One layout on every
  *            page), its phone row on the window's bottom edge, since this page has no dock.
  * Does not:  Hold a word of its own beyond its eyebrow (the document, reviewVerdict.ts and the review parts do), read the
@@ -37,6 +38,7 @@ import { AboutRow } from '../AboutRow';
 import { AboutWrite } from '../AboutWrite';
 import { BookSheet } from '../../review/BookSheet';
 import { ReviewClose } from '../../review/ReviewClose';
+import { KeepGoing } from '../../shared/KeepGoing';
 import { PageHead } from '../../shared/PageHead';
 import { PdfMark } from '../../shared/PdfMark';
 import { ProofTile } from '../../shared/ProofTile';
@@ -243,11 +245,18 @@ export function AboutPage() {
               />
             )}
             {ready && (
+              <KeepGoing
+                page="about"
+                number="05"
+                recommendations={readings.recommendations?.length ?? null}
+              />
+            )}
+            {ready && (
               <ReviewClose
                 address={() => `${window.location.origin}${ABOUT_ADDRESS}`}
                 onAction={counted}
                 onBook={book}
-                ask={{ number: '05', question: CLOSE.question, line: CLOSE.line }}
+                ask={{ number: '06', question: CLOSE.question, line: CLOSE.line }}
                 action="about"
               />
             )}

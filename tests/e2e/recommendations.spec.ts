@@ -144,9 +144,11 @@ test('at 1440 the recommendations take the page head grid, numbered groups and a
   expect(Math.round(side.x - (list.x + list.width))).toBe(32);
   expect(side.y).toBeLessThanOrEqual(head.y + 1);
   const numbers = api.groups.map((_, index) => String(index + 1).padStart(2, '0'));
+  // Keep going takes the next number and the close the one after it (ADR: One layout on every page, decision 6).
   await expect(view.locator('[data-mock="section-num"]')).toHaveText([
     ...numbers,
     String(api.groups.length + 1).padStart(2, '0'),
+    String(api.groups.length + 2).padStart(2, '0'),
   ]);
   if (api.groups.some((group) => group.key === 'led'))
     await expect(view.locator('section[aria-labelledby="group-led-title"] header')).toContainText(

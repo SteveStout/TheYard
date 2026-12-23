@@ -1,0 +1,42 @@
+/**
+ * Does:      Lays out the Keep going row (ADR: One layout on every page, decision 6): three doors across at a desk, a
+ *            section's step under what comes before it, one column on a phone where each door ends where its words end.
+ * Does not:  Draw a door's look (Landing.module.css's Start here doors, .big and its badge, title, line and chip, do).
+ * Used by:   KeepGoing.tsx.
+ */
+.next {
+  margin-top: var(--space-8);
+  scroll-margin-top: calc(var(--space-8) + var(--space-6));
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doors > li {
+  display: flex;
+  min-width: 0;
+}
+
+/* The chip stands in the door's corner, as on Start here. */
+.door {
+  position: relative;
+  flex: 1;
+  width: 100%;
+}
+
+/* One column on a phone: the 248 px that squares a row of doors is not carried into a column. */
+@media (max-width: 639.98px) {
+  .doors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doors .door {
+    min-height: 0;
+  }
+}

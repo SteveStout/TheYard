@@ -257,6 +257,7 @@
     align-self: start;
   }
 
+  .page > .onward,
   .page > .close {
     grid-column: 1 / -1;
   }

@@ -12,7 +12,7 @@ import {
 } from './pathSteps';
 
 describe('the numbered path (sales1120)', () => {
-  it('names the nine steps in the page’s order, 01 Verified to 09 with no gap, each with its section’s anchor', () => {
+  it('names the ten steps in the page’s order, 01 Verified to 10 with no gap, each with its section’s anchor', () => {
     expect(PATH_STEPS.map((step) => `${step.number} ${step.name} #${step.id}`)).toEqual([
       '01 Verified #verified',
       '02 Strengths #strengths',
@@ -22,7 +22,8 @@ describe('the numbered path (sales1120)', () => {
       '06 Who worked with him #voices',
       '07 From the blog #blog',
       '08 The tour #review-tour',
-      '09 Talk #talk',
+      '09 Keep going #keep-going',
+      '10 Talk #talk',
     ]);
     expect(PATH_STEPS.map((step) => step.number)).toEqual(
       PATH_STEPS.map((_, index) => String(index + 1).padStart(2, '0'))
@@ -58,10 +59,11 @@ describe('the numbered path (sales1120)', () => {
       '',
     ]);
     expect(stepState(0, -1)).toBe('');
-    expect(dockLine(1)).toBe('02 of 09, Strengths');
-    expect(dockLine(2)).toBe('03 of 09, The work');
-    expect(dockLine(4)).toBe('05 of 09, Where teams are heading');
-    expect(dockLine(8)).toBe('09 of 09, Talk');
+    expect(dockLine(1)).toBe('02 of 10, Strengths');
+    expect(dockLine(2)).toBe('03 of 10, The work');
+    expect(dockLine(4)).toBe('05 of 10, Where teams are heading');
+    expect(dockLine(8)).toBe('09 of 10, Keep going');
+    expect(dockLine(9)).toBe('10 of 10, Talk');
     expect(dockLine(-1)).toBe('');
   });
 });
@@ -83,17 +85,18 @@ describe('the numbered path on every sales page (ADR: One layout on every page)'
     ]);
   });
 
-  it('names About’s steps in its order, the close numbered next', () => {
+  it('names About’s steps in its order, Keep going and the close numbered next', () => {
     expect(ABOUT_STEPS.map((step) => `${step.number} ${step.name} #${step.id}`)).toEqual([
       '01 Strengths #strengths',
       '02 How I lead #lead',
       '03 The work #the-work',
       '04 Who worked with him says #voices',
-      '05 Talk #talk',
+      '05 Keep going #keep-going',
+      '06 Talk #talk',
     ]);
   });
 
-  it('builds the recommendations’ steps from the groups the page draws, then Talk', () => {
+  it('builds the recommendations’ steps from the groups the page draws, then Keep going and Talk', () => {
     const groups = [
       { key: 'led', title: 'People he was senior to' },
       { key: 'team', title: 'People on his team' },
@@ -101,15 +104,17 @@ describe('the numbered path on every sales page (ADR: One layout on every page)'
     expect(groupSteps(groups).map((step) => `${step.number} ${step.name} #${step.id}`)).toEqual([
       '01 People he was senior to #group-led',
       '02 People on his team #group-team',
-      '03 Talk #talk',
+      '03 Keep going #keep-going',
+      '04 Talk #talk',
     ]);
-    expect(groupSteps([]).map((step) => step.name)).toEqual(['Talk']);
+    expect(groupSteps([]).map((step) => step.name)).toEqual(['Keep going', 'Talk']);
   });
 
   it('names only the current step past nine, and counts the phone row against the page’s own list', () => {
-    expect(compactPath(PATH_STEPS)).toBe(false);
+    expect(compactPath(PATH_STEPS)).toBe(true);
     expect(compactPath(HOME_STEPS)).toBe(true);
-    expect(dockLine(2, ABOUT_STEPS)).toBe('03 of 05, The work');
+    expect(compactPath(ABOUT_STEPS)).toBe(false);
+    expect(dockLine(2, ABOUT_STEPS)).toBe('03 of 06, The work');
     expect(dockLine(10, HOME_STEPS)).toBe('11 of 11, Talk');
   });
 });

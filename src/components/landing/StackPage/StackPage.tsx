@@ -2,7 +2,8 @@
  * Does:      Draws the stack page at ?view=stack (ADR: The stack has a page of its own) in the one layout every page
  *            takes (ADR: One layout on every page): the shared page head, whose title is the site map's own line for
  *            the page and which is still the page's hook (ADR-132), 01 Tech stack, the whole table the home page used
- *            to carry, then the one close, 02, whose Talk about a role opens the booking sheet, and Where next.
+ *            to carry, 02 Keep going (three doors onward, in place of Where next), then the one close, 03, whose Talk
+ *            about a role opens the booking sheet.
  * Does not:  Hold the table (src/lib/techStack.ts does, generated from the repository) or the line (siteMapEntries.ts
  *            does, where the sidebar and the home page's tile read it too).
  * Used by:   App.tsx.
@@ -12,7 +13,7 @@ import { SITE_MAP } from '../../../lib/siteMap';
 import { BookSheet } from '../../review/BookSheet';
 import { AskClose } from '../../shared/AskClose';
 import { PageHead } from '../../shared/PageHead';
-import { WhereNext } from '../../shared/WhereNext';
+import { KeepGoing } from '../../shared/KeepGoing';
 import landing from '../Landing/Landing.module.css';
 import { TechStack } from '../TechStack';
 
@@ -28,13 +29,13 @@ export function StackPage() {
     <section className={landing.landing} aria-labelledby="stack-title" data-testid="stack-page">
       <PageHead eyebrow={EYEBROW} title={LINE} titleId="stack-title" testId="hook" hook="stack" />
       <TechStack number="01" />
+      <KeepGoing page="stack" number="02" />
       <AskClose
         onBook={() => setBooking(true)}
-        number="02"
+        number="03"
         spaced={false}
         className={landing.stackClose}
       />
-      <WhereNext page="landing" />
       <BookSheet open={booking} onClose={() => setBooking(false)} onAction={() => {}} />
     </section>
   );

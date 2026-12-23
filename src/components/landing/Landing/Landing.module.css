@@ -4,7 +4,8 @@
  *            in two rows, the auction move left to the card's door), Start here's four doors with their chips, the posts beside the voices, the build row,
  *            the small tiles under their numbered heads and each tile's badge, and the stack page's column.
  * Does not:  Decide which sections exist (siteMap.ts does), or draw a tile's glass (panels.css does).
- * Used by:   Landing.tsx, LandingHead.tsx, LandingTile.tsx, LandingVoices.tsx, ProofStrip.tsx, StackPage.tsx.
+ * Used by:   Landing.tsx, LandingHead.tsx, LandingTile.tsx, LandingVoices.tsx, ProofStrip.tsx, StackPage.tsx,
+ *            KeepGoing.tsx.
  */
 /* The landing page: glass tiles with a round teal icon on a gold ring, one column of sections with one gap, every
    section the page's width. Every value is a token. Tiles are glass without the blur (a blur is paid for by the

@@ -89,16 +89,19 @@ for (const [address, eyebrow, title] of [
     }
   });
 
-// The stack page: the head is still the page's hook (ADR-132), its one section numbered 01, then the one close, 02.
-test('the stack page reads its head, 01 Tech stack, then the close numbered 02', async ({
+// The stack page: the head is still the page's hook (ADR-132), its one section numbered 01, 02 Keep going, then the
+// one close, 03.
+test('the stack page reads its head, 01 Tech stack, 02 Keep going, then the close numbered 03', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openTheYard(page, '/?view=stack');
   const hook = page.locator('[data-testid="hook"][data-hook="stack"]');
   await expect(hook).toHaveAttribute('data-mk', 'pagehead');
-  await expect(page.locator('main [data-mock="section-num"]')).toHaveText(['01', '02']);
+  await expect(page.locator('main [data-mock="section-num"]')).toHaveText(['01', '02', '03']);
   const section = (await page.getByTestId('landing-stack').boundingBox())!;
+  const next = (await page.locator('main [data-mk="next"]').boundingBox())!;
   const close = (await page.locator('main [data-mock="close"]').boundingBox())!;
-  expect(close.y).toBeGreaterThan(section.y + section.height);
+  expect(next.y).toBeGreaterThan(section.y + section.height);
+  expect(close.y).toBeGreaterThan(next.y + next.height);
 });

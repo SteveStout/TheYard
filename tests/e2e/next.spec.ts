@@ -49,36 +49,35 @@ test('the contact line answers with the email redirect, not an address on the pa
   expect(answer.headers()['location']).toMatch(/^mailto:/);
 });
 
-test('a post ends with its Where next links', async ({ page }) => {
+test('a post and the stack end on Keep going and their close, with no Where next', async ({
+  page,
+}) => {
   // The local stack has no posts of its own, so the blog answers with one made up the way blog.spec.ts makes them.
   const post = made('a-made-up-post', 'A made-up post', 0, { slides: 0 });
   await answerBlog(page, [post]);
-  await openTheYard(page, `/?view=blog&post=${post.slug}`);
-  const footer = page.locator('[data-testid="where-next"][data-next="post"]');
-  await expect(footer).toBeAttached({ timeout: 30_000 });
-  const hrefs = await footer
-    .getByRole('link')
-    .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-  expect(hrefs).toEqual(nextFor('post').map((link) => link.href));
+  for (const address of [`/?view=blog&post=${post.slug}`, '/?view=stack']) {
+    await openTheYard(page, address);
+    await expect(page.locator('[data-mk="next"]'), address).toBeAttached({ timeout: 30_000 });
+    await expect(page.locator('[data-testid="where-next"]'), address).toHaveCount(0);
+  }
 });
 test('a tagged visit carries its code through the footers, and each page it lands on reports it', async ({
   page,
   request,
 }) => {
-  // Ladder v7b, the proof walk (R7): the stack page with a code, its footer to the post, then a sent About link,
-  // then the email line. That the API keeps each open under its path is LinkEndpointStatusTests' and
-  // LinkHandlerTests'; this holds that every step sends the code and is answered.
+  // Ladder v7b, the proof walk (R7): the stack page with a code, its Keep going door to the blog (the row that took
+  // Where next's place, ADR: One layout on every page), then a sent About link, then the email line. That the API
+  // keeps each open under its path is LinkEndpointStatusTests' and LinkHandlerTests'; this holds that every step sends
+  // the code and is answered.
   const code = `zz${Date.now().toString(36).slice(-4)}`;
   await answerBlog(page, []);
   await openTheYard(page, `/?view=stack&r=${code}`);
-  const toPost = page
-    .locator('[data-next="landing"]')
-    .getByRole('link', { name: 'Quality on both ends' });
-  await expect(toPost).toHaveAttribute('href', new RegExp(`r=${code}`));
+  const toBlog = page.locator('[data-mk="next"] [data-door="blog"]');
+  await expect(toBlog).toHaveAttribute('href', new RegExp(`r=${code}`));
   const blogReport = page.waitForResponse((response) =>
     response.url().includes(`/api/links/open?r=${code}&path=/blog`)
   );
-  await toPost.click();
+  await toBlog.click();
   expect((await blogReport).status()).toBe(204);
   // A sent About link already in an inbox, /about?r=<code>, is a door: it answers 302 to the author page with the
   // code kept, and the page it lands on reports the open once, under /about (ADR: Tagged links, the About link).
@@ -103,32 +102,11 @@ test('a tagged visit carries its code through the footers, and each page it land
 const QUESTION = 'What has to work, where is it today, and what does success look like?';
 const MOVES = ['Talk about a role', 'Resume (PDF)', 'Message me on LinkedIn'];
 /** A landing view numbers its close as its next section (ADR-142): a post's is 02, after "01 The full post". */
-const SPOKES: {
-  page: string;
-  address: string;
-  links: string[];
-  closeFirst: boolean;
-  number?: string;
-}[] = [
-  {
-    page: 'post',
-    address: '/?view=blog&post=a-made-up-post',
-    links: ['/?view=review', '/?view=about'],
-    closeFirst: true,
-    number: '02',
-  },
-  {
-    page: 'about',
-    address: '/about',
-    links: ['/?view=review', '/?view=recommendations'],
-    closeFirst: true,
-  },
-  {
-    page: 'recommendations',
-    address: '/?view=recommendations',
-    links: ['/?view=review', '/?view=about'],
-    closeFirst: false,
-  },
+const SPOKES: { page: string; address: string; number?: string; links?: string[] }[] = [
+  { page: 'post', address: '/?view=blog&post=a-made-up-post', number: '03' },
+  // /about is the API's page and keeps its Where next (ADR-132, the addendum on Keep going).
+  { page: 'about', address: '/about', links: ['/?view=review', '/?view=recommendations'] },
+  { page: 'recommendations', address: '/?view=recommendations' },
 ];
 
 for (const [width, height] of [
@@ -136,7 +114,7 @@ for (const [width, height] of [
   [390, 844],
 ] as const) {
   for (const spoke of SPOKES) {
-    test(`at ${width} ${spoke.page} ends on the closing question, its three moves and the way back to the review page`, async ({
+    test(`at ${width} ${spoke.page} ends on the closing question and its three moves`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
@@ -145,7 +123,7 @@ for (const [width, height] of [
         await answerBlog(page, [made('a-made-up-post', 'A made-up post', 0, { slides: 0 })]);
         await openTheYard(page, spoke.address);
       }
-      // The recommendations number their close after their groups, as many as the API answers (ADR-126).
+      // The recommendations number their close after their groups and Keep going (ADR-126).
       const number =
         spoke.page === 'recommendations'
           ? String(
@@ -153,7 +131,7 @@ for (const [width, height] of [
                 (await (await page.request.get('/api/recommendations')).json()) as {
                   groups: unknown[];
                 }
-              ).groups.length + 1
+              ).groups.length + 2
             ).padStart(2, '0')
           : (spoke.number ?? '');
       const close = page.locator('[data-mock="close"]');
@@ -171,14 +149,19 @@ for (const [width, height] of [
       await expect(moves.nth(0)).toHaveAttribute('href', '/api/go/book');
       await expect(moves.nth(1)).toHaveAttribute('href', '/resume?pdf=1');
       await expect(moves.nth(1)).toHaveClass(/op-pill-resume/);
-      const next = page.locator('[data-mock="where-next"]');
-      const hrefs = await next
-        .locator('[data-mock="next-link"]')
-        .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-      expect(hrefs).toEqual(spoke.links);
-      const closeTop = (await close.boundingBox())!.y;
-      const nextTop = (await next.boundingBox())!.y;
-      expect(closeTop < nextTop).toBe(spoke.closeFirst);
+      if (spoke.links) {
+        const next = page.locator('[data-mock="where-next"]');
+        const hrefs = await next
+          .locator('[data-mock="next-link"]')
+          .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+        expect(hrefs).toEqual(spoke.links);
+        expect((await close.boundingBox())!.y).toBeLessThan((await next.boundingBox())!.y);
+      } else {
+        // No second pair of links: Keep going stands above the close and holds them.
+        await expect(page.locator('main [data-mock="next-link"]')).toHaveCount(0);
+        const row = page.locator('[data-mk="next"]');
+        expect((await row.boundingBox())!.y).toBeLessThan((await close.boundingBox())!.y);
+      }
       // Every move is a thumb tall on a phone.
       if (width === 390)
         for (const move of await moves.all())
@@ -205,3 +188,74 @@ test('Talk about a role at a post’s foot and on the recommendations page opens
   }
 });
 // #endregion one-close
+
+// #region keep-going
+/**
+ * Keep going (ADR: One layout on every page, decision 6): one row of three doors directly above the close on the
+ * review route, About, the blog list, a post, the recommendations and the stack, each page's three from keepGoing.ts,
+ * three across at a desk and one column on a phone, where a door ends where its words end. Home has none.
+ */
+const ROWS: [string, string, string[]][] = [
+  ['/?view=review', 'review', ['recommendations', 'author', 'blog']],
+  ['/?view=about', 'about', ['review', 'recommendations', 'blog']],
+  ['/?view=blog', 'blog', ['review', 'author', 'recommendations']],
+  ['/?view=blog&post=a-made-up-post', 'post', ['review', 'author', 'recommendations']],
+  ['/?view=recommendations', 'recommendations', ['review', 'author', 'blog']],
+  ['/?view=stack', 'stack', ['review', 'author', 'blog']],
+];
+
+for (const [width, height] of [
+  [1440, 900],
+  [390, 844],
+] as const)
+  test(`at ${width} every page but home draws Keep going's three doors above its close`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await answerBlog(page, [made('a-made-up-post', 'A made-up post', 0, { slides: 0 })]);
+    for (const [address, name, doors] of ROWS) {
+      await openTheYard(page, address);
+      const row = page.locator('[data-mk="next"]');
+      await expect(row, name).toBeAttached({ timeout: 30_000 });
+      await expect(row.locator('h2'), name).toContainText('Keep going');
+      const links = row.locator('li > a');
+      await expect(links, name).toHaveCount(3);
+      expect(
+        await links.evaluateAll((all) => all.map((link) => link.getAttribute('data-door'))),
+        name
+      ).toEqual(doors);
+      const close = (await page.locator('[data-mock="close"]').boundingBox())!;
+      const box = (await row.boundingBox())!;
+      expect(box.y + box.height, `${name}: the row ends above the close`).toBeLessThanOrEqual(
+        close.y
+      );
+      const cells = await row.locator('li').evaluateAll((all) =>
+        all.map((cell) => {
+          const rect = cell.getBoundingClientRect();
+          return { top: Math.round(rect.top), height: Math.round(rect.height) };
+        })
+      );
+      if (width === 1440)
+        expect(new Set(cells.map((cell) => cell.top)).size, `${name}: three across`).toBe(1);
+      else {
+        expect(cells[1].top, `${name}: one column`).toBeGreaterThan(cells[0].top);
+        for (const cell of cells)
+          expect(cell.height, `${name}: a door ends where its words end`).toBeLessThanOrEqual(210);
+      }
+    }
+    await openTheYard(page, '/');
+    await expect(page.locator('[data-mk="next"]')).toHaveCount(0);
+  });
+
+test('the doors read their counts from the page’s own reads, and a door carries the visit’s code', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const api = (await (await page.request.get('/api/recommendations')).json()) as { count: number };
+  await answerBlog(page, [made('a-made-up-post', 'A made-up post', 0, { slides: 0 })]);
+  await openTheYard(page, '/?view=blog&post=a-made-up-post&r=zzdoor');
+  const door = page.locator('[data-mk="next"] [data-door="recommendations"]');
+  await expect(door).toContainText(`${api.count} recommendations by name`);
+  await expect(door).toHaveAttribute('href', /[?&]r=zzdoor/);
+});
+// #endregion keep-going

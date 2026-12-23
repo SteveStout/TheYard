@@ -1,10 +1,10 @@
 /**
  * Does:      Holds the numbered paths (ADR: One layout on every page, on ADR: The sales pages set the site's look), one list
- *            a page: the review route's nine, the home page's eleven and About's, each step a number, a name and the
+ *            a page: the review route's ten, the home page's eleven and About's six, each step a number, a name and the
  *            anchor of its section in the page's order, and the recommendations' built from the groups the page draws,
- *            then Talk. Then the rules the bar and the phone's row read: which step the reader is in (the last whose
+ *            then Keep going and Talk. Then the rules the bar and the phone's row read: which step the reader is in (the last whose
  *            section's top has passed 45 per cent of the window, or at the page's foot the last in view), which steps
- *            are done, whether the bar names only the current step (past nine), and the phone row's line, "02 of 09, Strengths".
+ *            are done, whether the bar names only the current step (past nine), and the phone row's line, "02 of 10, Strengths".
  * Does not:  Read the page or draw anything (PathBar.tsx does); no React in here.
  * Used by:   PathBar.tsx, ReviewPage.tsx, Landing.tsx, AboutPage.tsx, RecommendationsPage.tsx, pathSteps.test.ts.
  */
@@ -12,7 +12,7 @@
 /** One step of the path: its number, its name and its section's anchor. */
 export type PathStep = { number: string; name: string; id: string };
 
-/** The nine steps, in the page's order; Verified is 01, Strengths 02 and Where teams are heading (A1) 05. */
+/** The review route's ten, in the page's order; Verified is 01, Strengths 02, Where teams are heading (A1) 05 and Keep going 09. */
 export const PATH_STEPS: readonly PathStep[] = [
   { number: '01', name: 'Verified', id: 'verified' },
   { number: '02', name: 'Strengths', id: 'strengths' },
@@ -22,7 +22,8 @@ export const PATH_STEPS: readonly PathStep[] = [
   { number: '06', name: 'Who worked with him', id: 'voices' },
   { number: '07', name: 'From the blog', id: 'blog' },
   { number: '08', name: 'The tour', id: 'review-tour' },
-  { number: '09', name: 'Talk', id: 'talk' },
+  { number: '09', name: 'Keep going', id: 'keep-going' },
+  { number: '10', name: 'Talk', id: 'talk' },
 ];
 
 /** Numbers a page's rows 01 up, in the order given. */
@@ -45,19 +46,21 @@ export const HOME_STEPS: readonly PathStep[] = numbered([
   { name: 'Talk', id: 'talk' },
 ]);
 
-/** About Steven's, in its order, the close numbered next. */
+/** About Steven's, in its order, Keep going and the close numbered next. */
 export const ABOUT_STEPS: readonly PathStep[] = numbered([
   { name: 'Strengths', id: 'strengths' },
   { name: 'How I lead', id: 'lead' },
   { name: 'The work', id: 'the-work' },
   { name: 'Who worked with him says', id: 'voices' },
+  { name: 'Keep going', id: 'keep-going' },
   { name: 'Talk', id: 'talk' },
 ]);
 
-/** The recommendations': one step a group the page draws, in the wire's order and words, then Talk. */
+/** The recommendations': one step a group the page draws, in the wire's order and words, then Keep going and Talk. */
 export function groupSteps(groups: readonly { key: string; title: string }[]): PathStep[] {
   return numbered([
     ...groups.map((group) => ({ name: group.title, id: `group-${group.key}` })),
+    { name: 'Keep going', id: 'keep-going' },
     { name: 'Talk', id: 'talk' },
   ]);
 }
@@ -97,7 +100,7 @@ export function stepState(index: number, current: number): 'done' | 'now' | '' {
   return index < current ? 'done' : index === current ? 'now' : '';
 }
 
-/** The phone row's line: "02 of 09, Strengths", nothing above the first step. */
+/** The phone row's line: "02 of 10, Strengths", nothing above the first step. */
 export function dockLine(current: number, steps: readonly PathStep[] = PATH_STEPS): string {
   const step = steps[current];
   if (!step) return '';

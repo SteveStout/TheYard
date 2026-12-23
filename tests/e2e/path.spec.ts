@@ -61,17 +61,19 @@ test('at 1440 About’s path names every step and its moves report as About’s'
   await expect(bar.locator('[data-action="about.book"]')).toBeVisible();
 });
 
-test('at 1280 by 800 the recommendations’ path is their groups then Talk, and On this page follows below it, never under it', async ({
+test('at 1280 by 800 the recommendations’ path is their groups, Keep going and Talk, and On this page follows below it, never under it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const api = (await (await page.request.get('/api/recommendations')).json()) as Groups;
   await openTheYard(page, '/?view=recommendations');
   const bar = page.locator('[data-mk="pathbar"]');
-  const steps = [...api.groups.map((group) => group.title), 'Talk'].map((name, index) => ({
-    number: String(index + 1).padStart(2, '0'),
-    name,
-  }));
+  const steps = [...api.groups.map((group) => group.title), 'Keep going', 'Talk'].map(
+    (name, index) => ({
+      number: String(index + 1).padStart(2, '0'),
+      name,
+    })
+  );
   await expect(bar.locator('[data-mock="path-step"]')).toHaveText(drawn(steps));
   await scrollTo(page, `group-${api.groups[1].key}`);
   await expect(bar).toBeInViewport();

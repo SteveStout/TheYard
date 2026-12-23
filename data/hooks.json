@@ -58,7 +58,7 @@
       "link": null
     }
   ],
-  "next_about": "Where next (ladder v7, page flow): at the foot of each public page, at most two links, each with one line of reason and the minutes it takes. The React build reads it for the stack page, a blog post, a decision record and Architecture (the home page, the review route and the Quality page end on their close, with no Where next under it, Steve's call 2026-11-20); the API reads it for /about. No address here opens Admin. The contact line is /api/go/email, a recorded redirect to Steve's email, so no page carries the address. A spoke's first link is the review page: a blog post and About lead first to /?view=review. A count a reason names is written in braces, {recommendations}, and filled from data/recommendations.json when the page is drawn.",
+  "next_about": "Where next (ladder v7, page flow): at the foot of each public page, at most two links, each with one line of reason and the minutes it takes. The React build reads it for a decision record and Architecture (the home page, the review route and the Quality page end on their close, with no Where next under it, Steve's call 2026-11-20; the stack page and a blog post end on a Keep going row of three doors above their close instead, ADR: One layout on every page, and their two entries here have no reader in React); the API reads it for /about. No address here opens Admin. The contact line is /api/go/email, a recorded redirect to Steve's email, so no page carries the address. A spoke's first link is the review page: a blog post and About lead first to /?view=review. A count a reason names is written in braces, {recommendations}, and filled from data/recommendations.json when the page is drawn.",
   "next": [
     {
       "page": "landing",

@@ -5,7 +5,8 @@
  *            a seal, Identity by LinkedIn and the running version), 02 Strengths (the ten, each with its proof, as home and
  *            About carry them), 03 the work's three case cards, 04 the short path's three questions, 05 Where teams are
  *            heading (A1, the case both sales pages carry), 06 the band of six named voices, 07 the blog's three newest
- *            posts, 08 the full tour of seven compact stops, 09 the close as the last section, every section the page's one width; the booking sheet every
+ *            posts, 08 the full tour of seven compact stops, 09 Keep going (three doors onward), 10 the close as the last
+ *            section, every section the page's one width; the booking sheet every
  *            "Talk about a role" opens, on a phone the dock with the next step once the first screen has gone, and the
  *            numbered path once the first move has left the window (PathBar, loaded after the first screen).
  * Does not:  Hold the stops (reviewStops.ts does), the words (reviewVerdict.ts and reviewCases.ts do) or the place
@@ -38,6 +39,7 @@ import { LatestPosts } from '../../landing/LatestPosts';
 import { BookSheet } from '../BookSheet';
 import { NameStrip } from '../NameStrip';
 import { ReviewClose } from '../ReviewClose';
+import { KeepGoing } from '../../shared/KeepGoing';
 import { ReviewDock } from '../ReviewDock';
 import { ReviewMirror } from '../ReviewMirror';
 import { ReviewPath } from '../ReviewPath';
@@ -204,6 +206,11 @@ export function ReviewPage({
           onOpened={review.opened}
           onStartOver={review.startOver}
           onOpenSidebar={onOpenSidebar}
+        />
+        <KeepGoing
+          page="review"
+          number="09"
+          recommendations={recommendations === null ? null : recommendations.length}
         />
         <ReviewClose
           address={() =>

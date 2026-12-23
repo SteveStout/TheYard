@@ -104,12 +104,12 @@ test('the close carries no voice, only its buttons, and the close and About both
   await freshRoute(page);
   await openTheYard(page, '/?view=review');
   const close = page.getByTestId('review-close');
-  // 09 Talk: the closing question names the section, its badge before it (the sales1120 picture; 09 since Strengths).
+  // 10 Talk: the closing question names the section, its badge before it (the sales1120 picture; 10 since Keep going).
   await expect(close).toHaveAttribute('id', 'talk');
   await expect(close).toHaveAccessibleName(
     /What has to work, where is it today, and what does success look like\?/
   );
-  await expect(close.locator('[data-mock="section-num"]')).toHaveText('09');
+  await expect(close.locator('[data-mock="section-num"]')).toHaveText('10');
   await expect(close).toContainText(
     'Talk about a role starts an email to me with those three questions in it, and I answer with a time.'
   );
@@ -730,7 +730,7 @@ for (const [width, height] of [
     await answerPulse(page);
     await openTheYard(page, '/?view=review');
     await expect(page.getByTestId('review-close')).toBeVisible();
-    // The order is one list: the first moves, the roles row, then 01 Verified, 02 Strengths, to 09.
+    // The order is one list: the first moves, the roles row, then 01 Verified, 02 Strengths, to 09 Keep going and 10.
     const order = [
       '[data-mock="hero-moves"]',
       '[data-mock="roles"]',
@@ -742,6 +742,7 @@ for (const [width, height] of [
       '[data-mock="voices"]',
       '[data-mock="blog"]',
       '[data-mock="tour"]',
+      '[data-mk="next"]',
       '[data-mock="close"]',
     ];
     const tops: number[] = [];
@@ -758,6 +759,7 @@ for (const [width, height] of [
       '07',
       '08',
       '09',
+      '10',
     ]);
     // The first moves, in order, and the line under them gone.
     await expect(page.locator('[data-mock="hero-moves"] > a')).toHaveText([
@@ -856,7 +858,8 @@ test('at 1440 the numbered path comes on after the first screen, marks where the
     '06Who worked with him',
     '07From the blog',
     '08The tour',
-    '09Talk',
+    '09Keep going',
+    '10Talk',
   ]);
   await expect(bar).toBeHidden();
   await page
@@ -868,15 +871,15 @@ test('at 1440 the numbered path comes on after the first screen, marks where the
   await expect(bar.locator('[aria-current="true"]')).toHaveText('04Three questions');
   await expect(bar.locator('a.is-done')).toHaveText(['01Verified', '02Strengths', '03The work']);
   await expect(bar.locator('[data-mock="path-resume"]')).toHaveClass(/\bop-pill-resume\b/);
-  await bar.locator('[data-mock="path-step"]').nth(8).click();
+  await bar.locator('[data-mock="path-step"]').nth(9).click();
   await expect(page.getByTestId('review-close')).toBeInViewport();
-  await expect(bar.locator('[aria-current="true"]')).toHaveText('09Talk');
+  await expect(bar.locator('[aria-current="true"]')).toHaveText('10Talk');
   await expect(page).toHaveURL(/[?&]view=review(?!.*#)/);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(bar).toBeHidden();
 });
 
-test('at 390 there is no bar: a row of nine marks rides over the dock and says where the reader is', async ({
+test('at 390 there is no bar: a row of ten marks rides over the dock and says where the reader is', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -894,8 +897,8 @@ test('at 390 there is no bar: a row of nine marks rides over the dock and says w
     );
   await expect(row).toBeVisible();
   await expect(row).toBeInViewport();
-  await expect(row.locator('i')).toHaveCount(9);
-  await expect(row).toContainText('04 of 09, Three questions');
+  await expect(row.locator('i')).toHaveCount(10);
+  await expect(row).toContainText('04 of 10, Three questions');
   await expect(page.getByTestId('review-dock')).toHaveAttribute('data-on', 'true');
   const marks = (await row.boundingBox())!;
   const dock = (await page.getByTestId('review-dock').boundingBox())!;
@@ -1148,10 +1151,11 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
       // The work's three case cards under the first screen; the profileaudit1127 picture, with Where teams are
       // heading: 3,770; the verified1129 picture, with 01 Verified under the first screen: 4,214 and 4,340; the strengths1201
       // picture, with 02 Strengths under it: 4,801; the identity1210 redraw, with what the site is under the lede and Who
-      // I am in 01 Verified: 5,156; the judgment1218 picture, with the Five calls card last in The work: 5,539).
+      // I am in 01 Verified: 5,156; the judgment1218 picture, with the Five calls card last in The work: 5,539; the
+      // layout1222 picture, with Keep going's three doors before the close (ADR: One layout on every page): 5,865).
       if (width === 1568) {
         const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 5600 : 5650);
+        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 5850 : 5900);
       }
       // 3. At 390 with the tour closed: under 7,700 for the verdict, under 8,300 for the mirror (the sales1120 picture:
       // 7,415 with the work's three cards; before them 5,272 and 5,851; the
@@ -1160,8 +1164,9 @@ for (const address of ['/?view=review', '/?view=review&for=ai']) {
         await page.getByTestId('review-tour-toggle').click();
         const tall = await page.evaluate(() => document.documentElement.scrollHeight);
         // Where teams are heading (A1) adds about 800 on a phone, 01 Verified about 550 (the verified1129 picture) and
-        // 02 Strengths about 1,500 (the strengths1201 picture), the Five calls card about 950 (the judgment1218 picture).
-        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 12100 : 11500);
+        // 02 Strengths about 1,500 (the strengths1201 picture), the Five calls card about 950 (the judgment1218 picture),
+        // Keep going's three doors in one column about 500 (the layout1222 picture: 12,336; ADR: One layout on every page).
+        expect(tall, `${at}: page height`).toBeLessThan(address.includes('for=ai') ? 12800 : 12400);
       }
       // 6 and 7. The primary button is on the first screen at every width but 1024 by 768: 1280 by 800 is a
       // laptop's window, where it ended at 805 before the moves came first (ADR: One layout on every page).
