@@ -86,6 +86,27 @@ test('at 1280 by 800 the recommendations’ path is their groups, Keep going and
   );
 });
 
+for (const width of [1280, 1440]) {
+  test(`at ${width} On this page follows the reader only beside the groups: at the page’s foot it ends above Keep going`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openTheYard(page, '/?view=recommendations');
+    const side = page.locator('[data-mk="recs-side"]');
+    const onward = page.locator('[data-mk="next"]');
+    await expect(onward).toHaveCount(1);
+    for (const at of ['group-outside', 'keep-going', 'talk']) {
+      await scrollTo(page, at);
+      const sideBox = (await side.boundingBox())!;
+      const onwardBox = (await onward.boundingBox())!;
+      expect(
+        sideBox.y + sideBox.height,
+        `${at}: the side’s bottom is above Keep going’s top`
+      ).toBeLessThanOrEqual(onwardBox.y + 0.5);
+    }
+  });
+}
+
 // On a phone: a page with a dock carries the row on the dock's top, a page without one on the window's bottom edge.
 const PHONE = [
   { path: '/', id: 'strengths', dock: true },

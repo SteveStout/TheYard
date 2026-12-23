@@ -17,6 +17,12 @@
   margin: 0 auto;
 }
 
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .head {
   display: grid;
   gap: var(--space-3);
@@ -228,17 +234,17 @@
 }
 
 /* From 1280 the page head's grid: the main column and the 344 px side 32 px apart. The body's two parts join the
-   page's grid, the index standing beside the head, the tiles and the groups and following the reader, and the close
-   runs under both. */
+   head's grid, the index standing beside the head, the tiles and the groups and following the reader inside that box
+   only; Keep going and the close stand under the box, the page's full width. */
 @media (min-width: 1280px) {
-  .page {
+  .grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 344px;
     column-gap: var(--space-7);
     align-items: start;
   }
 
-  .page > * {
+  .grid > * {
     grid-column: 1;
     min-width: 0;
   }
@@ -255,11 +261,6 @@
     grid-column: 2;
     grid-row: 1 / span 3;
     align-self: start;
-  }
-
-  .page > .onward,
-  .page > .close {
-    grid-column: 1 / -1;
   }
 }
 

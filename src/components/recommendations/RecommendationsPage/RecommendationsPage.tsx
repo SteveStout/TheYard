@@ -76,123 +76,130 @@ export function RecommendationsPage() {
   return (
     <section
       className={styles.page}
-      data-mk="recs-page"
       aria-labelledby="recommendations-title"
       aria-busy={reading.state === 'reading'}
       data-testid="recommendations-page"
       data-state={reading.state}
     >
-      <header className={styles.head} data-mk="recs-head">
-        <Eyebrow parts={EYEBROW} />
-        <h1 id="recommendations-title" className={`op-title ${styles.title}`}>
-          {answer ? titleOf(answer) : 'The people who worked with Steven'}
-        </h1>
-        <p className={styles.lede}>
-          In their own words, from LinkedIn. Each one is on the writer&rsquo;s own LinkedIn page and
-          on Steven&rsquo;s, so nothing on this page has to be taken on trust: click the name to
-          check it.
-        </p>
-      </header>
-      {reading.state === 'failed' && (
-        <p className={styles.failed}>The recommendations could not be read just now.</p>
-      )}
+      {/* The head, the tiles and the groups with On this page beside them: the side follows the reader inside this
+          box only, so it never stands over Keep going or the close under it. */}
+      <div className={styles.grid} data-mk="recs-page">
+        <header className={styles.head} data-mk="recs-head">
+          <Eyebrow parts={EYEBROW} />
+          <h1 id="recommendations-title" className={`op-title ${styles.title}`}>
+            {answer ? titleOf(answer) : 'The people who worked with Steven'}
+          </h1>
+          <p className={styles.lede}>
+            In their own words, from LinkedIn. Each one is on the writer&rsquo;s own LinkedIn page
+            and on Steven&rsquo;s, so nothing on this page has to be taken on trust: click the name
+            to check it.
+          </p>
+        </header>
+        {reading.state === 'failed' && (
+          <p className={styles.failed}>The recommendations could not be read just now.</p>
+        )}
+        {answer && (
+          <>
+            <ul
+              className={styles.tiles}
+              aria-label="The recommendations in three numbers"
+              data-mk="recs-tiles"
+            >
+              {tilesOf(answer).map((tile) => (
+                <li key={tile.label} className={`${styles.tile} op-glass op-tile`}>
+                  <span className={styles.tileLabel}>{tile.label}</span>
+                  <span className={styles.tileFigure}>{tile.figure}</span>
+                  <span className={styles.tileLine}>{tile.line}</span>
+                </li>
+              ))}
+            </ul>
+            <div className={styles.body} data-mk="recs-body">
+              <div className={styles.groups} data-mk="recs-list">
+                {sections.map((section, place) => (
+                  <section
+                    key={section.key}
+                    id={`group-${section.key}`}
+                    className={styles.group}
+                    aria-labelledby={`group-${section.key}-title`}
+                  >
+                    <SectionHead
+                      id={`group-${section.key}-title`}
+                      number={numbered(place + 1)}
+                      hint={section.lead}
+                      title={
+                        <>
+                          {/* The space keeps the name a screen reader hears whole: "People on his team 3". */}
+                          {section.title}{' '}
+                          <span className={styles.groupCount} data-mock="group-count">
+                            {section.entries.length}
+                          </span>
+                        </>
+                      }
+                    />
+                    {section.entries.map((entry) => (
+                      <article
+                        key={entry.name}
+                        id={anchorOf(entry.name)}
+                        className={`${styles.card} op-glass`}
+                        data-testid="recommendation-card"
+                      >
+                        <h3 className={styles.name}>
+                          <a href={entry.profile} target="_blank" rel="noreferrer">
+                            {entry.name}
+                          </a>
+                        </h3>
+                        <p className={styles.writer}>{entry.title}</p>
+                        <p className={styles.relationship}>
+                          {entry.relationship} · {entry.when}
+                        </p>
+                        <blockquote className={styles.words} cite={RECOMMENDATIONS_SOURCE}>
+                          {entry.paragraphs.map((paragraph) => (
+                            <p key={paragraph}>{paragraph}</p>
+                          ))}
+                        </blockquote>
+                        <p className={styles.pills}>
+                          <a
+                            className={styles.pill}
+                            href={RECOMMENDATIONS_SOURCE}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Read it on LinkedIn
+                          </a>
+                          <a
+                            className={styles.pill}
+                            href={entry.profile}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {firstName(entry.name)}&rsquo;s profile
+                          </a>
+                        </p>
+                      </article>
+                    ))}
+                  </section>
+                ))}
+                <section
+                  className={`${styles.finish} op-glass`}
+                  aria-labelledby="recommendations-finish"
+                  data-mock="where-next"
+                >
+                  <h2 id="recommendations-finish" className={styles.groupTitle}>
+                    That is everyone
+                  </h2>
+                  <p className={styles.groupLead}>
+                    Every recommendation on the profile is on this page, whole. The review route
+                    shows the work they describe.
+                  </p>
+                </section>
+              </div>
+              <RecommendationsIndex items={indexOf(sections)} className={styles.index} />
+            </div>
+          </>
+        )}
+      </div>
       {answer && (
         <>
-          <ul
-            className={styles.tiles}
-            aria-label="The recommendations in three numbers"
-            data-mk="recs-tiles"
-          >
-            {tilesOf(answer).map((tile) => (
-              <li key={tile.label} className={`${styles.tile} op-glass op-tile`}>
-                <span className={styles.tileLabel}>{tile.label}</span>
-                <span className={styles.tileFigure}>{tile.figure}</span>
-                <span className={styles.tileLine}>{tile.line}</span>
-              </li>
-            ))}
-          </ul>
-          <div className={styles.body} data-mk="recs-body">
-            <div className={styles.groups} data-mk="recs-list">
-              {sections.map((section, place) => (
-                <section
-                  key={section.key}
-                  id={`group-${section.key}`}
-                  className={styles.group}
-                  aria-labelledby={`group-${section.key}-title`}
-                >
-                  <SectionHead
-                    id={`group-${section.key}-title`}
-                    number={numbered(place + 1)}
-                    hint={section.lead}
-                    title={
-                      <>
-                        {/* The space keeps the name a screen reader hears whole: "People on his team 3". */}
-                        {section.title}{' '}
-                        <span className={styles.groupCount} data-mock="group-count">
-                          {section.entries.length}
-                        </span>
-                      </>
-                    }
-                  />
-                  {section.entries.map((entry) => (
-                    <article
-                      key={entry.name}
-                      id={anchorOf(entry.name)}
-                      className={`${styles.card} op-glass`}
-                      data-testid="recommendation-card"
-                    >
-                      <h3 className={styles.name}>
-                        <a href={entry.profile} target="_blank" rel="noreferrer">
-                          {entry.name}
-                        </a>
-                      </h3>
-                      <p className={styles.writer}>{entry.title}</p>
-                      <p className={styles.relationship}>
-                        {entry.relationship} · {entry.when}
-                      </p>
-                      <blockquote className={styles.words} cite={RECOMMENDATIONS_SOURCE}>
-                        {entry.paragraphs.map((paragraph) => (
-                          <p key={paragraph}>{paragraph}</p>
-                        ))}
-                      </blockquote>
-                      <p className={styles.pills}>
-                        <a
-                          className={styles.pill}
-                          href={RECOMMENDATIONS_SOURCE}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Read it on LinkedIn
-                        </a>
-                        <a
-                          className={styles.pill}
-                          href={entry.profile}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {firstName(entry.name)}&rsquo;s profile
-                        </a>
-                      </p>
-                    </article>
-                  ))}
-                </section>
-              ))}
-              <section
-                className={`${styles.finish} op-glass`}
-                aria-labelledby="recommendations-finish"
-                data-mock="where-next"
-              >
-                <h2 id="recommendations-finish" className={styles.groupTitle}>
-                  That is everyone
-                </h2>
-                <p className={styles.groupLead}>
-                  Every recommendation on the profile is on this page, whole. The review route shows
-                  the work they describe.
-                </p>
-              </section>
-            </div>
-            <RecommendationsIndex items={indexOf(sections)} className={styles.index} />
-          </div>
           <KeepGoing
             page="recommendations"
             number={numbered(sections.length + 1)}
