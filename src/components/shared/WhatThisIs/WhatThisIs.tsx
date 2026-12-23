@@ -55,6 +55,7 @@ export function WhatThisIs({
               />
               <a
                 className={styles.link}
+                data-mk="door"
                 href={door.href}
                 target={door.outside ? '_blank' : undefined}
                 rel={door.outside ? 'noreferrer' : undefined}

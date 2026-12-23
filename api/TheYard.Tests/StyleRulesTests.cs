@@ -277,6 +277,9 @@ public class StyleRulesTests
         ("--color-mark-gold", "--color-surface", 3.0),
         ("--color-mark-teal", "--color-bg", 3.0),
         ("--color-mark-gold", "--color-bg", 3.0),
+        // The bar's dark tone as a small label's ink, the one gold that is text (ADR-016, the addendum on gold as label ink).
+        ("--color-gold-bar-dark", "--color-surface", 4.5),
+        ("--color-gold-bar-dark", "--color-bg", 4.5),
         // Distances the page states, which are reasons and not floors.
         ("--color-accent", "--color-success", 0),
         ("--color-teal-deep", "--color-success", 0),
@@ -411,6 +414,7 @@ public class StyleRulesTests
         ["src/components/blog/BlogPostCard/BlogPostCard.module.css"] = "the ring round the author's photo in each byline, as the look1127 blog design draws it",
         ["src/components/shared/AuthorCard/AuthorCard.module.css"] = "the ring round his photo on the blog's author card, as the look1127 blog design draws it",
         ["src/components/landing/HelloLine/HelloLine.module.css"] = "the ring round his photo in the home page's hello row, the author card's own trim",
+        ["src/components/about/AboutLead/AboutLead.module.css"] = "the label over each of How I lead's three stories in the bar's dark tone, 6.35 on white, the personal rows' own label",
         ["src/components/about/AboutRow/AboutRow.module.css"] = "a personal row's gold top rule and brackets and its Away from the keyboard label in the bar's dark tone, about 6 to 1 on white, as the look1127 About design draws them",
         ["src/components/about/AboutPage/AboutPage.module.css"] = "the ring round the head's one primary button, the review route's own, as the look1127 About design draws it",
         ["src/components/blog/PostTitleLink/PostTitleLink.module.css"] = "the underline under a post's title on hover, the same trim as a door's, as the findable1120 picture's sheet draws it",

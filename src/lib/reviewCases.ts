@@ -39,7 +39,13 @@ export type CaseDoor = {
 
 /** What a card's dark panel holds: its title and the stack as four facts, or the week read live. */
 export type CasePanel =
-  | { title: string; live: false; facts: readonly (readonly [string, string])[] }
+  | {
+      title: string;
+      /** The landmark's name, where two panels share a title: the title and its case (ADR: One layout on every page). */
+      name: string;
+      live: false;
+      facts: readonly (readonly [string, string])[];
+    }
   | { title: string; live: true };
 
 /** One case card, as the picture draws it. */
@@ -86,6 +92,7 @@ export const REVIEW_CASES: readonly ReviewCase[] = [
     ],
     panel: {
       title: 'The stack',
+      name: 'The stack at Conway',
       live: false,
       facts: [
         ['Runtime', '.NET 6 on Azure'],
@@ -108,6 +115,7 @@ export const REVIEW_CASES: readonly ReviewCase[] = [
     ],
     panel: {
       title: 'The stack',
+      name: 'The stack at Storee',
       live: false,
       facts: [
         ['Runtime', '.NET 10 on Azure'],

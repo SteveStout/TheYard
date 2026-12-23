@@ -139,4 +139,15 @@ describe("the review route's work, three case cards (ADR: The sales pages set th
       'From the work: 3,679 tests passed on the version you are reading'
     );
   });
+
+  it('names each dark panel as its own landmark: the words stay The stack, the name says whose stack', () => {
+    const names = REVIEW_CASES.map((entry) =>
+      entry.panel.live ? entry.panel.title : entry.panel.name
+    );
+    expect(names).toEqual(['The stack at Conway', 'The stack at Storee', 'TheYard, this week']);
+    expect(new Set(names).size).toBe(names.length);
+    for (const entry of REVIEW_CASES) {
+      if (!entry.panel.live) expect(entry.panel.title).toBe('The stack');
+    }
+  });
 });

@@ -1,8 +1,9 @@
 /**
  * Does:      Lays out How I lead as the about design draws it (look_mock_1127.py, on the qa1126 card rules): the three
  *            story cards three across from 1280, two from 640, one on a phone, one height, each story under a hairline
- *            with its small accent label and its picture on the card's floor in one 4:3 shape; the coaching card on its
- *            own row the full width, words on the left and the team drawing on the right at its own 16:9, never stretched.
+ *            with its small label in the personal rows' style and its picture on the card's floor in one 4:3 shape;
+ *            the coaching card on its own row the full width, words on the left and the team drawing on the right at
+ *            its own 16:9, never stretched.
  * Does not:  Draw a card's glass or the alternating rule (panels.css and AuthorPage.module.css do) or a photograph's
  *            frame (AuthorPage.module.css does).
  * Used by:   AboutLead.tsx.
@@ -40,7 +41,8 @@
   min-width: 0;
 }
 
-/* The story beside the practice: under a hairline, a small label in the accent, its words a step smaller. */
+/* The story beside the practice: under a hairline, a label in the personal rows' own style as they draw it (the bar's
+   dark tone, bold, at the rows' word size; ADR-016, the addendum on gold as label ink), its words a step smaller. */
 .lead .aside {
   display: flex;
   flex: 1 1 auto;
@@ -52,9 +54,10 @@
 
 .lead .card .aside .label {
   margin: 0 0 var(--space-1);
-  color: var(--color-accent);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
+  color: var(--color-gold-bar-dark);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: 1.6;
   letter-spacing: var(--readout-tracking);
   text-transform: uppercase;
 }

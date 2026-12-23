@@ -79,6 +79,7 @@ export function PeopleInstrument({
       </p>
       <svg
         className={styles.bars}
+        data-mk="chart"
         viewBox="0 0 320 34"
         role="img"
         aria-label={
@@ -105,11 +106,16 @@ export function PeopleInstrument({
           today
         </text>
       </svg>
+      <p className={styles.ends} data-mk="chart-ends" aria-hidden="true">
+        <span>30 days ago</span>
+        <span>today</span>
+      </p>
       <p className={styles.detail}>
         Scanners, my own tools' and my own reads left out.{' '}
         <button
           type="button"
           className={styles.link}
+          data-mk="door-inline"
           onClick={() => onOpenDoc('adrPeopleWhoHaveVisited')}
         >
           How a visitor is counted
