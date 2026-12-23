@@ -154,7 +154,7 @@ public sealed class BoxRowsTests
         var tight = BoxRows.Disks(Keeper(freeGb: 120, usedB: 2_900_000_000_000));
 
         Assert.Equal(("good", "good"), (row.Tone, tight.Tone));
-        Assert.StartsWith("/ has 285 GB free · the media drive (/mnt/mediastore) is not reported yet · the space keeper clears it on its own below 200 GB, to 300 GB", row.Detail[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("/ (RAID 0, 6 disks, 2.7 TiB) has 285 GB free · the media drive (/mnt/mediastore) is not reported yet · the space keeper clears it on its own below 200 GB, to 300 GB", row.Detail[0].Text, StringComparison.Ordinal);
         Assert.EndsWith("needs Steve only at SPACE-LOW", row.Detail[0].Text, StringComparison.Ordinal);
         Assert.Equal(2, row.Detail.Count);
     }

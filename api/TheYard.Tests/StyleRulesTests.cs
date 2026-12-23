@@ -427,6 +427,7 @@ public class StyleRulesTests
         ["src/components/landing/TechStack/TechStackAws.module.css"] = "the On AWS column: the gold note on the dark band (6.71 on the dark green) and the AWS pill on the gold button's face with its dark ink, as the awsmap1130 picture draws them",
         ["src/components/admin/CloudChart/CloudChart.module.css"] = "a deploy's line on a Cloud card's chart, in the bar's dark tone, about 6 to 1 on white, as the approved mockups draw it",
         ["src/components/admin/CloudDial/CloudDial.module.css"] = "the dot at a dial's 30-day 95th, in the bar's dark tone, as the approved mockups draw it",
+        ["src/lib/seriesKey.ts"] = "the second of the four colours a chart panel's lines share, and its chip in the key, in the bar's dark tone, about 6 to 1 on white, the same dark gold CloudChart.module.css already draws a second series in, as the boxtweaks1223 mock draws it; never words",
         ["src/styles/pills.css"] = "the resume button's gold face and its dark gold edge, the one gold fill, as the quality1120 picture draws it",
         ["src/styles/sales.css"] = "the sales pages' trim, as the sales1120 picture draws it: the gold bar along the dark live panel's top, the gold rule between a case card's body and its panel, the gold underline under a door, the gold labels on the dark panel",
         ["src/components/shared/PdfMark/PdfMark.module.css"] = "the edge of the small PDF page on the resume button, in the bar's dark tone",

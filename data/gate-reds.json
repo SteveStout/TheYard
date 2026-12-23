@@ -1,6 +1,7 @@
 {
   "about": "Every gate run that stopped a version from shipping, newest first: its run, the version and lane its branch named, the commit, when it was pushed and the jobs that failed. A red gate never promotes, so nothing else on main records it. Seeded on 2026-11-18 from the repository's Actions history (every gate.yml run that concluded failure and whose promote job did not succeed; runs that promoted and then failed a deploy or the after-roll are not here), and grown at every promote by scripts/gate_reds.mjs from the gate feed's reds.",
   "rows": [
+    {"run":51401273171,"version":"1.0.5.395","lane":"boxtweaks1223","sha":"cd0f245a","at":"2026-12-23T18:00:59Z","failed":["dotnet","cosmos"]},
     {"run":51224676688,"version":"1.0.5.391","lane":"layout1222","sha":"60c273c9","at":"2026-12-23T02:05:50Z","failed":["browser 1 of 2"]},
     {"run":51211839465,"version":"1.0.5.390","lane":"layout1222","sha":"48833bdc","at":"2026-12-23T00:47:44Z","failed":["dotnet","browser 1 of 2"]},
     {"run":51196745244,"version":"1.0.5.389","lane":"layout1222","sha":"62af64a9","at":"2026-12-22T23:22:26Z","failed":["dotnet","cosmos"]},

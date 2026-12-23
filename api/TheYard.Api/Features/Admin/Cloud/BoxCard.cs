@@ -1,5 +1,5 @@
 // The box's card (ADR: The box reports itself): WickedAwsome, the Linux box that supports the job hunt, in the
-// one frame every resource gets. The two drives first (BoxDisks), then the processor and the memory on the dials, an hour of the processor, the memory
+// one frame every resource gets. The two drives first, each named with its size (BoxDisks), then the processor and the memory on the dials, an hour of the processor, the memory
 // and each GPU by its role on the sparks, the processor, the memory and each GPU's load over the window, the eight
 // rows, and the readout. Every figure is the box's own snapshot; before the first lands, every row and line says it waits.
 using TheYard.Application.Features.Admin.Cloud;
@@ -53,7 +53,7 @@ public static class BoxCard
             ResourceView.Dial(inputs, "memory", "Memory", 100, CloudThresholds.BoxMemory, value => snapshot is null ? BoxSource.Waiting : $"{BoxWords.Bytes(snapshot.Memory.UsedB)} of {BoxWords.Bytes(snapshot.Memory.TotalB)}", percentReading: true),
         };
         var chart = ResourceView.Chart(inputs, "Processor, memory, the GPUs and the disks", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxCpu.Red,
-            $"cpu teal · memory gold · each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · amber {CloudThresholds.BoxCpu.Amber} % · red {CloudThresholds.BoxCpu.Red} %",
+            $"each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · amber {CloudThresholds.BoxCpu.Amber} % · red {CloudThresholds.BoxCpu.Red} %",
             firstLines: CloudThresholds.BoxCpu, secondLines: CloudThresholds.BoxMemory);
         var report = new CloudReport(
             inputs.Window, PlanView.Windows, inputs.Availability.Available && (inputs.LastHour.Count > 0 || inputs.Hours.Count > 0 || snapshot is not null),
@@ -71,8 +71,8 @@ public static class BoxCard
         {
             LeadDials = [.. drives.Select(drive => BoxDisks.Dial(inputs, drive))],
             DayTile = BoxDisks.Tile(inputs, drives),
-            RailFigures = BoxDisks.RailFigures(drives),
-            RailTitle = snapshot is null ? null : BoxDisks.RailTitle(drives),
+            // The rail prints the processor's figure, as every card that declares none of its own does; its title names both drives.
+            RailTitle = snapshot is null ? null : BoxDisks.RailTitle(dials[0].Big, drives),
         };
         return CardFrame.Sourced(report, Sources);
     }

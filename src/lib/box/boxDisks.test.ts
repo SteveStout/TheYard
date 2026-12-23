@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellHook, dayPanel, type CloudDayTile } from './boxDisks';
+import { cellHook, dayPanel, DRIVE_COLOUR, driveColour, type CloudDayTile } from './boxDisks';
 import { LIVE_BOX } from './boxLive';
 import { gaugeLabels } from '../cloudGauge';
 import { railGlance } from '../cloud';
@@ -18,6 +18,27 @@ const tile: CloudDayTile = {
   source: 'kept minutes',
 };
 
+const drives: CloudDayTile = {
+  ...tile,
+  lines: [{ name: '/ (RAID 0, 6 disks, 2.7 TiB)', values: [42, 42.3] }],
+  drives: [
+    {
+      key: 'root',
+      short: '/',
+      label: '/ (RAID 0, 6 disks, 2.7 TiB)',
+      figure: '42.3 %',
+      not_drawn: null,
+    },
+    {
+      key: 'media',
+      short: 'media drive',
+      label: 'media drive',
+      figure: 'not reported',
+      not_drawn: 'media drive not drawn: the box has not reported /mnt/mediastore',
+    },
+  ],
+};
+
 describe('the disks at the front of the box card', () => {
   it('lays the day tile out as one more live panel, every line on 0 to 100 %, a missing bucket a break', () => {
     const panel = dayPanel(tile);
@@ -29,6 +50,24 @@ describe('the disks at the front of the box card', () => {
     expect(panel.lines.map((l) => l.name)).toEqual(['/ (SSD array)', 'media drive (20 TB)']);
     expect(panel.lines[0].path).toBe(`M 0.0 56.7 L ${LIVE_BOX.width}.0 56.4`);
     expect(panel.lines[1].path).toBe(`M 150.0 ${LIVE_BOX.height}.0 L 300.0 0.0`);
+  });
+
+  it('gives each drive its one colour, its figure on the title line and its long label in the key, a drive not drawn saying why', () => {
+    const panel = dayPanel(drives);
+    expect(panel.lines.map((l) => [l.id, l.colour])).toEqual([['root', DRIVE_COLOUR.root]]);
+    expect(panel.figureEntries?.map((e) => [e.id, e.name, e.colour])).toEqual([
+      ['root', '/ 42.3 %', DRIVE_COLOUR.root],
+      ['media', 'media drive not reported', DRIVE_COLOUR.media],
+    ]);
+    expect(panel.keyEntries?.map((e) => e.name)).toEqual([
+      '/ (RAID 0, 6 disks, 2.7 TiB)',
+      'media drive not drawn: the box has not reported /mnt/mediastore',
+    ]);
+    expect(DRIVE_COLOUR.root).not.toBe(DRIVE_COLOUR.media);
+    expect([driveColour('root'), driveColour('media')]).toEqual([
+      'var(--color-series-1)',
+      'var(--color-series-2)',
+    ]);
   });
 
   it('finds the hook on one cell of a row table and nothing elsewhere', () => {

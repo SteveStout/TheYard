@@ -23,7 +23,8 @@ public sealed class BoxDrivesTests
     {
         var root = BoxDrives.Root(Six(), lowADay: false);
 
-        Assert.Equal("Disk /, SSD array", root.Name);
+        Assert.Equal("Disk /, RAID 0, 6 disks, 2.5 TiB", root.Name);
+        Assert.Equal("/ (RAID 0, 6 disks, 2.5 TiB)", root.Label);
         Assert.Equal(0.66, root.Percent);
         Assert.Equal(Keeper.FreeB, root.FreeB);
         Assert.Equal("1,721", root.FreeGb);
@@ -67,7 +68,8 @@ public sealed class BoxDrivesTests
         var amber = BoxDrives.Media(Six(Mediastore with { UsedB = 16_500_000_000_000 }));
         var red = BoxDrives.Media(Six(Mediastore with { UsedB = 18_200_000_000_000 }));
 
-        Assert.Equal("Media drive, 20 TB", media.Name);
+        Assert.Equal("Media drive, 18.2 TiB (sold as 20 TB)", media.Name);
+        Assert.Equal("media drive (18.2 TiB, sold as 20 TB)", media.Label);
         Assert.Equal("/mnt/mediastore", media.Mount);
         Assert.Equal(8.05, media.Percent);
         Assert.Equal("18,384", media.FreeGb);

@@ -7,6 +7,8 @@
  *            does), or draw the time axis and the legend (CloudChart.tsx does).
  * Used by:   src/components/admin/CloudChart/CloudChart.tsx.
  */
+import type { CSSProperties } from 'react';
+import { driveColour } from '../../../lib/box/boxDisks';
 import { linePath, yOf } from '../../../lib/cloud';
 import {
   bandsShown,
@@ -27,6 +29,18 @@ const BOTTOM = 4;
 
 /** The class a series is drawn in, by its place in the chart: teal first, dark green second, then the quieter two. */
 const SERIES = ['first', 'second', 'third', 'fourth'] as const;
+
+/**
+ * How a series is drawn: the class for its place in the chart, or, for a drive's history, its drive's one colour (the
+ * list in src/lib/box/boxDisks.ts the live tiles read). The panel's chip reads this same answer, so it cannot drift.
+ */
+export function seriesLook(
+  chart: Chart,
+  series: Panel['series'][number]
+): { tone?: string; colour?: string } {
+  if (series.drive != null) return { colour: driveColour(series.drive) };
+  return { tone: styles[SERIES[Math.max(0, chart.series.indexOf(series)) % SERIES.length]] };
+}
 
 export function CloudPanel({
   chart,
@@ -135,22 +149,34 @@ export function CloudPanel({
       )}
       {/* #endregion plan-markers */}
       {panel.series.map((series) => {
-        const at = Math.max(0, chart.series.indexOf(series));
-        const tone = styles[SERIES[(series.colour ?? at) % SERIES.length]];
+        const look = seriesLook(chart, series);
+        const tone = look.tone ?? '';
+        const own =
+          look.colour === undefined
+            ? undefined
+            : ({ '--series-colour': look.colour } as CSSProperties);
         return (
           <g key={series.name}>
             {wide && (
-              <path className={`${styles.peakBand} ${tone}`} d={peakBand(series.points, x, y)} />
+              <path
+                className={`${styles.peakBand} ${tone}`}
+                style={own}
+                d={peakBand(series.points, x, y)}
+              />
             )}
             <path
               className={`${styles.line} ${tone}`}
+              style={own}
+              data-series={series.drive ?? series.name}
               d={linePath(
                 series.points.map((p) => ({
                   x: x(p.at_ms),
                   y: p.value === null ? null : y(p.value),
                 }))
               )}
-            />
+            >
+              <title>{series.name}</title>
+            </path>
           </g>
         );
       })}
