@@ -4,9 +4,7 @@ import {
   dayLabels,
   fullLines,
   joinClose,
-  legendRest,
   lineLabel,
-  markKey,
   nowLabel,
   panelsOf,
   peakBand,
@@ -16,6 +14,7 @@ import {
   type Chart,
   type ChartMark,
 } from './cloudChart';
+import { legendRest, markKey } from './cloudChartKey';
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
@@ -188,21 +187,40 @@ describe('the hour’s average with its peak', () => {
 
 describe('the legend says only what is not on the chart', () => {
   it('drops the series’ colours, the dashed line, the rolls and Azure’s red mark, and keeps the rest', () => {
-    expect(legendRest(planChart().legend)).toEqual(['kept since Tue 20']);
+    expect(legendRest(planChart().legend).map((c) => c.text)).toEqual(['kept since Tue 20']);
     expect(
       legendRest(
         'teal sent · green written in shadow · red the daily cap of ten · each red mark is a day whose emails drew replies'
-      )
+      ).map((c) => c.text)
     ).toEqual(['red the daily cap of ten', 'each red mark is a day whose emails drew replies']);
+  });
+
+  it('names no series by a colour word, and gives a level a sample of its dashed line', () => {
+    const chips = legendRest(
+      'cpu teal · memory gold · each point the bucket’s mean · amber 70 % · red 90 %'
+    );
+    expect(chips).toEqual([
+      { text: 'each point the bucket’s mean' },
+      { text: 'amber 70 %', shape: 'dash', colour: 'var(--color-warning)' },
+      { text: 'red 90 %', shape: 'dash', colour: 'var(--color-danger)' },
+    ]);
+    const marks = markKey(planChart([deploy(NOW - DAY, '1.0.4.80')]), '24h');
+    expect(
+      marks.every((c) => c.shape !== undefined && !/\b(teal|gold|green|grey)\b/.test(c.text))
+    ).toBe(true);
   });
 
   it('keys the rolls, the tallies and what Azure did for the window drawn', () => {
     const chart = planChart([deploy(NOW - DAY, '1.0.4.80')]);
-    expect(markKey(chart, '7d')).toEqual([
-      'gold: the rolls within an hour of each other, counted; the day view shades each roll',
-      'a restart or maintenance, at full height: none in this window',
+    expect(markKey(chart, '7d').map((c) => [c.text, c.shape])).toEqual([
+      ['the rolls within an hour of each other, counted; the day view shades each roll', 'dot'],
+      ['a restart or maintenance, at full height: none in this window', 'dots'],
     ]);
-    expect(markKey(chart, '24h')[0]).toBe('gold line: a roll, shaded while it runs');
+    expect(markKey(chart, '24h')[0]).toEqual({
+      text: 'a roll, shaded while it runs',
+      shape: 'rule',
+      colour: 'var(--color-gold-bar-dark)',
+    });
   });
 });
 
@@ -249,9 +267,11 @@ describe('an app’s settings written', () => {
       expect(ticksOf(writes, window).map((t) => [t.kind, t.count])).toEqual([['change', 2]]);
       expect(fullLines(writes, window)).toEqual([]);
     }
-    expect(markKey(planChart(writes), '7d')).toContain(
-      'grey tick: an app’s settings written, counted, hover for each'
-    );
+    expect(markKey(planChart(writes), '7d')).toContainEqual({
+      text: 'an app’s settings written, counted, hover for each',
+      shape: 'tick',
+      colour: 'var(--color-text-muted)',
+    });
   });
 });
 

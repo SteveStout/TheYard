@@ -10,6 +10,7 @@
 import type { CSSProperties } from 'react';
 import { driveColour } from '../../../lib/box/boxDisks';
 import { linePath, yOf } from '../../../lib/cloud';
+import { sharedColour } from '../../../lib/seriesKey';
 import {
   bandsShown,
   fullLines,
@@ -31,14 +32,18 @@ const BOTTOM = 4;
 const SERIES = ['first', 'second', 'third', 'fourth'] as const;
 
 /**
- * How a series is drawn: the class for its place in the chart, or, for a drive's history, its drive's one colour (the
- * list in src/lib/box/boxDisks.ts the live tiles read). The panel's chip reads this same answer, so it cannot drift.
+ * How a series is drawn: the class for its place in the chart; lines that share one panel, the colours furthest apart
+ * first (teal, gold, grey, dark green, src/lib/seriesKey.ts); a drive's history, its drive's one colour (the list in
+ * src/lib/box/boxDisks.ts the live tiles read). The panel's chip and key read this same answer, so they cannot drift.
  */
 export function seriesLook(
   chart: Chart,
-  series: Panel['series'][number]
+  series: Panel['series'][number],
+  panel?: Panel
 ): { tone?: string; colour?: string } {
   if (series.drive != null) return { colour: driveColour(series.drive) };
+  if (panel !== undefined && panel.series.length > 1)
+    return { colour: sharedColour(panel.series.indexOf(series)) };
   return { tone: styles[SERIES[Math.max(0, chart.series.indexOf(series)) % SERIES.length]] };
 }
 
@@ -149,7 +154,7 @@ export function CloudPanel({
       )}
       {/* #endregion plan-markers */}
       {panel.series.map((series) => {
-        const look = seriesLook(chart, series);
+        const look = seriesLook(chart, series, panel);
         const tone = look.tone ?? '';
         const own =
           look.colour === undefined

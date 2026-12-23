@@ -204,26 +204,31 @@
 }
 
 .ok {
-  fill: var(--color-success);
+  --series-colour: var(--color-success);
+  fill: var(--series-colour);
   opacity: var(--strip-ok-opacity);
 }
 
 .late {
-  fill: var(--color-warning);
+  --series-colour: var(--color-warning);
+  fill: var(--series-colour);
 }
 
 .fail {
-  fill: var(--color-danger);
+  --series-colour: var(--color-danger);
+  fill: var(--series-colour);
 }
 
 .shadow {
-  fill: var(--color-accent);
+  --series-colour: var(--color-accent);
+  fill: var(--series-colour);
   opacity: var(--strip-shadow-opacity);
 }
 
 .skip {
+  --series-colour: var(--color-border-strong);
   fill: none;
-  stroke: var(--color-border-strong);
+  stroke: var(--series-colour);
   stroke-width: 1;
 }
 
@@ -256,4 +261,9 @@
   .proc {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(170px, 1fr);
   }
+}
+
+/* The strips' key, once above the processes: a chip a cell colour, drawn from the cell's own class. */
+.cellKey {
+  margin: var(--space-2) 0 var(--space-3);
 }
