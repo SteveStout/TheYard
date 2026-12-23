@@ -81,6 +81,7 @@ export function CaseCard({
         <NowPanel
           as="aside"
           title={entry.panel.title}
+          name={entry.panel.name}
           facts={entry.panel.facts}
           hook="case-panel"
         />

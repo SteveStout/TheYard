@@ -7,7 +7,8 @@
 file. A figure is never typed on this page. The bars to clear are **4.5** for body
 text and **3.0** for large text, lines and other marks.
 
-Teal fills, dark green draws, gold trims. Gold is decoration only: it is never text and never data.
+Teal fills, dark green draws, gold trims. Gold is decoration only: it is never text and never data, but for the
+bar's dark tone as a small label's ink (rule 5).
 The ground behind every page, and the ribbons on it, have a page of their own:
 [Background and ribbon](https://theyard.stevenstout.biz/?doc=background-ribbon).
 
@@ -72,7 +73,8 @@ What that is worth: a developer changes a colour in one file and the build says 
 - **The gold bar** is a page title's underline and a stat tile's top rule: dark at both ends
   (`#7d582e`), the highlight in the middle, the ribbon gold and a shade (`#ad8e57`) either side of
   it. It is drawn with `border-image`, so the rule is the bar; a browser without it draws the flat
-  gold.
+  gold. Its dark tone reads 6.35 on white and 5.12 on the grey ground, so it is the one gold allowed as
+  ink: a small uppercase label over a block, as the About page's personal rows and How I lead's stories wear it.
 - **The resume button** is the gold bar turned on end: the pale gold `#f3e2a6` at the top, the gold
   light, the ribbon gold, and the flat gold at the foot, edged in the bar's dark tone. Its words are a
   dark brown `#2f2410`, which reads 11.76 on the pale top and 5.23 on the flat gold at the foot, so
@@ -300,6 +302,8 @@ rule learns the rule from the failure.
 4. **Status colours stay status.** No chart series is a status colour, and a line turns red only for
    server errors.
 5. **Gold is trim.** Only the header, the brand mark and the named trim use it.
+   The one gold that is ink is the bar's dark tone, `--color-gold-bar-dark`, as a small label: 6.35 on
+   white and 5.12 on grey.
 6. **One header gradient.** It is defined once, and every header bar uses it.
 7. **The other checks are still there.** The browser test that nothing a visitor reads is faded, and
    the contrast test for every pairing, both still exist and still run.

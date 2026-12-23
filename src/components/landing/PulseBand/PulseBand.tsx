@@ -98,6 +98,7 @@ export function PulseBand({ onOpenDoc }: { onOpenDoc: (key: PulseDoc) => void })
         </p>
         <svg
           className={styles.scale}
+          data-mk="chart"
           viewBox="0 0 320 34"
           role="img"
           aria-label={
@@ -137,13 +138,22 @@ export function PulseBand({ onOpenDoc }: { onOpenDoc: (key: PulseDoc) => void })
             </>
           )}
         </svg>
+        <p className={styles.ends} data-mk="chart-ends" aria-hidden="true">
+          <span>0</span>
+          <span>{LATENCY_CEILING_MS.toLocaleString('en-US')}</span>
+        </p>
         <p className={styles.detail}>
           server time at p95, the usual five minutes of the last day
           {pulse?.requests_24h
             ? ` over ${pulse.requests_24h.toLocaleString('en-US')} requests`
             : ''}
           {'. '}
-          <button type="button" className={styles.link} onClick={() => onOpenDoc('performance')}>
+          <button
+            type="button"
+            className={styles.link}
+            data-mk="door-inline"
+            onClick={() => onOpenDoc('performance')}
+          >
             How it performs
           </button>
         </p>
@@ -198,6 +208,7 @@ export function PulseBand({ onOpenDoc }: { onOpenDoc: (key: PulseDoc) => void })
           <button
             type="button"
             className={styles.link}
+            data-mk="door-inline"
             onClick={() => onOpenDoc('adrBlueGreenMeasuredAndHeld')}
           >
             How it rolls

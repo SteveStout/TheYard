@@ -11,6 +11,7 @@ import type { NowRow } from '../../../lib/nowPanel';
 
 export function NowPanel({
   title,
+  name = title,
   live = false,
   rows,
   facts,
@@ -20,6 +21,8 @@ export function NowPanel({
   as: Tag = 'section',
 }: {
   title: string;
+  /** The landmark's name, the title unless two panels on a page share it. */
+  name?: string;
   /** Read live from the running site: the LIVE tag is drawn beside the title. */
   live?: boolean;
   /** The rows, each read; none drawn means no panel. */
@@ -36,7 +39,7 @@ export function NowPanel({
 }) {
   if (!facts && (!rows || rows.length === 0)) return null;
   return (
-    <Tag className="op-live-panel" id={id} aria-label={title} data-mock={hook}>
+    <Tag className="op-live-panel" id={id} aria-label={name} data-mock={hook}>
       <p className="op-live-head">
         <span>{title}</span>
         {live && (

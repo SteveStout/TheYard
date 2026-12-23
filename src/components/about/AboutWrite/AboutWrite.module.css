@@ -1,8 +1,9 @@
 /**
  * Does:      Lays out Why I write as the about design draws it: the heading and the line in the 5 column, the newest
- *            post's card in the 7, 32 px apart and vertically centred; the card its cover thumbnail beside the title,
- *            the line under it and "Read it"; on a phone one column with a smaller thumbnail.
- * Does not:  Draw a card's glass (panels.css does).
+ *            post in the 7, 32 px apart and vertically centred, on the row's glass with no card inside the card: its
+ *            cover thumbnail beside the title, the line under it and "Read it"; on a phone one column with a smaller
+ *            thumbnail.
+ * Does not:  Draw the row's glass (panels.css does).
  * Used by:   AboutWrite.tsx.
  */
 .row {
@@ -37,7 +38,7 @@
   grid-template-columns: 150px minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-3);
+  padding: 0;
   color: inherit;
   text-decoration: none;
 }

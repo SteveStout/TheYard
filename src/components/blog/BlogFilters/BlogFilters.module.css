@@ -45,6 +45,13 @@
   font: inherit;
 }
 
+/* A field's edge is a thing a reader has to find, so it holds 3:1 on the field's white (WCAG 1.4.11): the teal at 70%
+   on white, 3.35:1, where the glass edge read 1.37:1 (ADR: One layout on every page). */
+.search input,
+.row select {
+  border-color: color-mix(in srgb, var(--color-accent) 70%, var(--palette-white));
+}
+
 .search input:focus-visible,
 .row select:focus-visible,
 .clear:focus-visible,

@@ -4,7 +4,8 @@
  *            under that, each under a white hairline with its label, its reading, its scale or gauge and the line under
  *            it. On the dark ground the labels and lines are the header's quiet ink, the figures white, the marks and
  *            links the light gold, the tracks a white tint and the live dots the green made for the dark; the marks
- *            take their colours through the chart tokens set on the band, never a colour of their own.
+ *            take their colours through the chart tokens set on the band, never a colour of their own. Under 640 a
+ *            scale draws its two end labels as words under it and a link takes a thumb's height.
  * Does not:  Decide what a figure means or what it says (PulseBand.tsx and src/lib/pulse.ts do), or draw the panel's
  *            ground, its gold bar or its head (sales.css, op-live-panel, does).
  * Used by:   PulseBand.tsx, PeopleInstrument.tsx.
@@ -260,4 +261,36 @@
 
 .today {
   fill: var(--color-who-people);
+}
+
+/* On a phone an instrument is half the band wide, so the 320-unit drawing scaled its labels to about 5 px: there the
+   drawing keeps its marks in 20 px and its two end labels are words under it on a 14 px line, so the box stays 34 px;
+   a link takes a thumb's 44 px by padding around its 1.5em line (ADR: One layout on every page). */
+.ends {
+  display: none;
+}
+
+@media (max-width: 639.98px) {
+  .scale,
+  .bars {
+    height: 20px;
+  }
+
+  .number {
+    display: none;
+  }
+
+  .ends {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    height: 14px;
+    color: var(--color-header-text-muted);
+    font-size: var(--chart-text-sm);
+    line-height: 14px;
+  }
+
+  .link {
+    padding-block: calc((var(--touch-target) - 1.5em) / 2);
+  }
 }

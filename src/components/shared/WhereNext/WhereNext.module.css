@@ -1,6 +1,7 @@
 /**
  * Does:      Lays out the "Where next" footer: its small heading and its two links, each over its reason and minutes.
- * Does not:  Draw its glass (panels.css does, through .op-glass) or hold a colour of its own.
+ * Does not:  Draw its glass (panels.css does, through .op-glass) or hold a colour of its own: its links take the
+ *            site's link token.
  * Used by:   WhereNext.tsx.
  */
 .next {
@@ -34,11 +35,14 @@
   min-width: 0;
 }
 
-/* A thumb's height, like every control on a page a phone opens (review.spec.ts at 390). */
+/* A thumb's height, like every control on a page a phone opens (review.spec.ts at 390), in the site's link teal, not the
+   browser's blue (ADR: One layout on every page). */
 .links a {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-target);
+  color: var(--color-accent);
+  font-weight: var(--weight-semibold);
 }
 
 .reason {

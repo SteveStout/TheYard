@@ -31,7 +31,7 @@ function Card({ card, label }: { card: LeadCard; label: string }) {
         />
         {card.aside && (
           <div className={styles.aside} data-mock="aside">
-            <p className={styles.label} data-mock="aside-label">
+            <p className={styles.label} data-mock="aside-label" data-mk="label">
               {label}
             </p>
             <h4 data-mock="aside-title">{card.aside.title}</h4>

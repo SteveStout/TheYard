@@ -115,6 +115,7 @@ export function BlogFilters({
             enterKeyHint="search"
             maxLength={100}
             data-testid="blog-search"
+            data-mk="field"
             onChange={(event) => {
               setText(event.target.value);
               onChange({ ...filter, q: event.target.value }, 'type');
@@ -126,6 +127,7 @@ export function BlogFilters({
           value={filter.month ?? ''}
           onChange={(event) => onChange({ ...filter, month: event.target.value || null }, 'choose')}
           data-testid="blog-month"
+          data-mk="field"
         >
           <option value="">Any month</option>
           {months.map((month) => (
@@ -141,6 +143,7 @@ export function BlogFilters({
             onChange({ ...filter, sort: event.target.value === 'read' ? 'read' : 'new' }, 'choose')
           }
           data-testid="blog-sort"
+          data-mk="field"
         >
           <option value="new">{filter.q.trim() ? 'Best match' : 'Newest first'}</option>
           <option value="read">Most read</option>

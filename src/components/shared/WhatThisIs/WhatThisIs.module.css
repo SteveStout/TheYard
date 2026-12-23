@@ -3,8 +3,8 @@
  *            tile 16 px under what stands above it, a dark green rule down its left, the lead, and the doors behind
  *            gold squares, in three columns from 1024 px (two rows, a square; the scale's desk step nearest the
  *            redraw's 900) and two below; the squares wave, one after another, every six seconds, and stand still
- *            for a reader who asks for less motion. Under 640 the lines under the labels are not drawn and the tile
- *            is a step tighter, so the first move and the review route's doors stay on a phone's first screen.
+ *            for a reader who asks for less motion. Under 640 the lines under the labels are not drawn, the tile is a
+ *            step tighter and each door is a thumb's height, 44 px.
  * Does not:  Draw the glass or the gold rule on top (panels.css does, through .op-glass and .op-tile).
  * Used by:   WhatThisIs.tsx.
  */
@@ -133,8 +133,16 @@
     line-height: 1.35;
   }
 
-  .item {
-    min-height: 24px;
+  /* A door is a thumb's height, its label centred on it and its gold square beside the label (ADR: One layout on every
+     page). */
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+  }
+
+  .square {
+    top: calc((var(--touch-target) - 0.42rem) / 2);
   }
 
   .say {

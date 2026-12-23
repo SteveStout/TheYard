@@ -1,9 +1,10 @@
 /**
  * Does:      Draws Why I write on the About page, the bridge from the personal rows back to the close (ADR-142, the
  *            addendum on the landing views; his own line, word for word, from the author document): the heading and
- *            his line on the left, and on the right the newest post as a card, its cover, title, "Newest post", its
- *            date and read time and "Read it", opening the post at its own address. The newest post is the list every
- *            page shares, which the server's first draw carries, so the card is never an empty box.
+ *            his line on the left, and on the right the newest post, its cover, title, "Newest post", its date and
+ *            read time and "Read it", opening the post at its own address, on the row's own glass with no card of its
+ *            own inside it (ADR-142 M4). The newest post is the list every page shares, which the server's first draw
+ *            carries, so its slot is never an empty box.
  * Does not:  Hold the line (the document does, aboutWeave.ts cuts it out) or read the posts (useBlogPosts.ts does).
  * Used by:   AboutPage.tsx.
  */
@@ -34,9 +35,10 @@ export function AboutWrite({ write }: { write: Write }) {
       <div className={styles.slot}>
         {newest && (
           <a
-            className={`op-glass ${styles.latest}`}
+            className={styles.latest}
             href={`/?view=blog&post=${newest.slug}`}
             data-mock="latest-post"
+            data-mk="unframed"
             data-testid="about-latest-post"
           >
             {newest.cover && (
