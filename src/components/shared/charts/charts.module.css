@@ -2,7 +2,7 @@
  * Does:      Styles every Admin chart: the plot, its axes and marks, the lines and their swatches, the readout, the
  *            gauges and the summary list.
  * Does not:  Choose a series colour (the chart design tokens do) or style the card a chart sits in.
- * Used by:   ActivityGraph.tsx, ActivityPathTiles.tsx, ActivityPlot.tsx, ActivityReadout.tsx, ActivityTotals.tsx,
+ * Used by:   ActivityGraph.tsx, ActivityPathTiles.tsx, ActivityPlot.tsx, ActivityTotals.tsx,
  *            BarGauge.tsx, ChartReadout.tsx, DayMarks.tsx, MachineChart.tsx, PeakCallout.tsx, PeopleReadouts.tsx,
  *            PlotFrame.tsx, ProofCard.tsx, QualityTrend.tsx, SpendCard.tsx, TimingCard.tsx, activitySeriesLook.ts.
  */

@@ -1,11 +1,19 @@
 // The "This hour" panel some Admin cards show: two rings for response time and the hour's
 // counts below them. It draws a summary already worked out in src/lib/bench.ts from the same
 // data as the tiles, so the panel and the tiles always agree. It is its own file because the
-// workbench places it either beside the open card or above it, and the panel is the same in both.
+// workbench places it either beside the open card or above it, and the panel is the same in both. The two rows
+// that name the rings' arcs carry a chip of the arc's own colour (the series key, ADR-080's addendum on it).
 import { Readout } from '../../shared/Readout';
-import { Ring } from '../../shared/Ring';
+import { Ring, RING_FILL } from '../../shared/Ring';
+import { SeriesChip } from '../SeriesKey';
 import type { HourGlance } from '../../../lib/bench';
 import styles from '../AdminPanel/AdminPanel.module.css';
+
+/** Which arc each row names: the typical answer is the inner (p50) arc, the ninety-fifth the outer. */
+const ARC_OF: Record<string, string> = {
+  'Typical answer': RING_FILL.second,
+  'Ninety-fifth': RING_FILL.first,
+};
 
 /**
  * The "This hour" panel: two rings for response time (p95 outside, p50
@@ -47,7 +55,16 @@ export function AdminHourAtAGlance({
           testId="bench-hour-ring"
           graduated
         />
-        <Readout rows={glance.rows} testId="bench-hour-readout" />
+        <Readout
+          rows={glance.rows.map(([label, value]) => [
+            label,
+            value,
+            ARC_OF[label] === undefined ? undefined : (
+              <SeriesChip key="arc" entry={{ colour: ARC_OF[label] }} inline />
+            ),
+          ])}
+          testId="bench-hour-readout"
+        />
       </div>
     </section>
   );

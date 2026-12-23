@@ -5,7 +5,7 @@
  */
 import { labelFor } from '../../../lib/activity';
 import styles from '../ActivityCard/ActivityCard.module.css';
-import chartStyles from '../../shared/charts/charts.module.css';
+import { SeriesChip } from '../SeriesKey';
 
 /** One line of the readout: its key, colour class, name, its own value, and its top on the axis. */
 export type ActivityReading = {
@@ -45,7 +45,7 @@ export function ActivityReadout({
       </strong>
       {readings.map((reading) => (
         <span key={reading.key}>
-          <span className={`${chartStyles.swatch} ${reading.className}`} aria-hidden="true" />
+          <SeriesChip entry={{ tone: reading.className }} inline />
           {reading.name} {reading.value.toLocaleString()}
         </span>
       ))}
