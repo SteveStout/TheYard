@@ -30,6 +30,7 @@ import { About, failed, useRead } from '../shared/common';
 import { BarGauge } from '../charts';
 import { SpendMeters } from './SpendMeters';
 import { SpendSpike } from './SpendSpike';
+import { SeriesChip } from '../SeriesKey';
 
 const TONES = [styles.tone0, styles.tone1, styles.tone2, styles.tone3, styles.tone4];
 
@@ -187,12 +188,13 @@ function SpendBody({ report }: { report: CostReport }) {
               <path key={arc.name} className={`${styles.arc} ${TONES[arc.tone]}`} d={arc.path} />
             ))}
           </svg>
-          <ul className={chartStyles.legend}>
+          <ul className={`${chartStyles.legend} ${styles.ringKey}`} data-mock="series-key">
             {report.resources.map((slice, index) => (
               <li key={slice.name} className={styles.legendRow} data-testid="spend-resource">
                 <span className={styles.legendName}>
-                  <span
-                    className={`${chartStyles.swatch} ${TONES[slice.name === 'Others' ? 0 : index + 1]}`}
+                  <SeriesChip
+                    entry={{ tone: TONES[slice.name === 'Others' ? 0 : index + 1] }}
+                    inline
                   />
                   {slice.name === 'Others' ? `Others (${slice.count} resources)` : slice.name}
                 </span>

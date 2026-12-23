@@ -25,6 +25,12 @@ export type SeriesEntry = {
   shape?: SeriesShape;
 };
 
+/** The chip of a series nothing is drawn for: an open square in the muted grey, never a series colour. */
+export const NOT_DRAWN: Pick<SeriesEntry, 'colour' | 'shape'> = {
+  colour: 'var(--color-text-muted)',
+  shape: 'open',
+};
+
 /**
  * The colours lines that share one panel take, furthest apart first: teal, gold, grey, then dark green. Teal and gold
  * measure 56 apart in CIE Lab (46 under the common colour-blind kinds); teal and dark green only 16.

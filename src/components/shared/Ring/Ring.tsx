@@ -3,6 +3,15 @@ import { RING, ringArc, ringGraduations, ringMarker, type RingSize } from '../..
 import styles from './Ring.module.css';
 
 /**
+ * The tokens the two arcs are drawn in (Ring.module.css, .first and .second), for a key that names them by a chip of
+ * the same colour.
+ */
+export const RING_FILL = {
+  first: 'var(--ring-fill-teal)',
+  second: 'var(--ring-fill-gold)',
+} as const;
+
+/**
  * A ratio or a level as a ring (ADR: The glass look, the addendum on the
  * operator's look): a track, the value's arc from twelve o'clock, and a second
  * arc inside it when a second series is read against the same whole. The

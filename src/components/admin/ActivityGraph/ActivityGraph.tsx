@@ -20,6 +20,7 @@ import { ActivityPlot } from '../ActivityPlot';
 import { ActivityTotals } from '../ActivityTotals';
 import { ActivityPathTiles } from '../ActivityPathTiles';
 import { ActivityDaysTable } from '../ActivityDaysTable';
+import { SeriesKey } from '../SeriesKey';
 
 /**
  * The chart, the totals and the top paths; the arithmetic is in src/lib/activity.ts.
@@ -59,14 +60,15 @@ export function ActivityGraph({ report, who }: { report: ActivityReport; who: Ac
         ))}
       </p>
       {view === 'kind' && bands.length > 1 && (
-        <ul className={chartStyles.legend} data-testid="activity-legend">
-          {bands.map((band) => (
-            <li key={band.kind}>
-              <span className={`${chartStyles.swatch} ${kindTone(band.kind)}`} aria-hidden="true" />
-              {KIND_NAMES[band.kind]}
-            </li>
-          ))}
-        </ul>
+        <SeriesKey
+          className={chartStyles.legend}
+          testId="activity-legend"
+          entries={bands.map((band) => ({
+            id: band.kind,
+            name: KIND_NAMES[band.kind],
+            tone: kindTone(band.kind),
+          }))}
+        />
       )}
       <p className={styles.chartCaption} data-testid="activity-axis-name">
         Visitor-days per day

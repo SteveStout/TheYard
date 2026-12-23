@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cellHook, dayPanel, DRIVE_COLOUR, driveColour, type CloudDayTile } from './boxDisks';
 import { LIVE_BOX } from './boxLive';
+import { NOT_DRAWN } from '../seriesKey';
 import { gaugeLabels } from '../cloudGauge';
 import { railGlance } from '../cloud';
 import { nowLabel } from '../cloudChart';
@@ -52,12 +53,12 @@ describe('the disks at the front of the box card', () => {
     expect(panel.lines[1].path).toBe(`M 150.0 ${LIVE_BOX.height}.0 L 300.0 0.0`);
   });
 
-  it('gives each drive its one colour, its figure on the title line and its long label in the key, a drive not drawn saying why', () => {
+  it('gives each drawn drive its one colour, its figure on the title line and its long label in the key, a drive not drawn an open grey chip and why', () => {
     const panel = dayPanel(drives);
     expect(panel.lines.map((l) => [l.id, l.colour])).toEqual([['root', DRIVE_COLOUR.root]]);
-    expect(panel.figureEntries?.map((e) => [e.id, e.name, e.colour])).toEqual([
-      ['root', '/ 42.3 %', DRIVE_COLOUR.root],
-      ['media', 'media drive not reported', DRIVE_COLOUR.media],
+    expect(panel.figureEntries?.map((e) => [e.id, e.name, e.colour, e.shape])).toEqual([
+      ['root', '/ 42.3 %', DRIVE_COLOUR.root, undefined],
+      ['media', 'media drive not reported', NOT_DRAWN.colour, 'open'],
     ]);
     expect(panel.keyEntries?.map((e) => e.name)).toEqual([
       '/ (RAID 0, 6 disks, 2.7 TiB)',
