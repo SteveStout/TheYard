@@ -114,6 +114,7 @@
 
   /* Motion */
   --transition-fast: 150ms ease;
+  --transition-slide: 500ms ease; /* a step of the blog grid's moving slides */
 }
 
 /* #region glass-fallbacks */

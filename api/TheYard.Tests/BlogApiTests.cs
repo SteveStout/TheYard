@@ -163,6 +163,18 @@ public sealed class BlogApiTests(BlogApiTests.SeededHost host) : IClassFixture<B
     // #endregion blog-api-cache
 
     [Fact]
+    public async Task A_card_on_the_list_names_every_slide_s_320_px_cut_the_cover_first()
+    {
+        var first = (await Json("/api/blog/posts")).GetProperty("cards")[0];
+        var thumbs = first.GetProperty("slide_thumbs").EnumerateArray().Select(t => t.GetString()!).ToList();
+        Assert.Equal(first.GetProperty("slides").GetInt32(), thumbs.Count);
+        Assert.Equal(11, thumbs.Count);
+        Assert.All(thumbs, t => Assert.Matches("^/blog/images/[0-9a-f]{16}-320\\.webp$", t));
+        Assert.Equal(first.GetProperty("cover").GetProperty("thumb_url").GetString(), thumbs[0]);
+        Assert.Equal(thumbs.Count, thumbs.Distinct().Count());
+    }
+
+    [Fact]
     public async Task The_first_page_of_the_list_is_under_six_kilobytes_in_brotli()
     {
         using var answer = await host.CreateClient().GetAsync("/api/blog/posts?sort=new");

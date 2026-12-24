@@ -29,6 +29,7 @@ const post = (slug: string, published_at: string, reads: number, reads7d: number
   published_at,
   cover: null,
   slides: 0,
+  slide_thumbs: [],
   reading_minutes: 1,
   topics: [],
   keywords: [],

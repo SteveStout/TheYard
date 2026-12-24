@@ -1,0 +1,27 @@
+/**
+ * Does:      Lays out the Every post grid by the width of the box it is in, as the Inventory grid is: one card across,
+ *            two from 560 px, three from 860 px, 20 px apart, each card in a row as tall as the row.
+ * Does not:  Style a card (BlogSlideCard.module.css does).
+ * Used by:   BlogEveryPost.tsx.
+ */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-5);
+  margin-top: var(--space-3);
+}
+
+/* Container queries, not media queries: these numbers are the width of the box the cards are in, the same two the
+   Inventory grid steps at, so a 1024 window draws three across in both. */
+@container (min-width: 560px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 860px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

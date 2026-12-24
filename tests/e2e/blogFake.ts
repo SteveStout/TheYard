@@ -87,7 +87,8 @@ function images(post: MadePost) {
 }
 
 function card(post: MadePost, matched: string[] = []) {
-  const first = images(post)[0];
+  const all = images(post);
+  const first = all[0];
   return {
     slug: post.slug,
     title: post.title,
@@ -97,6 +98,8 @@ function card(post: MadePost, matched: string[] = []) {
       ? { url: first.url, thumb_url: first.thumb_url, width: first.width, height: first.height }
       : null,
     slides: post.slides,
+    // Every slide's thumbnail, the cover first, as the list names them for the grid's moving slides.
+    slide_thumbs: all.map((image) => image.thumb_url),
     reading_minutes: 3,
     topics: post.topics,
     keywords: post.keywords,
