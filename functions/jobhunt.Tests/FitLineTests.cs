@@ -237,6 +237,111 @@ public sealed class FitLineTests
         Assert.Contains("fit: A-v6 1 full 1 fallback", result.Line, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("A-v5")]
+    [InlineData("P-v4")]
+    public void A_domain_search_row_takes_the_phrases_its_company_s_other_lead_carries_for_the_same_posting(string version)
+    {
+        var sibling = Lead(version, b => b.ContactEmail = null);
+        var row = DomainSearchRow(version);
+
+        var (verdict, email, _) = Check(CampaignCheck.Borrow(row, [sibling, row], Posting));
+
+        Assert.True(verdict.Allowed, verdict.Reason);
+        Assert.True(email!.FullFit);
+        Assert.Contains("You're asking for .NET and Azure, and I did both", email.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_pass_counts_a_borrowed_pair_as_a_full_line()
+    {
+        // The leaders lane's row read the posting and has no address yet; the domain search's row found the address.
+        var sibling = Lead("A-v5", b => b.ContactEmail = null);
+        var row = DomainSearchRow("A-v5");
+        string root = Path.Combine(Path.GetTempPath(), "fitline-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, MergePaths.Master), "\"Count\",Person,Company,Communication,Date,Phone/Email,Notes\r\n");
+        var db = new CampaignSendTests.MemoryCampaign([sibling, row]);
+        var send = new CampaignSend(db, db, new CampaignSendTests.CountingSender(), new FolderMergeStore(root), new FixedTime(Eight))
+        {
+            Spacing = TimeSpan.Zero,
+            Postings = new Texts(new Dictionary<string, string> { [row.PostingUrl!] = Posting }),
+        };
+
+        var result = await send.RunAsync(CampaignMode.Shadow, CancellationToken.None);
+
+        Assert.Contains("fit: A-v7 1 full 0 fallback", result.Line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_row_with_stored_posting_text_and_no_phrases_gets_none_invented()
+    {
+        var row = DomainSearchRow("A-v5");
+
+        var borrowed = CampaignCheck.Borrow(row, [row], Posting);
+        var (_, email, _) = Check(borrowed);
+
+        Assert.Same(row, borrowed);
+        Assert.False(email!.FullFit);
+        Assert.Contains(FitLine.Fallbacks[ProofKey.Platform], email.Text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("technical leadership", "React", null, null)]
+    [InlineData(".NET", "Kubernetes", null, null)]
+    [InlineData(".NET", "Azure", "https://boards.example.com/acme/2", null)]
+    [InlineData(".NET", "Azure", null, "other.example.com")]
+    public void A_pair_that_fails_or_belongs_to_another_posting_or_company_is_not_borrowed(string one, string two, string? url, string? key)
+    {
+        var sibling = Lead("A-v5", b =>
+        {
+            b.ContactEmail = null;
+            b.AskFor1 = one;
+            b.AskFor2 = two;
+            b.PostingUrl = url ?? b.PostingUrl;
+            b.Company = b.Company with { Key = key ?? b.Company.Key };
+        });
+        var row = DomainSearchRow("A-v5");
+
+        var (_, email, _) = Check(CampaignCheck.Borrow(row, [sibling, row], Posting + "<p>Kubernetes and technical leadership.</p>"));
+
+        Assert.False(email!.FullFit);
+    }
+
+    [Fact]
+    public void A_row_that_carries_its_own_pair_keeps_it()
+    {
+        var sibling = Lead("A-v5", b => b.ContactEmail = null);
+        var row = DomainSearchRow("A-v5", b => { b.AskFor1 = "technical leadership"; b.AskFor2 = "React"; });
+
+        Assert.Same(row, CampaignCheck.Borrow(row, [sibling, row], Posting));
+    }
+
+    [Fact]
+    public void The_newest_sibling_s_passing_pair_is_the_one_borrowed()
+    {
+        var older = Lead("A-v5", b => { b.ContactEmail = null; b.AskFor1 = "React"; b.AskFor2 = "Azure"; b.CreatedAt = Eight.AddDays(-5); });
+        var newer = Lead("A-v5", b => { b.ContactEmail = null; b.CreatedAt = Eight.AddDays(-3); });
+        var row = DomainSearchRow("A-v5");
+
+        var borrowed = CampaignCheck.Borrow(row, [older, newer, row], Posting);
+
+        Assert.Equal((".NET", "Azure"), (borrowed.AskFor1, borrowed.AskFor2));
+    }
+
+    // A row the domain search wrote (LeaderSearch): the same company and posting as Lead's, a found leader's address, no phrases.
+    private static LeadRecord DomainSearchRow(string version, Action<LeadRecordBuilder>? edit = null) => Lead(version, b =>
+    {
+        b.AskFor1 = null;
+        b.AskFor2 = null;
+        b.FirstName = "Sam";
+        b.ContactName = "Sam Ortiz";
+        b.ContactEmail = "sam@acmedental.com";
+        b.EmailSource = "https://acmedental.com/about";
+        b.CreatedBy = version.StartsWith('P') ? PostedFeed.RunFor(LeaderSearch.Lane, emailFirst: true) : TrackAFeed.RunFor(LeaderSearch.Lane);
+        edit?.Invoke(b);
+    });
+
     private static string[] Paragraphs(string version)
     {
         var template = CampaignTemplate.All.Single(t => t.Id + "-" + t.Version == version);
