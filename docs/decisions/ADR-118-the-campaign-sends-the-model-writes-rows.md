@@ -570,3 +570,15 @@ From this version:
 
 - [`functions/JobHunt.Application/Features/Campaign/CampaignCheck.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/CampaignCheck.cs) - the borrow
 - [`functions/JobHunt.Application/Features/Campaign/CampaignSend.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/CampaignSend.cs) - where the send asks for it
+
+## Addendum, 2026-12-23 (1.0.5.402): a home page behind a redirect to plain http is read over https
+
+What stopped being true: that a home page `WhatTheyDoFill` and the night's career page scan ask for is read whenever it answers. `PublicPageReader` asks through the handler's own redirects, and the handler never follows a redirect from https to plain http, so a site whose bare name answers 301 to its http www. name (which answers 301 to its https www. name) counted as no page. Read on 23 December (J:\mentor\heal-whattheydo-nopage1223\DONE-HEAL-WHATTHEYDO-NOPAGE1223.md), four of the 23 waiting rows' home pages got no page: one was that redirect, and three answered 403 to a plain browser User-Agent too, from Cloudflare (one a "Just a moment" challenge). Those three are walls and stay as they are: the reader never works around a bot wall, and it sends no other User-Agent for them.
+
+From this version a 3xx answer whose Location is plain http on its default port is asked again at the same address over https, at most `PublicPageReader.MostUpgrades` (3) times inside the same page cap, and then counts as no page. Plain http is never asked; a redirect to another port, any other answer and a redirect the handler follows itself are read as before. `HomePageClause` and `WhatTheyDoRule` are unchanged: the page that now reads is still held to every guard, and the 23 December one is refused by them ("the description does not open with the company's name"), so its row keeps waiting.
+
+`PublicPageReaderTests` holds it at the port with a fake handler: the upgrade and its path, a relative http hop, a loop ending at the cap with no http asked, another port and an https redirect left alone, and a 403 wall staying no page.
+
+### Files
+
+- [`functions/JobHunt.Infrastructure/Features/Campaign/PublicPageReader.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Infrastructure/Features/Campaign/PublicPageReader.cs) - the upgrade
