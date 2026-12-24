@@ -110,9 +110,10 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         foreach (var lead in open)
         {
             bool posted = PostedFeed.IsPosted(lead.CreatedBy) && lead.AppliedAt is null;
+            string? text = lead.PostingUrl is { } url ? texts.GetValueOrDefault(url) : null;
             var (verdict, email, block) = posted && Posted == CampaignMode.Off ? (CampaignVerdict.Hold(PostedFeed.SwitchOff), null, false)
-                : CampaignCheck.Run(lead, TrackAFeed.IsGeneralMailbox(lead.ContactEmail) ? sends : personSends, doNotApply, master, today, now, followUps,
-                    lead.PostingUrl is { } url ? texts.GetValueOrDefault(url) : null, NoRoleFirstTouch(lead, NoRoleEmail, hiring));
+                : CampaignCheck.Run(CampaignCheck.Borrow(lead, open, text), TrackAFeed.IsGeneralMailbox(lead.ContactEmail) ? sends : personSends, doNotApply, master, today, now, followUps,
+                    text, NoRoleFirstTouch(lead, NoRoleEmail, hiring));
             if (!verdict.Allowed)
             {
                 string reason = SecondTouch.Key(verdict.Reason);

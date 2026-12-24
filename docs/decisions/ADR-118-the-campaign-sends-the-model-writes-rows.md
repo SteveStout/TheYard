@@ -553,3 +553,20 @@ From this version:
 - [`functions/JobHunt.Domain/Features/Campaign/AuditSplit.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Domain/Features/Campaign/AuditSplit.cs) - the split
 - [`functions/JobHunt.Application/Features/Campaign/Templates/C-v1.md`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/Templates/C-v1.md) - Template C v1
 - [`functions/JobHunt.Application/Features/Campaign/CampaignCheck.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/CampaignCheck.cs) - the cap and B v2 in its place
+
+## Addendum, 2026-12-23 (1.0.5.401): a row with no phrases takes its company's other lead's pair for the same posting
+
+What stopped being true: that a first touch's fit line reads only the two phrases on its own row. Read on 23 December (J:\mentor\phrases1221\COUNT-PHRASES1221.md), 13 of the 74 open Track A leads carried both phrases and none of the 40 fit-template first touches sent from 10 to 23 December opened "You're asking for". The domain search reads no posting, so its rows never carry phrases, while the leaders lane's row for the same posting may already hold a pair it read there. This is the repair the addendum on the fit line's room named, under Steve's approval of the fit line on 9 December ("the new method is good") and of the cap and proof lines on 20 December ("I approve all of these"); it adds no word: the phrases come only from the closed list `FitLine.ResumeTerms` already holds.
+
+From this version:
+
+1. **The borrow.** `CampaignCheck.Borrow` runs before each lead's rules in the send. A lead with no pair, and a posting link, takes the pair of another open lead at the same company key with the same posting link, the newest first, only when `FitLine.Build` gives that pair the full line against the posting's stored text. The row in the database is not changed; the email is rendered with the pair, and the pass line's `fit:` part counts it as any full line.
+2. **No other source.** A lead with no such sibling keeps its blanks and renders the fallback, even when its posting's text is stored: code never reads phrases out of a posting. A lead that carries a pair of its own keeps it, passing or not.
+3. **The leaders lane** (J:\dispatch\leaders, outside this repository): its instructions name the closed list word for word, say both or neither and name "technical leadership" as off the list; `leaders.py` drops a pair with a word off it before the row is written, says so on its WRITTEN line, and `count` prints how many of the day's rows carry both and how many pairs were dropped.
+
+`FitLineTests` holds the borrow for a domain-search Track A and posted row, the pass line's count, and every case that must not borrow: no sibling, a pair that fails, another posting, another company, a row's own pair.
+
+### Files
+
+- [`functions/JobHunt.Application/Features/Campaign/CampaignCheck.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/CampaignCheck.cs) - the borrow
+- [`functions/JobHunt.Application/Features/Campaign/CampaignSend.cs`](https://github.com/SteveStout/TheYard/blob/main/functions/JobHunt.Application/Features/Campaign/CampaignSend.cs) - where the send asks for it

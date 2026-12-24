@@ -9,6 +9,18 @@ namespace JobHunt.Application.Features.Campaign;
 /// </summary>
 public static class CampaignCheck
 {
+    /// <summary>
+    /// A lead with no pair of phrases takes the pair another lead at the same company carries for the same posting, when that
+    /// pair passes the fit line's guards against the posting's stored text, the newest such lead first: the domain search
+    /// reads no posting, and the leaders lane's row for the same posting already read it. No other source: with no such lead
+    /// the row keeps its blanks and renders the fallback. A row that carries a pair of its own keeps it.
+    /// </summary>
+    public static LeadRecord Borrow(LeadRecord lead, IEnumerable<LeadRecord> others, string? postingText) =>
+        (!string.IsNullOrWhiteSpace(lead.AskFor1) && !string.IsNullOrWhiteSpace(lead.AskFor2)) || lead.PostingUrl is not { Length: > 0 } url ? lead
+        : others.Where(o => o.Id != lead.Id && string.Equals(o.Company.Key, lead.Company.Key, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(o.PostingUrl, url, StringComparison.Ordinal) && FitLine.Build(o.AskFor1, o.AskFor2, null, postingText).Full)
+            .OrderByDescending(o => o.CreatedAt).Select(o => lead with { AskFor1 = o.AskFor1, AskFor2 = o.AskFor2 }).FirstOrDefault() ?? lead;
+
     /// <summary>The rules for one lead in order (ADR-118): the verdict, the rendered email when it passes, and whether a hold marks the row.</summary>
     public static (CampaignVerdict Verdict, RenderedEmail? Email, bool Block) Run(
         LeadRecord lead, IReadOnlyList<PastSend> sends, IReadOnlyList<DoNotApply> doNotApply, IReadOnlyList<string[]> master, DateOnly today, DateTimeOffset now, FollowUps followUps,
