@@ -32,6 +32,8 @@ export type BlogCard = {
   published_at: string;
   cover: BlogCover | null;
   slides: number;
+  /** Every slide's 320 px thumbnail in order, the cover first: the deck a grid card steps through. */
+  slide_thumbs: string[];
   reading_minutes: number;
   topics: string[];
   keywords: string[];

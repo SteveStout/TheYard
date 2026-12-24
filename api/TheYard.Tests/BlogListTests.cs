@@ -158,6 +158,23 @@ public sealed class BlogListTests : IDisposable
     [Theory]
     [InlineData("memory")]
     [InlineData("sqlite")]
+    public async Task A_card_names_every_slide_in_order_the_cover_first(string kind)
+    {
+        var store = await SeededAsync(kind);
+        var page = await store.ListAsync(Filter(), TestVocabulary.Starter, Now, CancellationToken.None);
+        Assert.Contains(page.Cards, c => c.SlideUrls.Count > 1);
+        foreach (var card in page.Cards)
+        {
+            var entry = Fixture.Single(e => e.Post.Slug == card.Slug);
+            Assert.Equal(entry.Post.Images.OrderBy(i => i.Position).Select(i => i.Url), card.SlideUrls);
+            Assert.Equal(card.Slides, card.SlideUrls.Count);
+            Assert.Equal(card.Cover?.Url, card.SlideUrls.FirstOrDefault());
+        }
+    }
+
+    [Theory]
+    [InlineData("memory")]
+    [InlineData("sqlite")]
     public async Task A_search_says_where_each_post_matched(string kind)
     {
         var store = await SeededAsync(kind);

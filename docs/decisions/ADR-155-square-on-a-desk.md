@@ -91,3 +91,22 @@ What holds it: `tests/e2e/side-fill.spec.ts` (on both pages at 1280, 1440, 1568 
 - [`src/styles/sales.css`](https://github.com/SteveStout/TheYard/blob/main/src/styles/sales.css) - `op-side-fill`, the box and its whole lines
 - [`src/components/landing/Landing/Landing.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/Landing/Landing.module.css) and [`src/components/review/ReviewVerdict/ReviewVerdict.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewVerdict/ReviewVerdict.module.css) - each page's share of the spare height
 - [`tests/e2e/side-fill.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/side-fill.spec.ts) and [`src/lib/voices.test.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/voices.test.ts) - what holds it
+
+## Addendum, 2026-12-24 (1.0.5.404): the blog's Every post is a grid
+
+Steve, 23 December 2026 at 18:07 CST, of the mockup that draws the blog's Every post as a grid of cards whose slides move: "this looks great code!"
+
+What stopped being true: decision 4's "the posts move into the full part, one card across the page". From this version the posts after the latest are a grid in the full part, laid out by the width of the box they are in, as the Inventory grid is: one card across under 560 px, two from 560, three from 860, 20 px apart (`--space-5`), so a 1024 window draws three across in both. Each card is the post's whole slide across its top at the slide's own shape (1600 to 2002), a progress line, the title, the summary in two lines, and the date, reading time, slide count, reads from 100 up and Read the post on the card's bottom line. A grid card draws no tags: the filter bar and the latest post keep them. While a search is on the summary is whole, the search's words are marked in the title and the summary, and the line saying what matched stays under it. A post with no cover is a card of words alone.
+
+Decision 2's exemption holds: a list may end on a short row, so a filter that leaves two posts in Every post leaves one card with two open columns beside it. The grid still runs the full part's edges, so the Latest post section and the grid share their left and right lines at every width. The latest post, the related posts under a post and the home page's band keep the short card (`BlogMini`) as it was.
+
+What holds it: `blog-grid.spec.ts` (three across at 1440 and 1024, two at 768, one at 390, each picture 1600 to 2002, no tags, a search keeping what matched and the whole summary, two lines without one), `square.spec.ts` (the full part's edges), `blog-filters.spec.ts` (the cards counted by their `blog-mini` hook) and `axe.spec.ts` (the grid at 1440 and 390).
+
+```live path=tests/e2e/blog-grid.spec.ts region=blog-grid
+```
+
+### Files
+
+- [`src/components/blog/BlogEveryPost/BlogEveryPost.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/BlogEveryPost/BlogEveryPost.tsx) and [`BlogEveryPost.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/BlogEveryPost/BlogEveryPost.module.css) - the section, its button and the grid's two container steps
+- [`src/components/blog/BlogSlideCard/BlogSlideCard.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/BlogSlideCard/BlogSlideCard.tsx) and [`BlogSlideCard.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/blog/BlogSlideCard/BlogSlideCard.module.css) - one card
+- [`tests/e2e/blog-grid.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/blog-grid.spec.ts) - what holds it

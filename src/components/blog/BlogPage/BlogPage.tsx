@@ -2,9 +2,9 @@
  * Does:      Draws the blog at ?view=blog in the review route's look (ADR: Every LinkedIn post is also a blog post, and
  *            its addendum on the read model; ADR-142, the addendum on the landing views): the shared page head, its side
  *            the author card over the most read this week and where readers came from; on the list the filter bar beside
- *            it, then "01 Latest post" in full and "02 Every post" as short cards, a page more at a time, in the head's
- *            full part (ADR: Square on a desk), then 03 Keep going and the close as 04; on a post its own title as the
- *            h1, its summary, its panel (the cover, what is in it, All posts), "01 The full post" the content area's
+ *            it, then "01 Latest post" in full and "02 Every post" as a grid of moving slides (BlogEveryPost), a page
+ *            more at a time, in the head's full part (ADR: Square on a desk), then 03 Keep going and the close as 04; on
+ *            a post its own title as the h1, its summary, its panel (the cover, what is in it, All posts), "01 The full post" the content area's
  *            width, the posts around it, 02 Keep going (three doors onward, in place of Where next) and the close as 03
  *            (its Talk about a role opening the booking sheet). Every filter change
  *            goes through the address, so a view can be linked.
@@ -35,6 +35,7 @@ import { AuthorCard } from '../../shared/AuthorCard';
 import { PageHead } from '../../shared/PageHead';
 import { SectionHead } from '../../shared/SectionHead';
 import { KeepGoing } from '../../shared/KeepGoing';
+import { BlogEveryPost } from '../BlogEveryPost';
 import { BlogFilters, type FilterChange } from '../BlogFilters';
 import { BlogMini } from '../BlogMini';
 import { BlogPostCard } from '../BlogPostCard';
@@ -101,7 +102,8 @@ export function BlogPage({
     slug === null
       ? change({ ...filter, keyword, q: '' }, 'choose')
       : onOpen(null, filterToParams({ ...NO_FILTER, keyword }).toString());
-  const openSlides = (posted: string) => onOpen(posted, 'slide=1');
+  // A post's slides open at the one a card shows: the cover, or the slide a grid card has stepped to.
+  const openSlides = (posted: string, position = 1) => onOpen(posted, `slide=${position}`);
   const turnSlide = (position: number | null) =>
     slug !== null
       ? onMove(position === null ? '' : `slide=${position}`, 'replace')
@@ -192,36 +194,26 @@ export function BlogPage({
                   </div>
                 </section>
               )}
-              {(slug === null ? rest.length > 0 : full.post !== null) && (
-                <section
-                  aria-labelledby={slug === null ? 'blog-every-title' : 'blog-full-title'}
-                  data-mock="section"
-                >
-                  {slug === null ? (
-                    <SectionHead id="blog-every-title" number="02" title="Every post" />
-                  ) : (
-                    <SectionHead id="blog-full-title" number="01" title="The full post" />
-                  )}
+              {slug === null && rest.length > 0 && (
+                <BlogEveryPost
+                  cards={rest}
+                  terms={terms}
+                  onOpen={(posted) => onOpen(posted)}
+                  onOpenSlides={openSlides}
+                />
+              )}
+              {slug !== null && full.post && (
+                <section aria-labelledby="blog-full-title" data-mock="section">
+                  <SectionHead id="blog-full-title" number="01" title="The full post" />
                   <div className={styles.cards}>
-                    {rest.map((card) => (
-                      <BlogMini
-                        key={card.slug}
-                        post={card}
-                        onOpen={(posted) => onOpen(posted)}
-                        onOpenSlides={openSlides}
-                        {...cardProps}
-                      />
-                    ))}
-                    {slug !== null && full.post && (
-                      <BlogPostCard
-                        key={full.post.slug}
-                        post={full.post}
-                        open
-                        slide={slide}
-                        onSlide={turnSlide}
-                        {...cardProps}
-                      />
-                    )}
+                    <BlogPostCard
+                      key={full.post.slug}
+                      post={full.post}
+                      open
+                      slide={slide}
+                      onSlide={turnSlide}
+                      {...cardProps}
+                    />
                   </div>
                 </section>
               )}

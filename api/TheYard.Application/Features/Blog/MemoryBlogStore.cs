@@ -229,8 +229,10 @@ public sealed class MemoryBlogStore(string reason) : IBlogStore
     private BlogCard Card(BlogPost p, BlogVocabulary vocabulary, DateTimeOffset now, IReadOnlyList<string> why)
     {
         var reads = _reads.Where(r => r.PostId == p.Id && !r.IsBot).ToList();
-        return new BlogCard(p.Id, p.Slug, p.Title, p.Summary, p.PublishedAt, p.Images.OrderBy(i => i.Position).FirstOrDefault(), p.Images.Count,
-            _derived.GetValueOrDefault(p.Id)?.ReadingMinutes ?? 1, vocabulary.TopicsAmong(TagsOf(p)), vocabulary.KeywordsAmong(TagsOf(p)), reads.Count, reads.Count(r => r.At > now.AddDays(-7)), why);
+        var slides = p.Images.OrderBy(i => i.Position).ToList();
+        return new BlogCard(p.Id, p.Slug, p.Title, p.Summary, p.PublishedAt, slides.FirstOrDefault(), slides.Count,
+            _derived.GetValueOrDefault(p.Id)?.ReadingMinutes ?? 1, vocabulary.TopicsAmong(TagsOf(p)), vocabulary.KeywordsAmong(TagsOf(p)), reads.Count, reads.Count(r => r.At > now.AddDays(-7)), why,
+            [.. slides.Select(i => i.Url)]);
     }
 
     private Task<T> Locked<T>(Func<T> read)

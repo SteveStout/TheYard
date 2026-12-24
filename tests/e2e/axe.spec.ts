@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openTheYard, openSection, openWithTheRail } from './app';
 import { signIn } from './signIn';
+import { answerBlog, made } from './blogFake';
 import { CLOUD_RESOURCES } from '../../src/lib/workbench';
 import { REACHED_KEY } from '../../src/lib/reviewProgress';
 
@@ -181,6 +182,32 @@ test.describe('WCAG 2.1 AA, on every view', () => {
       await section.scrollIntoViewIfNeeded();
       await expect(section.locator('[data-mock="strength"]')).toHaveCount(10);
       await expect(section).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+  }
+
+  // The blog's Every post grid (ADR-155's addendum on the grid): its cards, their picture buttons, the progress lines
+  // and the Pause slides button, on the faked posts so the scan sees nine cards whatever the local store holds.
+  for (const width of [1440, 390]) {
+    test(`the blog's Every post grid at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      // With the slides moving, so the scan sees the Pause slides button too.
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      // Not a data-saving browser either, which openTheYard stands in to keep the prefetch off.
+      await page.addInitScript(() => {
+        (window as unknown as { __yardPrefetch?: boolean }).__yardPrefetch = true;
+      });
+      await answerBlog(
+        page,
+        Array.from({ length: 12 }, (_, n) =>
+          made(`an-axe-post-${n + 1}`, `A post for the scan ${n + 1}`, 1 + n)
+        )
+      );
+      await openTheYard(page, '/?view=blog');
+      const grid = page.locator('[data-mock="every-grid"]');
+      await expect(grid.locator('[data-mock="card"]')).toHaveCount(9);
+      await grid.scrollIntoViewIfNeeded();
+      await expect(page.locator('[data-mock="pause"]')).toBeVisible();
       expect(await violations(page)).toEqual([]);
     });
   }

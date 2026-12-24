@@ -27,13 +27,14 @@ public static class BlogWire
     /// <param name="PublishedAt">When LinkedIn first had it.</param>
     /// <param name="Cover">Its first slide, as the card draws it; null for none.</param>
     /// <param name="Slides">How many slides it has.</param>
+    /// <param name="SlideThumbs">Every slide's 320 px thumbnail in order, the cover first, which the grid card steps through.</param>
     /// <param name="ReadingMinutes">Its words over 230, rounded up.</param>
     /// <param name="Topics">Its topics' keys.</param>
     /// <param name="Keywords">Its keywords' keys.</param>
     /// <param name="Reads">Every read, bots left out.</param>
     /// <param name="Reads7d">The last seven days' reads.</param>
     /// <param name="Matched">Where a search landed; empty when not searching.</param>
-    public sealed record Card(string Slug, string Title, string Summary, DateTimeOffset PublishedAt, Cover? Cover, int Slides, int ReadingMinutes, IReadOnlyList<string> Topics, IReadOnlyList<string> Keywords, int Reads, int Reads7d, IReadOnlyList<string> Matched);
+    public sealed record Card(string Slug, string Title, string Summary, DateTimeOffset PublishedAt, Cover? Cover, int Slides, IReadOnlyList<string> SlideThumbs, int ReadingMinutes, IReadOnlyList<string> Topics, IReadOnlyList<string> Keywords, int Reads, int Reads7d, IReadOnlyList<string> Matched);
 
     /// <summary>A card's cover: the first slide's thumbnail and its size, decorative on the card, so no alt text rides along.</summary>
     /// <param name="Url">The full slide.</param>
@@ -88,7 +89,7 @@ public static class BlogWire
     public static Card Of(BlogCard card) =>
         new(card.Slug, card.Title, card.Summary, card.PublishedAt,
             card.Cover is { } c ? new Cover(c.Url, BlogImageNames.ThumbOf(c.Url), c.Width, c.Height) : null,
-            card.Slides, card.ReadingMinutes, card.Topics, card.Keywords, card.Reads, card.Reads7d, card.Matched);
+            card.Slides, [.. card.SlideUrls.Select(BlogImageNames.ThumbOf)], card.ReadingMinutes, card.Topics, card.Keywords, card.Reads, card.Reads7d, card.Matched);
 
     /// <summary>A post's page on the wire.</summary>
     /// <param name="page">The page the store answered.</param>

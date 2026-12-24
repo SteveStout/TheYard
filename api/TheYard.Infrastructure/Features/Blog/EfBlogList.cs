@@ -175,7 +175,7 @@ internal static class EfBlogList
         return db.Set<PostWordRow>().Where(w => string.Compare(w.Word, term) >= 0 && string.Compare(w.Word, upper) < 0);
     }
 
-    /// <summary>The page's cards: the posts' own columns, their slides, topics and keywords, and their reads in one GROUP BY.</summary>
+    /// <summary>The page's cards: the posts' own columns, their slides in order, topics and keywords, and their reads in one GROUP BY.</summary>
     private static async Task<IReadOnlyList<BlogCard>> CardsAsync(YardDbContext db, IReadOnlyList<int> asked, BlogVocabulary vocabulary, DateTimeOffset now, Dictionary<int, SearchScore>? scores, CancellationToken cancellation)
     {
         var ids = asked.Distinct().ToList();
@@ -190,13 +190,14 @@ internal static class EfBlogList
         return [.. ids.Select(id =>
         {
             var p = posts[id];
-            var cover = images[id].OrderBy(i => i.Position).FirstOrDefault();
+            var slides = images[id].OrderBy(i => i.Position).ToList();
+            var cover = slides.FirstOrDefault();
             var all = tags[id].Concat(keys[id]).ToList();
             var counted = reads.GetValueOrDefault(id);
             return new BlogCard(p.Id, p.Slug, p.Title, p.Summary, p.PublishedAt,
                 cover is null ? null : new BlogImage(cover.Position, cover.Url, cover.AltText, cover.Width, cover.Height),
-                images[id].Count(), p.ReadingMinutes ?? 1, vocabulary.TopicsAmong(all), vocabulary.KeywordsAmong(all),
-                counted?.Reads ?? 0, counted?.Week ?? 0, scores?.GetValueOrDefault(id)?.Why ?? []);
+                slides.Count, p.ReadingMinutes ?? 1, vocabulary.TopicsAmong(all), vocabulary.KeywordsAmong(all),
+                counted?.Reads ?? 0, counted?.Week ?? 0, scores?.GetValueOrDefault(id)?.Why ?? [], [.. slides.Select(i => i.Url)]);
         })];
     }
 }

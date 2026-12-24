@@ -1,0 +1,231 @@
+/**
+ * Does:      Draws one card of the blog's Every post grid: the whole slide on top, which steps through the post's
+ *            slides while the card is in view (two pictures at a time, the one showing and the next, so the last slide
+ *            steps on to the cover like any other) and opens the viewer at the slide showing; a progress line, one
+ *            mark a slide; the title as a link to the post, the summary in two lines (whole while a search is on, with
+ *            the search's words marked and the line saying what matched), and the date, reading time, slide count,
+ *            reads from 100 up and Read the post. The pointer or the keyboard on the card holds its slides. A post with
+ *            no cover is a card of words alone.
+ * Does not:  Time the steps (slideDeck.ts does, through the board useSlideBoard hands in), fetch anything, draw tags
+ *            (the filter bar and the latest post keep them) or report a slide read: the viewer does that when opened.
+ * Used by:   BlogEveryPost.tsx.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { postDate, readsLine, thumbSrcSet, type BlogCard } from '../../../lib/blog';
+import { matchLine, minutesLine } from '../../../lib/blogFilter';
+import { deckOf, GRID_SIZES } from '../../../lib/blogGrid';
+import type { DeckHandle, SlideBoard } from '../../../lib/slideDeck';
+import { useFirstSeen } from '../../../hooks/useFirstSeen';
+import { Marked } from '../BlogTags';
+import { PostTitleLink } from '../PostTitleLink';
+import styles from './BlogSlideCard.module.css';
+
+/** How long a step's half-second slide may take before it is drawn as done anyway. */
+const STEP_LIMIT_MS = 700;
+
+/** How long the next slide may take to arrive before the card shows it with no slide, so a slow picture never stops the deck. */
+const ARRIVE_LIMIT_MS = 3000;
+
+/** One slide of a card's track, at the grid's sizes; the cover's shape holds its room before it loads. */
+function SlidePicture({
+  src,
+  cover,
+  onLoad,
+  onError,
+}: {
+  src: string;
+  cover: BlogCard['cover'];
+  onLoad?: () => void;
+  onError?: () => void;
+}) {
+  return (
+    <img
+      src={src}
+      srcSet={thumbSrcSet(src) || undefined}
+      sizes={GRID_SIZES}
+      alt=""
+      width={cover?.width}
+      height={cover?.height}
+      loading="lazy"
+      decoding="async"
+      onLoad={onLoad}
+      onError={onError}
+    />
+  );
+}
+
+export function BlogSlideCard({
+  post,
+  order,
+  board,
+  onWake,
+  onOpen,
+  onOpenSlides,
+  terms = [],
+}: {
+  post: BlogCard;
+  /** The card's place in the grid, which staggers its steps from its neighbours'. */
+  order: number;
+  /** The grid's board, null while the slides do not move or before the first card is seen. */
+  board: SlideBoard | null;
+  /** Called when the card is first seen, so the grid loads its slides' code. */
+  onWake: () => void;
+  onOpen: (slug: string) => void;
+  /** Opens the post's slides at a position, from 1. */
+  onOpenSlides: (slug: string, position: number) => void;
+  terms?: readonly string[];
+}) {
+  const deck = deckOf(post);
+  const cover = post.cover;
+  const [watch, seen] = useFirstSeen<HTMLElement>();
+  // useFirstSeen says whether a quarter is in view; whether none of it is, which starts a deck over, is watched here.
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const [gone, setGone] = useState(true);
+  const holder = useCallback(
+    (node: HTMLElement | null) => {
+      watch(node);
+      setElement(node);
+    },
+    [watch]
+  );
+  useEffect(() => {
+    if (!element || !board || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setGone(!entry.isIntersecting), {
+      threshold: 0,
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element, board]);
+  const [at, setAt] = useState(0);
+  const [incoming, setIncoming] = useState<number | null>(null);
+  const [moving, setMoving] = useState(false);
+  const handle = useRef<DeckHandle | null>(null);
+  const limit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const settle = (slide: number) => {
+    clearTimeout(limit.current);
+    setAt(slide);
+    setIncoming(null);
+    setMoving(false);
+    handle.current?.settled();
+  };
+
+  useEffect(() => {
+    if (!board || deck.length < 2) return;
+    const made = board.add({
+      order,
+      count: deck.length,
+      show: (slide) => {
+        setIncoming(slide);
+        clearTimeout(limit.current);
+        limit.current = setTimeout(() => settle(slide), ARRIVE_LIMIT_MS);
+      },
+      rest: () => {
+        clearTimeout(limit.current);
+        setAt(0);
+        setIncoming(null);
+        setMoving(false);
+      },
+    });
+    handle.current = made;
+    return () => {
+      clearTimeout(limit.current);
+      made.drop();
+      handle.current = null;
+    };
+  }, [board, order, deck.length]);
+
+  useEffect(() => {
+    if (seen) onWake();
+    handle.current?.see(seen, gone);
+  }, [seen, gone, board, onWake]);
+
+  // The next slide is drawn: it slides in, and once it has, it is the one showing.
+  const arrived = () => {
+    if (incoming === null || moving) return;
+    setMoving(true);
+    const slide = incoming;
+    clearTimeout(limit.current);
+    limit.current = setTimeout(() => settle(slide), STEP_LIMIT_MS);
+  };
+
+  const showing = moving && incoming !== null ? incoming : at;
+  const hold = (held: boolean) => handle.current?.hold(held);
+  const matched = matchLine(post.matched);
+  const reads = readsLine(post.reads);
+  const searching = terms.length > 0;
+  return (
+    <article
+      ref={holder}
+      className={`${styles.card} op-glass op-tile`}
+      data-testid="blog-mini"
+      data-mock="card"
+      data-slide={showing + 1}
+      onMouseEnter={() => hold(true)}
+      onMouseLeave={() => hold(false)}
+      onFocus={() => hold(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) hold(false);
+      }}
+    >
+      {cover && deck.length > 0 && (
+        <>
+          <button
+            type="button"
+            className={styles.media}
+            onClick={() => onOpenSlides(post.slug, showing + 1)}
+            aria-label={`Open the slides of ${post.title}`}
+            data-mock="media"
+          >
+            <span
+              className={`${styles.track} ${moving ? styles.moving : ''}`}
+              onTransitionEnd={(event) => {
+                if (event.target === event.currentTarget && incoming !== null) settle(incoming);
+              }}
+            >
+              <SlidePicture key={at} src={deck[at]} cover={cover} />
+              {incoming !== null && (
+                <SlidePicture
+                  key={incoming}
+                  src={deck[incoming]}
+                  cover={cover}
+                  onLoad={arrived}
+                  onError={() => settle(incoming)}
+                />
+              )}
+            </span>
+          </button>
+          <div className={styles.progress} aria-hidden="true">
+            {deck.map((_, n) => (
+              <span key={n} className={n === showing ? styles.on : undefined} />
+            ))}
+          </div>
+        </>
+      )}
+      <div className={styles.text}>
+        <h3 className={styles.title}>
+          <PostTitleLink slug={post.slug} onOpen={onOpen}>
+            <Marked text={post.title} terms={terms} />
+          </PostTitleLink>
+        </h3>
+        <p className={`${styles.summary} ${searching ? '' : styles.clamped}`} data-mock="summary">
+          <Marked text={post.summary} terms={terms} />
+        </p>
+        {matched && (
+          <p className={styles.why} data-testid="blog-matched">
+            {matched}
+          </p>
+        )}
+        <p className={styles.foot}>
+          <time dateTime={post.published_at}>{postDate(post.published_at)}</time>
+          <span>{minutesLine(post.reading_minutes)}</span>
+          {post.slides > 0 && <span>{post.slides} slides</span>}
+          {reads && <span>{reads}</span>}
+          <button type="button" className={styles.read} onClick={() => onOpen(post.slug)}>
+            Read the post <span aria-hidden="true">→</span>
+          </button>
+        </p>
+      </div>
+    </article>
+  );
+}

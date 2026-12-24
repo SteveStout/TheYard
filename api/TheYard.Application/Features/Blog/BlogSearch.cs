@@ -29,7 +29,8 @@ public sealed record BlogFilter(string? Q, string? Topic, string? Keyword, strin
 /// <param name="Reads">Every read, bots left out.</param>
 /// <param name="Reads7d">Reads in the last seven days, bots left out.</param>
 /// <param name="Matched">Where a search landed (title, a keyword, a topic, summary, mentions in the text); empty when not searching.</param>
-public sealed record BlogCard(int Id, string Slug, string Title, string Summary, DateTimeOffset PublishedAt, BlogImage? Cover, int Slides, int ReadingMinutes, IReadOnlyList<string> Topics, IReadOnlyList<string> Keywords, int Reads, int Reads7d, IReadOnlyList<string> Matched);
+/// <param name="SlideUrls">Every slide's full picture in order, the cover first, for the grid card that steps through them.</param>
+public sealed record BlogCard(int Id, string Slug, string Title, string Summary, DateTimeOffset PublishedAt, BlogImage? Cover, int Slides, int ReadingMinutes, IReadOnlyList<string> Topics, IReadOnlyList<string> Keywords, int Reads, int Reads7d, IReadOnlyList<string> Matched, IReadOnlyList<string> SlideUrls);
 
 /// <summary>One chip or one choice of the filter bar, with how many posts it would leave.</summary>
 /// <param name="Key">What the address carries.</param>

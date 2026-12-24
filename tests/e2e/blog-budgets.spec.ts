@@ -233,4 +233,54 @@ test('the viewer has its slide on screen within 200 ms of the click', async ({ p
   });
   expect(await elapsed.jsonValue()).toBeLessThanOrEqual(200);
 });
+test('the grid asks for no slide of a card out of view, and at most two of a card in view, in 10 s on it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // Not a data-saving browser either, which openTheYard stands in to keep the prefetch off.
+  await page.addInitScript(() => {
+    (window as unknown as { __yardPrefetch?: boolean }).__yardPrefetch = true;
+  });
+  const posts = Array.from({ length: 12 }, (_, n) =>
+    made(`a-grid-post-${n + 1}`, `A grid post ${n + 1}`, 1 + n, { slides: 6 })
+  );
+  await answerBlog(page, posts);
+  // A slide past the cover, by its post: the cover is the list's own picture, the rest are what the motion asks for.
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    const slide = /[?&]thumb=(.+)-(\d+)$/.exec(request.url());
+    if (slide && Number(slide[2]) > 1) asked.push(slide[1]);
+  });
+  await openTheYard(page, '/?view=blog');
+  const cards = page.locator('[data-mock="every-grid"] [data-mock="card"]');
+  await expect(cards).toHaveCount(9);
+  await page.waitForTimeout(1_000);
+  expect(
+    asked.filter((slug) => slug !== posts[0].slug),
+    'before the grid is seen'
+  ).toEqual([]);
+  await cards.first().evaluate((card) => card.scrollIntoView({ block: 'start' }));
+  await page.waitForTimeout(10_000);
+  const where = await cards.evaluateAll((all) =>
+    all.map((card) => {
+      const box = card.getBoundingClientRect();
+      const link = card.querySelector<HTMLAnchorElement>('h3 a');
+      return {
+        slug: new URL(link?.href ?? location.href).searchParams.get('post') ?? '',
+        inView: box.bottom > 0 && box.top < innerHeight,
+      };
+    })
+  );
+  const count = (slug: string) => asked.filter((each) => each === slug).length;
+  for (const card of where.filter((each) => !each.inView))
+    expect(count(card.slug), `${card.slug}, out of view`).toBe(0);
+  const seen = where.filter((each) => each.inView);
+  expect(seen.length).toBeGreaterThan(0);
+  for (const card of seen) expect(count(card.slug), `${card.slug}, in view`).toBeLessThanOrEqual(2);
+  expect(
+    seen.some((card) => count(card.slug) > 0),
+    'a card in view stepped'
+  ).toBe(true);
+});
 // #endregion blog-budgets
