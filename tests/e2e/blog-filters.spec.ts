@@ -279,9 +279,11 @@ for (const width of [1440, 390]) {
     await answerBlog(page, POSTS);
     await openTheYard(page, '/?view=blog&topic=CAREER');
     await expect(page.getByTestId('blog-count')).toHaveText('Showing 8 of 12 posts');
+    // The post is named, not taken as the first card: until its own read answers, the lead post (A career note 1) is
+    // drawn as a card of the same kind (BlogPage), so the first card is a different post for that moment.
     await page
       .getByTestId('blog-mini')
-      .first()
+      .filter({ has: page.getByRole('heading', { name: 'A career note 2', exact: true }) })
       .getByRole('button', { name: /Read the post/ })
       .click();
     await expect(page).toHaveURL(/\?view=blog&post=a-career-note-2$/);
