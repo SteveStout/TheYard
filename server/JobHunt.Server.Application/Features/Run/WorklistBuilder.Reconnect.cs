@@ -5,18 +5,20 @@ public sealed partial class WorklistBuilder
 {
     /// <summary>
     /// Up to three message candidates from the reconnect file, behind every candidate the morning already has, so the accept
-    /// follow-ups and the Day 7 rows go first: none when the switch is off, on a weekend, or when the file is missing. A person
+    /// follow-ups and the Day 7 rows go first: none when the switch is off, on a weekend, or when the file is missing; the network
+    /// rows only while the switch file also says "reconnect-network: on". A person
     /// the tracker already names, one the messages gate holds, one in a campaign sequence, and a company with a reconnect in the
     /// last 30 days are passed over for the next person; the same gates run again on the row in FinishAsync.
     /// </summary>
     private async Task<IReadOnlyList<Candidate>> ReconnectAsync(DayReads reads, IReadOnlyList<SequencePerson> sequence, CancellationToken ct)
     {
-        if (!ReconnectFile.Sends(reads.Day) || !await share.ExistsAsync(ReconnectFile.SwitchPath, ct) || !ReconnectFile.On(await share.ReadAsync(ReconnectFile.SwitchPath, ct))
-            || !await share.ExistsAsync(ReconnectFile.Path, ct))
+        string? switches = await share.ExistsAsync(ReconnectFile.SwitchPath, ct) ? await share.ReadAsync(ReconnectFile.SwitchPath, ct) : null;
+        if (!ReconnectFile.Sends(reads.Day) || !ReconnectFile.On(switches) || !await share.ExistsAsync(ReconnectFile.Path, ct))
         {
             return [];
         }
-        var people = ReconnectFile.Parse(await share.ReadAsync(ReconnectFile.Path, ct));
+        bool network = ReconnectFile.NetworkOn(switches);
+        var people = ReconnectFile.Parse(await share.ReadAsync(ReconnectFile.Path, ct)).Where(person => network || person.Source != ReconnectFile.Network).ToList();
         string? Refuse(ReconnectPerson person) =>
             (reads.Gate.OnAnyRow(person.Person) ? "on the tracker already" : null)
             ?? reads.Gate.Blacklisted(person.Person, person.Company, person.Profile)

@@ -101,6 +101,68 @@ public sealed class ReconnectTests
         Assert.Equal("At Storee, I led a four-person team.", ReconnectFile.Fit("Senior Engineering Manager"));
     }
 
+    private const string NetworkOn = "# SWITCHES\n\n## Box switches\n\nreconnect: on\n\nreconnect-network: on\n";
+
+    private const string NetworkPool = "Person\tProfile\tTitle\tCompany\tWhy\tSource\tFirstSeen\tStatus\tOutWhy\tRole\tRank\tSearched\tVia\n"
+        + "Nia North\thttps://www.linkedin.com/in/nia-north/\tVP Engineering\tNorthwind Traders\t1st-degree VP Engineering (network search: vp engineering)\tnetwork\t2026-12-26\teligible\t\t\t2\t2026-12-26\tnetwork\n"
+        + "Cy Quill\thttps://www.linkedin.com/in/cy-quill/\tCTO\tQuill\t1st-degree CTO (network search: cto)\tnetwork\t2026-12-26\teligible\t\t\t3\t2026-12-26\tnetwork\n"
+        + "Em Quill\thttps://www.linkedin.com/in/em-quill/\tEngineering Manager\tQuill\t1st-degree Engineering Manager (network search: engineering manager)\tnetwork\t2026-12-26\teligible\t\t\t1\t2026-12-26\tnetwork\n"
+        + "Sal Staff\thttps://www.linkedin.com/in/sal-staff/\tStaff Engineer\tTailspin\tx\tnetwork\t2026-12-26\teligible\t\t\t4\t2026-12-26\tnetwork\n"
+        + "Dee Date\thttps://www.linkedin.com/in/dee-date/\tVP of Engineering\tAlder Health\ton the research list\tresearch\t2026-12-10\teligible\t\t\t2\t2026-12-10\tcompany\n"
+        + "Raj Ref\thttps://www.linkedin.com/in/raj-ref/\tDirector of Engineering\tFabrikam\t1st-degree (network search: director of engineering)\tnetwork\t2026-12-26\teligible\t\t\t1\t2026-12-26\tnetwork\n";
+
+    private static Morning Network(string? switches)
+    {
+        Morning morning = Seeded(switches);
+        morning.Share.Files[ReconnectFile.Path] = NetworkPool;
+        return morning;
+    }
+
+    [Fact]
+    public async Task Network_leaders_fill_the_shared_three_after_the_list_sources_one_a_company_rank_first_and_a_recent_company_waits()
+    {
+        Worklist list = await BuildAsync(Network(NetworkOn), Friday);
+
+        var reconnects = list.Rows.Where(row => row.Pair == ReconnectFile.Mark).ToList();
+        Assert.Equal(["Dee Date", "Em Quill", "Nia North"], reconnects.Select(row => row.Person));
+        Assert.StartsWith("nightly/reconnect-candidates.tsv, reconnect network: Engineering Manager at Quill", reconnects[1].Source, StringComparison.Ordinal);
+        Assert.DoesNotContain(list.Rows, row => row.Person is "Cy Quill" or "Sal Staff" or "Raj Ref");
+    }
+
+    [Theory]
+    [InlineData(On)]
+    [InlineData("# SWITCHES\n\nreconnect: on\n\nreconnect-network: off\n")]
+    public async Task Without_reconnect_network_on_the_network_rows_stay_home_and_the_rest_still_go(string switches)
+    {
+        Worklist list = await BuildAsync(Network(switches), Friday);
+
+        Assert.Equal(["Dee Date"], list.Rows.Where(row => row.Pair == ReconnectFile.Mark).Select(row => row.Person));
+    }
+
+    [Fact]
+    public async Task Reconnect_off_stops_the_network_rows_too()
+    {
+        Worklist list = await BuildAsync(Network("# SWITCHES\n\nreconnect: off\n\nreconnect-network: on\n"), Friday);
+
+        Assert.DoesNotContain(list.Rows, row => row.Pair == ReconnectFile.Mark);
+    }
+
+    [Fact]
+    public async Task The_network_note_is_the_approved_text_word_for_word()
+    {
+        Worklist list = await BuildAsync(Network(NetworkOn), Friday);
+        WorkRow nia = Assert.Single(list.Rows, row => row.Person == "Nia North");
+        string code = nia.Code;
+
+        Assert.Equal("Nia,\n\nGood to reconnect.\n\nI build with AI and gate it so quality never slides. You can check my work in two minutes:\n\n"
+            + $"https://theyard.stevenstout.biz/?view=review&r={code}\n\n"
+            + "I am a Lead / Staff .NET Engineer; I consolidated four apps onto one .NET platform on Azure and cut release cycle time 50%.\n\n"
+            + "What is the biggest problem your team is stuck on right now that nobody has been hired to fix yet?\n\nThanks,\nSteve\n", list.Texts[nia.Row]);
+        Assert.True(ReconnectFile.NetworkOn(NetworkOn));
+        Assert.False(ReconnectFile.NetworkOn(On));
+        Assert.DoesNotContain(ReconnectFile.Parse(NetworkPool), person => person.Person == "Sal Staff");
+    }
+
     [Fact]
     public void Only_eligible_rows_with_a_profile_are_read()
     {
