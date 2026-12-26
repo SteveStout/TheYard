@@ -167,7 +167,9 @@ public static partial class HomePageClause
     [GeneratedRegex(@"\s(for|that|which|to|with|used|built|designed|powered)\s|,")]
     private static partial Regex Head();
 
-    [GeneratedRegex(@"(?<=[.!?])\s+")]
+    // The server's TextCheck.SentenceBreak: a period after a common abbreviation or a single letter ("St. Louis", "U.S.")
+    // does not end the sentence, so the clause is never cut there.
+    [GeneratedRegex(@"(?<=[.!?])(?<!(?<!\p{L})(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|Jr|Sr|Inc|Co|Corp|Ltd|\p{L})\.)\s+")]
     private static partial Regex SentenceEnd();
 
     [GeneratedRegex(@"[\p{L}\p{N}#'\u2019-]+")]

@@ -18,6 +18,13 @@ public static partial class TextCheck
     /// <summary>The most words a text may hold.</summary>
     public const int MostWords = 60;
 
+    /// <summary>
+    /// Where a sentence ends: the spaces after a period, question mark or exclamation mark, but not after a common
+    /// abbreviation (St., Mt., Ft., Dr., Mr., Mrs., Ms., Jr., Sr., Inc., Co., Corp., Ltd.) or a single letter (an initial,
+    /// "U.S."), so "led from St. Charles." is one sentence (the 12/17 invite cut at "St.", Count 4647).
+    /// </summary>
+    public const string SentenceBreak = @"(?<=[.!?])(?<!(?<!\p{L})(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|Jr|Sr|Inc|Co|Corp|Ltd|\p{L})\.)\s+";
+
     /// <summary>An invite note must be shorter than this.</summary>
     public const int InviteCap = 300;
 

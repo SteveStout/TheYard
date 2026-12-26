@@ -29,6 +29,10 @@ public sealed class WhatTheyDoFillTests
         "builds software for optimized scrap metal sorting")]
     [InlineData("Built Technologies is the AI operating system for real estate finance. Lenders, owners, developers, and contractors manage projects on one platform.", "Built Technologies",
         "builds the AI operating system for real estate finance")]
+    [InlineData("Accela provides cloud-based software to U.S. state and local governments. Learn more.", "Accela",
+        "provides cloud-based software to U.S. state and local governments")]
+    [InlineData("Accela provides cloud-based software to St. Louis County and other governments. Learn more.", "Accela",
+        "provides cloud-based software to St. Louis County and other governments")]
     public void A_home_page_that_says_what_the_company_does_in_its_own_sentence_gives_the_clause(string description, string company, string clause)
     {
         Assert.Equal(clause, HomePageClause.From(Page(description), [company]).Clause);
