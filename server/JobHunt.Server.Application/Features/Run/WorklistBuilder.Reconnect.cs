@@ -5,7 +5,7 @@ public sealed partial class WorklistBuilder
 {
     /// <summary>
     /// Up to three message candidates from the reconnect file, behind every candidate the morning already has, so the accept
-    /// follow-ups and the Day 7 rows go first: none when the switch is off, on a weekend, or when the file is missing; the network
+    /// follow-ups and the Day 7 rows go first: none when the switch is off or the file is missing, and every day of the week; the network
     /// rows only while the switch file also says "reconnect-network: on". A person
     /// the tracker already names, one the messages gate holds, one in a campaign sequence, and a company with a reconnect in the
     /// last 30 days are passed over for the next person; the same gates run again on the row in FinishAsync.
@@ -13,7 +13,7 @@ public sealed partial class WorklistBuilder
     private async Task<IReadOnlyList<Candidate>> ReconnectAsync(DayReads reads, IReadOnlyList<SequencePerson> sequence, CancellationToken ct)
     {
         string? switches = await share.ExistsAsync(ReconnectFile.SwitchPath, ct) ? await share.ReadAsync(ReconnectFile.SwitchPath, ct) : null;
-        if (!ReconnectFile.Sends(reads.Day) || !ReconnectFile.On(switches) || !await share.ExistsAsync(ReconnectFile.Path, ct))
+        if (!ReconnectFile.On(switches) || !await share.ExistsAsync(ReconnectFile.Path, ct))
         {
             return [];
         }
