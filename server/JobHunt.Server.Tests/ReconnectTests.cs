@@ -2,7 +2,7 @@ namespace JobHunt.Server.Tests;
 
 /// <summary>
 /// The reconnect source: Steve's existing connections at a company he applied to, or one on a list, get
-/// SAMPLE 73 with "Good to reconnect." as its opener, up to three a weekday, one a company, after the accept follow-ups, only
+/// SAMPLE 73 with "Good to reconnect." as its opener, up to three a day, every day of the week, one a company, after the accept follow-ups, only
 /// while SWITCHES.md says "reconnect: on". Made-up people on the Morning's fake share (RULE 79).
 /// </summary>
 public sealed class ReconnectTests
@@ -77,12 +77,16 @@ public sealed class ReconnectTests
         Assert.Single(list.Rows, row => row.Person == "Lea Leader");
     }
 
-    [Fact]
-    public async Task A_weekend_sends_no_reconnect()
+    [Theory]
+    [InlineData(2026, 12, 12)]
+    [InlineData(2026, 12, 13)]
+    public async Task A_weekend_day_sends_the_same_three_as_a_weekday_under_the_same_gates(int year, int month, int day)
     {
-        Worklist list = await BuildAsync(Seeded(On), new DateOnly(2026, 12, 12));
+        Worklist list = await BuildAsync(Seeded(On), new DateOnly(year, month, day));
 
-        Assert.DoesNotContain(list.Rows, row => row.Pair == ReconnectFile.Mark);
+        var reconnects = list.Rows.Where(row => row.Pair == ReconnectFile.Mark).ToList();
+        Assert.Equal(["Ann Apple", "Eve Elder", "Fay Fig"], reconnects.Select(row => row.Person));
+        Assert.DoesNotContain(list.Rows, row => row.Person is "Ben Berry" or "Cal Cherry" or "Bo Example" or "Dee Date" or "Gus Gone");
     }
 
     [Fact]

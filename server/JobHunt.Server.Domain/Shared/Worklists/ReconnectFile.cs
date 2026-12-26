@@ -19,7 +19,7 @@ public sealed record ReconnectPerson(string Person, string Profile, string Title
 /// The reconnect source of the 06:00 messages run, which runs until Steve stops it: an existing 1st-degree connection at a company he applied to in the last 60 days, or one
 /// on hiring-signal.tsv or the research list, whom no lane has touched, gets SAMPLE 73 with "Good to reconnect." as its opener
 /// (writing-samples.md, SAMPLE 73, RECONNECT VARIANT). The people come from nightly/reconnect-candidates.tsv, written by the box's
-/// nightly read; this side picks at most <see cref="MostADay"/> a weekday, one a company, the applied companies first and the person
+/// nightly read; this side picks at most <see cref="MostADay"/> a day, every day of the week, one a company, the applied companies first and the person
 /// closest to the hiring manager first, and only while dispatch/SWITCHES.md carries the line "reconnect: on". Each row's tracker
 /// row ends on <see cref="Mark"/>, so the source is countable apart from the accept follow-ups, and a company with such a row in
 /// the last <see cref="QuietDays"/> days gets no second person. The network source, with the same approved wording,
@@ -34,7 +34,7 @@ public static partial class ReconnectFile
     /// <summary>The switch file: one line "reconnect: on" turns the source on, anything else leaves it off.</summary>
     public const string SwitchPath = "dispatch/SWITCHES.md";
 
-    /// <summary>The most reconnect messages a weekday (THE ANSWERS 4: three, Monday to Friday, after the accept follow-ups).</summary>
+    /// <summary>The most reconnect messages a day, Saturday and Sunday included (three, after the accept follow-ups).</summary>
     public const int MostADay = 3;
 
     /// <summary>One person a company in this many days (the RULE 25 spirit).</summary>
@@ -56,10 +56,6 @@ public static partial class ReconnectFile
     /// <summary>True when the switch file also turns the network rows on ("reconnect-network: on"); "reconnect: off" still stops them.</summary>
     /// <param name="switches">SWITCHES.md's text, or null when it is missing.</param>
     public static bool NetworkOn(string? switches) => NetworkSwitchLine().Match(switches ?? string.Empty) is { Success: true } line && line.Groups["value"].Value.Equals("on", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>True on a day the source sends: Monday to Friday.</summary>
-    /// <param name="day">The Central day.</param>
-    public static bool Sends(DateOnly day) => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
 
     /// <summary>The eligible people of the file, read by its header; a file with no Person or Status column reads as nobody, and a network row ranked past 3 is not read.</summary>
     /// <param name="tsv">The file's text.</param>
