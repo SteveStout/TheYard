@@ -9,9 +9,10 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="Title">The title the card ties to the company.</param>
 /// <param name="Company">The company, as the tracker or the list names it.</param>
 /// <param name="Why">Why the company is a target ("applied 12/08 (Count 4336)", "on the research list").</param>
-/// <param name="Source">applied, signal or research.</param>
+/// <param name="Source">applied, signal, research or network.</param>
 /// <param name="Role">The posting title of the newest application at the company, empty when none was read.</param>
 /// <param name="Rank">1 an engineering manager or director, 2 a VP or head, 3 a CTO, 4 a staff or principal engineer, 5 a technical recruiter.</param>
+/// <remarks>A network row (an engineering leader among his connections at any company) is read only at rank 1 to 3.</remarks>
 public sealed record ReconnectPerson(string Person, string Profile, string Title, string Company, string Why, string Source, string Role, int Rank);
 
 /// <summary>
@@ -21,7 +22,9 @@ public sealed record ReconnectPerson(string Person, string Profile, string Title
 /// nightly read; this side picks at most <see cref="MostADay"/> a weekday, one a company, the applied companies first and the person
 /// closest to the hiring manager first, and only while dispatch/SWITCHES.md carries the line "reconnect: on". Each row's tracker
 /// row ends on <see cref="Mark"/>, so the source is countable apart from the accept follow-ups, and a company with such a row in
-/// the last <see cref="QuietDays"/> days gets no second person.
+/// the last <see cref="QuietDays"/> days gets no second person. The network source, with the same approved wording,
+/// adds engineering leaders among his connections at any company: read only while the file also carries "reconnect-network: on",
+/// sent last inside the same <see cref="MostADay"/>, always Version A.
 /// </summary>
 public static partial class ReconnectFile
 {
@@ -37,6 +40,9 @@ public static partial class ReconnectFile
     /// <summary>One person a company in this many days (the RULE 25 spirit).</summary>
     public const int QuietDays = 30;
 
+    /// <summary>The source of a row found by title among his connections at any company.</summary>
+    public const string Network = "network";
+
     /// <summary>The marker a reconnect row's tracker row ends on.</summary>
     public const string Mark = " | RECONNECT";
 
@@ -47,11 +53,15 @@ public static partial class ReconnectFile
     /// <param name="switches">SWITCHES.md's text, or null when it is missing.</param>
     public static bool On(string? switches) => SwitchLine().Match(switches ?? string.Empty) is { Success: true } line && line.Groups["value"].Value.Equals("on", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>True when the switch file also turns the network rows on ("reconnect-network: on"); "reconnect: off" still stops them.</summary>
+    /// <param name="switches">SWITCHES.md's text, or null when it is missing.</param>
+    public static bool NetworkOn(string? switches) => NetworkSwitchLine().Match(switches ?? string.Empty) is { Success: true } line && line.Groups["value"].Value.Equals("on", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>True on a day the source sends: Monday to Friday.</summary>
     /// <param name="day">The Central day.</param>
     public static bool Sends(DateOnly day) => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
 
-    /// <summary>The eligible people of the file, read by its header; a file with no Person or Status column reads as nobody.</summary>
+    /// <summary>The eligible people of the file, read by its header; a file with no Person or Status column reads as nobody, and a network row ranked past 3 is not read.</summary>
     /// <param name="tsv">The file's text.</param>
     public static IReadOnlyList<ReconnectPerson> Parse(string? tsv)
     {
@@ -65,11 +75,12 @@ public static partial class ReconnectFile
         return [.. lines.Skip(1).Select(line => line.Split('\t'))
             .Where(cells => Cell(cells, "Status") == "eligible" && Cell(cells, "Person").Length > 0 && Cell(cells, "Profile").StartsWith("https://www.linkedin.com/in/", StringComparison.Ordinal))
             .Select(cells => new ReconnectPerson(Cell(cells, "Person"), Cell(cells, "Profile"), Cell(cells, "Title"), Cell(cells, "Company"), Cell(cells, "Why"), Cell(cells, "Source"),
-                Cell(cells, "Role"), int.TryParse(Cell(cells, "Rank"), NumberStyles.None, CultureInfo.InvariantCulture, out int rank) && rank > 0 ? rank : 9))];
+                Cell(cells, "Role"), int.TryParse(Cell(cells, "Rank"), NumberStyles.None, CultureInfo.InvariantCulture, out int rank) && rank > 0 ? rank : 9))
+            .Where(person => person.Source != Network || person.Rank <= 3)];
     }
 
     /// <summary>
-    /// The day's picks: applied companies first, then hiring-signal, then research; in a company the lowest rank; one a company;
+    /// The day's picks: applied companies first, then hiring-signal, then research, then network; in a source the lowest rank; one a company;
     /// a person the gate refuses is passed over for the next one; at most <paramref name="most"/>.
     /// </summary>
     /// <param name="people">The file's eligible people.</param>
@@ -142,12 +153,15 @@ public static partial class ReconnectFile
 
     /// <summary>The row's source line for the worklist and the tracker.</summary>
     /// <param name="person">The person.</param>
-    public static string Source(ReconnectPerson person) => $"{Path}, reconnect {(Applied(person) ? "B" : "A")}: {person.Title} at {person.Company}, {person.Why}";
+    public static string Source(ReconnectPerson person) => $"{Path}, reconnect {(person.Source == Network ? Network : Applied(person) ? "B" : "A")}: {person.Title} at {person.Company}, {person.Why}";
 
-    private static int SourceOrder(string source) => source switch { "applied" => 0, "signal" => 1, "research" => 2, _ => 3 };
+    private static int SourceOrder(string source) => source switch { "applied" => 0, "signal" => 1, "research" => 2, Network => 3, _ => 4 };
 
     [GeneratedRegex(@"^reconnect:\s*(?<value>\w+)", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
     private static partial Regex SwitchLine();
+
+    [GeneratedRegex(@"^reconnect-network:\s*(?<value>\w+)", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
+    private static partial Regex NetworkSwitchLine();
 
     [GeneratedRegex(@"\b(manager|director|head|vp|vice president|lead|leader|cto|chief)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Leads();
