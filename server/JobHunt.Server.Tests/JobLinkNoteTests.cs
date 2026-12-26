@@ -177,6 +177,67 @@ public sealed class JobLinkNoteTests
     [InlineData("at https://jobs.lever.co/northwind/1f0e2d3c-aaaa-bbbb-cccc-1234567890ab/apply today", "jobs.lever.co/northwind/1f0e2d3c-aaaa-bbbb-cccc-1234567890ab")]
     public void The_posting_link_is_read_bare_from_the_application_row(string notes, string url) => Assert.Equal(url, JobLinkNote.PostingUrl(notes));
 
+    // A Greenhouse embed link names its posting in its query: for= is the board, token= the job. Read as the path alone,
+    // every embed application was one posting "embed/job_app", so one paired embed row marked the rest paired and the live
+    // title asked the board API for a posting that does not exist.
+    [Theory]
+    [InlineData("APPLICATION SUBMITTED on Greenhouse: Staff Engineer. Evidence: https://job-boards.greenhouse.io/embed/job_app?for=toast&token=7432100 confirmation", "job-boards.greenhouse.io/toast/jobs/7432100")]
+    [InlineData("posting https://job-boards.greenhouse.io/embed/job_app?token=7786561&for=ripple | MATCH:6 T2", "job-boards.greenhouse.io/ripple/jobs/7786561")]
+    [InlineData("at boards.greenhouse.io/embed/job_app?for=aya-healthcare&token=4411223&gh_src=abc then", "boards.greenhouse.io/aya-healthcare/jobs/4411223")]
+    [InlineData("at https://job-boards.greenhouse.io/embed/job_app?for=toast&amp;token=7432100", "job-boards.greenhouse.io/toast/jobs/7432100")]
+    [InlineData("CONFIRMED on https://job-boards.greenhouse.io/embed/job_app/confirmation?for=billtrust&token=7826839003, page reads", "job-boards.greenhouse.io/billtrust/jobs/7826839003")]
+    [InlineData("job-boards.greenhouse.io/embed/job_app/confirmation?for=toast. Posting https://job-boards.greenhouse.io/toast/jobs/8457548 read", "job-boards.greenhouse.io/toast/jobs/8457548")]
+    public void An_embed_link_is_read_as_the_posting_its_query_names(string notes, string url) => Assert.Equal(url, JobLinkNote.PostingUrl(notes));
+
+    // An embed link that names no job is no posting: the row pairs by company, as a row with no link does.
+    [Theory]
+    [InlineData("at https://job-boards.greenhouse.io/embed/job_app?for=toast then")]
+    [InlineData("at https://job-boards.greenhouse.io/embed/job_app then")]
+    [InlineData("(job-boards.greenhouse.io/embed/job_app/confirmation?for=ripple). Resume")]
+    [InlineData("opening job-boards.greenhouse.io/embed/job_app?for=esri&token=<id>, no account")]
+    public void An_embed_link_with_no_job_names_no_posting(string notes) => Assert.Null(JobLinkNote.PostingUrl(notes));
+
+    [Fact]
+    public void Two_embed_applications_are_two_postings_and_an_embed_link_is_its_own_board_posting()
+    {
+        const string Toast = "https://job-boards.greenhouse.io/embed/job_app?for=toast&token=7432100";
+        Assert.False(Pairing.SamePosting(Toast, "https://job-boards.greenhouse.io/embed/job_app?for=ripple&token=7786561"));
+        Assert.False(Pairing.SamePosting(Toast, "https://job-boards.greenhouse.io/embed/job_app?for=toast&token=7432101"));
+        Assert.True(Pairing.SamePosting(Toast, "https://job-boards.greenhouse.io/toast/jobs/7432100"));
+        Assert.True(Pairing.SamePosting("boards.greenhouse.io/embed/job_app?for=toast&token=7432100", "job-boards.greenhouse.io/toast/jobs/7432100"));
+        Assert.Equal("job-boards.greenhouse.io/toast/jobs/7432100", Pairing.Bare(Toast));
+    }
+
+    [Fact]
+    public async Task An_application_on_an_embed_link_asks_the_board_for_its_own_posting()
+    {
+        var morning = new Morning(_ => new ClaudeRun(0, false, ResultLine.Empty));
+        morning.Share.Files["linkedin-proof/QUEUE-hotmgr-2026-11-03.md"] =
+            "### 1. Kim Hot, Delta (VP). Code [code].\n\n```\nKim,\n\nYour team ships payments on .NET. I moved four apps onto one .NET platform on Azure.\n\ntheyard.stevenstout.biz/?r=[code]\n\nWould it be a bad idea to connect?\n\nThanks,\nSteve\n```\n";
+        morning.Share.Files["inbox/tracker-inbox/20261102-120000Z-apply-delta.csv"] =
+            ",Delta,Application,11/1/2026,,\"APPLICATION SUBMITTED on Greenhouse: Staff Engineer. Evidence: https://job-boards.greenhouse.io/embed/job_app?for=delta&token=4888123\"\n";
+        DayReads reads = await new DayReader(morning.Share).ReadAsync(DateOnly.FromDateTime(Morning.At.UtcDateTime), default);
+        var builder = new WorklistBuilder(morning.Share, morning.Minter, new FakeProse(), morning.Resumes, morning.Config);
+        var board = new Asked("Staff Engineer, Payments");
+
+        Worklist list = await new JobLinks(board, new FakeProse()).ApplyAsync(reads, builder.InvitesAsync(reads, 10, dry: true, default), default);
+
+        Assert.Equal(["job-boards.greenhouse.io/delta/jobs/4888123"], board.Urls);
+        WorkRow row = Assert.Single(list.Rows, r => r.Person == "Kim Hot");
+        Assert.StartsWith("Kim,\n\nI saw your Staff Engineer, Payments posting", list.Texts[row.Row], StringComparison.Ordinal);
+    }
+
+    private sealed class Asked(string title) : IPostingCheck
+    {
+        public List<string> Urls { get; } = [];
+
+        public Task<string?> LiveTitleAsync(string url, CancellationToken ct)
+        {
+            Urls.Add(url);
+            return Task.FromResult<string?>(url.EndsWith("/jobs/4888123", StringComparison.Ordinal) ? title : null);
+        }
+    }
+
     [Fact]
     public void A_second_link_beside_the_review_link_still_fails_the_check()
     {
