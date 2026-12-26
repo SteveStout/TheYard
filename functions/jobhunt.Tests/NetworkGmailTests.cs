@@ -29,6 +29,18 @@ public sealed class NetworkGmailTests
     }
 
     [Fact]
+    public async Task A_message_keeps_its_gmail_id_and_its_whole_text_reads_past_the_snippet()
+    {
+        var gmail = new ScriptedGmail();
+        gmail.On("GET", "/threads/t1?format=metadata", """{"id":"t1","messages":[{"id":"m1","internalDate":"1766105382000","labelIds":["INBOX"],"snippet":"Hi Steve","payload":{"headers":[{"name":"From","value":"Ben <ben@meridianlink.com>"}]}}]}""");
+        string body = Convert.ToBase64String(Encoding.UTF8.GetBytes("Hi Steve, I will be out of office for the next 10 days.")).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        gmail.On("GET", "/messages/m1?format=full", """{"id":"m1","payload":{"mimeType":"text/plain","body":{"data":"BODY"}}}""".Replace("BODY", body, StringComparison.Ordinal));
+        var reader = new GmailThreads(gmail, Google, TimeProvider.System);
+        Assert.Equal("m1", Assert.Single((await reader.ReadSummaryAsync("t1", CancellationToken.None)).Messages).GmailId);
+        Assert.Contains("out of office for the next 10 days", await reader.ReadTextAsync("m1", CancellationToken.None), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_rate_answer_is_waited_out()
     {
         var gmail = new ScriptedGmail();

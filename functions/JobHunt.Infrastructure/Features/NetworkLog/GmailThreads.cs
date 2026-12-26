@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text;
 using System.Text.Json;
 
 namespace JobHunt.Infrastructure.Features.NetworkLog;
@@ -65,6 +66,35 @@ public sealed class GmailThreads(IHttpClientFactory http, GoogleCredentials goog
         return json.RootElement.TryGetProperty("messages", out var messages) && messages.EnumerateArray().Any(m => m.TryGetProperty("payload", out var p) && HasCalendar(p));
     }
 
+    /// <inheritdoc />
+    public async Task<string> ReadTextAsync(string messageId, CancellationToken ct)
+    {
+        using var json = await GetAsync($"{Api}/messages/{messageId}?format=full", ct);
+        var text = new StringBuilder();
+        if (json.RootElement.TryGetProperty("payload", out var payload))
+        {
+            Plain(payload, text);
+        }
+        return text.ToString();
+    }
+
+    private static void Plain(JsonElement part, StringBuilder text)
+    {
+        if (part.TryGetProperty("mimeType", out var mime) && string.Equals(mime.GetString(), "text/plain", StringComparison.OrdinalIgnoreCase)
+            && part.TryGetProperty("body", out var body) && body.TryGetProperty("data", out var data) && data.GetString() is { Length: > 0 } encoded)
+        {
+            string b64 = encoded.Replace('-', '+').Replace('_', '/');
+            text.Append(Encoding.UTF8.GetString(Convert.FromBase64String(b64.PadRight(b64.Length + ((4 - (b64.Length % 4)) % 4), '=')))).Append('\n');
+        }
+        if (part.TryGetProperty("parts", out var parts))
+        {
+            foreach (var child in parts.EnumerateArray())
+            {
+                Plain(child, text);
+            }
+        }
+    }
+
     /// <summary>A thread's metadata answer as the network log reads it. Drafts are not messages anyone sent.</summary>
     public static ThreadSummary Summary(JsonElement thread)
     {
@@ -90,7 +120,8 @@ public sealed class GmailThreads(IHttpClientFactory http, GoogleCredentials goog
                 bool outbound = labels.Contains("SENT") || HumanSenderRule.IsSteve(from);
                 string snippet = WebUtility.HtmlDecode(m.TryGetProperty("snippet", out var s) ? s.GetString() ?? "" : "");
                 string rfc = Header(payload, "Message-Id");
-                messages.Add(new ThreadMessage(from, DateTimeOffset.FromUnixTimeMilliseconds(ms), outbound, false, snippet, Header(payload, "To"), rfc.Length == 0 ? null : rfc));
+                string? gmailId = m.TryGetProperty("id", out var mid) ? mid.GetString() : null;
+                messages.Add(new ThreadMessage(from, DateTimeOffset.FromUnixTimeMilliseconds(ms), outbound, false, snippet, Header(payload, "To"), rfc.Length == 0 ? null : rfc, gmailId));
             }
         }
         return new ThreadSummary(id, subject, [.. messages.OrderBy(m => m.At)]);

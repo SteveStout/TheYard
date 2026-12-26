@@ -111,6 +111,9 @@ public interface IThreadReader
 
     /// <summary>Whether any message in the thread carries a text/calendar part.</summary>
     Task<bool> ReadHasCalendarPartAsync(string threadId, CancellationToken ct);
+
+    /// <summary>One message's whole plain text, read only where the opening words are not enough (an out-of-office line past them).</summary>
+    Task<string> ReadTextAsync(string messageId, CancellationToken ct);
 }
 
 /// <summary>A draft as the network log writes it into a thread.</summary>

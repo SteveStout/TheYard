@@ -45,6 +45,9 @@ public static class WeekFiles
     /// <summary>The day's list, one tab-separated line a person, which the card and the box's 06:45 timer read.</summary>
     public static string ListPath(DateOnly day) => $"{Folder}/{day:yyyy-MM-dd}.tsv";
 
+    /// <summary>The reply lane's marker that it drafted an answer to a message, by the message's Gmail id (the inbox pass writes it).</summary>
+    public static string ReplyPlaced(string gmailId) => $"inbox-pass/reply-drafts/{gmailId}.placed";
+
     /// <summary>The day's drafts in full, for reading.</summary>
     public static string TextPath(DateOnly day) => $"{Folder}/{day:yyyy-MM-dd}.md";
 
