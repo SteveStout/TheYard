@@ -13,7 +13,8 @@ public sealed record WeekResult(IReadOnlyList<WeekLine> Lines, int Drafted, int 
 /// <summary>
 /// RULE 89, the week's follow-up: every email conversation of the network log quiet 7 to 13 days (older silences are
 /// the 21-day reconnect's), its threads read now, judged by WeekRule (one per silence, a reply owed is not a follow-up)
-/// and WeekGate (never.tsv, BLACKLIST.md, the reconnect's identity guards, a close on the tracker), and drafted in
+/// and WeekGate (never.tsv, BLACKLIST.md, the reconnect's identity guards, a close on the tracker), held back when
+/// WeekStaleRead finds it stale (a repeat of Steve's earlier nudge, an out-of-office window, a reply already drafted), and drafted in
 /// FOLLOWUP7-v1 into its thread for Steve's tap. Nothing here can send: the draft port has no send. Before that, every
 /// earlier draft is read again (WeekReread). A row that fails is listed with its error and the rest go on. LinkedIn rows
 /// are listed, not drafted, until the box's LinkedIn inbox read is on.
@@ -82,6 +83,10 @@ public sealed class WeekFollowUps(IConversationStore rows, IThreadReader gmail, 
         if (WeekGate.All(row, context) is { Count: > 0 } held)
         {
             return WeekReread.Line("skipped", row, quiet, string.Join("; ", held), link, live);
+        }
+        if (await new WeekStaleRead(gmail, share).WhyAsync(threads.All, now, now, ct) is { } stale)
+        {
+            return WeekReread.Line("skipped", row, quiet, stale, link, live);
         }
         // The draft goes into the newest thread, so it carries that thread's subject: a row's LastSubject can be an older thread's.
         string subject = threads.First.Subject.Trim().Length > 0 ? threads.First.Subject : row.LastSubject ?? string.Empty;

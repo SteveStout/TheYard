@@ -97,6 +97,11 @@ public static class NetworkFakes
             FullReads.Add(threadId);
             return Task.FromResult(Calendar.Contains(threadId));
         }
+
+        /// <summary>The whole text of a message by its Gmail id; a message not here reads as empty.</summary>
+        public Dictionary<string, string> Texts { get; } = new(StringComparer.Ordinal);
+
+        public Task<string> ReadTextAsync(string messageId, CancellationToken ct) => Task.FromResult(Texts.GetValueOrDefault(messageId, string.Empty));
     }
 
     /// <summary>A draft port that records each call and answers the drafts it holds as existing.</summary>

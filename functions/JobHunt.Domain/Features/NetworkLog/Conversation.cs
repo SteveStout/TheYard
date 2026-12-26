@@ -134,7 +134,8 @@ public sealed record Conversation
 /// <param name="Snippet">The message's opening text, which is the reply's own words above any quote.</param>
 /// <param name="To">The To header as sent, empty when absent.</param>
 /// <param name="RfcMessageId">The Message-Id header, for a reply's In-Reply-To.</param>
-public sealed record ThreadMessage(string From, DateTimeOffset At, bool Outbound, bool HasCalendarPart, string Snippet = "", string To = "", string? RfcMessageId = null);
+/// <param name="GmailId">Gmail's own id for the message, the key the reply lane's markers carry; null when not read.</param>
+public sealed record ThreadMessage(string From, DateTimeOffset At, bool Outbound, bool HasCalendarPart, string Snippet = "", string To = "", string? RfcMessageId = null, string? GmailId = null);
 
 /// <summary>A thread's metadata: its id, subject and messages oldest first.</summary>
 /// <param name="ThreadId">The Gmail thread id.</param>
