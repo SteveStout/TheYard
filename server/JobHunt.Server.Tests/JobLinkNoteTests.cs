@@ -345,4 +345,49 @@ public sealed class JobLinkNoteTests
         Assert.InRange(JobLinkNote.Expected(note!), 1, 299);
         Assert.Empty(TextCheck.Problems(note!, invite: true));
     }
+
+    // 12/17 08:19 the invites lane sent Count 4647 a hook cut at "St." ("... led from St."): the split took "St. Charles" for
+    // two sentences. The queued note is J:\linkedin-proof\QUEUE-hotmgr-2026-12-17.md:204 with a made-up code.
+    private const string Andrew = "Andrew,\n\nGood to see Scale's public sector security led from St. Charles. I'm in the St. Louis area too.\n200+ zero-downtime releases as the sole engineer on a live financial platform.\n\ntheyard.stevenstout.biz/?r=st1217\n\nWould it be a bad idea to connect?\n\nThanks,\nSteve\n";
+
+    [Fact]
+    public void A_hook_naming_st_charles_is_sent_whole_or_not_at_all()
+    {
+        string? cold = JobLinkNote.Cold(Andrew);
+
+        Assert.NotNull(cold);
+        Assert.StartsWith("Andrew,\n\nGood to see Scale's public sector security led from St. Charles.\n\n" + Lead + "st1217\n\n", cold, StringComparison.Ordinal);
+        Assert.DoesNotContain("from St.\n", cold, StringComparison.Ordinal);
+        Assert.InRange(JobLinkNote.Expected(cold), 1, 299);
+        string? built = JobLinkNote.Build(Andrew, "CTO");
+        Assert.NotNull(built);
+        Assert.DoesNotContain("from St.\n", built, StringComparison.Ordinal);
+        Assert.True(!built.Contains("Good to see", StringComparison.Ordinal) || built.Contains("led from St. Charles.", StringComparison.Ordinal));
+    }
+
+    // A period after a common abbreviation or an initial does not end the hook: the hook is the whole first sentence.
+    [Theory]
+    [InlineData("Your team keeps Mt. Vernon's clinics running.", " I ship .NET on Azure daily.")]
+    [InlineData("Saw that Acme Inc. Payments moved onto .NET.", " I ship .NET on Azure daily.")]
+    [InlineData("Good to see Dr. Patel lead the platform team.", " I ship .NET on Azure daily.")]
+    [InlineData("Your team runs payroll for U.S. Hospitals and clinics.", " I ship .NET on Azure daily.")]
+    [InlineData("Good to see St. Louis on your map.", " I'm in the St. Louis area too.")]
+    [InlineData("Good to see J. R. Smith lead the Ft. Worth office.", " I ship .NET on Azure daily.")]
+    public void An_abbreviation_never_ends_the_hook(string hook, string proof)
+    {
+        string queued = $"Kim,\n\n{hook}{proof}\n\ntheyard.stevenstout.biz/?r=abc123\n\nWould it be a bad idea to connect?\n\nThanks,\nSteve\n";
+
+        string? cold = JobLinkNote.Cold(queued);
+
+        Assert.Equal($"Kim,\n\n{hook}\n\n{Lead}abc123\n\n{proof.Trim()}\n\n{JobLinkNote.Ask}\n\nThanks,\nSteve\n", cold);
+    }
+
+    // A sentence that really ends still ends there, abbreviation or not before it.
+    [Fact]
+    public void A_real_sentence_end_still_splits_the_hook_from_the_proof()
+    {
+        string? cold = JobLinkNote.Cold("Kim,\n\nYour team moved to St. Louis last year. Mine is in the St. Louis area too.\n\ntheyard.stevenstout.biz/?r=abc123\n\nWould it be a bad idea to connect?\n\nThanks,\nSteve\n");
+
+        Assert.Equal($"Kim,\n\nYour team moved to St. Louis last year.\n\n{Lead}abc123\n\nMine is in the St. Louis area too.\n\n{JobLinkNote.Ask}\n\nThanks,\nSteve\n", cold);
+    }
 }

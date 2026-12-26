@@ -166,6 +166,6 @@ public static partial class JobLinkNote
     [GeneratedRegex(@"\n\s*\n")]
     private static partial Regex Blocks();
 
-    [GeneratedRegex(@"(?<=[.!?])\s+(?=[A-Z])")]
+    [GeneratedRegex(TextCheck.SentenceBreak + "(?=[A-Z])")]
     private static partial Regex Sentence();
 }

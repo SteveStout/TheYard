@@ -50,6 +50,17 @@ public sealed class EssayTests
         Assert.Single(BankedText.Unbanked("He gave the fact, not the story.", notes));
     }
 
+    // A banked sentence naming St. Louis is one sentence, so the part up to "St." alone is a fragment, not banked text.
+    [Fact]
+    public void An_abbreviation_does_not_end_a_banked_sentence()
+    {
+        var banks = BankedText.BankSentences("I lead from the St. Louis area. I work fully remote.\n").ToHashSet(StringComparer.Ordinal);
+
+        Assert.Equal(["I lead from the St. Louis area.", "I work fully remote."], BankedText.Sentences("I lead from the St. Louis area. I work fully remote."));
+        Assert.Empty(BankedText.Unbanked("I lead from the St. Louis area.", banks));
+        Assert.Equal(["I lead from the St."], BankedText.Unbanked("I lead from the St.", banks));
+    }
+
     [Fact]
     public void A_heading_never_joins_the_sentence_under_it()
     {

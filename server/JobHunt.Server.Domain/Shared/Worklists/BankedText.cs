@@ -94,7 +94,7 @@ public static partial class BankedText
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
 
-    [GeneratedRegex(@"(?<=[.!?])\s+")]
+    [GeneratedRegex(TextCheck.SentenceBreak)]
     private static partial Regex SentenceEnd();
 
     [GeneratedRegex(@"\b(?:he|his|him|Steve|Steve's)\b", RegexOptions.IgnoreCase)]
