@@ -47,10 +47,14 @@ public static partial class JobLinkNote
 
     /// <summary>
     /// The posting link an Application row's notes carry, written bare (no scheme, no /application or /confirmation),
-    /// for Greenhouse, Ashby and Lever, or null when the row names none of them.
+    /// for Greenhouse, Ashby and Lever, or null when the row names none of them. A Greenhouse embed link
+    /// (embed/job_app?for=&lt;board&gt;&amp;token=&lt;job&gt;, or its /confirmation page) is written as the posting its query names, &lt;host&gt;/&lt;board&gt;/jobs/&lt;job&gt;;
+    /// one that names no job is no posting.
     /// </summary>
     public static string? PostingUrl(string notes) =>
-        Posting().Match(notes) is { Success: true } match ? $"{match.Groups["host"].Value}/{match.Groups["path"].Value}" : null;
+        Posting().Match(notes) is { Success: true } match
+            ? match.Groups["board"].Success ? $"{match.Groups["host"].Value}/{match.Groups["board"].Value}/jobs/{match.Groups["job"].Value}" : $"{match.Groups["host"].Value}/{match.Groups["path"].Value}"
+            : null;
 
     /// <summary>The reason a paired row waits when its note cannot fit.</summary>
     public const string NoFit = "title does not fit in 300";
@@ -156,7 +160,7 @@ public static partial class JobLinkNote
     [GeneratedRegex(@"\bI applied\b|\bapplied (?:for|to)\b|\bmy application\b|\bsubmitted\b", RegexOptions.IgnoreCase)]
     private static partial Regex SaidApplied();
 
-    [GeneratedRegex(@"(?:https?://)?(?<host>job-boards\.greenhouse\.io|boards\.greenhouse\.io|jobs\.ashbyhq\.com|jobs\.lever\.co)/(?<path>[\w.-]+/(?:jobs/)?[\w-]+)(?:/(?:application|confirmation|apply))?", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:https?://)?(?<host>job-boards\.greenhouse\.io|boards\.greenhouse\.io|jobs\.ashbyhq\.com|jobs\.lever\.co)/(?:embed/job_app(?:/confirmation)?\?(?=\S*?\bfor=(?<board>[\w-]+))(?=\S*?\btoken=(?<job>\d+))|(?!embed/)(?<path>[\w.-]+/(?:jobs/)?[\w-]+)(?:/(?:application|confirmation|apply))?)", RegexOptions.IgnoreCase)]
     private static partial Regex Posting();
 
     [GeneratedRegex(@"\n\s*\n")]
