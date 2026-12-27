@@ -19,7 +19,8 @@ public sealed record TodayDecision(string Letter, string Title, int Cards, strin
 /// <summary>
 /// What closed lanes left for him, one line per decision: a later lane often asks the same decision again or notes it
 /// closed, and on 11/12 the card printed both. A decision is a block that opens with a lettered bold title; every
-/// block in any section that names the title is the same decision. The card prints it once, under the first section
+/// block in any section that names the title is the same decision, but for a block that opens with another decision's
+/// title, which is that one alone. The card prints it once, under the first section
 /// of the day that names it, and once three cards have asked it with no answer it is closed as its default and prints
 /// as one line instead. A lead-in line ("so that line again:") goes when nothing it led into is left.
 /// </summary>
@@ -68,11 +69,15 @@ public static partial class TodayLeft
             {
                 var named = decisions.Where(d => Names(block, d.Title)).ToList();
                 closed.AddRange([.. named.Where(d => d.Closed && !closed.Contains(d))]);
-                if (named.Any(d => d.Closed || printed.Contains(d.Title)))
+                // A block that opens with a decision's title is that decision, whatever others it names in passing; a block
+                // that opens with none is every decision it names.
+                var own = Key().Match(block) is { Success: true } key ? named.Where(d => string.Equals(d.Title, key.Groups["title"].Value.Trim(), StringComparison.OrdinalIgnoreCase)).ToList() : [];
+                var settles = own.Count > 0 ? own : named;
+                if (settles.Any(d => d.Closed || printed.Contains(d.Title)))
                 {
                     continue;
                 }
-                printed.UnionWith(named.Select(d => d.Title));
+                printed.UnionWith(settles.Select(d => d.Title));
                 kept.Add(block);
             }
             var led = kept.Where((b, i) => !LeadIn(b) || (i + 1 < kept.Count && !LeadIn(kept[i + 1]))).ToList();

@@ -156,7 +156,9 @@ public static class TodayDraw
         // What expires is read from every part that needs him as the card draws it, so each block keeps its control; Left for
         // you is read as settled (nothing closed comes back, its closed lines need nothing), and the calls are the interview's own section.
         var needsText = needs.Where(c => c.Name is not ("Left for you" or "the calls")).Select(c => c.Text).SelectMany(t => t.Split('\n'));
-        var blocks = TodayParts.Blocks(needsText).Where(b => !b.StartsWith('#')).Concat(sections.SelectMany(s => s.Blocks)).Distinct(StringComparer.Ordinal);
+        // A reply that points at its CRITICAL send is that send drawn twice, so only the send is read.
+        var blocks = TodayParts.Blocks(needsText).Where(b => !b.StartsWith('#') && !b.Contains(" is CRITICAL send ", StringComparison.Ordinal))
+            .Concat(sections.SelectMany(s => s.Blocks)).Distinct(StringComparer.Ordinal);
         var expiring = TodayInterview.Expiring(inputs, blocks);
         return new TodayBody(needs, Rest(inputs, nothing, [.. reads.Except(asking)]), expiring, leftBlocks.Count(l => l.Item2.Count > 0), moved.ToString());
     }
