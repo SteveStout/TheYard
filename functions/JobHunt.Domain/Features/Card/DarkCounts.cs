@@ -34,6 +34,12 @@ public static partial class DarkCounts
     /// </summary>
     public const string Paired = "paired";
 
+    /// <summary>
+    /// The decision makers reached on the day against the day's target, drawn after the emails when the file carries it: under
+    /// the target **SHORT**, at 0 or where the file has its own "DARK: decision-makers" line **DARK**.
+    /// </summary>
+    public const string DecisionMakers = "decision-makers";
+
     private static string Mark(long n, string of) =>
         long.TryParse(of, NumberStyles.None, CultureInfo.InvariantCulture, out long all) && all > 0 && n < all ? (n == 0 ? "**DARK** " : "**SHORT** ") : string.Empty;
 
@@ -73,6 +79,11 @@ public static partial class DarkCounts
         {
             parts.Insert(Lanes.Length - 1, $"paired {Mark(p.N, p.Cap)}{p.N}/{p.Cap}");
         }
+        if (counts.TryGetValue(DecisionMakers, out var d))
+        {
+            string mark = DarkLine().IsMatch(text) ? "**DARK** " : Mark(d.N, d.Cap);
+            parts.Add($"decision makers {mark}{d.N}/{d.Cap}");
+        }
         string floors = FloorLine().Match(text) is { Success: true } floor ? " || " + floor.Value.Trim() : string.Empty;
         return Opening + string.Join(" | ", parts) + $" | interviews booked this week {booked}/{BookedTarget}" + floors;
     }
@@ -108,14 +119,17 @@ public static partial class DarkCounts
         SupplyLine().Matches(text ?? string.Empty).GroupBy(m => m.Groups["lane"].Value, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First().Groups["why"].Value.Trim(), StringComparer.Ordinal);
 
-    [GeneratedRegex(@"^SUPPLY 0: (?<lane>[a-z]+) \((?<why>[^\r\n]*)\)\s*$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^SUPPLY 0: (?<lane>[a-z]+(?:-[a-z]+)*) \((?<why>[^\r\n]*)\)\s*$", RegexOptions.Multiline)]
     private static partial Regex SupplyLine();
 
     [GeneratedRegex(@"^# DARK COUNTS, written by dark_lanes\.py (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", RegexOptions.Multiline)]
     private static partial Regex WrittenLine();
 
-    [GeneratedRegex(@"^(?<lane>[a-z]+): yesterday (?<n>\d+)/(?<cap>\d+|\?) \|", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^(?<lane>[a-z]+(?:-[a-z]+)*): yesterday (?<n>\d+)/(?<cap>\d+|\?)(?: \||\r?$)", RegexOptions.Multiline)]
     private static partial Regex Count();
+
+    [GeneratedRegex(@"^DARK: decision-makers\b", RegexOptions.Multiline)]
+    private static partial Regex DarkLine();
 
     [GeneratedRegex(@"^TODAY BY 16:00: [^\r\n]+", RegexOptions.Multiline)]
     private static partial Regex FloorLine();
