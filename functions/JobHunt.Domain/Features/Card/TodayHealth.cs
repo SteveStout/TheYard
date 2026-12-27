@@ -62,8 +62,10 @@ public static partial class TodayHealth
     /// <param name="at">The card's Central time.</param>
     public static IReadOnlyList<string> Lines(HealthReads reads, DateTime at)
     {
-        var supply = DarkCounts.Supply(reads.Counts);
-        var counts = DarkCounts.Counts(reads.Counts);
+        // A count file the SENT YESTERDAY line reads as UNKNOWN is unread here too, never an old count beside a new run.
+        string? fresh = reads.Counts is { } text && DarkCounts.Written(text) is { } written && Utc(at) - written <= DarkCounts.Stale ? text : null;
+        var supply = DarkCounts.Supply(fresh);
+        var counts = DarkCounts.Counts(fresh);
         var lines = new List<string>();
         foreach (var (key, name, phrase) in Processes)
         {
@@ -109,6 +111,12 @@ public static partial class TodayHealth
         }
     }
 
+    private static DateTimeOffset Utc(DateTime central)
+    {
+        var wall = DateTime.SpecifyKind(central, DateTimeKind.Unspecified);
+        return new(wall, TimeZoneInfo.FindSystemTimeZoneById(NightlySlots.ZoneId).GetUtcOffset(wall));
+    }
+
     private static DateTime Started(DateOnly day, string folder) =>
         day.ToDateTime(new TimeOnly(int.Parse(folder[..2], CultureInfo.InvariantCulture) % 24, int.Parse(folder[2..4], CultureInfo.InvariantCulture) % 60));
 
@@ -148,8 +156,10 @@ public static partial class TodayHealth
             var passes = Pass().Matches(line);
             if (when.Hour == 8 && passes.Count > 0)
             {
-                int sent = passes.Sum(p => int.Parse(p.Groups["s"].Value, CultureInfo.InvariantCulture));
-                return ($"ran {when:HH:mm}", $"sent {sent} of {passes[0].Groups["of"].Value}");
+                // A pass in shadow writes proposals and sends nothing (CampaignSend), so its count is never read as sent.
+                int Sum(string kind) => passes.Where(p => p.Groups["k"].Value == kind).Sum(p => int.Parse(p.Groups["s"].Value, CultureInfo.InvariantCulture));
+                int written = Sum("written");
+                return ($"ran {when:HH:mm}", $"sent {Sum("sent")} of {passes[0].Groups["of"].Value}{(written > 0 ? $", {written} written as proposals (shadow)" : string.Empty)}");
             }
         }
         return (null, "no 08:00 pass in 24 hours (campaign/pass.log)");
@@ -173,8 +183,13 @@ public static partial class TodayHealth
         {
             return (null, "no list (J:\\UNBLOCK-LIST.md)");
         }
-        int month = Int(m, "m");
-        var written = new DateTime(month > at.Month ? at.Year - 1 : at.Year, month, Int(m, "d"), Int(m, "h"), Int(m, "mi"), 0);
+        int month = Int(m, "m"), year = month > at.Month ? at.Year - 1 : at.Year;
+        // A time no calendar holds is unread, never a stop of the whole card.
+        if (month is < 1 or > 12 || Int(m, "d") is < 1 or > 31 || Int(m, "d") > DateTime.DaysInMonth(year, month) || Int(m, "h") > 23 || Int(m, "mi") > 59)
+        {
+            return (null, "list time not read (J:\\UNBLOCK-LIST.md)");
+        }
+        var written = new DateTime(year, month, Int(m, "d"), Int(m, "h"), Int(m, "mi"), 0);
         if (written > at || at - written >= Window)
         {
             return (null, $"list last written {written:M/d HH:mm}");
@@ -218,7 +233,7 @@ public static partial class TodayHealth
     [GeneratedRegex(@"Blockers: ([^.\r\n]*)")]
     private static partial Regex Blockers();
 
-    [GeneratedRegex(@"\b\w+: \d+ open, \d+ eligible, (?<s>\d+) (?:sent|written) of (?<of>\d+) left today")]
+    [GeneratedRegex(@"\b\w+: \d+ open, \d+ eligible, (?<s>\d+) (?<k>sent|written) of (?<of>\d+) left today")]
     private static partial Regex Pass();
 
     [GeneratedRegex(@"\(unblock_list\.py, \w{3} (?<m>\d{1,2})/(?<d>\d{1,2}) (?<h>\d{2}):(?<mi>\d{2}) C[SD]T\)")]

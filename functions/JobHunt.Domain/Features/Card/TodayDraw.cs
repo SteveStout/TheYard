@@ -105,11 +105,19 @@ public static class TodayDraw
                 break;
             }
         }
-        TodayLeft.Draw(body, leftBlocks[cut..], decisions, inputs, rung >= TodayFold.Quiet);
+        // Each part keeps its own closers, but a decision is settled across both, the card's lanes first: one closed as its
+        // default is closed in the moved notes too, and one the card prints is not printed again under an older lane.
+        var (open, ended) = TodayLeftClosers.Closers(leftBlocks[cut..], inputs);
+        var (openMoved, endedMoved) = TodayLeftClosers.Closers(leftBlocks[..cut], inputs);
+        var (sections, closed) = TodayLeft.Shown([.. open, .. openMoved], decisions);
+        var older = openMoved.Select(o => o.Section).ToHashSet(ReferenceEqualityComparer.Instance);
+        var shown = sections.Where(s => !older.Contains(s.Section)).ToList();
+        var shownMoved = sections.Where(s => older.Contains(s.Section)).ToList();
+        TodayLeft.Draw(body, shown, closed, ended, rung >= TodayFold.Quiet);
         var moved = new StringBuilder();
         if (cut > 0)
         {
-            TodayLeft.Draw(moved, leftBlocks[..cut], [], inputs, rung >= TodayFold.Quiet);
+            TodayLeft.Draw(moved, shownMoved, [], endedMoved, rung >= TodayFold.Quiet);
             // The count and the names are the lanes the moved part prints, so the line never names a note he will not find.
             var names = moved.ToString().Split('\n').Where(l => l.StartsWith("### ", StringComparison.Ordinal))
                 .Select(l => l[4..(l.LastIndexOf(", closed ", StringComparison.Ordinal) is var at and > 4 ? at : l.Length)]).ToList();
@@ -118,13 +126,15 @@ public static class TodayDraw
             string drawn = moved.ToString();
             moved.Clear().Append(names.Count == 0 ? string.Empty : $"{MovedLeft}\n\n{drawn}\n");
         }
-        needs.Add(Take(body, "Left for you", leftBlocks.Any(l => l.Item2.Any(b => !TodayLeft.AsksNothing(b)))));
+        needs.Add(Take(body, "Left for you", sections.Any(l => l.Blocks.Any(b => !TodayLeft.AsksNothing(b)))));
 
-        bool monday = inputs.At.DayOfWeek == DayOfWeek.Monday;
+        // The whole list is Monday's; a Monday interview held it, so the Tuesday after shows it whole instead.
+        bool heldMonday = TodayInterview.HeldYesterday(inputs) && inputs.At.AddDays(-1).DayOfWeek == DayOfWeek.Monday;
+        bool monday = inputs.At.DayOfWeek == DayOfWeek.Monday || heldMonday;
         var walls = TodayParts.Bullets(inputs.Walls).Where(w => (monday || w.Contains("replied", StringComparison.OrdinalIgnoreCase)) && !TodayParts.IsAnswered(w, answered)).ToList();
         if (monday || walls.Count > 0)
         {
-            body.Append(CultureInfo.InvariantCulture, $"\n## Walls (dispatch/WALLS.md; {(monday ? "Monday, the whole list" : "only where a human has replied")})\n\n");
+            body.Append(CultureInfo.InvariantCulture, $"\n## Walls (dispatch/WALLS.md; {(heldMonday ? "the whole list, held from Monday" : monday ? "Monday, the whole list" : "only where a human has replied")})\n\n");
             Bullets(body, walls, "None.");
             needs.Add(Take(body, "the walls", walls.Count > 0));
         }
@@ -143,7 +153,11 @@ public static class TodayDraw
             needs.Add(Take(body, $"the feedback asks ({asking.Count})", true));
         }
 
-        var expiring = TodayInterview.Expiring(inputs, broken.Concat(critical.Select(c => c.Block)).Concat(leftBlocks.SelectMany(l => l.Item2)));
+        // What expires is read from every part that needs him as the card draws it, so each block keeps its control; Left for
+        // you is read as settled (nothing closed comes back, its closed lines need nothing), and the calls are the interview's own section.
+        var needsText = needs.Where(c => c.Name is not ("Left for you" or "the calls")).Select(c => c.Text).SelectMany(t => t.Split('\n'));
+        var blocks = TodayParts.Blocks(needsText).Where(b => !b.StartsWith('#')).Concat(sections.SelectMany(s => s.Blocks)).Distinct(StringComparer.Ordinal);
+        var expiring = TodayInterview.Expiring(inputs, blocks);
         return new TodayBody(needs, Rest(inputs, nothing, [.. reads.Except(asking)]), expiring, leftBlocks.Count(l => l.Item2.Count > 0), moved.ToString());
     }
 

@@ -99,15 +99,19 @@ public sealed class TodayCardTimer(IMergeStore store, IHttpClientFactory http, T
         var rendered = TodayCard.Split(inputs);
         string card = rendered.Card;
         byte[] bytes = TrackerCsvText.Encode(card);
-        // The reading a card past its cap moved goes first, so the line that names it never points at nothing.
+        // Both files are written whole before either is put in place, so a write that fails leaves the card and the reading it
+        // names as they were; the reading a card past its cap moved goes in first, so the line that names it never points at nothing.
+        string morePath = TodayCard.MorePath(DateOnly.FromDateTime(inputs.At));
         if (rendered.More is { } more)
         {
-            string path = TodayCard.MorePath(DateOnly.FromDateTime(inputs.At));
-            await store.EnsureFolderAsync(path[..path.LastIndexOf('/')], ct);
-            await store.WriteAsync(MergePaths.Temp(path), TrackerCsvText.Encode(more), ct);
-            await store.ReplaceAsync(MergePaths.Temp(path), path, ct);
+            await store.EnsureFolderAsync(morePath[..morePath.LastIndexOf('/')], ct);
+            await store.WriteAsync(MergePaths.Temp(morePath), TrackerCsvText.Encode(more), ct);
         }
         await store.WriteAsync(MergePaths.Temp(TodayCard.Path), bytes, ct);
+        if (rendered.More is not null)
+        {
+            await store.ReplaceAsync(MergePaths.Temp(morePath), morePath, ct);
+        }
         await store.ReplaceAsync(MergePaths.Temp(TodayCard.Path), TodayCard.Path, ct);
         // The whole reply-draft list, so a draft the card folded away is still carried by the next one.
         await store.EnsureFolderAsync(ReplyDraft.Folder, ct);
