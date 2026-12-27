@@ -1,30 +1,30 @@
 namespace JobHunt.Server.Application.Shared.Config;
 
 /// <summary>
-/// The CLI's arguments for a lane. The allowed list is the safety: in print mode a tool not on it is refused, and that
-/// is the safe failure, so nothing here ever skips the permission check. Write is scoped to the run folder and Bash is
-/// not listed at all. A dry run's list holds only reading tools: without `computer` or `form_input` the model has no
-/// way to click, so a dry run cannot send whatever its prompt says. The live list leaves out `browser_batch` and
+/// The CLI's arguments for a lane. The allowed list is the safety: in print mode a tool not on it is refused, and that is
+/// the safe failure, so nothing here ever skips the permission check. Write is scoped to the run folder and Bash is not
+/// listed at all. A dry run's list holds only reading tools: without `computer` or `form_input` the model has no way to
+/// click, so a dry run cannot send whatever its prompt says. The live list leaves out `browser_batch` and
 /// `javascript_tool`, because a batch or a script against linkedin.com is the loop the human pace rule forbids.
-/// --strict-mcp-config leaves the extension as the only server, so no mail or calendar connector is even loaded, and
-/// the refused list names what the allowed list already leaves out, so nothing rests on one list alone. With a second
+/// --strict-mcp-config leaves the extension as the only server, so no mail or calendar connector is even loaded, and the
+/// refused list names what the allowed list already leaves out, so nothing rests on one list alone. With a second
 /// computer's Chrome connected the extension answers nothing until a browser is selected, so every run may select one;
-/// the lane doc says it is this box's and no other. switch_browser stays refused: it pages every Chrome for a click.
-/// The apply lane may write anywhere in its run folder but the essay desk's verdicts, which only the program writes.
-/// The feed reads the share's inputs it ranks from and LinkedIn, and live it gets `computer` for scrolling and
-/// screenshots only; no form tool, so it can fill nothing and send nothing. The network lane reads LinkedIn Messaging
-/// the same way, with nothing of the share's but its run folder and its lane doc. A slot run for one caught role tells
-/// the feed so in the prompt and lets it read that role's hand-off and nothing more; the lane doc is unchanged. The comment
-/// line runs twice: a read run with the feed's reading tools, and, live and only when the roll picked any, an edit run
-/// whose one acting tool is `computer`, for the real clicks and keys of LinkedIn's own Edit; no form tool, so nothing can
-/// replace a comment's text wholesale. Its scope, Steve's own comments and one line under each, is the lane doc's.
-/// The invites canary is the one dry run that may click: it gets `computer` and no form tool, and its prompt opens
-/// LinkedIn's "Add a note" dialog on its one row by reference (`find`, then a click on the reference it returned), records
-/// which of the dialog's controls `find` or `read_page` saw, closes it, and only then takes its one screenshot, typing
-/// nothing and sending nothing. Why: the canary has to reach the step the morning's send goes through, and the captures
-/// that froze the morning's sends were each taken while one of LinkedIn's menus or dialogs was open, so the canary proves
-/// the dialog can be read with no capture at all and takes its screenshot only once every overlay is closed. Every other
-/// dry run, the morning's own dry run of invites among them, keeps its reading list.
+/// the lane doc says it is this box's and no other. switch_browser stays refused: it pages every Chrome for a click. The
+/// apply lane may write anywhere in its run folder but the essay desk's verdicts, which only the program writes. The feed
+/// reads the share's inputs it ranks from and LinkedIn, and live it gets `computer` for scrolling and screenshots only;
+/// no form tool, so it can fill nothing and send nothing. The network lane reads LinkedIn Messaging the same way, with
+/// nothing of the share's but its run folder and its lane doc, clicking only to open a read thread or load more. A slot
+/// run for one caught role tells the feed so in the prompt and lets it read that role's hand-off and nothing more; the
+/// lane doc is unchanged. The comment line runs twice: a read run with the feed's reading tools, and, live and only when
+/// the roll picked any, an edit run whose one acting tool is `computer`, for the real clicks and keys of LinkedIn's own
+/// Edit; no form tool, so nothing can replace a comment's text wholesale. Its scope, Steve's own comments and one line
+/// under each, is the lane doc's. The invites canary is the one dry run that may click: it gets `computer` and no form
+/// tool, and its prompt opens LinkedIn's "Add a note" dialog on its one row by reference (`find`, then a click on the
+/// reference it returned), records which of the dialog's controls `find` or `read_page` saw, closes it, and only then
+/// takes its one screenshot, typing nothing and sending nothing. Why: the canary has to reach the step the morning's send
+/// goes through, and the captures that froze the morning's sends were each taken while one of LinkedIn's menus or dialogs
+/// was open, so the canary proves the dialog can be read with no capture at all and takes its screenshot only once every
+/// overlay is closed. Every other dry run, the morning's own dry run of invites among them, keeps its reading list.
 /// </summary>
 public static class ClaudeArguments
 {

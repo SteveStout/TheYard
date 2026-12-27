@@ -157,6 +157,107 @@ public sealed class NetworkLaneTests
     }
 
     [Fact]
+    public void The_floor_moves_to_one_minute_after_the_oldest_thread_examined_and_never_forward()
+    {
+        var (rows, _) = NetworkThreads.Parse(Tsv(Row));
+        var held = new DateTimeOffset(2026, 12, 8, 15, 43, 0, TimeSpan.FromHours(-6));
+        var examined = new DateTimeOffset(2026, 12, 2, 10, 24, 0, TimeSpan.FromHours(-6));
+        Assert.Equal(examined.AddMinutes(1), NetworkThreads.Floor([], held, examined));
+        Assert.Equal(examined.AddMinutes(1), NetworkThreads.Floor([], null, examined));
+        Assert.Equal(held, NetworkThreads.Floor([], held, held.AddDays(1)));
+        Assert.Equal(new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.FromHours(-6)), NetworkThreads.Floor(rows, held, examined));
+        Assert.Equal(held, NetworkThreads.Floor([], held, null));
+    }
+
+    [Fact]
+    public async Task A_live_run_moves_the_floor_past_the_one_sided_threads_it_examined()
+    {
+        Morning morning = null!;
+        morning = new Morning(request =>
+        {
+            morning.Share.Files[$"{Folder}/{NetworkLane.Threads}"] = Tsv();
+            morning.Share.Files[$"{Folder}/{NetworkLane.Examined}"] = "2026-12-02T10:24:00-06:00\n";
+            return new ClaudeRun(0, false, ResultLine.Empty);
+        });
+        morning.Config.Lanes["network"].Enabled = true;
+        morning.Share.Files[WritePolicy.Floor] = "2026-12-08T15:43:00-06:00\n";
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Network), default);
+        Assert.Equal("2026-12-02T10:25:00-06:00\n", morning.Share.Files[WritePolicy.Floor]);
+        Assert.Contains("Backlog floor moved to 2026-12-02T10:25:00-06:00", morning.Share.Files[$"{Folder}/DONE.md"], StringComparison.Ordinal);
+        Assert.DoesNotContain(morning.Share.Files.Keys, path => path.StartsWith(WritePolicy.LinkedInInbox, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_floor_takes_the_older_of_the_examined_time_and_the_spooled_rows()
+    {
+        Morning morning = null!;
+        morning = new Morning(request =>
+        {
+            morning.Share.Files[$"{Folder}/{NetworkLane.Threads}"] = Tsv(Row);
+            morning.Share.Files[$"{Folder}/threads/2-abc123==.txt"] = "Pat Lee: Hello.\n";
+            morning.Share.Files[$"{Folder}/{NetworkLane.Examined}"] = "2026-11-20T09:00:00-06:00\n";
+            return new ClaudeRun(0, false, ResultLine.Empty);
+        });
+        morning.Config.Lanes["network"].Enabled = true;
+        morning.Share.Files[WritePolicy.Floor] = "2026-12-08T15:43:00-06:00\n";
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Network), default);
+        Assert.Equal("2026-11-02T10:00:00-06:00\n", morning.Share.Files[WritePolicy.Floor]);
+    }
+
+    [Theory]
+    [InlineData("Dec 2 10:24")]
+    [InlineData("2026-12-02 10:24")]
+    [InlineData("")]
+    public async Task An_unreadable_examined_file_leaves_the_floor_where_it_was(string text)
+    {
+        Morning morning = null!;
+        morning = new Morning(request =>
+        {
+            morning.Share.Files[$"{Folder}/{NetworkLane.Threads}"] = Tsv();
+            morning.Share.Files[$"{Folder}/{NetworkLane.Examined}"] = text;
+            return new ClaudeRun(0, false, ResultLine.Empty);
+        });
+        morning.Config.Lanes["network"].Enabled = true;
+        morning.Share.Files[WritePolicy.Floor] = "2026-12-08T15:43:00-06:00\n";
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Network), default);
+        Assert.Equal("2026-12-08T15:43:00-06:00\n", morning.Share.Files[WritePolicy.Floor]);
+        Assert.Contains($"{NetworkLane.Examined} did not hold one time with its offset; the floor not moved by it.", morning.Share.Files[$"{Folder}/DONE.md"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_dry_run_s_examined_file_moves_nothing()
+    {
+        Morning morning = null!;
+        morning = new Morning(request =>
+        {
+            morning.Share.Files[$"{Folder}-dry/{NetworkLane.Threads}"] = Tsv();
+            morning.Share.Files[$"{Folder}-dry/{NetworkLane.Examined}"] = "2026-12-02T10:24:00-06:00\n";
+            return new ClaudeRun(0, false, ResultLine.Empty);
+        });
+        morning.Config.Lanes["network"].Enabled = true;
+        morning.Share.Files[WritePolicy.Floor] = "2026-12-08T15:43:00-06:00\n";
+        await morning.Lanes().ExecuteAsync(new RunOptions(true, Lane.Network), default);
+        Assert.Equal("2026-12-08T15:43:00-06:00\n", morning.Share.Files[WritePolicy.Floor]);
+    }
+
+    [Fact]
+    public async Task Backlog_done_wins_over_an_examined_time()
+    {
+        Morning morning = null!;
+        morning = new Morning(request =>
+        {
+            morning.Share.Files[$"{Folder}/{NetworkLane.Threads}"] = Tsv();
+            morning.Share.Files[$"{Folder}/{NetworkLane.Examined}"] = "2026-11-12T10:24:00-06:00\n";
+            morning.Share.Files[$"{Folder}/{NetworkLane.BacklogDone}"] = "reached 46 days\n";
+            return new ClaudeRun(0, false, ResultLine.Empty);
+        });
+        morning.Config.Lanes["network"].Enabled = true;
+        morning.Share.Files[WritePolicy.Floor] = "2026-12-08T15:43:00-06:00\n";
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, Lane.Network), default);
+        Assert.Equal("done\n", morning.Share.Files[WritePolicy.Floor]);
+    }
+
+    [Fact]
     public async Task Another_LinkedIn_driver_holds_the_network_lane()
     {
         var morning = new Morning(_ => new ClaudeRun(0, false, ResultLine.Empty));

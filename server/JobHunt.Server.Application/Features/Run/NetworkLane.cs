@@ -26,6 +26,9 @@ public sealed class NetworkLane(IShare share, NetworkTools tools, ServerConfig c
     /// <summary>The file the model writes in its run folder once the backlog has reached its window's end.</summary>
     public const string BacklogDone = "backlog-done.txt";
 
+    /// <summary>The file the model writes in its run folder: the newest-message time of the oldest backlog thread it decided, every one above it decided.</summary>
+    public const string Examined = "examined.txt";
+
     /// <summary>The word the floor's file holds once the backlog is done.</summary>
     public const string Done = "done";
 
@@ -76,11 +79,27 @@ public sealed class NetworkLane(IShare share, NetworkTools tools, ServerConfig c
         }
         lines.Add($"{rows.Count} two-way threads read from {tsv}, {kept.Count} with their text, {refused.Count} lines refused.");
         bool backlogDone = await share.ExistsAsync($"{folder}/{BacklogDone}", finish);
-        await SpoolAsync(start, kept, bounds, backlogDone, lines, finish);
+        DateTimeOffset? examined = start.Dry ? null : await ExaminedAsync(folder, lines, finish);
+        await SpoolAsync(start, kept, bounds with { Examined = examined }, backlogDone, lines, finish);
         await tools.Usage.WriteAsync(run, start, folder, began, lines, finish);
         var report = new LaneReport(Lane.Network, lane.Model, start.Dry, began, time.GetUtcNow(), start.Before, [], dropped, result, [], lines, null, run.TimedOut || result is null) { Queued = kept.Count, SignedOut = run.SignedOut };
         await share.WriteAsync($"{folder}/DONE.md", DoneNote.Render(report), finish);
         return report;
+    }
+
+    private async Task<DateTimeOffset?> ExaminedAsync(string folder, List<string> lines, CancellationToken ct)
+    {
+        string path = $"{folder}/{Examined}";
+        if (!await share.ExistsAsync(path, ct))
+        {
+            return null;
+        }
+        if (NetworkThreads.When(await share.ReadAsync(path, ct), out var at))
+        {
+            return at;
+        }
+        lines.Add($"{Examined} did not hold one time with its offset; the floor not moved by it.");
+        return null;
     }
 
     private async Task<DateTimeOffset?> TimeAsync(string path, CancellationToken ct) =>
@@ -137,7 +156,7 @@ public sealed class NetworkLane(IShare share, NetworkTools tools, ServerConfig c
             await share.WriteAsync(WritePolicy.Floor, Done + "\n", ct);
             lines.Add("The backlog reached its window's end; the floor reads done.");
         }
-        else if (NetworkThreads.Floor(rows, bounds.Floor) is { } floor && floor != bounds.Floor)
+        else if (NetworkThreads.Floor(rows, bounds.Floor, bounds.Examined) is { } floor && floor != bounds.Floor)
         {
             await share.WriteAsync(WritePolicy.Floor, NetworkThreads.Iso(floor) + "\n", ct);
             lines.Add($"Backlog floor moved to {NetworkThreads.Iso(floor)}.");
@@ -148,7 +167,8 @@ public sealed class NetworkLane(IShare share, NetworkTools tools, ServerConfig c
     /// <param name="Mark">The newest exchange spooled so far, null before the first run.</param>
     /// <param name="BacklogDone">True once the backlog reached its window's end.</param>
     /// <param name="Floor">The oldest exchange the backlog reached, null before it began.</param>
-    private sealed record Bounds(DateTimeOffset? Mark, bool BacklogDone, DateTimeOffset? Floor)
+    /// <param name="Examined">The run's examined time, null when the file is missing, unreadable or the run is dry.</param>
+    private sealed record Bounds(DateTimeOffset? Mark, bool BacklogDone, DateTimeOffset? Floor, DateTimeOffset? Examined = null)
     {
         /// <summary>The run folder's high-water.txt.</summary>
         public string Text() =>
