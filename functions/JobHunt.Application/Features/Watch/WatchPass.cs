@@ -24,7 +24,7 @@ public sealed record WatchPassResult(IReadOnlyList<WatchResult> Results, bool Wr
 /// <param name="store">The share.</param>
 /// <param name="setting">A setting's value by name, as the running Function reads it.</param>
 /// <param name="time">The clock.</param>
-/// <param name="web">The public reads (the site's cards, GitHub); null leaves W9, W12 and the box's snapshot not read.</param>
+/// <param name="web">The public reads (the site's cards, GitHub); null leaves W9, W12, the box's snapshot and the public media address not read.</param>
 /// <param name="mail">The card's sender, for the one NOT WORKING mail a failure a day and each box alert (W20, <see cref="AlertMail"/>) to his own address (mode on); null sends nothing.</param>
 public sealed class WatchPass(IMergeStore store, Func<string, string?> setting, TimeProvider time, IWatchWeb? web = null, IMailSender? mail = null)
 {
@@ -74,7 +74,7 @@ public sealed class WatchPass(IMergeStore store, Func<string, string?> setting, 
         {
             watchers[2] = watchers[2] with { Pass = null, Number = "not read" };
         }
-        results.AddRange(watchers);
+        results.AddRange(web is null ? watchers : [.. watchers, await MediaAddressWatch.ReadAsync(web, ct)]);
         if (web is not null)
         {
             results.Add(await SiteAsync(web, now, ct));

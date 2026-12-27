@@ -3,9 +3,9 @@ using System.Globalization;
 namespace JobHunt.Domain.Features.Watch;
 
 /// <summary>
-/// The readings only the box itself can answer: W17's dispatcher heartbeat and the box card's snapshot. A heal item for
-/// either would go to dispatch/ready, which only the dispatcher starts, so a dead dispatcher would be "healed" into the
-/// queue nobody runs. The heal ladder opens none for them: at the second failing tick the NOT WORKING line says nothing
+/// The readings only the box itself can answer: W17's dispatcher heartbeat, the box card's snapshot and the public
+/// media address. A heal item for any of them would go to dispatch/ready, which only the dispatcher starts, so a dead
+/// dispatcher would be "healed" into the queue nobody runs. The heal ladder opens none for them: at the second failing tick the NOT WORKING line says nothing
 /// is needed yet while systemd's own restart (Restart=always, 30 seconds; a dispatcher that fails 20 ticks in a row
 /// exits so it is started fresh) has ten more minutes, and from the next tick past those minutes it asks for the box.
 /// </summary>
@@ -29,9 +29,16 @@ public static class BoxReadings
     /// <summary>The NOT WORKING line's "Tried:".</summary>
     public const string Tried = "no heal item (it would wait in the stopped queue); systemd's restart";
 
-    /// <summary>True for W17's heartbeat and box-snapshot readings.</summary>
+    /// <summary>W17's public media address reading, which only the box (its Caddy, its Jellyfin, the router in front) answers.</summary>
+    public const string MediaAddress = "the public media address";
+
+    /// <summary>
+    /// True for W17's heartbeat, box-snapshot and public media address readings. The media address is the box's too: a
+    /// heal item could not restart its Caddy, the box's own medialink does every five minutes, and the router's nightly
+    /// restart takes it down with the other two.
+    /// </summary>
     /// <param name="r">The reading.</param>
-    public static bool OnlyTheBox(WatchResult r) => r.Test == "W17" && r.Name is "the dispatcher's heartbeat" or "the box card's snapshot";
+    public static bool OnlyTheBox(WatchResult r) => r.Test == "W17" && r.Name is "the dispatcher's heartbeat" or "the box card's snapshot" or MediaAddress;
 
     /// <summary>What the NOT WORKING line needs, or null before the second failing tick.</summary>
     /// <param name="ticks">The failing ticks in a row.</param>
