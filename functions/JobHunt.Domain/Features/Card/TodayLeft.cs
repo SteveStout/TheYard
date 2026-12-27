@@ -85,19 +85,17 @@ public static partial class TodayLeft
     }
 
     /// <summary>
-    /// The card's Left for you section under its heading: what TodayLeftClosers leaves of each lane, each decision once
-    /// (<see cref="Shown"/>), then one line for the decisions closed as their default and one naming each lane a day, a
-    /// send or a booking closed, so nothing leaves the card unsaid.
+    /// The card's Left for you section under its heading: the sections TodayLeftClosers and <see cref="Shown"/> left, then
+    /// one line for the decisions closed as their default and one naming each lane a day, a send or a booking closed, so
+    /// nothing leaves the card unsaid.
     /// </summary>
     /// <param name="body">The card so far.</param>
-    /// <param name="shown">The day's sections, each with the blocks the card would print.</param>
-    /// <param name="decisions">Every decision (<see cref="Decisions"/>).</param>
-    /// <param name="inputs">The card's inputs.</param>
+    /// <param name="sections">The sections to print, each with what is left of its blocks.</param>
+    /// <param name="closed">The decisions closed as their default.</param>
+    /// <param name="ended">Each lane whose blocks a day, a send or a booking closed, with why.</param>
     /// <param name="quiet">Whether a section whose every block asks nothing ("None.", "Nothing to decide.") is left out (TodayFold.Quiet); its lane still shows under the lanes.</param>
-    public static void Draw(StringBuilder body, IReadOnlyList<(LeftSection Section, IReadOnlyList<string> Blocks)> shown, IReadOnlyList<TodayDecision> decisions, TodayInputs inputs, bool quiet)
+    public static void Draw(StringBuilder body, IReadOnlyList<(LeftSection Section, IReadOnlyList<string> Blocks)> sections, IReadOnlyList<TodayDecision> closed, IReadOnlyList<string> ended, bool quiet)
     {
-        var (open, ended) = TodayLeftClosers.Closers(shown, inputs);
-        var (sections, closed) = Shown(open, decisions);
         sections = quiet ? [.. sections.Where(s => !s.Blocks.All(AsksNothing))] : sections;
         if (sections.Count == 0 && closed.Count == 0 && ended.Count == 0)
         {

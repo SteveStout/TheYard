@@ -239,3 +239,8 @@ A rolled role is not lost: the night's picker reads every posting the scan saw o
 ## Addendum, 2026-12-18 (1.0.5.379): a policy file or rolled file the share will not take never stops the hand-off
 
 What stopped being true: the addendum on the daily cap says the cap is 8 when policy.json does not read, but a read the share refused threw, and the tick wrote no hand-off at all; a rolled file the share refused did the same. CodeRabbit found the first on the request that added the cap. `PounceHandoffs` now reads a policy it cannot read as absent, so the cap is 8, and a refused rolled file costs only that record, since nothing reads it to send. A cancelled tick still stops. The count of the day's hand-offs is not given the same fallback: without it the cap could not be held. Held by `PounceCapTests`.
+
+## Addendum, 2026-12-27 (1.0.5.412): the daily cap between two writers
+
+What stopped being true: that the addendum on the daily cap's "at most 8 a Central day" holds for every tick. It holds for one writer at a time. The hourly tick and the hand run (`POST` with the function key) each count the day's hand-off files and then write, with no reservation between them, so two that overlap can each take the last room, and the day reaches one past the cap for each run that overlaps. CodeRabbit named it on the request that added the cap. It is left so: the share's port (`IMergeStore`) has no conditional create to reserve room with, and a lock across instances would be a new mechanism for an overshoot of one role per overlapping hand run, which a person starts; the SQL row still stops the same posting from handing off twice. Nothing in the code changed.
+

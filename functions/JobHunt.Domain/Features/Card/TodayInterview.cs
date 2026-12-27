@@ -54,11 +54,24 @@ public static partial class TodayInterview
         }
         foreach (string call in today)
         {
-            var who = inputs.Bookings.Where(b => b.At.Date == inputs.At.Date && call.Contains(b.At.ToString("h:mm tt", CultureInfo.InvariantCulture), StringComparison.Ordinal))
+            var who = inputs.Bookings.Where(b => b.At.Date == inputs.At.Date && Names(call, b.At.ToString("h:mm tt", CultureInfo.InvariantCulture)))
                 .SelectMany(b => b.Attendees).Distinct(StringComparer.Ordinal).ToList();
             text.Append("- ").Append(call).Append(who.Count > 0 ? $" With: {string.Join(", ", who)}." : string.Empty).Append('\n');
         }
         return text.Append('\n').ToString();
+    }
+
+    // Whether the call line names the time whole: "11:30 AM" holds "1:30 AM", so a digit before it is a longer time.
+    private static bool Names(string call, string time)
+    {
+        for (int at = call.IndexOf(time, StringComparison.Ordinal); at >= 0; at = call.IndexOf(time, at + 1, StringComparison.Ordinal))
+        {
+            if (at == 0 || !char.IsAsciiDigit(call[at - 1]))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>The blocks whose own words give today as their deadline ("by 12/18", "before noon today", "expires today"), and the call changes.</summary>
@@ -67,7 +80,9 @@ public static partial class TodayInterview
     public static IReadOnlyList<string> Expiring(TodayInputs inputs, IEnumerable<string> blocks)
     {
         string day = inputs.At.ToString("M/d", CultureInfo.InvariantCulture);
-        return [.. inputs.CallChanges, .. blocks.Where(b => Deadline().Matches(b).Any(m => m.Groups["when"].Value is var w
+        // A block's own words, not the text of a draft it quotes: an email that says "today" is not an ask that expires.
+        static string Own(string block) => string.Join('\n', block.Split('\n').Where(l => !l.TrimStart().StartsWith('>')));
+        return [.. inputs.CallChanges, .. blocks.Where(b => Deadline().Matches(Own(b)).Any(m => m.Groups["when"].Value is var w
             && (w.Equals("today", StringComparison.OrdinalIgnoreCase) || w.Equals("tonight", StringComparison.OrdinalIgnoreCase) || w == day)))];
     }
 

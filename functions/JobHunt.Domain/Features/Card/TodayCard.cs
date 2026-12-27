@@ -145,10 +145,21 @@ public static partial class TodayCard
     /// <param name="day">The card's Central day.</param>
     public static string MorePath(DateOnly day) => $"nightly/{day:yyyy-MM-dd}/CARD-MORE.md";
 
-    /// <summary>The CARD-MORE.md a card's last line names, as a path from the share's root, or null when it names none.</summary>
+    /// <summary>The pointer's opening on a card that moved only reading.</summary>
+    public const string MoreReading = "More for reading, none of it needs you today";
+
+    /// <summary>The pointer's opening on a card that moved older Left for you notes as well.</summary>
+    public const string MoreLeft = "More: the older Left for you notes, then the reading";
+
+    /// <summary>
+    /// The CARD-MORE.md a card's own pointer names, as a path from the share's root, or null when it has none: only a line
+    /// that opens with <see cref="MoreReading"/> or <see cref="MoreLeft"/> counts, the last when there are several, so a
+    /// note on the card that names an older CARD-MORE.md is never taken for it.
+    /// </summary>
     /// <param name="card">A card's text.</param>
     public static string? MoreOf(string card) =>
-        MoreLine().Match(card ?? string.Empty) is { Success: true } m ? MorePath(DateOnly.ParseExact(m.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture)) : null;
+        MoreLine().Matches(card ?? string.Empty).LastOrDefault() is { } m
+            && DateOnly.TryParseExact(m.Groups[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? MorePath(day) : null;
 
     /// <summary>Minutes to read a text at <see cref="WordsAMinute"/>, at least one.</summary>
     /// <param name="text">The text.</param>
@@ -193,7 +204,7 @@ public static partial class TodayCard
         string moreText = $"{RulesFirst}\n\n# CARD MORE, {inputs.At:dddd M/d}: what the 07:30 card moved here, for reading\n\n{more}";
         if (split)
         {
-            string what = body.Moved.Length == 0 ? "More for reading, none of it needs you today" : "More: the older Left for you notes, then the reading";
+            string what = body.Moved.Length == 0 ? MoreReading : MoreLeft;
             card.Append(CultureInfo.InvariantCulture, $"{what}: J:\\nightly\\{day:yyyy-MM-dd}\\CARD-MORE.md (about {Minutes(more)} minutes).\n");
         }
         else
@@ -212,7 +223,7 @@ public static partial class TodayCard
         ? string.Empty
         : $"{TodayHealth.Heading}\n\n{string.Concat(TodayHealth.Lines(inputs.Health, inputs.At).Select(l => $"- {l}\n"))}\n";
 
-    [GeneratedRegex(@"J:\\nightly\\(\d{4}-\d{2}-\d{2})\\CARD-MORE\.md")]
+    [GeneratedRegex(@"^(?:" + MoreReading + "|" + MoreLeft + @"): J:\\nightly\\(\d{4}-\d{2}-\d{2})\\CARD-MORE\.md \(about \d+ minutes?\)\.", RegexOptions.Multiline)]
     private static partial Regex MoreLine();
 }
 
