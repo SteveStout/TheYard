@@ -25,6 +25,12 @@ public sealed class TodayCardTimer(IMergeStore store, IHttpClientFactory http, T
     /// <summary>The card's log on the share.</summary>
     public const string Log = "nightly/today-card.log";
 
+    /// <summary>
+    /// Where the card is written whole before it is put in place: its own name, not MergePaths.Temp's, which FunnelTimer's
+    /// splice of the week line writes through, so neither writer can put the other's bytes in place.
+    /// </summary>
+    public const string Staged = TodayCard.Path + ".card-tmp";
+
     /// <summary>The hourly tick: in the 7 o'clock hour Central, once a day, writes the card and mails it unless the switch says otherwise.</summary>
     [Function("TodayCard")]
     public async Task RunAsync([TimerTrigger("0 30 * * * *")] TimerInfo timer, CancellationToken ct)
@@ -107,12 +113,12 @@ public sealed class TodayCardTimer(IMergeStore store, IHttpClientFactory http, T
             await store.EnsureFolderAsync(morePath[..morePath.LastIndexOf('/')], ct);
             await store.WriteAsync(MergePaths.Temp(morePath), TrackerCsvText.Encode(more), ct);
         }
-        await store.WriteAsync(MergePaths.Temp(TodayCard.Path), bytes, ct);
+        await store.WriteAsync(Staged, bytes, ct);
         if (rendered.More is not null)
         {
             await store.ReplaceAsync(MergePaths.Temp(morePath), morePath, ct);
         }
-        await store.ReplaceAsync(MergePaths.Temp(TodayCard.Path), TodayCard.Path, ct);
+        await store.ReplaceAsync(Staged, TodayCard.Path, ct);
         // The whole reply-draft list, so a draft the card folded away is still carried by the next one.
         await store.EnsureFolderAsync(ReplyDraft.Folder, ct);
         await store.WriteAsync(TodayDrafts.Path, TrackerCsvText.Encode(TodayDrafts.Kept(inputs)), ct);

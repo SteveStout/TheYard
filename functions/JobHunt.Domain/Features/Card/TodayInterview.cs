@@ -61,12 +61,14 @@ public static partial class TodayInterview
         return text.Append('\n').ToString();
     }
 
-    // Whether the call line names the time whole: "11:30 AM" holds "1:30 AM", so a digit before it is a longer time.
+    // Whether the call's own day and time, before its first comma, name the time whole: "11:30 AM" holds "1:30 AM", so a
+    // digit before it is a longer time, and a time in the must-answers is another call's.
     private static bool Names(string call, string time)
     {
-        for (int at = call.IndexOf(time, StringComparison.Ordinal); at >= 0; at = call.IndexOf(time, at + 1, StringComparison.Ordinal))
+        string head = call.Contains(',', StringComparison.Ordinal) ? call[..call.IndexOf(',', StringComparison.Ordinal)] : call;
+        for (int at = head.IndexOf(time, StringComparison.Ordinal); at >= 0; at = head.IndexOf(time, at + 1, StringComparison.Ordinal))
         {
-            if (at == 0 || !char.IsAsciiDigit(call[at - 1]))
+            if (at == 0 || !char.IsAsciiDigit(head[at - 1]))
             {
                 return true;
             }

@@ -77,9 +77,50 @@ public sealed class TodayCardReviewTests
         string call = "Fri 12/18 12:00 PM Central, Meet w/ Ben @Meridianlink (Google Calendar). Must-answers: the rate, before the call today.";
         string card = TodayCard.Split(Inputs() with { InterviewDays = NoEmailDays.Parse("2026-12-18\n"), Calls = [call] }).Card;
         Assert.Single(card.Split('\n'), l => l.Contains("Must-answers: the rate", StringComparison.Ordinal));
-        string send = "1. CRITICAL, an email under your name to Ann, a reply on Count 1. Full text:\n   > I can talk today before 3.\n   Draft: drafts/a.txt. Say \"send\", or edit it.";
+        string send = "1. CRITICAL, an email under your name to Ann, a reply on Count 1. Full text:\n   > I can talk by today.\n   Draft: drafts/a.txt. Say \"send\", or edit it.";
         Assert.Empty(TodayInterview.Expiring(Inputs(), [send]));
         Assert.Single(TodayInterview.Expiring(Inputs(), [send.Replace("Full text:", "Send it by today. Full text:", StringComparison.Ordinal)]));
+    }
+
+    [Fact]
+    public void A_decision_whose_block_names_another_is_still_shown_when_the_cap_moves_its_lane()
+    {
+        string left = "## lane-old, closed Fri 12/18 00:00 CST\n\n## LEFT FOR STEVE\n\n- **B. Choose the interview slot for Acme**: pick one; it also settles Choose the recruiter email for Acme.\n"
+            + $"- Say yes or no: {Note}\n\n"
+            + string.Concat(Enumerable.Range(1, 11).Select(i => $"## lane-{i:00}, closed Fri 12/18 0{i % 7}:{i:00} CST\n\n## LEFT FOR STEVE\n\n"
+                + (i == 11 ? "- **A. Choose the recruiter email for Acme**: yes or no.\n" : string.Empty) + $"- Say yes or no: {Note}\n\n"));
+        var rendered = TodayCard.Split(Inputs() with { LeftForSteve = left });
+        Assert.Contains("### lane-old", rendered.More, StringComparison.Ordinal);
+        Assert.Contains("**B. Choose the interview slot for Acme**", rendered.More, StringComparison.Ordinal);
+        Assert.Contains("**A. Choose the recruiter email for Acme**", rendered.Card, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_expiring_email_is_listed_once_though_the_card_draws_it_as_a_send_and_as_a_reply()
+    {
+        const string draft = "nightly/2026-12-18/0400-reply-opus-5-5/drafts/gmail-acme.txt";
+        var inputs = Inputs() with
+        {
+            InterviewDays = NoEmailDays.Parse("2026-12-18\n"), Calls = [Noon],
+            Queue = $"<!-- reply-queue: 2 -->\n# Reply queue\n\n## A. Inbound\n- **Ann Lee** | Acme | thread: gmail 1a2b | draft: {draft}\n",
+            Drafts = new Dictionary<string, string> { [draft] = "Ann,\nTuesday works." },
+            Gates = new Dictionary<string, string> { [draft] = "> RULES FIRST\n\nUNANSWERED IN WRITING: confirm the rate by today\n" },
+        };
+        string card = TodayCard.Split(inputs).Card;
+        string expires = card[card.IndexOf(TodayDraw.ExpiresToday, StringComparison.Ordinal)..];
+        Assert.Single(expires.Split('\n'), l => l.Contains("confirm the rate by today", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_time_in_a_call_s_must_answers_never_brings_another_booking_s_people()
+    {
+        string call = "Fri 12/18 12:00 PM Central, Meet w/ Ann @Acme (Google Calendar). Must-answers: confirm the 2:30 PM handoff.";
+        var inputs = Inputs() with
+        {
+            InterviewDays = NoEmailDays.Parse("2026-12-18\n"), Calls = [call],
+            Bookings = [new TodayBooking(Friday, new DateTime(2026, 12, 18, 12, 0, 0), ["ann@acme.com"]), new TodayBooking(Friday, new DateTime(2026, 12, 18, 14, 30, 0), ["bob@initech.com"])],
+        };
+        Assert.Contains($"- {call} With: ann@acme.com.\n", TodayInterview.Section(inputs), StringComparison.Ordinal);
     }
 
     private static HealthReads Reads(string passLog = "", string? counts = null, string unblock = "") => new([], passLog, counts, unblock, "{}", 0);
@@ -153,6 +194,18 @@ public sealed class TodayCardReviewTests
         Assert.Equal("the 07:30 card's reading", share.Text("nightly/2026-12-18/CARD-MORE.md"));
     }
 
+    [Fact]
+    public async Task The_card_stages_under_its_own_name_never_the_one_the_funnel_splice_uses()
+    {
+        string lanes = string.Concat(Enumerable.Range(1, 400).Select(i => $"- lane-{i}: opus, started 07:00 CST, a long description of the lane's work so the lanes run long\n"));
+        var share = new MemoryShare().Put("dispatch/STATUS.md", "Written Fri 12/18 07:28:34 CST by dispatch.py.\n\n## Running\n" + lanes);
+        var time = new FixedTime(new DateTimeOffset(2026, 12, 18, 16, 0, 0, TimeSpan.Zero));
+        await TodayCardTimer.WriteAsync(share, new TodayCardSource(share, new NoHttp(), time), null, time, "hand run", CancellationToken.None);
+        Assert.DoesNotContain(MergePaths.Temp(TodayCard.Path), share.Touched);
+        Assert.Contains(TodayCardTimer.Staged, share.Touched);
+        Assert.True(share.Files.ContainsKey(TodayCard.Path) && share.Files.ContainsKey("nightly/2026-12-18/CARD-MORE.md"));
+    }
+
     /// <summary>The share refusing the card's own write, as one that stops part way through a hand run.</summary>
     private sealed class CardWriteFails(IMergeStore inner) : IMergeStore
     {
@@ -173,7 +226,7 @@ public sealed class TodayCardReviewTests
         public Task AppendAsync(string path, byte[] bytes, CancellationToken ct) => inner.AppendAsync(path, bytes, ct);
 
         public Task WriteAsync(string path, byte[] bytes, CancellationToken ct) =>
-            path == MergePaths.Temp(TodayCard.Path) ? throw new IOException("the share did not answer") : inner.WriteAsync(path, bytes, ct);
+            path == TodayCardTimer.Staged ? throw new IOException("the share did not answer") : inner.WriteAsync(path, bytes, ct);
 
         public Task ReplaceAsync(string tempPath, string path, CancellationToken ct) => inner.ReplaceAsync(tempPath, path, ct);
     }
