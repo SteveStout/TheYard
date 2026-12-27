@@ -55,7 +55,8 @@ public static partial class HealLadder
     /// <param name="live">Whether policy.json's heal_mode is on.</param>
     /// <param name="now">The tick's time.</param>
     /// <param name="keptUntil">policy.json's sending_heal_until: before it the day's last code repair is kept for a sending lane (HealCount.Kept).</param>
-    public static HealPlan Plan(IReadOnlyList<WatchResult> results, string changeLog, string healed, string playbook, IReadOnlySet<string> open, bool live, DateTimeOffset now, TimeOnly? keptUntil = null)
+    /// <param name="routerWindows">policy.json's router_windows ("01:41-02:26"): a box reading that begins failing inside one says nothing until 20 minutes after it ends (<see cref="BoxReadings.HeldFor"/>); null holds nothing.</param>
+    public static HealPlan Plan(IReadOnlyList<WatchResult> results, string changeLog, string healed, string playbook, IReadOnlySet<string> open, bool live, DateTimeOffset now, TimeOnly? keptUntil = null, IReadOnlyList<string>? routerWindows = null)
     {
         DateTime local = CentralClock.Local(now);
         string day = $"- {local.ToString("yyyy-MM-dd", Inv)} ";
@@ -85,11 +86,13 @@ public static partial class HealLadder
             }
             if (BoxReadings.OnlyTheBox(r))
             {
+                // A drop that begins inside a router window is the router's restart: no line and no mail until 20 minutes past it.
+                string? held = routerWindows is null ? null : BoxReadings.HeldFor(Since(changeLog, r, local), local, routerWindows);
                 if (!Today("2 retry"))
                 {
-                    lines.Add(Line(local, task, reason, "2 retry", $"{BoxReadings.Step}; sig={sig}"));
+                    lines.Add(Line(local, task, reason, "2 retry", $"{BoxReadings.Step}{(held is null ? string.Empty : $"; held inside router window {held}")}; sig={sig}"));
                 }
-                if (BoxReadings.Needs(Ticks(changeLog, r, local), local - Since(changeLog, r, local)) is { } needs)
+                if (held is null && BoxReadings.Needs(Ticks(changeLog, r, local), local - Since(changeLog, r, local)) is { } needs)
                 {
                     notWorking.Add(NotWorking(task, since, BoxReadings.Tried, needs));
                 }
