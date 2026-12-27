@@ -136,4 +136,22 @@ public sealed class DarkCountsTests
         Assert.DoesNotContain(TodayCard.Render(inputs with { SentYesterday = DarkCounts.Head(File, Card, 0) }).Split('\n'), line => line.StartsWith("Reconnect:", StringComparison.Ordinal));
         Assert.Equal(DarkCounts.Line(File, Card, 0), DarkCounts.Head(File, Card, 0));
     }
+
+    [Theory]
+    [InlineData("decision-makers: yesterday 3/10 | zero days in a row 0\nDARK: decision-makers 3/10\n", "emails 10/10 | decision makers **DARK** 3/10 | interviews booked")]
+    [InlineData("decision-makers: yesterday 3/10\n", "emails 10/10 | decision makers **SHORT** 3/10 | interviews booked")]
+    [InlineData("decision-makers: yesterday 0/10 | zero days in a row 2\n", "emails 10/10 | decision makers **DARK** 0/10 | interviews booked")]
+    [InlineData("decision-makers: yesterday 10/10 | zero days in a row 0\n", "emails 10/10 | decision makers 10/10 | interviews booked")]
+    public void The_decision_makers_count_follows_the_emails_short_or_dark_as_the_file_says(string line, string expected)
+    {
+        Assert.Contains(expected, DarkCounts.Line(File + line, Card, 0), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_hyphenated_lane_is_counted_and_a_file_without_decision_makers_leaves_the_line_as_it_was()
+    {
+        Assert.Equal((3L, "10"), DarkCounts.Counts(File + "decision-makers: yesterday 3/10 | zero days in a row 0\n")["decision-makers"]);
+        Assert.DoesNotContain("decision makers", DarkCounts.Line(File, Card, 0), StringComparison.Ordinal);
+        Assert.Equal("feed down", DarkCounts.Supply("SUPPLY 0: decision-makers (feed down)\n")["decision-makers"]);
+    }
 }
