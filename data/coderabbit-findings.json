@@ -10153,6 +10153,31 @@
       "critical_at": [],
       "fixed": null,
       "answered_as_wrong": null
+    },
+    {
+      "version": "1.0.5.410",
+      "pr": 564,
+      "sha": "a06ac973",
+      "level": 0,
+      "at": "2026-12-27T14:24:49Z",
+      "waited_seconds": 366,
+      "review_seconds": 392,
+      "conclusion": "success",
+      "reviewed": "full",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 1,
+        "minor": 1,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        564
+      ]
     }
   ]
 }

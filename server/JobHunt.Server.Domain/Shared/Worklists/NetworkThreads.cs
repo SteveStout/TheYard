@@ -108,6 +108,22 @@ public static partial class NetworkThreads
         return oldest;
     }
 
+    /// <summary>
+    /// The floor once the backlog's examined time is in: the older of the rows' floor and one minute after the time the
+    /// model wrote in examined.txt, the newest message of the oldest backlog thread it decided with every one above it
+    /// decided. The minute is added because the list shows minutes only: a thread from the same minute further down is
+    /// read again rather than passed. A one-sided thread is decided but never spooled, so without this a run of them
+    /// held the floor where it was every morning. Never newer than the floor already held.
+    /// </summary>
+    /// <param name="rows">The rows that hold.</param>
+    /// <param name="held">The floor already on the share, null before the backlog began.</param>
+    /// <param name="examined">The examined time from the run folder, null when the file is missing or unreadable.</param>
+    public static DateTimeOffset? Floor(IEnumerable<NetworkThread> rows, DateTimeOffset? held, DateTimeOffset? examined)
+    {
+        DateTimeOffset? floor = Floor(rows, held);
+        return examined is { } e && (floor is not { } f || e.AddMinutes(1) < f) ? e.AddMinutes(1) : floor;
+    }
+
     /// <summary>A mark as the file holds it.</summary>
     /// <param name="at">The mark.</param>
     public static string Iso(DateTimeOffset at) => at.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
