@@ -115,6 +115,21 @@ public static partial class WatchJudge
             paused is { } p ? $"{(int)p.TotalMinutes} min" : "not paused", "J:\\dispatch\\paused.json"),
     ];
 
+    /// <summary>W17's reading of the box from outside the house: what the public media address's System/Info/Public answered.</summary>
+    public const string MediaSource = "https://media.stevenstout.biz/System/Info/Public (outside the house)";
+
+    /// <summary>
+    /// W17, the public media address: Jellyfin's public System/Info read by its public name from the cloud, so a box, a
+    /// Caddy or a router that is down is seen by a watcher that is not on it. It passes when the answer's ProductName
+    /// starts "Jellyfin" and says its Version; no answer, or another product behind the name, fails.
+    /// </summary>
+    /// <param name="product">The answer's ProductName, empty when it had none, null when the address did not answer.</param>
+    /// <param name="version">The answer's Version.</param>
+    public static WatchResult MediaAddress(string? product, string? version) =>
+        product is not null && product.StartsWith("Jellyfin", StringComparison.Ordinal)
+            ? new WatchResult("W17", BoxReadings.MediaAddress, true, string.IsNullOrWhiteSpace(version) ? "no version" : version.Trim(), MediaSource)
+            : new WatchResult("W17", BoxReadings.MediaAddress, false, product is null ? "no answer" : product.Length == 0 ? "answered with no ProductName" : $"answered as {product}", MediaSource);
+
     /// <summary>
     /// W18, the heal budget and scope, from HEALED.md: at most two code heals a Central day, counted by
     /// <see cref="HealCount"/> as the ladder counts them, and no heal opened for a heal lane's own failure.

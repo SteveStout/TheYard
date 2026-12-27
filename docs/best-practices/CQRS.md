@@ -161,8 +161,8 @@ file name.
 
 | shape | count |
 | --- | --- |
-| the Function's use cases | 79 |
-| of them that only read | 9 |
+| the Function's use cases | 80 |
+| of them that only read | 10 |
 
 Read back by the Function's `CqrsTests` on every build, so these two cannot go stale either.
 
