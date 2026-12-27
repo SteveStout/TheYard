@@ -228,4 +228,73 @@ public sealed class NotWorkingTests
         Assert.Equal(2, mail.Sent.Count);
         Assert.False(Directory.Exists(Path.Combine(s.Root, "dispatch", "ready")));
     }
+
+    /// <summary>A Central time on a winter night as the tick's UTC instant (CST is UTC-6).</summary>
+    private static DateTimeOffset Dec28(int hour, int minute) => new DateTimeOffset(2026, 12, 28, hour, minute, 0, TimeSpan.Zero).AddHours(6);
+
+    private static readonly IReadOnlyList<string> Router = ["01:41-02:26", "02:38-03:26"];
+
+    [Fact]
+    public void A_box_reading_that_fails_inside_a_router_window_says_nothing_until_20_minutes_after_it()
+    {
+        // HEALED.md: the snapshot or the heartbeat FAILs at 01:58 and 02:58 every night, inside policy.json's
+        // router_windows, when the router restarts; a night with two failing ticks in a row mailed him four times.
+        var first = HealLadder.Plan([Heartbeat], HeartbeatFailedAt("01:58"), string.Empty, string.Empty, NoneOpen, true, Dec28(1, 58), routerWindows: Router);
+        Assert.Contains("held inside router window 01:41-02:26", Assert.Single(first.Healed), StringComparison.Ordinal);
+        Assert.Empty(HealLadder.Plan([Heartbeat], HeartbeatFailedAt("01:58"), string.Empty, string.Empty, NoneOpen, true, Dec28(2, 13), routerWindows: Router).NotWorking);
+
+        // Started at 02:50 and still dark: the two windows join (02:26 + 20 minutes is past 02:38), so it holds to 03:46.
+        foreach (int minutes in new[] { 15, 30, 45 })
+        {
+            Assert.Empty(HealLadder.Plan([Heartbeat], HeartbeatFailedAt("02:50"), string.Empty, string.Empty, NoneOpen, true, Dec28(2, 50).AddMinutes(minutes), routerWindows: Router).NotWorking);
+        }
+        var after = HealLadder.Plan([Heartbeat], HeartbeatFailedAt("02:50"), string.Empty, string.Empty, NoneOpen, true, Dec28(3, 50), routerWindows: Router);
+        Assert.EndsWith("Needs you: the box.", Assert.Single(after.NotWorking), StringComparison.Ordinal);
+        Assert.Empty(after.Items);
+
+        // A box that went dark before the window is said as today, and so is one when policy.json lists no window.
+        Assert.Single(HealLadder.Plan([Heartbeat], HeartbeatFailedAt("01:13"), string.Empty, string.Empty, NoneOpen, true, Dec28(1, 43), routerWindows: Router).NotWorking);
+        Assert.Single(HealLadder.Plan([Heartbeat], HeartbeatFailedAt("01:58"), string.Empty, string.Empty, NoneOpen, true, Dec28(2, 13), routerWindows: []).NotWorking);
+        // Only the box readings are held: the watch's own tick climbs the ladder as before.
+        var tick = Heartbeat with { Name = "the watch's last tick" };
+        Assert.Single(HealLadder.Plan([tick], $"01:58\tW17\t{tick.Name}\tFAIL\t40 min\n", string.Empty, string.Empty, NoneOpen, true, Dec28(2, 28), routerWindows: Router).Items);
+    }
+
+    [Theory]
+    [InlineData("{\"heal_mode\": \"on\", \"router_windows\": [\"01:41-02:26\", \"02:38-03:26\"]}", 0)]
+    [InlineData("{\"heal_mode\": \"on\"}", 0)]
+    [InlineData("{\"heal_mode\": \"on\", \"router_windows\": [\"04:00-04:30\"]}", 1)]
+    public async Task The_router_windows_are_read_from_policy_json_with_the_two_measured_ones_when_it_names_none(string policy, int mailed)
+    {
+        using var s = new Scratch();
+        s.Write("dispatch/policy.json", policy);
+        var mail = new Mail();
+        var heal = new WatchHeal(s.Store, mail);
+
+        var plan = await heal.RunAsync([Heartbeat], HeartbeatFailedAt("02:58"), Dec28(3, 13), default);
+
+        Assert.Equal(mailed, plan.NotWorking.Count);
+        Assert.Equal(mailed, mail.Sent.Count);
+        Assert.Equal(mailed == 1, File.Exists(Path.Combine(s.Root, "dispatch", "NOT-WORKING.md")));
+    }
+
+    [Theory]
+    [InlineData("{\"router_windows\": [\"01:41-02:26\"]}", new[] { "01:41-02:26" })]
+    [InlineData("{\"router_windows\": []}", new string[0])]
+    [InlineData("{}", new[] { "01:41-02:26", "02:38-03:26" })]
+    [InlineData("not json", new[] { "01:41-02:26", "02:38-03:26" })]
+    [InlineData("", new[] { "01:41-02:26", "02:38-03:26" })]
+    public void RouterWindows_reads_the_dispatchers_list_and_falls_back_to_the_two_measured(string policy, string[] want) =>
+        Assert.Equal(want, WatchHeal.RouterWindows(policy));
+
+    [Theory]
+    [InlineData("23:50-00:20", 2026, 12, 28, 0, 5, 0, 30, true)]
+    [InlineData("23:50-00:20", 2026, 12, 27, 23, 55, 0, 40, false)]
+    [InlineData("bad", 2026, 12, 28, 1, 58, 2, 13, false)]
+    public void Held_reads_a_window_across_midnight_and_ignores_a_span_it_cannot_read(string span, int y, int mo, int d, int h, int mi, int nowH, int nowMi, bool held)
+    {
+        var since = new DateTime(y, mo, d, h, mi, 0);
+        var now = new DateTime(2026, 12, 28, nowH, nowMi, 0);
+        Assert.Equal(held, BoxReadings.HeldFor(since, now, [span]) is not null);
+    }
 }

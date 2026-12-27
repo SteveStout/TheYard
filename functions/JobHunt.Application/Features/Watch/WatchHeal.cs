@@ -47,8 +47,9 @@ public sealed class WatchHeal(IMergeStore store, IMailSender? mail = null, Funct
             }
         }
         bool live = await LiveAsync(ct);
+        string policy = await TextAsync("dispatch/policy.json", ct);
         var plan = HealLadder.Plan(results, changeLog, await TextAsync(Healed, ct), await TextAsync("dispatch/PLAYBOOK.md", ct), open, live, now,
-            KeptUntil(await TextAsync("dispatch/policy.json", ct)));
+            KeptUntil(policy), RouterWindows(policy));
         if (code is not null)
         {
             var (deployed, told) = await code.HealAsync(results, live, now, ct);
@@ -165,6 +166,29 @@ public sealed class WatchHeal(IMergeStore store, IMailSender? mail = null, Funct
         catch (JsonException)
         {
             return null;
+        }
+    }
+
+    /// <summary>The router restart windows when policy.json names none or will not read: the two measured over 30 nights.</summary>
+    public static readonly IReadOnlyList<string> MeasuredRouterWindows = ["01:41-02:26", "02:38-03:26"];
+
+    /// <summary>
+    /// policy.json's router_windows, the list the dispatcher holds its starts in ("01:41-02:26" Central). A file with no
+    /// such list, or one that will not read, answers <see cref="MeasuredRouterWindows"/>; an empty list holds nothing.
+    /// </summary>
+    /// <param name="policy">policy.json's text.</param>
+    public static IReadOnlyList<string> RouterWindows(string policy)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(policy is { Length: > 0 } ? policy : "{}");
+            return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("router_windows", out var spans) && spans.ValueKind == JsonValueKind.Array
+                ? [.. spans.EnumerateArray().Where(s => s.ValueKind == JsonValueKind.String).Select(s => s.GetString()!)]
+                : MeasuredRouterWindows;
+        }
+        catch (JsonException)
+        {
+            return MeasuredRouterWindows;
         }
     }
 
