@@ -56,7 +56,6 @@ export function AiTeams({
         number={number}
         title={AI_TEAMS.title}
         hint={AI_TEAMS.hint}
-        seen
       />
       <div className={work.cases}>
         <article

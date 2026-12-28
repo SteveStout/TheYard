@@ -215,3 +215,22 @@ The deck's rules live in `src/lib/slideDeck.ts`, one ticker for every card, load
 - [`src/hooks/useSlideBoard.ts`](https://github.com/SteveStout/TheYard/blob/main/src/hooks/useSlideBoard.ts) - whether the slides move, the board, the button and the visit's choice
 - [`src/lib/blogGrid.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/blogGrid.ts) - reduced motion and data saver, a card's deck, the pictures' sizes
 - [`src/lib/slideDeck.test.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/slideDeck.test.ts) and [`tests/e2e/blog-grid.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/blog-grid.spec.ts) - what holds it
+
+## Addendum, 2026-12-28 (1.0.5.417): every head holds its own light, and a numbered close opens with one
+
+What stopped being true: that a section head plays the badge's pass of light only when its section asks it to (the `seen` prop, set on the home page's heads), and that a numbered close draws its number and question inside its card. On Steve's word of 28 December 2026, "every number should have the animamation and 4 is not like the others for consistency all of the numbers and headers should be consistent", measured on the live site that day: no badge shone on the blog, a post, the recommendations page or the stack page, About's 02, 03 and 05 did not, nor the review route's Keep going; and every numbered close drew its question as a 24 px teal line inside the glass where the heads above it are 20 px, bold, in the heading colour, over the panel.
+
+From this version `SectionHead` is always its own holder: it calls `useFirstSeen` and hands the ref to its header, so the light plays whenever a quarter of the head is in view, on every page, and a head added later cannot forget it. The `seen` prop is gone. A head inside a section that is also a holder plays the same declaration once per sighting, not twice; with reduced motion nothing is set, as before. No head holds another motion, so nothing else moves.
+
+A close given a number and no screen reader's heading (the blog, a post, the recommendations page, the stack page, and through `ReviewClose` the review route and About) is now a bare section that keeps every hook (`id`, `aria-labelledby`, `data-form`, `data-mock="close"`, `data-mk="close"`, `data-testid`, the page's spacing class), opened by `SectionHead` with the number and the question, word for word, its h2 carrying `data-mock="close-question"`, so the close's accessible name is unchanged; under it, 12 px down, `data-mock="close-card"` is the glass with the line and the three moves, and the layout a page hands the card (`cardClassName`, the review route's grid). The home page's close keeps its one card, its question as words under its badge beneath "Next step" (ADR-082, the addendum on the home page's order); the Quality foot, the close the API draws and a close with no number are as they were. Keep going's doors stand 12 px under its head, the gap the blog's 01 and 02 already had; other heads' gaps are their pictures' and do not change.
+
+What holds it: `AskClose.test.ts` (the headed shape, the home form and the bare one), `tests/e2e/blog-heads.spec.ts` (every head on the blog seen when scrolled to and running `op-shine`, none with reduced motion, 01 to 04 one look, one left edge and 12 px, the close's name and hooks), with the blogheads1228 mock's six check specs run against the live pages.
+
+### Files
+
+- [`src/components/shared/SectionHead/SectionHead.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/SectionHead/SectionHead.tsx) - every head its own holder, and the h2's own hook
+- [`src/components/shared/AskClose/AskClose.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/AskClose/AskClose.tsx) - the numbered close under its head
+- [`src/components/shared/AskClose/AskClose.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/AskClose/AskClose.module.css) - the card 12 px under the head
+- [`src/components/review/ReviewClose/ReviewClose.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/review/ReviewClose/ReviewClose.tsx) - the route's layout handed to the card
+- [`src/components/shared/KeepGoing/KeepGoing.module.css`](https://github.com/SteveStout/TheYard/blob/main/src/components/shared/KeepGoing/KeepGoing.module.css) - the doors 12 px under the head
+- [`tests/e2e/blog-heads.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/blog-heads.spec.ts) - what holds it on the page

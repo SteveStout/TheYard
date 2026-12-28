@@ -1,6 +1,7 @@
 /**
- * Does:      Lays out the Keep going row (ADR: One layout on every page, decision 6): three doors across at a desk, a
- *            section's step under what comes before it, one column on a phone where each door ends where its words end.
+ * Does:      Lays out the Keep going row (ADR: One layout on every page, decision 6): three doors across at a desk, 12 px
+ *            under the row's head as the blog's other heads stand over what they open, a section's step under what
+ *            comes before it, one column on a phone where each door ends where its words end.
  * Does not:  Draw a door's look (Landing.module.css's Start here doors, .big and its badge, title, line and chip, do).
  * Used by:   KeepGoing.tsx.
  */
@@ -13,7 +14,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
-  margin: 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
 }

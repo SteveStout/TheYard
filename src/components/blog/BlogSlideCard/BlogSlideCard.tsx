@@ -1,11 +1,12 @@
 /**
- * Does:      Draws one card of the blog's Every post grid: the whole slide on top, which steps through the post's
- *            slides while the card is in view (two pictures at a time, the one showing and the next, so the last slide
- *            steps on to the cover like any other) and opens the viewer at the slide showing; a progress line, one
- *            mark a slide; the title as a link to the post, the summary in two lines (whole while a search is on, with
- *            the search's words marked and the line saying what matched), and the date, reading time, slide count,
- *            reads from 100 up and Read the post. The pointer or the keyboard on the card holds its slides. A post with
- *            no cover is a card of words alone.
+ * Does:      Draws one card of the blog's Every post grid: the title on top, a link to the post on the card's teal
+ *            band (option A of the blogheads1228 mock); under it the whole slide, which steps through the post's slides
+ *            while the card is in view (two pictures at a time, the one showing and the next, so the last slide steps
+ *            on to the cover like any other) and opens the viewer at the slide showing, an older deck marked so its
+ *            baked strip is cropped off (blogStrip.ts); a progress line, one mark a slide; the summary in two lines
+ *            (whole while a search is on, with the search's words marked in it and in the title, and the line saying
+ *            what matched), and the date, reading time, slide count, reads from 100 up and Read the post. The pointer
+ *            or the keyboard on the card holds its slides. A post with no cover is its band over its words.
  * Does not:  Time the steps (slideDeck.ts does, through the board useSlideBoard hands in), fetch anything, draw tags
  *            (the filter bar and the latest post keep them) or report a slide read: the viewer does that when opened.
  * Used by:   BlogEveryPost.tsx.
@@ -14,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { postDate, readsLine, thumbSrcSet, type BlogCard } from '../../../lib/blog';
 import { matchLine, minutesLine } from '../../../lib/blogFilter';
 import { deckOf, GRID_SIZES } from '../../../lib/blogGrid';
+import { stripOf } from '../../../lib/blogStrip';
 import type { DeckHandle, SlideBoard } from '../../../lib/slideDeck';
 import { useFirstSeen } from '../../../hooks/useFirstSeen';
 import { Marked } from '../BlogTags';
@@ -154,6 +156,7 @@ export function BlogSlideCard({
   const matched = matchLine(post.matched);
   const reads = readsLine(post.reads);
   const searching = terms.length > 0;
+  const pictured = Boolean(cover) && deck.length > 0;
   return (
     <article
       ref={holder}
@@ -161,6 +164,7 @@ export function BlogSlideCard({
       data-testid="blog-mini"
       data-mock="card"
       data-slide={showing + 1}
+      data-strip={stripOf(post.slug)}
       onMouseEnter={() => hold(true)}
       onMouseLeave={() => hold(false)}
       onFocus={() => hold(true)}
@@ -168,7 +172,14 @@ export function BlogSlideCard({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) hold(false);
       }}
     >
-      {cover && deck.length > 0 && (
+      <div className={styles.band} data-mock="card-head">
+        <h3 className={styles.title}>
+          <PostTitleLink slug={post.slug} onOpen={onOpen}>
+            <Marked text={post.title} terms={terms} />
+          </PostTitleLink>
+        </h3>
+      </div>
+      {pictured && (
         <>
           <button
             type="button"
@@ -202,12 +213,7 @@ export function BlogSlideCard({
           </div>
         </>
       )}
-      <div className={styles.text}>
-        <h3 className={styles.title}>
-          <PostTitleLink slug={post.slug} onOpen={onOpen}>
-            <Marked text={post.title} terms={terms} />
-          </PostTitleLink>
-        </h3>
+      <div className={`${styles.text}${pictured ? '' : ` ${styles.alone}`}`}>
         <p className={`${styles.summary} ${searching ? '' : styles.clamped}`} data-mock="summary">
           <Marked text={post.summary} terms={terms} />
         </p>

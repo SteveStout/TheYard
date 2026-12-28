@@ -10,8 +10,8 @@ import {
 } from '../../../lib/reviewVerdict';
 import { AskClose } from './AskClose';
 
-// The site's one closing row (ADR: The sales pages set the site's look, the addendum on the one close): a blog post,
-// the recommendations page and the review route draw it from here, with the words reviewVerdict.ts holds; /about draws
+// The site's one closing row (ADR: The sales pages set the site's look, the addendum on the one close, and the addendum
+// on the numbered close's head): every page a reader is sent to draws it from here, with the words reviewVerdict.ts holds; /about draws
 // the same words in C# (AskCloseHtmlTests holds them equal).
 const drawn = (props: Partial<Parameters<typeof AskClose>[0]> = {}) =>
   renderToStaticMarkup(createElement(AskClose, { onBook: () => {}, ...props }));
@@ -68,32 +68,66 @@ describe('the closing row', () => {
     expect(drawn()).toMatch(/op-pill-resume[^>]*><svg/);
   });
 
-  it('carries the review route’s number badge, its own action names and what follows the moves', () => {
+  it('draws a numbered close under a section head: the number and the question over the card, the card the line and the moves', () => {
     const html = drawn({
       number: '06',
       action: 'review',
       id: 'talk',
       headingId: 'review-close-title',
       testId: 'review-close',
+      className: 'pageSpacing',
+      cardClassName: 'routeLayout',
       after: createElement('button', { type: 'button' }, 'Send it'),
     });
-    expect(html).toContain('id="talk"');
-    expect(html).toContain('data-testid="review-close"');
+    // The section is a bare holder: the page's spacing, every hook and the name, and no glass of its own.
+    const section = html.match(/^<section([^>]*)>/)?.[1] ?? '';
+    expect(section).toContain('id="talk"');
+    expect(section).toContain('aria-labelledby="review-close-title"');
+    expect(section).toContain('data-mock="close"');
+    expect(section).toContain('data-mk="close"');
+    expect(section).toContain('data-testid="review-close"');
+    expect(section).toMatch(/class="[^"]*pageSpacing/);
+    expect(section).not.toContain('op-glass');
+    expect(section).not.toContain('routeLayout');
+    // First the section head, its h2 the close's name: the badge then the question, word for word.
+    expect(html).toMatch(/^<section[^>]*><header data-mk="sechead">/);
+    expect(html).toMatch(
+      new RegExp(
+        `<h2 id="review-close-title" class="[^"]*" data-mock="close-question"><span class="op-num" data-mock="section-num">06</span>${CLOSE.question.replace('?', '\\?')}</h2>`
+      )
+    );
+    // Then the card: the glass, the route's layout, the line and the moves; the question is not said twice.
+    const card = html.slice(html.indexOf('</header>') + '</header>'.length);
+    expect(card).toMatch(
+      /^<div class="[^"]*routeLayout[^"]*op-glass[^"]*" data-mock="close-card">/
+    );
+    expect(card).toContain(
+      `<div class="op-ask" data-mock="close-ask"><div><p class="op-ask-sub">${CLOSE.line}</p></div>`
+    );
+    expect(card).not.toContain(CLOSE.question);
+    expect(card).not.toContain('op-num');
+    expect(card).not.toContain('op-ask-q');
     expect(html).toContain('data-testid="review-close-resume"');
-    expect(html).toContain('<span class="op-num" data-mock="section-num">06</span>');
     expect(moves(html).map((move) => move.action)).toEqual([
       'review.book',
       'review.resume',
       'review.linkedin',
     ]);
     expect(html).toMatch(
-      /Message me on LinkedIn<\/a><button type="button">Send it<\/button><\/div>/
+      /Message me on LinkedIn<\/a><button type="button">Send it<\/button><\/div><\/div><\/div><\/section>$/
     );
   });
 
-  it('draws the home page’s form: Next step for a screen reader, the question as words under its 08, no step above', () => {
+  it('keeps a close with no number as one glass card holding its question', () => {
+    const html = drawn({ cardClassName: 'routeLayout' });
+    expect(html).toMatch(/^<section class="[^"]*routeLayout[^"]*op-glass"/);
+    expect(html).not.toContain('data-mk="sechead"');
+    expect(html).not.toContain('close-card');
+  });
+
+  it('draws the home page’s form as it was: Next step for a screen reader, the question as words under its badge', () => {
     const html = drawn({
-      number: '08',
+      number: '11',
       heading: CLOSE.label,
       form: 'home',
       spaced: false,
@@ -102,8 +136,10 @@ describe('the closing row', () => {
     expect(html).toContain('data-form="home"');
     expect(html).toMatch(/<h2 id="review-close-title" class="[^"]*srOnly[^"]*">Next step<\/h2>/);
     expect(html).toContain(
-      `<p class="op-ask-q" data-mock="close-question"><span class="op-num" data-mock="section-num">08</span>${CLOSE.question}</p>`
+      `<p class="op-ask-q" data-mock="close-question"><span class="op-num" data-mock="section-num">11</span>${CLOSE.question}</p>`
     );
+    expect(html).not.toContain('data-mk="sechead"');
+    expect(html).not.toContain('close-card');
     expect(html).not.toMatch(/class="[^"]*spaced/);
     expect(drawn()).toMatch(/^<section class="[^"]*spaced/);
   });

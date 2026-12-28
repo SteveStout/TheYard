@@ -1,5 +1,6 @@
 /**
- * Does:      Lays out the close, on the review route and the home page alike: the one closing row (AskClose lays out
+ * Does:      Lays out the close's card, on the review route, About and the home page alike (on the home page the card is
+ *            the whole close, on the others the card under the section head): the one closing row (AskClose lays out
  *            its moves at the right of their column, Book and the resume on the first line and LinkedIn under them,
  *            each the row's width on a phone), spaced as the sections round it, every move a thumb tall; the home
  *            page's row a little tighter; under 1024 the buttons at the left.
