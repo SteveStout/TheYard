@@ -142,9 +142,8 @@ public static partial class QualityReadouts
         /// <summary>Reads data/quality-history.json under <paramref name="repoRoot"/>.</summary>
         public static History Read(string repoRoot)
         {
-            using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "data", "quality-history.json")));
-            return new([.. document.RootElement.GetProperty("rows").EnumerateArray().Select(r => r.Clone())],
-                document.RootElement.GetProperty("first_ratchet_version").GetString() ?? "");
+            JsonElement root = DataFiles.Root(repoRoot, "quality-history.json");
+            return new([.. root.GetProperty("rows").EnumerateArray()], root.GetProperty("first_ratchet_version").GetString() ?? "");
         }
 
         /// <summary>The version a number joined the ratchet at, the first row whose limits name it, and its value there.</summary>

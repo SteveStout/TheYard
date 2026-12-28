@@ -138,6 +138,23 @@ public static class KeepWarmReads
         "/api/errors",
     ];
 
+    /// <summary>
+    /// The reads whose first answer is built while its caller waits, read once the moment the server listens, so the
+    /// roll's own page sweep and the first visitor find them built: the sidebar's marks, kept for the process, and the
+    /// box card's day, which the view keeper then builds every minute for the hour (ADR: Kept awake, the addendum on
+    /// the reads at the roll). A cold first read of the box card has answered 504 about 28 seconds after a roll.
+    /// </summary>
+    public static readonly string[] AtRoll = ["/api/docs/enforced", "/api/admin/cloud/box"];
+
+    /// <summary>Every read in <see cref="AtRoll"/> once, side by side, on the store given; a read that fails is counted and the others still answer.</summary>
+    public static async Task<KeepWarmPass> RollAsync(Outbound self, string store, TimeProvider clock, ILogger logger, CancellationToken cancellation)
+    {
+        DateTimeOffset at = clock.GetUtcNow();
+        var reads = await Task.WhenAll(AtRoll.Select(async path => (Path: path, Read: await ReadAsync(self, path, store, logger, cancellation))));
+        var slowest = reads.MaxBy(read => read.Read.Ms);
+        return new KeepWarmPass(at, reads.Length, reads.Count(read => read.Read.Status != 200), slowest.Read.Ms, $"{slowest.Path} ({store})");
+    }
+
     /// <summary>Every read in <see cref="Paths"/>, once per store, through the client given; a read that fails is counted and the pass goes on.</summary>
     public static async Task<KeepWarmPass> RunAsync(Outbound self, IReadOnlyList<string> stores, TimeProvider clock, ILogger logger, CancellationToken cancellation)
     {

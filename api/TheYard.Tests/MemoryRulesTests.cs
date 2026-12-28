@@ -47,6 +47,8 @@ public sealed class MemoryRulesTests(WebApplicationFactory<Program> factory) : I
     private static readonly Dictionary<string, string> Bounded = new(StringComparer.Ordinal)
     {
         ["TheYard.Api.Features.Docs.EnforcedBy.Counted"] = "one per repository root this process serves, one in a running host, each one count per decision record",
+        ["TheYard.Api.Features.Docs.RuleBook._results"] = "one per test class in the gate's results file, read for one answer and dropped with it",
+        ["TheYard.Api.Features.Docs.RuleBook._elsewhere"] = "one per test class of the Function's suite, by file name, read for one answer and dropped with it",
         ["TheYard.Application.Shared.Caching.BoundedCache`2._map"] = "the bounded cache itself: a count and a byte limit, and an expiry",
         ["TheYard.Application.Shared.Caching.BoundedCache`2._recency"] = "the same cache's order of use, the same size as its map",
         ["TheYard.Application.Shared.Caching.BoundedCache`2._inflight"] = "the loads under way, one a key, each removed the moment it finishes",

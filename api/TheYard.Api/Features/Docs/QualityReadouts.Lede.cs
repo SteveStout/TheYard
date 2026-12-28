@@ -23,8 +23,7 @@ public static partial class QualityReadouts
     /// <summary>The tests passed on this version, as the landing prints them: each counted suite's passes, summed.</summary>
     private static string TestsPassed(string repoRoot)
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "data", "test-results.json")));
-        return Whole(document.RootElement.GetProperty("suites").EnumerateArray()
+        return Whole(DataFiles.Root(repoRoot, "test-results.json").GetProperty("suites").EnumerateArray()
             .Where(suite => CountedOnce.Contains(suite.GetProperty("id").GetString()))
             .Sum(suite => suite.GetProperty("passed").GetInt32()));
     }
