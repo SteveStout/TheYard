@@ -30,7 +30,7 @@ public static partial class EnforcedBy
         }
         Match numbered = FileNumber().Match(file);
         int number = numbered.Success ? int.Parse(numbered.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
-        var rules = QualityCounts.RulesCiting(title.Groups[1].Value.Trim(), number, repoRoot);
+        var rules = RuleBook.Read(repoRoot).Citing(title.Groups[1].Value.Trim(), number);
         var section = new StringBuilder($"\n\n{Heading}\n\n");
         if (rules.Count == 0)
         {
@@ -49,18 +49,25 @@ public static partial class EnforcedBy
     /// <summary>
     /// How many rules of ADR-075's table cite each decision record, keyed by the record's number as its file writes it
     /// ("029"), for the marks in the sidebar's Decision Records index (ADR-029): above zero a test holds the record,
-    /// zero and review does. The same reading as each record's own section (QualityCounts.RulesCiting), so the mark and
-    /// the section cannot disagree; counted once a process, because the records and the table are this build's files.
+    /// zero and review does. The same reading as each record's own section (RuleBook.Citing), so the mark and the
+    /// section cannot disagree; the table and the gate's results are read once for all the records, and the marks
+    /// counted once a process, because the records and the table are this build's files.
     /// </summary>
-    public static IReadOnlyDictionary<string, int> Marks(string repoRoot) =>
-        Counted.GetOrAdd(repoRoot, root => Directory.GetFiles(Path.Combine(root, "docs", "decisions"), "ADR-*.md")
+    public static IReadOnlyDictionary<string, int> Marks(string repoRoot) => Counted.GetOrAdd(repoRoot, Count);
+
+    /// <summary>Every record's count of the rules that cite it, from one read of the table: the first call of <see cref="Marks"/>.</summary>
+    private static IReadOnlyDictionary<string, int> Count(string repoRoot)
+    {
+        var book = RuleBook.Read(repoRoot);
+        return Directory.GetFiles(Path.Combine(repoRoot, "docs", "decisions"), "ADR-*.md")
             .Select(path => (Number: FileNumber().Match(path.Replace('\\', '/')), Title: Title().Match(File.ReadAllText(path))))
             .Where(record => record.Number.Success && record.Title.Success)
             .OrderBy(record => record.Number.Groups[1].Value, StringComparer.Ordinal)
             .ToDictionary(
                 record => record.Number.Groups[1].Value,
-                record => QualityCounts.RulesCiting(record.Title.Groups[1].Value.Trim(), int.Parse(record.Number.Groups[1].Value, CultureInfo.InvariantCulture), root).Count,
-                StringComparer.Ordinal));
+                record => book.Citing(record.Title.Groups[1].Value.Trim(), int.Parse(record.Number.Groups[1].Value, CultureInfo.InvariantCulture)).Count,
+                StringComparer.Ordinal);
+    }
 
     private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, int>> Counted = new(StringComparer.Ordinal);
 

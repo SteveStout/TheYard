@@ -24,6 +24,7 @@ readers=(
   # Direct: it opens the real file.
   AppServiceTemplateTests # README.md, the plan's size it names
   CodeRabbitRuleTests # coderabbit-findings.json
+  DocsColdReadTests # test-results.json, copied, and the marks it counts from it
   DocsSayWhatRunsTests # README.md
   GateRedsTests # gate-reds.json
   PublicFaceTests # test-results.json, README.md, BUILT-WITH-AI.md, og.svg, og.png

@@ -22,18 +22,17 @@ public static partial class QualityCounts
     /// </summary>
     private static string RuleGroups(string repoRoot)
     {
-        var results = Results(repoRoot);
-        var elsewhere = FunctionClasses(repoRoot);
-        var rows = RuleRows(repoRoot).ToDictionary(cells => cells[0], StringComparer.Ordinal);
+        var book = RuleBook.Read(repoRoot);
+        var rows = book.Rows.ToDictionary(cells => cells[0], StringComparer.Ordinal);
         using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "data", "rule-groups.json")));
         var lines = new StringBuilder();
         foreach (JsonElement group in document.RootElement.GetProperty("groups").EnumerateArray())
         {
             string[] rules = [.. group.GetProperty("rules").EnumerateArray().Select(r => r.GetString() ?? "").Where(rows.ContainsKey)];
-            var counted = rules.Select(rule => Counted(rows[rule], results, elsewhere)).ToList();
+            var counted = rules.Select(rule => book.Counted(rows[rule])).ToList();
             int gated = counted.Count(classes => classes.Length > 0);
             // A class two rules both name ran once, so the group counts it once.
-            var (run, passed) = Ran(counted.SelectMany(classes => classes), results);
+            var (run, passed) = book.Ran(counted.SelectMany(classes => classes));
             lines.Append(CultureInfo.InvariantCulture, $"{group.GetProperty("title").GetString()} | {group.GetProperty("promise").GetString()} | {group.GetProperty("example").GetString()} | {gated} | {rules.Length} | {passed} | {run}\n");
         }
         return lines.ToString().TrimEnd();

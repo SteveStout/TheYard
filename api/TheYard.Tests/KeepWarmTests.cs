@@ -141,6 +141,24 @@ public sealed class KeepWarmTests
     }
     // #endregion keep-warm-tests
 
+    [Fact]
+    public async Task At_the_roll_the_reads_slow_to_build_are_each_sent_once_as_the_site_reading_itself()
+    {
+        // The sidebar's marks and the box card's day are built while their first caller waits, so the roll reads them
+        // itself, at once, before its page sweep or a visitor does (ADR: Kept awake, the addendum on the reads at the roll).
+        var handler = new Answers();
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("http://127.0.0.1:5210") };
+
+        var pass = await KeepWarmReads.RollAsync(Outbound.Over(client), "sql", new ManualClock(Start), NullLogger.Instance, CancellationToken.None);
+
+        Assert.Equal(new[] { "/api/admin/cloud/box", "/api/docs/enforced" }, handler.Seen.Order(StringComparer.Ordinal));
+        Assert.Equal(KeepWarmReads.AtRoll.Length, pass.Reads);
+        Assert.Equal(0, pass.Failed);
+        Assert.Equal(Start, pass.At);
+        Assert.All(handler.Agents, agent => Assert.Equal(KeepWarm.Agent, agent));
+        Assert.All(handler.Stores, store => Assert.Equal("sql", store));
+    }
+
     private static KeepWarmPass Pass(TimeProvider clock) => new(clock.GetUtcNow(), 1, 0, 1, "/api/health (sql)");
 
     private static void InterlockedMax(ref int target, int value)

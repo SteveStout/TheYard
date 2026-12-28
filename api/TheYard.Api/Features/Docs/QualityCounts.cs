@@ -11,7 +11,8 @@ namespace TheYard.Api.Features.Docs;
 /// ADR-075, the gate's results (data/test-results.json), CodeRabbit's ladder (ADR-129) and its findings log
 /// (data/coderabbit-findings.json). None is typed into the page, so the page cannot say a number the data does not.
 /// A measure it does not know, or a file this build lacks, renders as a note in words, as every live number does.
-/// Its parts: this file, and QualityCounts.RuleGroups.cs, the rulebook's six cards.
+/// Its parts: this file, and QualityCounts.RuleGroups.cs, the rulebook's six cards; ADR-075's table with its results is
+/// RuleBook.cs, and the data files are parsed once a write (DataFiles.cs).
 /// </summary>
 public static partial class QualityCounts
 {
@@ -35,8 +36,8 @@ public static partial class QualityCounts
                 "quality-versions" => Measured(repoRoot).Count().ToString(CultureInfo.InvariantCulture),
                 "coverage-trend" when argument is "lines" or "branches" => CoverageTrend(repoRoot, argument),
                 "coverage-now" when argument is not null => Format(Measured(repoRoot).Last(r => r.GetProperty("coverage").ValueKind == JsonValueKind.Object).GetProperty("coverage").GetProperty(argument)),
-                "quality-rules" => Rules(repoRoot),
-                "rule-count" => RuleRows(repoRoot).Count.ToString(CultureInfo.InvariantCulture),
+                "quality-rules" => RuleBook.Read(repoRoot).Table(),
+                "rule-count" => RuleBook.Read(repoRoot).Rows.Count.ToString(CultureInfo.InvariantCulture),
                 "rule-groups" => RuleGroups(repoRoot),
                 "coderabbit-level" => Ladder(repoRoot),
                 "coderabbit-rows" => Findings(repoRoot),
@@ -51,11 +52,8 @@ public static partial class QualityCounts
     // #endregion quality-measures
 
     /// <summary>Every row of the history, pre-scan rows first, in the order the file keeps them.</summary>
-    private static IEnumerable<JsonElement> Rows(string repoRoot)
-    {
-        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "data", "quality-history.json")));
-        return document.RootElement.GetProperty("rows").EnumerateArray().Select(r => r.Clone()).ToList();
-    }
+    private static IEnumerable<JsonElement> Rows(string repoRoot) =>
+        [.. DataFiles.Root(repoRoot, "quality-history.json").GetProperty("rows").EnumerateArray()];
 
     /// <summary>The rows the scanner measured, one per shipped version.</summary>
     private static IEnumerable<JsonElement> Measured(string repoRoot) =>
@@ -96,115 +94,7 @@ public static partial class QualityCounts
     private static string Version(JsonElement row) =>
         row.TryGetProperty("version", out JsonElement v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
 
-    // #region rules-table
-    /// <summary>
-    /// ADR-075's table, row for row, with each row's tests and how they did in the gate this build shipped from:
-    /// every test of the classes the row names, passed of run. The results file records the site's suites test by
-    /// test; a row held only by the Function's or the machine lanes' suite, which the gate runs and records by its
-    /// exit code alone, says so. Rendered here so the page's table is the record's table and cannot drift from it.
-    /// </summary>
-    private static string Rules(string repoRoot)
-    {
-        var results = Results(repoRoot);
-        var elsewhere = FunctionClasses(repoRoot);
-        var table = new StringBuilder("| The rule | Where it was decided | What holds it | In the last gate |\n| --- | --- | --- | --- |\n");
-        foreach (string[] cells in RuleRows(repoRoot))
-        {
-            var (run, passed) = Ran(Counted(cells, results, elsewhere), results);
-            string verdict = run == 0 ? "in its own suite, not this file" : $"{passed} of {run} passed";
-            table.Append(CultureInfo.InvariantCulture, $"| {cells[0]} | {cells[1]} | {cells[2]} | {verdict} |\n");
-        }
-        return table.ToString().TrimEnd();
-    }
 
-    /// <summary>ADR-075's table, one row's three cells at a time, as the record keeps them.</summary>
-    private static List<string[]> RuleRows(string repoRoot)
-    {
-        string record = File.ReadAllText(Directory.GetFiles(Path.Combine(repoRoot, "docs", "decisions"), "ADR-075-*.md").Single());
-        int start = record.IndexOf("| The rule | Where it was decided | What holds it |", StringComparison.Ordinal);
-        return [.. record[start..].Split('\n').Skip(2).TakeWhile(l => l.StartsWith('|'))
-            .Select(l => l.Trim().Trim('|').Split(" | ").Select(c => c.Trim()).ToArray())
-            .Where(cells => cells.Length >= 3)];
-    }
-
-    /// <summary>
-    /// The classes a row names whose tests the gate this build shipped from recorded. A rule about the job hunt
-    /// Function names its own suite's classes, some of which share a name with the site's (SliceTests, CqrsTests);
-    /// the results file holds only the site's suites, so for such a rule those names are not counted at all.
-    /// </summary>
-    private static string[] Counted(string[] cells, Dictionary<string, (int Run, int Passed)> results, HashSet<string> elsewhere)
-    {
-        bool functions = FunctionRule().IsMatch(cells[0]);
-        return [.. TestClass().Matches(cells[2]).Select(m => m.Value).Distinct()
-            .Where(c => results.ContainsKey(c) && !(functions && elsewhere.Contains(c)))];
-    }
-
-    /// <summary>Runs and passes across <paramref name="classes"/>, each class once.</summary>
-    private static (int Run, int Passed) Ran(IEnumerable<string> classes, Dictionary<string, (int Run, int Passed)> results) =>
-        classes.Distinct().Aggregate((Run: 0, Passed: 0), (sum, c) => (sum.Run + results[c].Run, sum.Passed + results[c].Passed));
-
-    /// <summary>The job hunt Function's test classes, by file name: a suite this results file does not record.</summary>
-    private static HashSet<string> FunctionClasses(string repoRoot)
-    {
-        string folder = Path.Combine(repoRoot, "functions", "jobhunt.Tests");
-        return Directory.Exists(folder)
-            ? [.. Directory.GetFiles(folder, "*Tests.cs", SearchOption.AllDirectories).Select(Path.GetFileNameWithoutExtension).OfType<string>()]
-            : [];
-    }
-
-    /// <summary>
-    /// The rules of ADR-075's table that cite the record titled <paramref name="title"/>, numbered
-    /// <paramref name="number"/>, each with the tests that hold it and how they did in the gate this build shipped
-    /// from, for the record's "Enforced by" section (EnforcedBy.cs). A cell may cite several records, and a title may
-    /// hold a comma, so a citation runs from its own marker to the next, as RuleTableTests reads it. A citation names
-    /// a record three ways: "ADR: " and its title, "ADR-" and its number, or "This record", which is ADR-075 itself.
-    /// </summary>
-    internal static List<(string Rule, string Holds, string Verdict)> RulesCiting(string title, int number, string repoRoot)
-    {
-        var results = Results(repoRoot);
-        var elsewhere = FunctionClasses(repoRoot);
-        return [.. RuleRows(repoRoot)
-            .Where(cells => Citation().Split(cells[1]).Any(part => Cites(part.Trim(), title, number)))
-            .Select(cells =>
-            {
-                var (run, passed) = Ran(Counted(cells, results, elsewhere), results);
-                return (cells[0], cells[2], run == 0 ? "in its own suite, not this file" : $"{passed} of {run} passed");
-            })];
-    }
-
-    /// <summary>Whether one citation names the record titled <paramref name="title"/>, numbered <paramref name="number"/>.</summary>
-    private static bool Cites(string part, string title, int number)
-    {
-        if (part.StartsWith("ADR: ", StringComparison.Ordinal))
-        {
-            return string.Equals(part["ADR: ".Length..].Trim().TrimEnd(',', '.', ' '), title, StringComparison.Ordinal);
-        }
-        Match numbered = NumberedCitation().Match(part);
-        if (numbered.Success)
-        {
-            return int.Parse(numbered.Groups[1].Value, CultureInfo.InvariantCulture) == number;
-        }
-        return part.StartsWith("This record", StringComparison.Ordinal) && number == 75;
-    }
-    // #endregion rules-table
-
-
-    /// <summary>Each test class's results in the gate this build shipped from, across every suite, by class name.</summary>
-    private static Dictionary<string, (int Run, int Passed)> Results(string repoRoot)
-    {
-        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "data", "test-results.json")));
-        var counts = new Dictionary<string, (int Run, int Passed)>(StringComparer.Ordinal);
-        foreach (JsonElement suite in document.RootElement.GetProperty("suites").EnumerateArray())
-        {
-            foreach (JsonElement test in suite.GetProperty("tests").EnumerateArray())
-            {
-                string name = test[0].GetString() ?? "";
-                var (run, passed) = counts.GetValueOrDefault(name);
-                counts[name] = (run + 1, passed + (test[2].GetString() == "p" ? 1 : 0));
-            }
-        }
-        return counts;
-    }
 
     /// <summary>CodeRabbit's current level, read from the line ADR-129 keeps it on.</summary>
     private static string Ladder(string repoRoot)
@@ -235,18 +125,10 @@ public static partial class QualityCounts
     private static string Counted(JsonElement row, string key) =>
         row.TryGetProperty(key, out JsonElement value) && value.ValueKind == JsonValueKind.Number ? value.GetInt32().ToString(CultureInfo.InvariantCulture) : "";
 
-    [GeneratedRegex(@"\b[A-Z][A-Za-z]*Tests\b")]
-    private static partial Regex TestClass();
 
     [GeneratedRegex(@"^Current level: (\d+)", RegexOptions.Multiline)]
     private static partial Regex CurrentLevel();
 
-    [GeneratedRegex(@"\bjob hunt\b|\bthe Function\b|\bFunction's\b", RegexOptions.IgnoreCase)]
-    private static partial Regex FunctionRule();
 
-    [GeneratedRegex(@"(?=\bADR: |\bADR-\d+\b|\bThis record\b)")]
-    private static partial Regex Citation();
 
-    [GeneratedRegex(@"^ADR-(\d+)\b")]
-    private static partial Regex NumberedCitation();
 }
