@@ -417,6 +417,7 @@ public class StyleRulesTests
         ["src/components/about/AboutLead/AboutLead.module.css"] = "the label over each of How I lead's three stories in the bar's dark tone, 6.35 on white, the personal rows' own label",
         ["src/components/about/AboutRow/AboutRow.module.css"] = "a personal row's gold top rule and brackets and its Away from the keyboard label in the bar's dark tone, about 6 to 1 on white, as the look1127 About design draws them",
         ["src/components/about/AboutPage/AboutPage.module.css"] = "the ring round the head's one primary button, the review route's own, as the look1127 About design draws it",
+        ["src/components/blog/BlogSlideCard/BlogSlideCard.module.css"] = "the short rule over an Every post card's title on its teal band, option A of the blogheads1228 mock",
         ["src/components/blog/PostTitleLink/PostTitleLink.module.css"] = "the underline under a post's title on hover, the same trim as a door's, as the findable1120 picture's sheet draws it",
         ["src/components/admin/shared/card.module.css"] = "the ring round the chosen window button",
         ["src/library/DocProse.module.css"] = "a document title's underline, the tick on a heading's rule",

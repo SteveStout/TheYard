@@ -1,13 +1,14 @@
 /**
  * Does:      Draws the review route's close as the sales1120 picture draws it (ADR: The sales pages set the site's look),
- *            one glass row at the page's width, "08 Talk": the site's one closing row (AskClose), the closing question
- *            with its number badge and its line on the left and its moves on the right (under it on a phone): Talk about a
- *            role (the filled one; the booking is the email, and it opens the booking sheet too), the gold Resume
- *            (PDF) and Message me on LinkedIn, each reporting its action, and under them the send line, which hands the
- *            page's own address to the phone's share sheet or, where there is none, copies it and says "Link copied"
- *            for two seconds. The home page draws the same close, the same question under its own 08 and no send
+ *            at the page's width: the site's one closing row (AskClose), its number and the closing question as the
+ *            section head over the glass card, the line on the card's left and its moves on the right (under it on a
+ *            phone): Talk about a role (the filled one; the booking is the email, and it opens the booking sheet too),
+ *            the gold Resume (PDF) and Message me on LinkedIn, each reporting its action, and under them the send line,
+ *            which hands the page's own address to the phone's share sheet or, where there is none, copies it and says
+ *            "Link copied" for two seconds. The home page draws the same close as one card, the question under its
+ *            own badge and no send
  *            line, with "Next step" as the heading a screen reader lands on (ADR-082, the addendum on the home page's
- *            order). The About page draws it with no badge, its presses reported under its own name.
+ *            order). The About page draws it as the review route does, its presses reported under its own name.
  * Does not:  Draw a voice (ReviewVoices.tsx does) or read the API.
  * Used by:   ReviewPage.tsx, Landing.tsx, AboutPage.tsx.
  */
@@ -73,7 +74,7 @@ export function ReviewClose({
       holder={holder}
       id="talk"
       headingId="review-close-title"
-      className={styles.close}
+      cardClassName={styles.close}
       testId="review-close"
       action={action}
       spaced={false}

@@ -1,17 +1,56 @@
 /**
- * Does:      Lays out a card of the blog's Every post grid: the whole slide across the card's top, held at the slide's
- *            own shape before it loads, its two pictures side by side so the next slides in over the one showing; the
- *            progress line under it; then the title, the summary in two lines unless a search is on, the match line
- *            and the foot, which sits on the card's bottom line so a row's feet line up.
- * Does not:  Lay out the grid (BlogEveryPost.module.css does) or style the marks (BlogTags.module.css does).
+ * Does:      Lays out a card of the blog's Every post grid as the blogheads1228 mock draws it: the title on the teal band
+ *            across the card's top, a short light gold rule over it, white, at the card's own 16 px inset; the whole
+ *            slide under it, held at the slide's own shape before it loads, its two pictures side by side so the next
+ *            slides in over the one showing, an older deck's baked strip cropped off; the progress line; then the
+ *            summary in two lines unless a search is on, the match line and the foot, which sits on the card's bottom
+ *            line so a row's feet line up. The card's four parts sit on the grid's own rows (subgrid), so every band in
+ *            a row is as tall as the row's tallest and the pictures start level.
+ * Does not:  Lay out the grid's columns (BlogEveryPost.module.css does) or style the marks (BlogTags.module.css does).
  * Used by:   BlogSlideCard.tsx.
  */
 .card {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
   min-width: 0;
   padding: 0;
   overflow: hidden;
+}
+
+/* The band, the picture, the progress line and the words, each on a row of the grid the cards share. */
+@supports (grid-template-rows: subgrid) {
+  .card {
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+
+/* Option A, his pick: the title on the deep teal, the short gold rule over it, both centred in the band's height. */
+.band {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-teal-deep);
+}
+
+/* Without subgrid a band keeps room for three lines of title, so a row's pictures still start level. */
+@supports not (grid-template-rows: subgrid) {
+  .band {
+    min-height: calc(3 * 1.28 * var(--text-xl) + 2 * var(--space-3) + var(--space-2) + 3px);
+  }
+}
+
+.band::before {
+  flex: none;
+  width: 36px;
+  height: 3px;
+  border-radius: var(--radius-xs);
+  background: var(--color-gold-light);
+  content: '';
 }
 
 .media {
@@ -51,6 +90,15 @@
   object-fit: cover;
 }
 
+/* An older deck's baked strip (blogStrip.ts): the picture drawn 1.092 times its size from its bottom edge and clipped
+   to its own cell, so the top 8.4 % (the strip, to row 33.7 of 400) is not drawn and nothing shows over the picture
+   beside it while a step slides. The first ink under the strip is at row 37. */
+.card[data-strip] .track img {
+  transform: scale(1.092);
+  transform-origin: 50% 100%;
+  clip-path: inset(8.425% 4.2125% 0);
+}
+
 .progress {
   display: flex;
   gap: var(--space-1);
@@ -70,18 +118,35 @@
 
 .text {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
+/* A post with no cover: its words take the rows the picture and the progress line would have. */
+.alone {
+  grid-row: 2 / -1;
+}
+
 .title {
   margin: 0;
-  font-size: var(--text-lg);
+  color: var(--color-on-accent);
+  font-size: var(--text-xl);
   font-weight: var(--weight-bold);
-  color: var(--color-heading);
+  line-height: 1.28;
+  letter-spacing: var(--title-tracking);
+  overflow-wrap: anywhere;
+}
+
+.title a {
+  color: inherit;
+}
+
+/* The focus ring a dark ground takes. */
+.title a:focus-visible {
+  outline: var(--focus-ring-on-dark);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .summary {

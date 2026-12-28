@@ -335,9 +335,9 @@ test('at 390 nothing scrolls sideways, every control is a thumb tall, and every 
       .filter((control) => control.height < 44)
   );
   expect(short).toEqual([]);
-  // The three stops, the eight tour cells and the close.
+  // The three stops, the eight tour cells and the close's card (its section head stands over it, on the page).
   const panels = route.locator(
-    '[data-testid$="-stop"][data-testid^="review-path-"], [data-testid^="review-tour-"]:not([data-testid="review-tour-seen"]):not([data-testid="review-tour-toggle"]), [data-testid="review-close"]'
+    '[data-testid$="-stop"][data-testid^="review-path-"], [data-testid^="review-tour-"]:not([data-testid="review-tour-seen"]):not([data-testid="review-tour-toggle"]), [data-testid="review-close"] > [data-mock="close-card"]'
   );
   await expect(panels).toHaveCount(12);
   for (const panel of await panels.all()) await expect(panel).toHaveClass(/op-glass/);

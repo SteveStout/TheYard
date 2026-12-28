@@ -103,7 +103,7 @@ export function Verified({
       data-mock="verified"
       data-testid={testId}
     >
-      <SectionHead id={`${testId}-title`} number={number} title={VERIFIED.title} seen />
+      <SectionHead id={`${testId}-title`} number={number} title={VERIFIED.title} />
       <div className={work.cases}>
         <div className={`op-glass ${styles.card}`} data-mock="verified-card">
           <div className={styles.who} data-mock="verified-who">

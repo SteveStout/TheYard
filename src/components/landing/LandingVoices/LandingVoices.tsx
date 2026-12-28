@@ -45,7 +45,6 @@ export function LandingVoices({
             {readAllLine(recommendations?.length ?? null)} <span aria-hidden="true">→</span>
           </a>
         }
-        seen
       />
       <div className={styles.voicesList} data-testid="landing-voices-list">
         {VOICES.home.map((name) => (

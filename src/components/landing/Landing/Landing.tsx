@@ -193,7 +193,7 @@ export function Landing({
           data-mock="start"
           data-testid="landing-start"
         >
-          <SectionHead id="landing-start" number={SECTION_NUMBERS.start} title={START_HERE} seen />
+          <SectionHead id="landing-start" number={SECTION_NUMBERS.start} title={START_HERE} />
           <ul className={styles.doors}>{doors.map((entry) => tile(entry, true))}</ul>
         </section>
         <AiTeams
@@ -218,7 +218,6 @@ export function Landing({
             id="landing-stack"
             number={SECTION_NUMBERS.stack}
             title={MENUS.stack.label}
-            seen
           />
           <div className={styles.buildRow}>
             <ProofStrip summary={summary} stores={stores} />
@@ -245,7 +244,6 @@ export function Landing({
                 id={`landing-group-${group.key}`}
                 number={SECTION_NUMBERS[group.key]}
                 title={group.label}
-                seen
               />
               <ul className={styles.small}>{group.tiles.map((entry) => tile(entry, false))}</ul>
             </section>

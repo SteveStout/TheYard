@@ -118,7 +118,6 @@ export function LatestPosts({
             All posts <span aria-hidden="true">→</span>
           </button>
         }
-        seen
       />
       <div className={styles.cards}>
         {newest.map((post) => (

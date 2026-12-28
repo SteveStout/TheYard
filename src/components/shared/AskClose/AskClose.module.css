@@ -1,14 +1,20 @@
 /**
- * Does:      Lays out the closing row's card and its three moves as the onepath1120 picture draws them: the card a step
- *            below what comes before it unless its page spaces its sections itself, its screen reader's heading on the
- *            home page, the moves at the right of their column, wrapping one under another where the column is
- *            narrow, and on a phone each move the row's width under the question.
+ * Does:      Lays out the closing row's card and its three moves as the onepath1120 picture draws them: the close a step
+ *            below what comes before it unless its page spaces its sections itself, a numbered close's card 12 px under
+ *            its section head (the blogheads1228 picture), its screen reader's heading on the home page, the moves at
+ *            the right of their column, wrapping one under another where the column is narrow, and on a phone each
+ *            move the row's width under the line.
  * Does not:  Draw the glass (panels.css does, through .op-glass), the question and its line (sales.css, op-ask) or the
  *            pills' look (pills.css does).
  * Used by:   AskClose.tsx.
  */
 .card {
   padding: var(--space-5) var(--space-6);
+}
+
+/* A numbered close's card under its section head, the gap a head keeps over what it opens. */
+.under {
+  margin-top: var(--space-3);
 }
 
 /* The step above the card, on a page that does not space its own sections (the review route and the home page do). */

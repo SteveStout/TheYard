@@ -46,7 +46,7 @@ export function Strengths({
       data-mock="strengths"
       data-testid={`${prefix}-strengths`}
     >
-      <SectionHead id={STRENGTHS_TITLE_ID} number={number} title={STRENGTHS_TITLE} seen />
+      <SectionHead id={STRENGTHS_TITLE_ID} number={number} title={STRENGTHS_TITLE} />
       <div className={`op-glass ${styles.card}`} data-mock="strengths-card">
         <p className={styles.lede} data-mock="strengths-lede">
           {STRENGTHS_LEDE}
