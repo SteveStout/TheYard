@@ -1,12 +1,14 @@
 /**
  * Does:      Draws one card of the blog's Every post grid: the title on top, a link to the post on the card's teal
- *            band (option A of the blogheads1228 mock); under it the whole slide, which steps through the post's slides
- *            while the card is in view (two pictures at a time, the one showing and the next, so the last slide steps
- *            on to the cover like any other) and opens the viewer at the slide showing, an older deck marked so its
- *            baked strip is cropped off (blogStrip.ts); a progress line, one mark a slide; the summary in two lines
- *            (whole while a search is on, with the search's words marked in it and in the title, and the line saying
- *            what matched), and the date, reading time, slide count, reads from 100 up and Read the post. The pointer
- *            or the keyboard on the card holds its slides. A post with no cover is its band over its words.
+ *            band; under it the whole slide, from slide 2 since the band already says the title (a deck of one, or a
+ *            cover alone, whole), which steps through the post's slides while the card is in view (two pictures at a
+ *            time, the one showing and the next, so the last slide steps on to slide 2 like any other) and opens the
+ *            viewer at the slide showing, an older deck marked so its baked strip is cropped off (blogStrip.ts); a
+ *            progress line, one mark a slide the card draws; the summary in two lines (whole while a search is on,
+ *            with the search's words marked in it and in the title, and the line saying what matched), and the date,
+ *            reading time, slide count, reads from 100 up and Read the post. The pointer or the keyboard on the card
+ *            holds its slides. A post with no cover is its band over its words. In a box under 560 px the stylesheet
+ *            alone makes the card a row (picture, title, date), the title's link over the row's text side.
  * Does not:  Time the steps (slideDeck.ts does, through the board useSlideBoard hands in), fetch anything, draw tags
  *            (the filter bar and the latest post keep them) or report a slide read: the viewer does that when opened.
  * Used by:   BlogEveryPost.tsx.
@@ -14,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { postDate, readsLine, thumbSrcSet, type BlogCard } from '../../../lib/blog';
 import { matchLine, minutesLine } from '../../../lib/blogFilter';
-import { deckOf, GRID_SIZES } from '../../../lib/blogGrid';
+import { cardDeckOf, GRID_SIZES } from '../../../lib/blogGrid';
 import { stripOf } from '../../../lib/blogStrip';
 import type { DeckHandle, SlideBoard } from '../../../lib/slideDeck';
 import { useFirstSeen } from '../../../hooks/useFirstSeen';
@@ -73,11 +75,12 @@ export function BlogSlideCard({
   /** Called when the card is first seen, so the grid loads its slides' code. */
   onWake: () => void;
   onOpen: (slug: string) => void;
-  /** Opens the post's slides at a position, from 1. */
+  /** Opens the post's slides at a position, from 1: the viewer's number of the slide showing. */
   onOpenSlides: (slug: string, position: number) => void;
   terms?: readonly string[];
 }) {
-  const deck = deckOf(post);
+  // The card's own pictures, and the viewer's number for the first of them (2, or 1 for a deck of one).
+  const { deck, first } = cardDeckOf(post);
   const cover = post.cover;
   const [watch, seen] = useFirstSeen<HTMLElement>();
   // useFirstSeen says whether a quarter is in view; whether none of it is, which starts a deck over, is watched here.
@@ -163,7 +166,7 @@ export function BlogSlideCard({
       className={`${styles.card} op-glass op-tile`}
       data-testid="blog-mini"
       data-mock="card"
-      data-slide={showing + 1}
+      data-slide={showing + first}
       data-strip={stripOf(post.slug)}
       onMouseEnter={() => hold(true)}
       onMouseLeave={() => hold(false)}
@@ -184,7 +187,7 @@ export function BlogSlideCard({
           <button
             type="button"
             className={styles.media}
-            onClick={() => onOpenSlides(post.slug, showing + 1)}
+            onClick={() => onOpenSlides(post.slug, showing + first)}
             aria-label={`Open the slides of ${post.title}`}
             data-mock="media"
           >

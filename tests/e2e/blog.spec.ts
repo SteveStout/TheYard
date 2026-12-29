@@ -19,6 +19,13 @@ const POSTS = [
   made('a-made-up-fourth-post', 'A made-up fourth post', 20, { reads: 2, reads7d: 2 }),
 ];
 
+/** Start here's titles, as blogStart.ts holds them. */
+const START_TITLES = [
+  'Claude writes my code. The other eight steps come with receipts.',
+  'Every new client could have needed its own database. None did.',
+  'The Thanksgiving outage that took 30 minutes to fix',
+];
+
 async function answerPosts(page: Page, posts = POSTS) {
   await answerBlog(page, posts);
 }
@@ -38,8 +45,18 @@ for (const viewport of [
     await expect(blog.getByTestId('blog-post')).toHaveCount(1);
     await expect(blog.getByTestId('blog-post')).toContainText('A made-up newest post');
     await expect(blog.getByTestId('blog-mini')).toHaveCount(3);
-    await expect(blog.getByTestId('blog-most-read')).toContainText('A made-up second post');
-    await expect(blog.getByTestId('blog-sources')).toContainText('LinkedIn');
+    // Start here's three picks: the side's copy from 1280, the copy over the filters under it, one shown at a time.
+    const [shown, hidden] =
+      viewport.width >= 1280
+        ? ['[data-mock="start-here"]', '[data-mock="start-here-phone"]']
+        : ['[data-mock="start-here-phone"]', '[data-mock="start-here"]'];
+    await expect(blog.locator(shown)).toBeVisible();
+    await expect(blog.locator(hidden)).toBeHidden();
+    await expect(blog.locator(shown).locator('[data-mock="start-title"]')).toHaveText(START_TITLES);
+    // No count under 100 and no traffic source: the made-up posts are read 30 times at most.
+    await expect(blog.getByTestId('blog-post-reads')).toHaveCount(0);
+    await expect(blog.locator('[data-mock="page-side"]')).not.toContainText('reads');
+    await expect(blog.locator('[data-mock="page-side"]')).not.toContainText('%');
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
@@ -171,8 +188,8 @@ test('a read and what the reader does are reported: a link in the body, see more
 
 // #region blog-holds-still
 /**
- * The blog holds still on a phone while its two reads arrive (ADR-113, the addendum of 1.0.5.44): the posts and the
- * sources box are each held back a second and a half, and the page and a post at 390 by 844 move no more than the
+ * The blog holds still on a phone while its reads arrive (ADR-113, the addendum of 1.0.5.44): the posts are held back
+ * a second and a half, Start here waits for nothing, and the page and a post at 390 by 844 move no more than the
  * 0.1 of layout shift Google counts as good. Both reads are held on every run, so a page that moves fails every time.
  */
 for (const address of ['/?view=blog', '/?view=blog&post=a-made-up-second-post']) {
@@ -195,7 +212,7 @@ for (const address of ['/?view=blog', '/?view=blog&post=a-made-up-second-post'])
     await expect(page.getByTestId('blog-list').locator('article').first()).toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByTestId('blog-sources').locator('dl')).toBeVisible();
+    await expect(page.locator('[data-mock^="start-here"]:visible')).toHaveCount(1);
     await page.waitForTimeout(500);
 
     expect(
@@ -203,60 +220,73 @@ for (const address of ['/?view=blog', '/?view=blog&post=a-made-up-second-post'])
     ).toBeLessThanOrEqual(0.1);
   });
 }
-test('the sources box, read from an Admin route, has its size before the read answers', async ({
+test('neither the list nor a post asks the Admin route for its counts and sources', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  let answer: () => void = () => {};
-  const answered = new Promise<void>((resolve) => (answer = resolve));
   await answerBlog(page, POSTS);
-  await page.route('**/api/admin/blog', async (route) => {
-    await answered;
-    await route.fulfill({
-      json: {
-        kept: null,
-        available: true,
-        posts: [],
-        sources: [
-          { source: 'linkedin', reads: 6 },
-          { source: 'ref', reads: 3 },
-          { source: 'search', reads: 2 },
-          { source: 'direct', reads: 1 },
-        ],
-      },
-    });
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/admin/blog') asked.push(request.url());
   });
   await openTheYard(page, '/?view=blog');
-  const box = page.getByTestId('blog-sources');
-  await expect(box).toBeVisible();
-  const before = (await box.boundingBox())!.height;
-  answer();
-  await expect(box.locator('dl > div')).toHaveCount(4);
-  expect((await box.boundingBox())!.height).toBe(before);
-});
-test('the sources box says nothing while its read is out, and "No reads" only when it answered none', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  let answer: () => void = () => {};
-  const answered = new Promise<void>((resolve) => (answer = resolve));
-  await answerBlog(page, POSTS);
-  await page.route('**/api/admin/blog', async (route) => {
-    await answered;
-    await route.fulfill({ json: { kept: null, available: true, posts: [], sources: [] } });
-  });
-  await openTheYard(page, '/?view=blog');
-  const box = page.getByTestId('blog-sources');
-  await expect(box).toBeVisible();
-  // Held for two seconds: not read yet is not "no reads" (ADR-142).
-  for (let second = 0; second < 4; second += 1) {
-    await expect(box).not.toContainText('No reads');
-    await page.waitForTimeout(500);
-  }
-  answer();
-  await expect(box).toContainText('No reads in the last 30 days yet.');
+  await expect(page.getByTestId('blog-post')).toBeVisible();
+  await openTheYard(page, '/?view=blog&post=a-made-up-second-post');
+  await expect(page.getByTestId('blog-post')).toContainText('A made-up second post');
+  await page.waitForTimeout(1_000);
+  expect(asked).toEqual([]);
 });
 // #endregion blog-holds-still
+
+// #region start-here
+/**
+ * Start here (ADR: Every LinkedIn post is also a blog post, the addendum on the five blog changes): three posts picked
+ * for a hiring manager, each its reason over its title, and each title opens its post, on the list at a desk and on a
+ * phone and from a post's side.
+ */
+const PICKS = [
+  made('claude-writes-my-code-the-other-eight-steps-come-with-receipts', START_TITLES[0], 26),
+  made('every-new-client-could-have-needed-its-own-database-none-did', START_TITLES[1], 27),
+  made('the-thanksgiving-outage-that-took-30-minutes-to-fix', START_TITLES[2], 28),
+];
+
+for (const [width, address, box] of [
+  [1440, '/?view=blog', 'start-here'],
+  [390, '/?view=blog', 'start-here-phone'],
+  [1440, '/?view=blog&post=a-made-up-second-post', 'start-here'],
+] as const) {
+  test(`Start here at ${width} on ${address} holds three picks, and each opens its post`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await answerBlog(page, [...POSTS, ...PICKS]);
+    for (const [n, pick] of PICKS.entries()) {
+      await openTheYard(page, address);
+      const start = page.locator(`[data-mock="${box}"]`);
+      await expect(start).toBeVisible();
+      await expect(start.getByRole('heading', { name: 'Start here' })).toBeVisible();
+      await expect(start.locator('[data-mock="start-pick"]')).toHaveCount(3);
+      await expect(start.locator('[data-mock="start-why"]')).toHaveText([
+        'How I ship with AI',
+        'How I design',
+        'How I handle an outage',
+      ]);
+      await start.locator('[data-mock="start-title"]').nth(n).click();
+      await expect(page).toHaveURL(new RegExp(`\\?view=blog&post=${pick.slug}$`));
+      await expect(page.getByRole('heading', { level: 1, name: pick.title })).toBeVisible();
+    }
+  });
+}
+
+test('a post draws one Start here, in its side, and no second copy', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answerBlog(page, POSTS);
+  await openTheYard(page, '/?view=blog&post=a-made-up-second-post');
+  await expect(page.getByTestId('blog-post')).toBeVisible();
+  await expect(page.locator('[data-mock="page-side"] [data-mock="start-here"]')).toBeVisible();
+  await expect(page.locator('[data-mock="start-here-phone"]')).toHaveCount(0);
+});
+// #endregion start-here
 
 test('the blog route answers from the store behind it', async ({ request }) => {
   const answer = await request.get('http://localhost:5210/api/blog/posts');

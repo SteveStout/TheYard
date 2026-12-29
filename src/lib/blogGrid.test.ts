@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { BlogCard } from './blog';
-import { GRID_SIZES, SLIDES_KEY, deckOf, slidesMove, slidesPaused } from './blogGrid';
+import {
+  GRID_SIZES,
+  ROWS_UNDER_PX,
+  SLIDES_KEY,
+  cardDeckOf,
+  deckOf,
+  slidesMove,
+  slidesPaused,
+} from './blogGrid';
 
 const card = (extra: Partial<BlogCard>): BlogCard => ({
   slug: 'a-post',
@@ -61,6 +69,29 @@ describe('the blog grid’s slides', () => {
       '/blog/images/a-320.webp',
     ]);
     expect(deckOf(card({}))).toEqual([]);
+  });
+
+  it('starts a grid card at slide 2 when its deck has two or more, and draws a deck of one or a cover alone from 1', () => {
+    const cover = {
+      url: '/blog/images/a.webp',
+      thumb_url: '/blog/images/a-320.webp',
+      width: 1600,
+      height: 2002,
+    };
+    const thumbs = ['/a-320.webp', '/b-320.webp', '/c-320.webp'];
+    const of = (n: number) =>
+      cardDeckOf(card({ cover, slides: n, slide_thumbs: thumbs.slice(0, n) }));
+    expect(of(3)).toEqual({ deck: ['/b-320.webp', '/c-320.webp'], first: 2 });
+    expect(of(2)).toEqual({ deck: ['/b-320.webp'], first: 2 });
+    expect(of(1)).toEqual({ deck: ['/a-320.webp'], first: 1 });
+    expect(cardDeckOf(card({ cover }))).toEqual({ deck: ['/blog/images/a-320.webp'], first: 1 });
+    expect(cardDeckOf(card({}))).toEqual({ deck: [], first: 1 });
+    // The post's own deck keeps every slide, the cover first: the viewer still shows them all from 1.
+    expect(deckOf(card({ cover, slides: 3, slide_thumbs: thumbs }))).toEqual(thumbs);
+  });
+
+  it('makes a card a row under the 560 px the grid goes two across at', () => {
+    expect(ROWS_UNDER_PX).toBe(560);
   });
 
   it('sizes a slide by the grid’s columns, on the site’s width steps only', () => {

@@ -5,14 +5,20 @@
  *            where the page says how, a modified click keeps the browser's meaning), where a search matched, "From the work" when a review route case
  *            card names the post, its topics and keywords, the body drawn
  *            on save and clamped with "see more", the slides as a strip of thumbnails that open the slide viewer, the
- *            reads, and three actions (comment on LinkedIn, read the code, copy the link). Reports the read and what the
+ *            reads and the week's reads each from 100 up (no row under that), and three actions (comment on LinkedIn, read the code, copy the link). Reports the read and what the
  *            reader does, a link in the body as a click that names its host.
  * Does not:  Fetch the post (BlogPage hands it over), draw the body's Markdown (the API drew it on save) or keep anything
  *            about the reader (useBlogReport.ts sends, the API keeps).
  * Used by:   BlogPage.tsx.
  */
 import { useEffect, useRef, useState } from 'react';
-import { markLinkRows, postDate, thumbSrcSet, type BlogPost } from '../../../lib/blog';
+import {
+  markLinkRows,
+  postDate,
+  READS_SHOWN_FROM,
+  thumbSrcSet,
+  type BlogPost,
+} from '../../../lib/blog';
 import { matchLine, minutesLine, type FilterLabels } from '../../../lib/blogFilter';
 import { useBlogReport } from '../../../hooks/useBlogReport';
 import { fromTheWork } from '../../../lib/reviewCases';
@@ -242,12 +248,17 @@ export function BlogPostCard({
         </section>
       )}
 
-      <p className={styles.stats} data-testid="blog-post-reads">
-        <span>
-          <strong>{post.reads}</strong> reads on TheYard
-        </span>
-        <span>{post.reads7d} this week</span>
-      </p>
+      {/* A small count reads as nobody came, so each is drawn from READS_SHOWN_FROM up, and the row only with one. */}
+      {(post.reads >= READS_SHOWN_FROM || post.reads7d >= READS_SHOWN_FROM) && (
+        <p className={styles.stats} data-testid="blog-post-reads">
+          {post.reads >= READS_SHOWN_FROM && (
+            <span>
+              <strong>{post.reads}</strong> reads on TheYard
+            </span>
+          )}
+          {post.reads7d >= READS_SHOWN_FROM && <span>{post.reads7d} this week</span>}
+        </p>
+      )}
 
       <div className={styles.actions}>
         <a

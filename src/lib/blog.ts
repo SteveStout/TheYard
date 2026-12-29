@@ -1,9 +1,10 @@
 /**
  * Does:      The blog's words and numbers for the page (ADR: Every LinkedIn post is also a blog post): the card, list,
  *            post and stats shapes the API answers, the reads of a list page and of one post, the NEW POST rule, the
- *            date line, when a read count is printed, where readers came from as shares, the most read, and the reports a
- *            page sends.
- * Does not:  Draw anything (components/blog does), read the text's marks (blogBody.ts does) or decide where a read
+ *            date line, when a read count is printed (from 100 up, everywhere a visitor sees one), the Admin card's read
+ *            of its stats, and the reports a page sends.
+ * Does not:  Draw anything (components/blog does), read the text's marks (blogBody.ts does), word the Admin card's
+ *            sources and pictures (blogStats.ts does, so the blog's own pages do not carry them) or decide where a read
  *            came from (the API does, from what is sent).
  * Used by:   BlogPostCard, BlogMini, BlogFilters, SlideViewer, BlogCard, useBlogPosts, useBlogList, useBlogPost,
  *            useBlogReport, blogReads.ts, blogFilter.ts, blogHead.ts, AboutWrite.
@@ -105,16 +106,6 @@ export type BlogStats = {
   pictures?: { count: number | null; bytes: number; source: string };
 };
 
-/** The Blog analytics card's pictures line: "4 pictures kept, 0.9 MB". */
-export function picturesLine(pictures: NonNullable<BlogStats['pictures']>): string {
-  if (pictures.count === null) return `Pictures: not read (${pictures.source}).`;
-  const size =
-    pictures.bytes < 1_000_000
-      ? `${Math.round(pictures.bytes / 1000)} KB`
-      : `${(pictures.bytes / 1_000_000).toFixed(1)} MB`;
-  return `${pictures.count === 1 ? '1 picture' : `${pictures.count} pictures`} kept, ${size}.`;
-}
-
 /**
  * A post's body with each list item that is only a link marked data-link-row, so a phone can give that link a
  * thumb's height (WCAG 2.2 target size) without touching a link that sits inside a sentence.
@@ -177,41 +168,6 @@ export function postDate(iso: string): string {
     year: 'numeric',
     timeZone: 'America/Chicago',
   });
-}
-
-/** What a source is called on the page. */
-export const SOURCE_WORDS: Record<string, string> = {
-  linkedin: 'LinkedIn',
-  ref: 'Tagged links',
-  search: 'Search',
-  direct: 'Direct',
-};
-
-/** Where readers came from, largest first, each a whole percent of the reads; empty when nothing was read. */
-export function sourceShares(
-  sources: { source: string; reads: number }[]
-): { source: string; label: string; reads: number; share: number }[] {
-  const total = sources.reduce((sum, s) => sum + s.reads, 0);
-  if (total === 0) return [];
-  return [...sources]
-    .filter((s) => s.reads > 0)
-    .sort((a, b) => b.reads - a.reads || a.source.localeCompare(b.source))
-    .map((s) => ({
-      source: s.source,
-      label: SOURCE_WORDS[s.source] ?? s.source,
-      reads: s.reads,
-      share: Math.round((s.reads * 100) / total),
-    }));
-}
-
-/** The posts read most this week, then all time, then newest: the page's "Most read" column. */
-export function mostRead(posts: BlogCard[], count = 3): BlogCard[] {
-  return [...posts]
-    .sort(
-      (a, b) =>
-        b.reads7d - a.reads7d || b.reads - a.reads || b.published_at.localeCompare(a.published_at)
-    )
-    .slice(0, count);
 }
 
 /** The scroll depths a reader has newly passed, from how far down the post they are (0 to 1). */

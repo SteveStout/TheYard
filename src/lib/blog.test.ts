@@ -7,10 +7,8 @@ import {
   fetchPost,
   fetchPosts,
   fetchedFor,
-  picturesLine,
   depthsPassed,
   isNew,
-  mostRead,
   postDate,
   postLink,
   ALL_POSTS_ADDRESS,
@@ -18,25 +16,7 @@ import {
   READS_SHOWN_FROM,
   readReport,
   sendBlogReport,
-  sourceShares,
-  type BlogCard,
 } from './blog';
-
-const post = (slug: string, published_at: string, reads: number, reads7d: number): BlogCard => ({
-  slug,
-  title: slug,
-  summary: '',
-  published_at,
-  cover: null,
-  slides: 0,
-  slide_thumbs: [],
-  reading_minutes: 1,
-  topics: [],
-  keywords: [],
-  reads,
-  reads7d,
-  matched: [],
-});
 
 describe('the blog on the page', () => {
   const now = Date.parse('2026-10-22T21:00:00Z');
@@ -69,33 +49,6 @@ describe('the blog on the page', () => {
     expect(postDate('2026-10-20T02:30:00Z')).toBe('Oct 19, 2026');
   });
 
-  it('gives each source a whole share of the reads, largest first, and nothing for no reads', () => {
-    expect(
-      sourceShares([
-        { source: 'direct', reads: 7 },
-        { source: 'linkedin', reads: 64 },
-        { source: 'search', reads: 11 },
-        { source: 'ref', reads: 18 },
-      ])
-    ).toEqual([
-      { source: 'linkedin', label: 'LinkedIn', reads: 64, share: 64 },
-      { source: 'ref', label: 'Tagged links', reads: 18, share: 18 },
-      { source: 'search', label: 'Search', reads: 11, share: 11 },
-      { source: 'direct', label: 'Direct', reads: 7, share: 7 },
-    ]);
-    expect(sourceShares([{ source: 'direct', reads: 0 }])).toEqual([]);
-  });
-
-  it('ranks the most read by this week, then all time, then the newest', () => {
-    const ranked = mostRead([
-      post('old-favourite', '2026-09-01T00:00:00Z', 90, 2),
-      post('this-week', '2026-10-19T00:00:00Z', 41, 41),
-      post('tie-newer', '2026-10-15T00:00:00Z', 17, 2),
-      post('quiet', '2026-10-01T00:00:00Z', 1, 0),
-    ]);
-    expect(ranked.map((p) => p.slug)).toEqual(['this-week', 'old-favourite', 'tie-newer']);
-  });
-
   it('reports each scroll depth once, as the reader passes it', () => {
     expect(depthsPassed(0.2, new Set())).toEqual([]);
     expect(depthsPassed(0.55, new Set())).toEqual([25, 50]);
@@ -119,21 +72,6 @@ describe('the blog on the page', () => {
     });
     expect(readReport('a-post', '?r=NOTACODE', '').ref).toBeNull();
     expect(readReport('a-post', '', '').referrer).toBeNull();
-  });
-});
-
-describe('the pictures line', () => {
-  it('counts the kept pictures and their size, and says when the listing was not read', () => {
-    expect(picturesLine({ count: 0, bytes: 0, source: 'memory' })).toBe('0 pictures kept, 0 KB.');
-    expect(picturesLine({ count: 1, bytes: 212_000, source: 'the blog container' })).toBe(
-      '1 picture kept, 212 KB.'
-    );
-    expect(picturesLine({ count: 9, bytes: 2_450_000, source: 'the blog container' })).toBe(
-      '9 pictures kept, 2.5 MB.'
-    );
-    expect(picturesLine({ count: null, bytes: 0, source: 'the listing answered 403' })).toBe(
-      'Pictures: not read (the listing answered 403).'
-    );
   });
 });
 

@@ -42,8 +42,8 @@ const slugs = (page: Page) =>
     .allInnerTexts();
 
 /**
- * The keywords fold behind one pill (ADR-142), and until it is pressed the width decides (ADR: Square on a desk): open
- * from 1280, folded under it, drawn by the stylesheet from the first paint. A reader opens them when they are folded.
+ * The keywords fold behind one pill (ADR-142) at every width (ADR: Square on a desk, the addendum on the folded
+ * keywords), open only once it is pressed or while the address presses one. A reader opens them when they are folded.
  */
 async function showKeywords(page: Page) {
   const toggle = page.getByTestId('blog-keywords-toggle');
@@ -195,7 +195,10 @@ test('the list on screen stays, dimmed, while the next one is read', async ({ pa
   await expect(page).toHaveURL(/sort=read/);
 });
 
-test('at phone width the bar fits, nothing scrolls sideways, and the first post starts on the first screen', async ({
+// Start here stands over the filters on a phone (ADR: Every LinkedIn post is also a blog post, the addendum on the five
+// blog changes), so the first screen opens on three posts to read, the search under them, and the latest post follows
+// the filter box with nothing between them but its section's head.
+test('at phone width the bar fits, nothing scrolls sideways, and the first screen holds three posts to open and the search', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -207,8 +210,13 @@ test('at phone width the bar fits, nothing scrolls sideways, and the first post 
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     )
   ).toBeLessThanOrEqual(0);
-  const top = (await page.getByTestId('blog-post').boundingBox())!.y;
-  expect(top).toBeLessThan(844);
+  const start = (await page.locator('[data-mock="start-here-phone"]').boundingBox())!;
+  expect(start.y + start.height).toBeLessThan(844);
+  const search = (await page.getByTestId('blog-search').boundingBox())!;
+  expect(search.y + search.height).toBeLessThan(844);
+  const bar = (await page.getByTestId('blog-filters').boundingBox())!;
+  const post = (await page.getByTestId('blog-post').boundingBox())!;
+  expect(post.y - (bar.y + bar.height)).toBeLessThanOrEqual(120);
 });
 // #region the-exploratory-pass
 // Found by the exploratory pass of findable1120 (every chip by click and by a typed address in three cases, with Back,
@@ -280,12 +288,16 @@ for (const width of [1440, 390]) {
     await openTheYard(page, '/?view=blog&topic=CAREER');
     await expect(page.getByTestId('blog-count')).toHaveText('Showing 8 of 12 posts');
     // The post is named, not taken as the first card: until its own read answers, the lead post (A career note 1) is
-    // drawn as a card of the same kind (BlogPage), so the first card is a different post for that moment.
-    await page
+    // drawn as a card of the same kind (BlogPage), so the first card is a different post for that moment. A desk's card
+    // keeps Read the post; a phone's row opens the post from its title, stretched over the row's text side.
+    const card = page
       .getByTestId('blog-mini')
-      .filter({ has: page.getByRole('heading', { name: 'A career note 2', exact: true }) })
-      .getByRole('button', { name: /Read the post/ })
-      .click();
+      .filter({ has: page.getByRole('heading', { name: 'A career note 2', exact: true }) });
+    await (
+      width === 390
+        ? card.getByRole('link', { name: 'A career note 2', exact: true })
+        : card.getByRole('button', { name: /Read the post/ })
+    ).click();
     await expect(page).toHaveURL(/\?view=blog&post=a-career-note-2$/);
     await expect(page.getByTestId('blog-post')).toContainText('A career note 2');
     await page.goBack();
