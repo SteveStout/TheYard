@@ -4,7 +4,10 @@
   # Only rebuild the edge when the edge itself changed. App pushes were
   # burning 15 Netlify credits each on redeploys of three unchanged files;
   # exit 0 here means "nothing under edge/ or this file moved, skip it".
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- edge/ netlify.toml"
+  # On a cold build cache Netlify hands the build its own commit as the cached
+  # one, so the diff is empty and a real change was skipped (12/14, B1's blog
+  # rules): with nothing to compare against, it builds.
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- edge/ netlify.toml"
   # #endregion ignore-rule
 
 # #region proxy-rules
