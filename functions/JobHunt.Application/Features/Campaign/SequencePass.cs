@@ -65,9 +65,12 @@ public sealed class SequencePass(ILeadStore leads, IEmailLog log, ISequenceBook 
     {
         var lines = new Dictionary<string, SequenceLine>(StringComparer.Ordinal);
         var touches = new Dictionary<string, IReadOnlyList<SequenceTouchRow>>(StringComparer.Ordinal);
-        var people = open.Where(l => l.Track == 'A' && !string.IsNullOrWhiteSpace(l.ContactName)).ToList();
+        // Each person under the tracker's name (DaySeven.Tracked), so the 06:00 program's reads by name find their rows and
+        // a lead and a posted contact the two spell otherwise are one line.
+        var people = open.Where(l => l.Track == 'A' && !string.IsNullOrWhiteSpace(l.ContactName)).Select(l => DaySeven.Tracked(l, master)).ToList();
         var named = people.Select(l => PersonKey(l.Company.Key, l.ContactName)).ToHashSet(StringComparer.Ordinal);
-        people.AddRange((posted ?? []).Select(p => p.Contact).Where(c => !string.IsNullOrWhiteSpace(c.ContactName) && named.Add(PersonKey(c.CompanyKey, c.ContactName))).Select(LinkedInOnly));
+        people.AddRange((posted ?? []).Select(p => p.Contact).Where(c => !string.IsNullOrWhiteSpace(c.ContactName)).Select(c => DaySeven.Tracked(LinkedInOnly(c), master))
+            .Where(l => named.Add(PersonKey(l.Company.Key, l.ContactName))));
         foreach (var lead in people)
         {
             var facts = DaySeven.Facts(lead, real, master);

@@ -70,6 +70,111 @@ public sealed class SequencePassTests
         Assert.Equal((Sequence.LinkedIn, "Staff Engineer", 1), (lines[1].Answer.Due, lines[1].RoleTitle, lines[1].TouchCount));
     }
 
+    // The real 12/9 rows, a nickname the sequence never read. nightly/posted-contacts-2026-12-09.tsv names "Mo Elshenawy" (the company's page);
+    // every tracker row says "Mohamed Elshenawy" (LinkedIn's name): the verified invite Count 4404, the accept Count 4719,
+    // the hand-sent follow-up Count 4837. No sequence file of December held him under either name.
+    private const string Mohamed = "4404,Mohamed Elshenawy,hims & hers,LinkedIn,12/9/2026,,\"CONNECTION REQUEST SENT by Claude (server6am, the 6 AM timer, WickedAwsome Chrome, claude-sonnet-5-5) 10:11 Central. Verified on the sent page (name and Pending). Title as read: CTO at hims & hers. Page https://www.linkedin.com/in/mohamedelshenawy/.\"\r\n";
+    private const string MohamedAccept = "4719,Mohamed Elshenawy,hims & hers,LinkedIn,12/17/2026,,\"INVITE ACCEPTED, read off LinkedIn's connections list by the accepts lane 12/19. The invite: Count 4404 (12/9/2026).\"\r\n";
+    private const string MohamedFollowUp = "4837,Mohamed Elshenawy,hims & hers,LinkedIn,12/23/2026,https://www.linkedin.com/in/mohamedelshenawy/,\"FOLLOW-UP MESSAGE SENT by Claude (cloud chat) 11:35 Central, on Steve's \"\"Send\"\" 12/23 11:33 CST. Verified after a page reload: the message is in the thread.\"\r\n";
+
+    private static TrackAContact Mo(string name = "Mo Elshenawy", string company = "hims & hers", string key = "hims.com") =>
+        new(company, key, "Staff Software Engineer (Backend)", "https://www.linkedin.com/jobs/view/4439331385/", name.Split(' ')[0], name, "Chief Technology Officer",
+            "https://investors.hims.com/governance/executive-management/default.aspx", null, null, "50xzoz", null, null);
+
+    private static IReadOnlyList<string[]> With(params string[] rows) =>
+        [.. TrackerCsvText.Parse(Rows + string.Concat(rows)).Where(row => row.Length >= 7 && int.TryParse(row[0], out _))];
+
+    [Fact]
+    public void Mo_on_the_posted_contacts_enters_the_sequence_by_the_tracker_s_Mohamed_rows()
+    {
+        var day = new DateOnly(2026, 12, 10);
+
+        var line = Assert.Single(SequencePass.Read([], [], With(Mohamed), day, [new PostedContact(Mo(), day.AddDays(-1), false)]).Lines);
+
+        Assert.Equal(("hims.com/mohamed elshenawy", "Mohamed Elshenawy", 1, Sequence.Open), (line.PersonKey, line.Name, line.TouchCount, line.Answer.State));
+    }
+
+    [Fact]
+    public void Mo_s_touches_carry_the_invite_s_count_and_his_hand_sent_follow_up_counts_so_nothing_more_is_due()
+    {
+        var day = new DateOnly(2026, 12, 24);
+
+        var (lines, touches) = SequencePass.Read([], [], With(Mohamed, MohamedAccept, MohamedFollowUp), day, [new PostedContact(Mo(), new DateOnly(2026, 12, 8), false)]);
+
+        var line = Assert.Single(lines);
+        Assert.Equal((Sequence.None, "https://www.linkedin.com/in/mohamedelshenawy/"), (line.Answer.Due, line.ThreadUrl));
+        Assert.Equal([4404, 4837], touches.Select(t => t.TrackerCount));
+    }
+
+    [Fact]
+    public void Mo_posted_and_Mohamed_as_a_lead_are_one_person_with_one_line()
+    {
+        var day = new DateOnly(2026, 12, 10);
+        var lead = Lead("Mohamed Elshenawy", "hims & hers", "hims.com");
+
+        var line = Assert.Single(SequencePass.Read([lead], [], With(Mohamed), day, [new PostedContact(Mo(), day.AddDays(-1), false)]).Lines);
+
+        Assert.Equal("hims.com/mohamed elshenawy", line.PersonKey);
+    }
+
+    [Fact]
+    public void Mo_as_a_lead_reads_the_same_rows_as_Mohamed()
+    {
+        var lead = Lead("Mo Elshenawy", "hims & hers", "hims.com");
+
+        Assert.Equal("Mohamed Elshenawy", DaySeven.Tracked(lead, With(Mohamed)).ContactName);
+        Assert.Equal([4404], DaySeven.Facts(lead, [], With(Mohamed)).Touches.Select(t => t.TrackerCount));
+    }
+
+    [Theory]
+    [InlineData("Sara Elshenawy", "hims & hers")]
+    [InlineData("Mo Elshenawy", "Brightly")]
+    [InlineData("Mo Elshenaw", "hims & hers")]
+    [InlineData("M Elshenawy", "hims & hers")]
+    public void Another_first_name_another_company_another_family_name_or_a_bare_initial_is_not_him(string name, string company)
+    {
+        var day = new DateOnly(2026, 12, 10);
+
+        Assert.Empty(SequencePass.Read([], [], With(Mohamed), day, [new PostedContact(Mo(name, company), day.AddDays(-1), false)]).Lines);
+    }
+
+    [Theory]
+    [InlineData("Mo Elshenawy", "Mohamed Elshenawy", true)]
+    [InlineData("Mohamed Elshenawy", "Mo Elshenawy", true)]
+    [InlineData("Dan Ortiz", "Daniel Ortiz", true)]
+    [InlineData("Dr. Mo Elshenawy", "Mohamed Elshenawy", true)]
+    [InlineData("Mo Elshenawy, CTO", "Mohamed Elshenawy", true)]
+    [InlineData("Mo (Mohamed) Elshenawy", "Mohamed Elshenawy", true)]
+    [InlineData("Mohamed A. Elshenawy", "Mo Elshenawy", true)]
+    [InlineData("  mo   ELSHENAWY ", "Mohamed Elshenawy", true)]
+    [InlineData("Bill Ortiz", "William Ortiz", false)]
+    [InlineData("M Elshenawy", "Mohamed Elshenawy", false)]
+    [InlineData("Mo Elshenawy", "Mohamed Elshenawi", false)]
+    [InlineData("Mo", "Mohamed Elshenawy", false)]
+    [InlineData("", "Mohamed Elshenawy", false)]
+    public void A_nickname_is_the_same_family_name_and_a_first_name_two_letters_or_more_that_starts_the_other(string a, string b, bool same)
+    {
+        Assert.Equal(same, DaySeven.Nickname(a, b));
+    }
+
+    [Fact]
+    public void Two_people_at_the_company_either_of_whom_mo_could_be_is_neither()
+    {
+        var day = new DateOnly(2026, 12, 10);
+        string moira = "4405,Moira Elshenawy,hims & hers,LinkedIn,12/9/2026,,\"CONNECTION REQUEST SENT by Claude 10:12 Central. Verified on the sent page.\"\r\n";
+
+        Assert.Empty(SequencePass.Read([], [], With(Mohamed, moira), day, [new PostedContact(Mo(), day.AddDays(-1), false)]).Lines);
+    }
+
+    [Fact]
+    public void A_name_the_tracker_already_holds_is_kept_as_it_is()
+    {
+        string mo = "4406,Mo Elshenawy,hims & hers,LinkedIn,12/9/2026,,\"CONNECTION REQUEST SENT by Claude 10:13 Central. Verified on the sent page.\"\r\n";
+        var lead = Lead("Mo Elshenawy", "hims & hers", "hims.com");
+
+        Assert.Same(lead, DaySeven.Tracked(lead, With(Mohamed, mo)));
+    }
+
     [Fact]
     public void The_06_00_program_s_linkedin_follow_up_closes_the_sequence()
     {
