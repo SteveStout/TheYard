@@ -10,14 +10,15 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="State">open or closed.</param>
 /// <param name="Due">none, email or linkedin.</param>
 /// <param name="ThreadUrl">A LinkedIn profile or thread address when the Function knew one, else a Gmail thread or empty.</param>
-public sealed record SequencePerson(string Name, string Company, string RoleTitle, int TouchCount, string State, string Due, string ThreadUrl);
+/// <param name="FollowUpText">The whole LinkedIn follow-up the Function wrote for a person due on LinkedIn, sent as written; empty when none.</param>
+public sealed record SequencePerson(string Name, string Company, string RoleTitle, int TouchCount, string State, string Due, string ThreadUrl, string FollowUpText = "");
 
 /// <summary>
 /// The campaign's sequence file (RULE 25 as amended for the campaign): campaign/sequence-&lt;day&gt;.tsv, written by the Function in the
 /// 5 o'clock Central hour, one row a person with a sequence open or closed in the last 30 days. The Function's Sequence is
 /// the only code that decides who is due; this side only reads its answer. Three things follow from it here: a person due on
-/// LinkedIn gets the Day 7 follow-up as a message row, its text built by code from Steve's approved wording (no model writes it,
-/// and it carries no link); a person in the file gets no other message (the accept follow-up, the opens question); and the
+/// LinkedIn gets the follow-up as a message row, its whole text the Function's FollowUpText column (no model writes it,
+/// and the box adds no word); a person in the file gets no other message (the accept follow-up, the opens question); and the
 /// invites leave out a person whose sequence is closed or at three touches. Columns are read by the header's names, so a
 /// column the Function adds later moves nothing. With no file for today, the newest of the two days before is read.
 /// </summary>
@@ -69,7 +70,8 @@ public static class SequenceFile
             }
             int touches = int.TryParse(Cell(cells, "TouchCount"), NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
             people.Add(new SequencePerson(Cell(cells, "Name"), Cell(cells, "Company"), Cell(cells, "RoleTitle"), touches,
-                Cell(cells, "State").ToLowerInvariant(), Cell(cells, "Due").ToLowerInvariant(), Cell(cells, "ThreadUrl")));
+                Cell(cells, "State").ToLowerInvariant(), Cell(cells, "Due").ToLowerInvariant(), Cell(cells, "ThreadUrl"),
+                Cell(cells, "FollowUpText").Replace("\\n", "\n", StringComparison.Ordinal)));
         }
         return people;
     }
@@ -96,10 +98,13 @@ public static class SequenceFile
     public static string? Invite(IReadOnlyList<SequencePerson> people, string person, string company) =>
         Find(people, person, company) is { } found && (found.State == "closed" || found.TouchCount >= Ceiling) ? InviteReason : null;
 
-    /// <summary>The people due a LinkedIn follow-up today, with a role to name.</summary>
+    /// <summary>
+    /// The people due a LinkedIn follow-up today with the Function's text (COLDFOLLOWUP): a due row with no
+    /// FollowUpText is left out, so the program never words a follow-up itself.
+    /// </summary>
     /// <param name="people">The file's people.</param>
     public static IReadOnlyList<SequencePerson> DueOnLinkedIn(IReadOnlyList<SequencePerson> people) =>
-        [.. people.Where(p => p.State == "open" && p.Due == "linkedin" && p.RoleTitle.Length > 0 && p.TouchCount < Ceiling)];
+        [.. people.Where(p => p.State == "open" && p.Due == "linkedin" && p.FollowUpText.Trim().Length > 0 && p.TouchCount < Ceiling)];
 
     private static string First(string name) => name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
 }

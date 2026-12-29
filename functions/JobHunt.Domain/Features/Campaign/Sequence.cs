@@ -172,6 +172,52 @@ public static class Sequence
         return new SequenceAnswer(Open, None, null, NotDue);
     }
 
+    /// <summary>
+    /// The next touch under COLDFOLLOWUP: a cold first message with no reply gets ONE follow-up, 7 to 13
+    /// days after it went (ColdFollowUp.FirstDay to LastDay). Any reply ever ends it, a follow-up already sent ends it, three
+    /// touches in fourteen days still bind, and a first touch that named no role is no stop (it takes the no-role text).
+    /// The clock starts at the first email for the email follow-up and at Day 0 for a LinkedIn one after an accept.
+    /// </summary>
+    public static SequenceAnswer NextCold(SequenceFacts facts, DateOnly today)
+    {
+        if (facts.Touches.Count == 0)
+        {
+            return Stop(NoTouch);
+        }
+        if (facts.Inbound.Count > 0)
+        {
+            return Stop(Replied);
+        }
+        if (facts.Ended is { Length: > 0 } ended)
+        {
+            return Stop(ended);
+        }
+        if (facts.Touches.Any(t => t.FollowUp))
+        {
+            return Stop(Quiet);
+        }
+        if (Recent(facts.Touches, today) >= Ceiling)
+        {
+            return Stop(ThreeTouches);
+        }
+        if (facts.EmailDay is { } emailed && !facts.SharedBox && !facts.Bounced)
+        {
+            return facts.HasThread ? Window(Email, emailed, today) : Stop(NoThread);
+        }
+        if (facts.Accepted)
+        {
+            return Window(LinkedIn, facts.Touches.Min(t => t.Day), today);
+        }
+        if (facts.EmailDay is not null)
+        {
+            return Stop(facts.Bounced ? Bounced : SharedBox);
+        }
+        return new SequenceAnswer(Open, None, null, NotDue);
+    }
+
+    private static SequenceAnswer Window(string channel, DateOnly first, DateOnly today) =>
+        today.DayNumber - first.DayNumber > ColdFollowUp.LastDay ? Stop(WindowPassed) : Due(channel, first.AddDays(ColdFollowUp.FirstDay), today);
+
     private static SequenceAnswer Due(string channel, DateOnly on, DateOnly today) =>
         on <= today ? new SequenceAnswer(Open, channel, on, null) : new SequenceAnswer(Open, None, on, NotDue);
 
