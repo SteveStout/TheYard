@@ -99,7 +99,9 @@ public sealed class CampaignSendTimer(IMergeStore store, IHttpClientFactory http
             // FOLLOWUP_SEND picks what happens to a Day 7 follow-up that is due (DaySeven): shadow writes it to campaign/shadow/, on sends it.
             var followUps = Mode(Environment.GetEnvironmentVariable("FOLLOWUP_SEND"));
             var leaders = new SqlLeaderBook(sql);
-            var send = new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted, FollowUpMode = followUps, Postings = leaders, NoRoleEmail = CampaignSend.NoRoleSwitch(Environment.GetEnvironmentVariable("NOROLE_EMAIL"), switches) };
+            var send = new CampaignSend(database, database, sender, store, time) { SentBox = sentBox, Posted = posted, FollowUpMode = followUps, Postings = leaders, NoRoleEmail = CampaignSend.NoRoleSwitch(Environment.GetEnvironmentVariable("NOROLE_EMAIL"), switches),
+                // COLDFOLLOWUP and COLD_EVERY_DAY are share switches only; the thread read is Gmail's, a read.
+                ColdFollowUps = new(ColdFollowUp.Mode(switches), ColdFollowUp.EveryDay(switches), GoogleCredentials.FromEnvironment() is { } threads ? new GmailSender(http, threads, time) : null) };
             var result = await send.RunAsync(mode, ct);
             // Fill to cap (ADR-118, the addendum on the fit line): the room left asks Hunter's domain search to name leaders behind
             // the finder's wall and month cap, and a row the send can take today goes in a second pass in the same hour.

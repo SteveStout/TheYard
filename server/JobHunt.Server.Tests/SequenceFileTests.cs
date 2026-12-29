@@ -12,7 +12,10 @@ public sealed class SequenceFileTests
     private static readonly DateOnly Day = new(2026, 12, 1);
     private const string Queue = "nightly/2026-12-01/0400-reply-opus-5-5/linkedin-queue.md";
     private const string RobinDraft = "nightly/2026-12-01/0400-reply-opus-5-5/drafts/li-followup-northwind.txt";
-    private const string Header = "PersonKey\tName\tCompany\tRoleTitle\tTouchCount\tLastTouchAt\tState\tDue\tThreadUrl\tReason\n";
+    private const string Header = "PersonKey\tName\tCompany\tRoleTitle\tTouchCount\tLastTouchAt\tState\tDue\tThreadUrl\tReason\tFollowUpText\n";
+
+    // The Function's whole text (COLDFOLLOWUP), its line breaks written as backslash n in the file.
+    private const string Cold = "Robin,\\n\\nFollowing up on the Staff Software Engineer, Platform role. Have you already filled it?\\n\\nTheYard shows how I build: https://theyard.stevenstout.biz/?view=review&r=abc123\\n\\nThanks,\\nSteve";
 
     private const string RobinRows = """
         4200,Robin Okafor,Northwind Traders,LinkedIn,11/22/2026,,"CONNECTION REQUEST SENT by Claude (server6am, the 6 AM timer, WickedAwsome Chrome) 06:40 Central. Verified on the sent page (name and Pending). Page https://www.linkedin.com/in/robin-okafor/."
@@ -34,8 +37,8 @@ public sealed class SequenceFileTests
         Steve
         """;
 
-    private static string Robin(string state, string due, int touches = 2) =>
-        $"northwindtraders.com/robin okafor\tRobin Okafor\tNorthwind Traders\tStaff Software Engineer, Platform\t{touches}\t2026-11-22\t{state}\t{due}\t\t\n";
+    private static string Robin(string state, string due, int touches = 2, string text = Cold) =>
+        $"northwindtraders.com/robin okafor\tRobin Okafor\tNorthwind Traders\tStaff Software Engineer, Platform\t{touches}\t2026-11-22\t{state}\t{due}\t\t\t{text}\n";
 
     private static async Task<Worklist> MessagesAsync(string? file, string extraRows = "", string fileDay = "2026-12-01")
     {
@@ -59,8 +62,9 @@ public sealed class SequenceFileTests
         Assert.Equal("Dana, following up on the Staff Software Engineer, Platform role. Have you already filled it?\n\nSteve", text);
         Assert.Empty(TextCheck.SequenceProblems(text));
         Assert.Empty(TextCheck.SequenceProblems(SequenceFile.FollowUp("Sam Lee", "Senior ASP.NET Engineer")));
-        Assert.Contains("1 links, the follow-up carries none", TextCheck.SequenceProblems(text + "\nhttps://theyard.stevenstout.biz/?r=abc123"));
-        Assert.Contains("1 links, the follow-up carries none", TextCheck.SequenceProblems(text + "\nlinkedin.com/in/stevenwstout"));
+        Assert.Empty(TextCheck.SequenceProblems(Cold.Replace("\\n", "\n", StringComparison.Ordinal)));
+        Assert.Contains("1 links, the follow-up carries at most one, tagged", TextCheck.SequenceProblems(text + "\nlinkedin.com/in/stevenwstout"));
+        Assert.Contains("2 links, the follow-up carries at most one, tagged", TextCheck.SequenceProblems(text + "\nhttps://theyard.stevenstout.biz/?r=abc123 https://theyard.stevenstout.biz/?r=abc124"));
     }
 
     [Fact]
@@ -81,8 +85,8 @@ public sealed class SequenceFileTests
         Worklist list = await MessagesAsync(Robin("open", "linkedin"));
 
         WorkRow row = Assert.Single(list.Rows, row => row.Person == "Robin Okafor");
-        Assert.Equal("Robin, following up on the Staff Software Engineer, Platform role. Have you already filled it?\n\nSteve", list.Texts[row.Row]);
-        Assert.Equal(string.Empty, row.Code);
+        Assert.Equal(Cold.Replace("\\n", "\n", StringComparison.Ordinal), list.Texts[row.Row]);
+        Assert.Equal("abc123", row.Code);
         Assert.Equal(SequenceFile.Mark, row.Pair);
         Assert.Equal("https://www.linkedin.com/in/robin-okafor", row.Url);
         Assert.Equal("campaign/sequence-2026-12-01.tsv, day 7", row.Source);
@@ -139,7 +143,8 @@ public sealed class SequenceFileTests
     [Fact]
     public void A_person_at_three_touches_or_with_no_role_is_not_due_on_LinkedIn()
     {
-        var people = SequenceFile.Parse(Header + Robin("open", "linkedin", touches: 3) + "x\tSam Lee\tAcme\t\t1\t2026-11-30\topen\tlinkedin\t\t\n");
+        var people = SequenceFile.Parse(Header + Robin("open", "linkedin", touches: 3) + "x\tSam Lee\tAcme\t\t1\t2026-11-30\topen\tlinkedin\t\t\t\n"
+            + Robin("open", "linkedin", text: string.Empty).Replace("Robin Okafor", "Kim Park", StringComparison.Ordinal));
 
         Assert.Empty(SequenceFile.DueOnLinkedIn(people));
     }

@@ -10369,6 +10369,31 @@
       "critical_at": [],
       "fixed": null,
       "answered_as_wrong": null
+    },
+    {
+      "version": "1.0.5.419",
+      "pr": 575,
+      "sha": "bfd49054",
+      "level": 0,
+      "at": "2026-12-29T06:14:52Z",
+      "waited_seconds": 955,
+      "review_seconds": 961,
+      "conclusion": "success",
+      "reviewed": "full",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 5,
+        "minor": 12,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        575
+      ]
     }
   ]
 }

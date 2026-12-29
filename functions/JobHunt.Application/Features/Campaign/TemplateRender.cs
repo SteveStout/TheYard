@@ -122,6 +122,9 @@ public sealed record RenderedEmail(string? Subject, string? Text, string? Html, 
 
     /// <summary>The template it was rendered from when the send chose it (CampaignCheck), which the sent record carries.</summary>
     public CampaignTemplate? Template { get; init; }
+
+    /// <summary>The new link code a cold follow-up carries (ColdFollowUp), spooled once it is sent; null for any other email.</summary>
+    public string? Code { get; init; }
 }
 
 /// <summary>

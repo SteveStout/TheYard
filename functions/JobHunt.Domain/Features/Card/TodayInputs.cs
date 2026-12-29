@@ -56,6 +56,9 @@ public sealed record TodayInputs(
     /// <summary>The day's FOLLOWUP7 list (WeekFiles.ListPath, RULE 89), empty when the pass wrote none.</summary>
     public string FollowUps { get; init; } = string.Empty;
 
+    /// <summary>The day before's cold follow-up ledger (ColdFollowUp.LedgerPath), empty when none was written.</summary>
+    public string ColdFollowUps { get; init; } = string.Empty;
+
     /// <summary>The high-value roles only he can unblock (TodayUnblock), which lead the card.</summary>
     public IReadOnlyList<UnblockRow> Unblock { get; init; } = [];
 

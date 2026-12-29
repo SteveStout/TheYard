@@ -14,7 +14,11 @@ public interface ISequenceBook
 }
 
 /// <summary>One person as the day's file carries them for the 06:00 program.</summary>
-public sealed record SequenceLine(string PersonKey, string Name, string Company, string? RoleTitle, int TouchCount, DateOnly LastTouchAt, SequenceAnswer Answer, string ThreadUrl);
+public sealed record SequenceLine(string PersonKey, string Name, string Company, string? RoleTitle, int TouchCount, DateOnly LastTouchAt, SequenceAnswer Answer, string ThreadUrl)
+{
+    /// <summary>The whole LinkedIn follow-up the 06:00 program sends as written, empty when none is due (ColdFollowUp).</summary>
+    public string FollowUpText { get; init; } = string.Empty;
+}
 
 /// <summary>
 /// How the box lanes learn where each campaign person stands (RULE 25 as amended 12/5): in the 5 o'clock Central hour, or any
@@ -32,7 +36,10 @@ public sealed class SequencePass(ILeadStore leads, IEmailLog log, ISequenceBook 
     public const string Log = "campaign/sequence.log";
 
     /// <summary>The file's header, the columns by name.</summary>
-    public const string Header = "PersonKey\tName\tCompany\tRoleTitle\tTouchCount\tLastTouchAt\tState\tDue\tThreadUrl\tReason";
+    public const string Header = "PersonKey\tName\tCompany\tRoleTitle\tTouchCount\tLastTouchAt\tState\tDue\tThreadUrl\tReason\tFollowUpText";
+
+    /// <summary>COLDFOLLOWUP as the pass reads it from the share switches; set by RunAsync, and by a test.</summary>
+    public string Cold { get; init; } = string.Empty;
 
     /// <summary>The day's file on the share.</summary>
     public static string File(DateOnly day) => string.Create(CultureInfo.InvariantCulture, $"campaign/sequence-{day:yyyy-MM-dd}.tsv");
@@ -54,7 +61,7 @@ public sealed class SequencePass(ILeadStore leads, IEmailLog log, ISequenceBook 
     /// lead because PostedFeed emails one person a company, is in a sequence too, and is read from the tracker alone.
     /// </param>
     public static (IReadOnlyList<SequenceLine> Lines, IReadOnlyList<SequenceTouchRow> Touches) Read(
-        IReadOnlyList<LeadRecord> open, IReadOnlyList<LoggedEmail> real, IReadOnlyList<string[]> master, DateOnly today, IReadOnlyList<PostedContact>? posted = null)
+        IReadOnlyList<LeadRecord> open, IReadOnlyList<LoggedEmail> real, IReadOnlyList<string[]> master, DateOnly today, IReadOnlyList<PostedContact>? posted = null, bool cold = false)
     {
         var lines = new Dictionary<string, SequenceLine>(StringComparer.Ordinal);
         var touches = new Dictionary<string, IReadOnlyList<SequenceTouchRow>>(StringComparer.Ordinal);
@@ -69,7 +76,7 @@ public sealed class SequencePass(ILeadStore leads, IEmailLog log, ISequenceBook 
                 continue;
             }
             var last = facts.Touches.Max(t => t.Day);
-            var answer = Sequence.Next(facts, today);
+            var answer = cold ? Sequence.NextCold(facts, today) : Sequence.Next(facts, today);
             string key = PersonKey(lead.Company.Key, lead.ContactName);
             if ((answer.State == Sequence.Closed && today.DayNumber - last.DayNumber > Sequence.QuietDays)
                 || (lines.TryGetValue(key, out var had) && had.TouchCount >= Sequence.Recent(facts.Touches, today)))
@@ -109,7 +116,7 @@ public sealed class SequencePass(ILeadStore leads, IEmailLog log, ISequenceBook 
         foreach (var l in lines)
         {
             text.AppendJoin('\t', new[] { l.PersonKey, l.Name, l.Company, l.RoleTitle ?? "", l.TouchCount.ToString(CultureInfo.InvariantCulture), l.LastTouchAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                l.Answer.State, l.Answer.Due, l.ThreadUrl, l.Answer.Reason ?? "" }.Select(Cell)).Append('\n');
+                l.Answer.State, l.Answer.Due, l.ThreadUrl, l.Answer.Reason ?? "", l.FollowUpText.Replace("\n", "\\n", StringComparison.Ordinal) }.Select(Cell)).Append('\n');
         }
         return text.ToString();
     }
@@ -132,7 +139,9 @@ public sealed class SequencePass(ILeadStore leads, IEmailLog log, ISequenceBook 
                 posted.AddRange(PostedContacts.Parse(TrackerCsvText.Decode(await store.ReadAsync(file, ct))).Rows);
             }
         }
-        var (lines, touches) = Read(open, real, master, today, posted);
+        string cold = Cold.Length > 0 ? Cold : ColdFollowUp.Mode((await ShareSwitchFile.ReadAsync(store, ct)).Text);
+        var (read, touches) = Read(open, real, master, today, posted, cold is "on" or "shadow");
+        var (lines, coldLine) = await ColdLines.FillAsync(store, read, master, today, cold, time.GetUtcNow(), ct);
         string path = File(today);
         await store.EnsureFolderAsync("campaign", ct);
         await store.WriteAsync(path + ".tmp", new UTF8Encoding(false).GetBytes(Text(lines)), ct);
@@ -140,7 +149,7 @@ public sealed class SequencePass(ILeadStore leads, IEmailLog log, ISequenceBook 
         await book.ReplaceAsync(touches, ct);
         int Count(Func<SequenceLine, bool> test) => lines.Count(test);
         return string.Create(CultureInfo.InvariantCulture,
-            $"sequence: {lines.Count} people, {Count(l => l.Answer.State == Sequence.Open)} open, {Count(l => l.Answer.Due == Sequence.Email)} due by email, {Count(l => l.Answer.Due == Sequence.LinkedIn)} due on LinkedIn, {Count(l => l.Answer.State == Sequence.Closed)} closed, {touches.Count} touches | {path}");
+            $"sequence: {lines.Count} people, {Count(l => l.Answer.State == Sequence.Open)} open, {Count(l => l.Answer.Due == Sequence.Email)} due by email, {Count(l => l.Answer.Due == Sequence.LinkedIn)} due on LinkedIn, {Count(l => l.Answer.State == Sequence.Closed)} closed, {touches.Count} touches{coldLine} | {path}");
     }
 
     /// <summary>A LinkedIn touch's time when its row gives only the day: 12:00 UTC, the 6 or 7 o'clock Central hour the 06:00 program sends in.</summary>

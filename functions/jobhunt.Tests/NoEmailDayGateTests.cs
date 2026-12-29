@@ -47,6 +47,20 @@ public sealed class NoEmailDayGateTests
     }
 
     [Fact]
+    public async Task On_a_listed_day_cold_mail_goes_and_every_other_mail_is_still_held()
+    {
+        var inner = new CampaignSendTests.CountingSender();
+        var gate = new NoEmailDayGate(inner, NoEmailDays.Parse(File), new At(Thanksgiving), TodayMail.To);
+
+        await gate.SendAsync(new OutgoingMail("pat@example.com", "Re: Remote role", "t", "h") { Cold = true }, CancellationToken.None);
+        await Assert.ThrowsAsync<MailHeldException>(() => gate.SendAsync(new OutgoingMail("ben@example.com", "Re: notes", "t", "h"), CancellationToken.None));
+
+        Assert.Equal(1, inner.Calls);
+        Assert.Null(gate.HeldReason(new OutgoingMail("pat@example.com", "x", "t", "h") { Cold = true }));
+        Assert.Equal(NoEmailDayGate.Reason, gate.HeldReason(new OutgoingMail("pat@example.com", "x", "t", "h")));
+    }
+
+    [Fact]
     public async Task On_an_open_day_and_with_no_file_every_mail_goes()
     {
         var inner = new CampaignSendTests.CountingSender();

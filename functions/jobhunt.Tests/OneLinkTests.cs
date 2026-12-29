@@ -54,6 +54,6 @@ public sealed class OneLinkTests
     [Fact]
     public void An_outgoing_mail_has_no_place_for_an_attachment()
     {
-        Assert.Equal(["Html", "InReplyTo", "Subject", "Text", "ThreadId", "To"], typeof(OutgoingMail).GetProperties().Select(p => p.Name).Where(n => n != "EqualityContract").Order(StringComparer.Ordinal));
+        Assert.Equal(["Cold", "Html", "InReplyTo", "Subject", "Text", "ThreadId", "To"], typeof(OutgoingMail).GetProperties().Select(p => p.Name).Where(n => n != "EqualityContract").Order(StringComparer.Ordinal));
     }
 }
