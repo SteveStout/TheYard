@@ -114,7 +114,7 @@ public sealed class SearchHeadersTests : IDisposable
     [Fact]
     public async Task An_answer_that_is_not_a_page_never_carries_the_robots_header()
     {
-        foreach (string path in new[] { "/api/version", "/llms.txt", "/feed.xml", "/sitemap-blog.xml", "/healthz" })
+        foreach (string path in new[] { "/api/version", "/llms.txt", "/feed.xml", "/sitemap-blog.xml", "/sitemap.xml", "/healthz" })
         {
             using var answer = await GetAsync(_named, path);
             Assert.True(Robots(answer) is null, $"{path} carries a robots header");
@@ -166,6 +166,7 @@ public sealed class SearchHeadersTests : IDisposable
     [InlineData("/review", HttpStatusCode.MovedPermanently)]
     [InlineData("/recommendations", HttpStatusCode.MovedPermanently)]
     [InlineData("/sitemap-blog.xml", HttpStatusCode.OK)]
+    [InlineData("/sitemap.xml", HttpStatusCode.OK)]
     [InlineData("/llms.txt", HttpStatusCode.OK)]
     [InlineData("/feed.xml", HttpStatusCode.OK)]
     [InlineData("/rss.xml", HttpStatusCode.MovedPermanently)]

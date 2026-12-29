@@ -85,9 +85,10 @@ public static class ResponseKeeping
         // The SPA fallback stays the last word (SpaRegistration.cs): it answers app
         // routes with index.html, while an address that looks like a file stays a
         // 404 rather than a page dressed as a script.
+        // The one built file the API answers itself is the sitemap, which adds the blog's posts to it as it is read.
         app.UseDefaultFiles();
         UseDownloads(app);
-        app.UseStaticFiles();
+        app.UseWhen(context => !context.Request.Path.Equals(SitemapPath, StringComparison.OrdinalIgnoreCase), branch => branch.UseStaticFiles());
 
         app.UseStaticFiles(new StaticFileOptions
         {
@@ -103,6 +104,10 @@ public static class ResponseKeeping
 
         return app;
     }
+
+    /// <summary>The documents' sitemap: built into the web root, answered by the blog's route with every post added
+    /// (ADR: Search engines are told about every post), so the files ahead of routing leave it alone.</summary>
+    public const string SitemapPath = "/sitemap.xml";
 
     #region downloads
     /// <summary>The address the files the blog offers to save are served under.</summary>
