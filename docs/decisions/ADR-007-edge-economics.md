@@ -72,6 +72,10 @@ The edge proxies every request to Azure, and a proxied file is cached per node, 
 
 What it buys is about a quarter of a second on a first visit's script, once per visitor per version. The recommendation is to wait: the domain's registrar lock ends around 30 October, the edge was always going to move to Cloudflare then, and Cloudflare's free plan caches the hashed files with Smart Tiered Cache, which serves a quiet site's files from one upper tier instead of a cold cache per node. Bandwidth and requests already cost credits on today's plan and are not changed by this.
 
+## Addendum, 2026-12-29: a cold build cache builds instead of skipping
+
+The trap under Consequences bit on 14 December. The edge's files had not changed since 23 October, so Netlify had no build cache for the `edge` branch, and when `.github/workflows/edge-branch.yml` moved it to the version that put the blog at `/blog`, the build was handed its own commit as the cached one, the diff came back empty and Netlify filed "Canceled build due to no content change". The published deploy stayed at 23 October's rules, and `/blog` kept reaching the API instead of the rendering service for two weeks; nobody read the deploys page, because nothing on the site looked broken. Since this version the ignore rule first checks that the two references differ, and builds when they are equal, so a cold cache costs one build (15 credits) instead of a skipped change. The edge branch already moves only when `edge/` or `netlify.toml` changes, so this spends a credit only when something the edge serves moved. The test is `DeployWorkflowTests`, the cold-cache case.
+
 ## Where it sits
 
 No ring is involved, because this is a hosting cost decision about when the Netlify edge rebuilds, settled by one ignore line in netlify.toml.
