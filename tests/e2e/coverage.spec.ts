@@ -129,6 +129,9 @@ async function everyPage(
           await expect(tab.getByTestId('view-announcement')).not.toHaveText(/Loading/, {
             timeout: 60_000,
           });
+          // A view the blog route never draws is code of its own (lateViews.tsx), and its place holds an empty block
+          // until that code is in: the review route, read before its code, once had no panel at 390 and at 1024.
+          await expect(tab.getByTestId('view-hold')).toHaveCount(0, { timeout: 60_000 });
           // An Admin card is a chunk of its own: the tab has drawn when the workbench is on the
           // page and no card is still on its way (a phone once read the log card's address before
           // either).
