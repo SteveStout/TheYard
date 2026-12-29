@@ -195,6 +195,14 @@ after-roll (promote.sh does it, or `gh workflow run after-roll.yml --ref main -f
 every suite runs once per version, in the gate, side by side on GitHub's runners (ADR-098, the addendum
 of 1.0.5.4); running all of it again before the push only pays for the same answer twice.
 
+## A lane is private until it is marked public
+
+A TheYard lane header may carry `Public: <title>`, `Public_area: <area>` and `Public_note: <one sentence>`; without
+`Public:` the lane is private. The words join with an underscore, never a hyphen: the dispatcher's header reader stops a
+key at a hyphen. A private lane's name, company or person never reaches the site, this repository or a public API: commit
+messages, changelog lines, tests and records name none, and test fixtures use made-up names (example1230, Example Co)
+(ADR: A lane is private until it is marked public).
+
 ## Testing
 
 - `dotnet test` - xUnit. Domain with fixed clocks, Application with hand-written fakes at the ports
