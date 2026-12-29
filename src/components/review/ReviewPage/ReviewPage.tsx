@@ -12,7 +12,7 @@
  * Does not:  Hold the stops (reviewStops.ts does), the words (reviewVerdict.ts and reviewCases.ts do) or the place
  *            (useReviewProgress.ts keeps it on the browser); the first screen's two answers are read by
  *            useReviewReadings.ts and the live panels' by usePulse.ts.
- * Used by:   App.tsx.
+ * Used by:   lateViews.tsx.
  */
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import RELEASES from 'virtual:release-facts';

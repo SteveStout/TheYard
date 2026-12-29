@@ -7,6 +7,7 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { browserSearch } from './firstAddress';
 import { readFirstLoad } from './firstLoad';
+import { loadLateViewsFor } from './lateViews';
 import { TheYard } from './TheYard';
 
 // #region mount
@@ -29,6 +30,20 @@ export function mountTheYard(elementId: string): void {
   const root = document.getElementById(elementId);
   if (!root) throw new Error(`Missing #${elementId} element`);
 
+  // A view whose code is fetched apart (lateViews.tsx) arrives before the draw, so a page the rendering service drew is
+  // taken over with the same markup; home, the blog and the list name none and draw at once.
+  const waiting = loadLateViewsFor(browserSearch());
+  if (waiting === null) draw(root);
+  // A fetch that failed draws anyway: the view's own hold then tries again, as a click on it would.
+  else
+    void waiting.then(
+      () => draw(root),
+      () => draw(root)
+    );
+}
+
+/** Draws the site into its element, taking over what is drawn there when it was drawn for this address. */
+function draw(root: HTMLElement): void {
   const drawn = root.getAttribute('data-drawn');
   root.removeAttribute('data-drawn');
   const firstLoad = drawn === 'server' ? readFirstLoad() : null;

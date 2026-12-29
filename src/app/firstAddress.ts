@@ -2,8 +2,8 @@
  * Does:      Reads the address the page opened on into the views it names: the filters, the sort, the vehicle, the Admin
  *            card, the document, the blog, the review route, About Steven and the reset token.
  * Does not:  Keep any of them or write the address bar (useAddressBar.ts does both).
- * Used by:   App.tsx, mount.tsx, useAddressBar.ts, loaders.ts, render.ts, heads.ts, pageAnswer.ts, firstAddress.test.ts,
- *            pageAnswer.test.ts, viewAddress.test.ts.
+ * Used by:   App.tsx, mount.tsx, lateViews.tsx, useAddressBar.ts, loaders.ts, render.ts, heads.ts, pageAnswer.ts,
+ *            firstAddress.test.ts, pageAnswer.test.ts, viewAddress.test.ts.
  */
 import { filtersFromSearchParams, opensInventory } from '../lib/inventory';
 import { cardFromAddress, pinFromAddress } from '../lib/workbench';

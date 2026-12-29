@@ -84,7 +84,7 @@ async function drawLandingMarkup(root: string): Promise<string> {
     configFile: false,
     root,
     logLevel: 'warn',
-    plugins: [react(), carryTheReleaseFacts()],
+    plugins: [react(), carryTheReleaseFacts(), carryTheLateViewStyles()],
     ssr: { noExternal: true },
     build: {
       ssr: 'src/app/drawLanding.tsx',
@@ -203,6 +203,70 @@ function carryTheReleaseFacts(): Plugin {
 }
 // #endregion release-facts
 
+// #region late-view-styles
+// The views src/app/lateViews.tsx fetches apart leave the chunk every route loads, but their stylesheets stay in the
+// site's one entry stylesheet, in the order they always had: a page the rendering service drew is painted from that
+// sheet before any script runs, so a view's rules arriving with its script would show it unstyled first. App.tsx
+// imports virtual:late-styles/<section>/<Name> where it imported the view, and on the browser's build this answers with
+// an import of every stylesheet the view's own imports reach, depth first in import order, the order the bundler
+// writes them in; a stylesheet already in the sheet stays where it was. Behind a dynamic import is the view's own late
+// code (PathBar's), as it was. Everywhere else (the dev server, the tests, the server builds) it is empty: those load
+// a view's styles with its code, as they always did.
+const LATE_STYLES = 'virtual:late-styles/';
+
+function carryTheLateViewStyles(): Plugin {
+  let root = '';
+  let browserBuild = false;
+  return {
+    name: 'theyard-late-view-styles',
+    configResolved(config) {
+      root = config.root;
+      browserBuild = config.command === 'build' && !config.build.ssr;
+    },
+    resolveId(id) {
+      return id.startsWith(LATE_STYLES) ? `\0${id}` : null;
+    },
+    async load(id) {
+      if (!id.startsWith(`\0${LATE_STYLES}`)) return null;
+      if (!browserBuild) return '';
+      const view = await this.resolve(
+        `${root}/src/components/${id.slice(LATE_STYLES.length + 1)}/index.ts`
+      );
+      if (!view) throw new Error(`${id} names no component folder`);
+      const seen = new Set<string>();
+      const sheets: string[] = [];
+      const walk = async (module: string): Promise<void> => {
+        if (seen.has(module)) return;
+        seen.add(module);
+        // A sheet read as text (?raw, ?inline) styles nothing; only a sheet imported as a sheet is the view's.
+        if (/\.css$/.test(module)) {
+          sheets.push(module);
+          return;
+        }
+        if (module.startsWith('\0') || module.includes('/node_modules/') || module.includes('?'))
+          return;
+        const info = await this.load({ id: module, resolveDependencies: true });
+        for (const imported of info.importedIds) await walk(imported);
+      };
+      await walk(view.id);
+      // A CSS module is free of side effects to the bundler, so an import that used nothing of it would be dropped and
+      // its rules would go with the view's code after all: its class names are kept on a list nothing reads.
+      const modules = sheets.flatMap((sheet, n) =>
+        sheet.endsWith('.module.css') ? [`s${n}`] : []
+      );
+      return [
+        ...sheets.map((sheet, n) =>
+          sheet.endsWith('.module.css')
+            ? `import s${n} from ${JSON.stringify(sheet)};`
+            : `import ${JSON.stringify(sheet)};`
+        ),
+        `(globalThis.__yardLateSheets ??= []).push(${modules.join(', ')});`,
+      ].join('\n');
+    },
+  };
+}
+// #endregion late-view-styles
+
 // #region dev-server
 // The .NET API (api/) owns /api: data and vehicle photos. Proxying keeps the
 // browser same-origin, so the API needs no CORS configuration. The preview
@@ -226,7 +290,13 @@ const apiProxy = {
 };
 
 export default defineConfig({
-  plugins: [react(), preloadTheFonts(), drawTheLandingPage(), carryTheReleaseFacts()],
+  plugins: [
+    react(),
+    preloadTheFonts(),
+    drawTheLandingPage(),
+    carryTheReleaseFacts(),
+    carryTheLateViewStyles(),
+  ],
   server: {
     proxy: apiProxy,
     // Keep Vite's file watcher out of the .NET build output, because dotnet holds
@@ -239,6 +309,14 @@ export default defineConfig({
     proxy: apiProxy,
   },
   // #endregion dev-server
+  // Every module the first load runs is written into one script, so the bundler cuts no small shared chunks out of it
+  // when a late view (src/app/lateViews.tsx) uses the same code: one file compresses better than twenty, and only what
+  // a late view alone draws leaves it (tests/budgets/lateViews.test.ts holds where the line falls).
+  build: {
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: 'index', tags: ['$initial'] }] } },
+    },
+  },
   // #region unit-tests
   // Vitest reads its settings from the same file as the dev server, which is
   // why there is no vitest.config.ts. The include pattern keeps it to the unit

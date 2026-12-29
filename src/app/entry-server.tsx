@@ -10,6 +10,7 @@
 import { renderToReadableStream } from 'react-dom/server.edge';
 import type { FirstLoad } from '../hooks/useFirstLoad';
 import { firstLoadScript } from './firstLoad';
+import { loadLateViews } from './lateViews';
 import { TheYard } from './TheYard';
 
 // #region draw-for-the-service
@@ -22,11 +23,13 @@ import { TheYard } from './TheYard';
  * @param onError told of a component that threw while drawing; the stream carries on and the browser draws that part
  * @param nonce the page's nonce, written on any script React streams so the page's policy lets it run
  */
-export function drawForTheService(
+export async function drawForTheService(
   load: FirstLoad,
   onError: (error: unknown) => void,
   nonce?: string
 ): Promise<ReadableStream<Uint8Array>> {
+  // The views whose code is fetched apart are in hand first, so each is drawn in its place and never as a hold.
+  await loadLateViews();
   return renderToReadableStream(<TheYard firstLoad={load} />, { onError, nonce });
 }
 
