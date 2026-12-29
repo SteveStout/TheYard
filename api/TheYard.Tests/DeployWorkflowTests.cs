@@ -309,6 +309,21 @@ public class DeployWorkflowTests
         Assert.DoesNotContain("  push:", workflow, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Netlify's ignore rule builds when its build cache is cold: Netlify then hands the build its
+    /// own commit as the cached one, the diff is empty, and on 14 December that skipped the edge
+    /// change that put the blog at /blog (ADR: Edge deploy economics, the addendum on the cold cache).
+    /// </summary>
+    [Fact]
+    public void The_edge_builds_when_netlify_has_no_cached_commit_to_compare()
+    {
+        string toml = File.ReadAllText(Path.Combine(Repo.Root(), "netlify.toml"));
+        Assert.Contains(
+            "ignore = \"[ \\\"$CACHED_COMMIT_REF\\\" != \\\"$COMMIT_REF\\\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- edge/ netlify.toml\"",
+            toml,
+            StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_deploy_points_at_the_database_the_record_says_the_sites_run_on()
     {
