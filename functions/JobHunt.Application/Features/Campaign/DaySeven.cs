@@ -11,6 +11,15 @@ public sealed record FollowUps(CampaignMode Mode, IReadOnlyList<LoggedEmail> Log
 {
     /// <summary>No follow-up context: every emailed lead is held as off.</summary>
     public static FollowUps None { get; } = new(CampaignMode.Off, [], []);
+
+    /// <summary>COLDFOLLOWUP from the share switches: on, shadow or off; off keeps the Day 7 one-liner's rules as they were.</summary>
+    public string Cold { get; init; } = "off";
+
+    /// <summary>The proven blanks by person key (ColdFollowUp.Blanks).</summary>
+    public IReadOnlyDictionary<string, ColdBlanks> Blanks { get; init; } = new Dictionary<string, ColdBlanks>(StringComparer.Ordinal);
+
+    /// <summary>Draws a new link code none of the share's codes holds; null holds every cold follow-up.</summary>
+    public Func<string>? Mint { get; init; }
 }
 
 /// <summary>
@@ -76,6 +85,10 @@ public static partial class DaySeven
     /// <summary>The follow-up's rules for one lead that already had its first email: the verdict, and the email when it passes.</summary>
     public static (CampaignVerdict Verdict, RenderedEmail? Email) Check(LeadRecord lead, FollowUps context, IReadOnlyList<DoNotApply> doNotApply, IReadOnlyList<string[]> master, DateOnly today, DateTimeOffset now)
     {
+        if (context.Cold is "on" or "shadow")
+        {
+            return ColdCheck.Check(lead, context, doNotApply, master, today);
+        }
         var first = First(lead, context.Real);
         var answer = first is null ? null : Sequence.Next(Facts(lead, context.Real, master), today);
         if (SecondTouch.Hold(lead, answer) is { } hold)

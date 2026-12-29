@@ -98,8 +98,8 @@ public sealed class SequencePassTests
 
         string text = SequencePass.Text([line]);
 
-        Assert.Equal(SequencePass.Header + "\nx.com/a b\tA B\tX\tStaff Engineer\t2\t2026-12-08\topen\tnone\t\tnot due\n", text);
-        Assert.Equal("PersonKey Name Company RoleTitle TouchCount LastTouchAt State Due ThreadUrl Reason", SequencePass.Header.Replace('\t', ' '));
+        Assert.Equal(SequencePass.Header + "\nx.com/a b\tA B\tX\tStaff Engineer\t2\t2026-12-08\topen\tnone\t\tnot due\t\n", text);
+        Assert.Equal("PersonKey Name Company RoleTitle TouchCount LastTouchAt State Due ThreadUrl Reason FollowUpText", SequencePass.Header.Replace('\t', ' '));
     }
 
     [Fact]

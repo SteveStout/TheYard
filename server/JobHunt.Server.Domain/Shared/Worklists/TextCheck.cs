@@ -11,7 +11,7 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// seat opened then is often money that must be spent before the year closes; no other row may. A text that fails is
 /// dropped with its reasons; the program never edits one. The [code] and [First name] placeholders count
 /// as they stand, which is at least as long as what fills them. The campaign's Day 7 follow-up is held to its own
-/// checks (SequenceProblems): Steve's line, no link at all.
+/// checks (SequenceProblems): the Function's text, at most one link and that one tagged.
 /// </summary>
 public static partial class TextCheck
 {
@@ -123,9 +123,10 @@ public static partial class TextCheck
     }
 
     /// <summary>
-    /// Every check the campaign's Day 7 follow-up fails, empty when it passes (RULE 25 as amended for the campaign). Its text is Steve's
-    /// own line with no link (SequenceFile.FollowUp), so the one tagged link a cold note must carry is the one thing it must
-    /// not: any link fails it, and so do an em dash, more than sixty words, other than one question and a live process.
+    /// Every check the campaign's Day 7 follow-up fails, empty when it passes (RULE 25 as amended for the campaign). Its text is
+    /// the Function's (SequencePass, ColdLines): Steve's cold follow-up with its one tagged review link, or with COLDFOLLOWUP off
+    /// his Day 7 one-liner with none. A second link or an untagged one fails it, and so do an em dash, more than sixty words,
+    /// other than one question and a live process.
     /// </summary>
     /// <param name="text">The follow-up's text.</param>
     public static IReadOnlyList<string> SequenceProblems(string text)
@@ -142,11 +143,14 @@ public static partial class TextCheck
         }
         // A role's own words may read like a domain ("ASP.NET"), so only an address with a scheme, www or a known host counts here.
         int links = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Count(token => Address().IsMatch(token));
-        if (links > 0)
+        // COLDFOLLOWUP: the cold text carries exactly one link, the review route with its new code; the
+        // Day 7 one-liner it replaces carries none. Any other link, or a second one, fails it.
+        if (links > 1 || (links == 1 && Code(text).Length != 6))
         {
-            problems.Add($"{links} links, the follow-up carries none");
+            problems.Add($"{links} links, the follow-up carries at most one, tagged");
         }
-        int questions = text.Count(c => c == '?');
+        // A link's own "?" (the review route's ?view=review&r=) is no question.
+        int questions = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Where(token => !Address().IsMatch(token))).Count(c => c == '?');
         if (questions != 1)
         {
             problems.Add($"{questions} questions");

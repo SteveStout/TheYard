@@ -62,6 +62,8 @@ public static class TodayDraw
         needs.Add(new("the unblock list", unblock, unblock.Length > 0));
         string followUps = WeekCard.Section(inputs.FollowUps);
         needs.Add(new("the follow-ups waiting on your tap", followUps, followUps.Length > 0));
+        string cold = ColdCard.Section(inputs.ColdFollowUps, inputs.Tracker);
+        needs.Add(new("the cold follow-ups", cold, cold.Length > 0));
 
         body.Append("## CRITICAL sends\n\n");
         var sectionA = TodayHistory.Oldest(inputs, [.. items.Where(i => i.Section == "A")]);
