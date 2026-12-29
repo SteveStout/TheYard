@@ -12,15 +12,25 @@ import { REVIEW_REPORT_PATH } from '../lib/reviewStops';
 import { RECOMMENDATIONS_REPORT_PATH } from '../lib/recommendationsPage';
 import { ABOUT_REPORT_PATH } from '../lib/aboutPage';
 import { prefetchWhenIdle } from '../lib/prefetch';
-import { AccountPanel } from '../components/account/AccountPanel';
+// The views lateViews.tsx fetches apart keep their stylesheets in the entry sheet, here, in the order they had.
+import 'virtual:late-styles/account/AccountPanel';
 import { Landing } from '../components/landing/Landing';
 import { BlogPage } from '../components/blog/BlogPage';
-import { ReviewPage } from '../components/review/ReviewPage';
-import { RecommendationsPage } from '../components/recommendations/RecommendationsPage';
-import { StackPage } from '../components/landing/StackPage';
-import { AboutPage } from '../components/about/AboutPage';
-import { VehicleDetail } from '../components/vehicle/VehicleDetail';
+import 'virtual:late-styles/review/ReviewPage';
+import 'virtual:late-styles/recommendations/RecommendationsPage';
+import 'virtual:late-styles/landing/StackPage';
+import 'virtual:late-styles/about/AboutPage';
+import 'virtual:late-styles/vehicle/VehicleDetail';
 import { browserSearch } from './firstAddress';
+import {
+  AboutPage,
+  AccountPanel,
+  loadLateViews,
+  RecommendationsPage,
+  ReviewPage,
+  StackPage,
+  VehicleDetail,
+} from './lateViews';
 import { useAccount } from './hooks/useAccount';
 import { useAddressBar } from './hooks/useAddressBar';
 import { useInventory } from './hooks/useInventory';
@@ -59,15 +69,17 @@ export default function App() {
   // #endregion table-of-contents
 
   // #region fetch-ahead
-  // The two chunks a click most often waits on, fetched once the first page has
-  // loaded and the browser is idle: the renderer every document needs and the
-  // Admin tab. Nothing here is on the first page's bytes, and a reader who asked
-  // to save data, or is on 2G, gets none of it (src/lib/prefetch.ts). A reader who
-  // came for the blog gets none of it either: a post is drawn on save and needs no
-  // renderer, and the 200 KB the two weigh are the blog route's budget twice over.
+  // The chunks a click most often waits on, fetched once the first page has
+  // loaded and the browser is idle: the renderer every document needs, the
+  // Admin tab and the views that load apart (lateViews.tsx). Nothing here is on
+  // the first page's bytes, and a reader who asked to save data, or is on 2G,
+  // gets none of it (src/lib/prefetch.ts). A reader who came for the blog gets
+  // none of it either: a post is drawn on save and needs no renderer, and the
+  // 200 KB the first two weigh are the blog route's budget twice over.
   const [cameForTheBlog] = useState(() => address.blogOpen);
   useEffect(() => {
-    if (!cameForTheBlog) return prefetchWhenIdle([() => import('../lib/markdown'), loadAdminPanel]);
+    if (!cameForTheBlog)
+      return prefetchWhenIdle([() => import('../lib/markdown'), loadAdminPanel, loadLateViews]);
   }, [cameForTheBlog]);
   // #endregion fetch-ahead
 

@@ -12,7 +12,7 @@
  * Does not:  Hold a word of its own beyond its eyebrow (the document, reviewVerdict.ts and the review parts do), read the
  *            API (useAuthorParts.ts and useReviewReadings.ts do), choose the order or a row's side (aboutOrder.ts does),
  *            or draw the document's colleagues column or its own closing panel: a page has one ask.
- * Used by:   App.tsx.
+ * Used by:   lateViews.tsx.
  */
 import { Fragment, lazy, Suspense, useState, type ReactNode } from 'react';
 import { useAuthorParts } from '../../../hooks/useAuthorParts';

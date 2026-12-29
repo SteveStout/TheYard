@@ -148,6 +148,25 @@ describe('the views the rendering service draws, with no browser', () => {
     expect(await draw(load('view=account'))).toContain('Reading your account...');
   });
 
+  // The six views lateViews.tsx fetches apart are drawn where they stand in the page, inside its main, as they were in
+  // the one bundle: React's server renderer moves a large finished Suspense boundary to the end of the stream, so a
+  // boundary around a view would leave a hold in its place and the view after the page (the 1.0.5.418 blog budget heal).
+  it('draws each view whose code is fetched apart in its place, inside main, with no hold left in it', async () => {
+    const [vehicle] = vehicles;
+    for (const [search, marks, more] of [
+      ['view=review', 'data-testid="review-page"', {}],
+      ['view=recommendations', 'data-testid="recommendations-page"', {}],
+      ['view=stack', 'data-testid="stack-page"', {}],
+      ['view=about', 'data-mock="about-page"', {}],
+      [`vehicle=${vehicle.id}`, vehicle.vin, { listing, vehicle }],
+    ] as const) {
+      const html = await draw(load(search, more));
+      const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+      expect(main, search).toContain(marks);
+      expect(main, search).not.toContain('view-hold');
+    }
+  }, 60_000);
+
   it('draws a signed-in visitor as signed in', async () => {
     const account = { signedIn: true, email: 'reader@example.com', memberSinceMs: NOW };
     const html = await draw(load('view=inventory', { listing, account }));

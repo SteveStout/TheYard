@@ -6,7 +6,7 @@
  *            about a role opens the booking sheet.
  * Does not:  Hold the table (src/lib/techStack.ts does, generated from the repository) or the line (siteMapEntries.ts
  *            does, where the sidebar and the home page's tile read it too).
- * Used by:   App.tsx.
+ * Used by:   lateViews.tsx.
  */
 import { useState } from 'react';
 import { SITE_MAP } from '../../../lib/siteMap';
