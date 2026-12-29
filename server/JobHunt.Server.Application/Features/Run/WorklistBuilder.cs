@@ -178,11 +178,18 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
             string avoid = candidate.Person.Length == 0 && candidate.Action == WorkAction.Invite ? string.Join("; ", reads.Gate.KnownAt(candidate.Company)) : string.Empty;
             rows.Add(new WorkRow(number, candidate.Person, candidate.Company, candidate.Action, file, code, candidate.Url, candidate.Source, avoid, candidate.Role, resume,
                 candidate.Action == WorkAction.Apply ? 0 : JobLinkNote.Expected(text), candidate.Pair, candidate.Remote,
-                Thread: candidate.Action == WorkAction.Message && candidate.Pair != ReconnectFile.Mark ? reads.Gate.InviteThread(candidate.Person) : string.Empty));
+                Thread: candidate.Action == WorkAction.Message && candidate.Pair != ReconnectFile.Mark ? Thread(reads.Gate, candidate) : string.Empty));
             texts[number] = text;
         }
         return new Worklist(rows, texts, dropped, []);
     }
+
+    /// <summary>
+    /// A message row's thread cell: a cold follow-up names the one message of ours it follows (ColdNote), any other row the
+    /// invite note when that is all this side sent (InviteNote). A sequence row with only the invite behind it is the second.
+    /// </summary>
+    private static string Thread(PersonGate gate, Candidate candidate) =>
+        candidate.Sequence && gate.ColdThread(candidate.Person) is { Length: > 0 } cold ? cold : gate.InviteThread(candidate.Person);
 
     /// <summary>
     /// True when a tracker row's person may be the block's: the same name, or either side with none. A block's source is

@@ -124,6 +124,15 @@ public sealed partial class PersonGate
         OnlyTheInvite(person) && Name(person) is { Length: > 0 } name && rows.LastOrDefault(row => row.Length >= 7 && TrackerKinds.IsInvite(row) && Name(row[1]) == name) is { } invite
             ? InviteNote.Line(invite) : string.Empty;
 
+    /// <summary>The thread line for a cold follow-up row (ColdNote.Line), empty unless the tracker holds one sent message of ours and none from them.</summary>
+    /// <param name="person">The person.</param>
+    public string ColdThread(string person)
+    {
+        string[][] ours = [.. Touches(person, row => TrackerKinds.IsMessage(row) && TrackerKinds.Sent(row))];
+        return ours.Length == 1 && !Touched(person, TrackerKinds.WroteIn)
+            ? ColdNote.Line(ours[0], rows.LastOrDefault(row => row.Length >= 7 && TrackerKinds.IsInvite(row) && Name(row[1]) == Name(person))) : string.Empty;
+    }
+
     /// <summary>Why this text may not go because the application it speaks of is over or not on file, or null.</summary>
     /// <param name="company">The company.</param>
     /// <param name="text">The drafted text.</param>
@@ -196,10 +205,12 @@ public sealed partial class PersonGate
 
     private bool Touched(string person, Func<string[], bool> kind) => Touching(person, kind) is not null;
 
-    private string[]? Touching(string person, Func<string[], bool> kind)
+    private string[]? Touching(string person, Func<string[], bool> kind) => Touches(person, kind).FirstOrDefault();
+
+    private IEnumerable<string[]> Touches(string person, Func<string[], bool> kind)
     {
         string name = Name(person);
-        return name.Length == 0 ? null : rows.FirstOrDefault(row => row.Length >= 7 && kind(row)
+        return name.Length == 0 ? [] : rows.Where(row => row.Length >= 7 && kind(row)
             && (Name(row[1]) == name || Name(row[1]).EndsWith(" " + name, StringComparison.Ordinal) || row[6].Contains(person.Trim(), StringComparison.OrdinalIgnoreCase)));
     }
 

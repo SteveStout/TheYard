@@ -21,7 +21,9 @@ public static class InviteNote
             + $"LinkedIn shows that note as a message from this side, dated the day they accepted{quoted}. A thread whose one message from this side is that note is empty: send";
     }
 
-    private static string First(string notes)
+    /// <summary>The first line after the greeting of the text a row kept after "Text sent:", at most a hundred characters; empty when it kept none.</summary>
+    /// <param name="notes">The row's Notes cell.</param>
+    internal static string First(string notes)
     {
         int at = notes.IndexOf(TextSent, StringComparison.Ordinal);
         if (at < 0)
