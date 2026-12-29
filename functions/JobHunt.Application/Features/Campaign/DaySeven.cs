@@ -55,11 +55,50 @@ public static partial class DaySeven
     public static bool Person(string[] row, LeadRecord lead) =>
         row.Length >= 7 && ApplicationCap.Same(row[1], lead.ContactName) && ApplicationCap.Same(row[2], lead.CompanyName);
 
+    /// <summary>
+    /// The lead as the tracker names its person, the family-name rule of the 06:00 messages (ReplyQueueTwo.Tracked) for a
+    /// person read with no Count: when no row at the lead's company carries the lead's own name, and the rows there whose
+    /// family name is the lead's and whose first name starts the lead's, or is started by it, name one person, the lead
+    /// under that name. A posted contact the company's page calls "Mo" is "Mohamed" on every tracker row; read by the
+    /// page's name he had no touches and never entered the sequence. Two such names are two people, and neither is taken.
+    /// </summary>
+    /// <param name="lead">The lead, or a posted contact read as one.</param>
+    /// <param name="master">The tracker's rows.</param>
+    public static LeadRecord Tracked(LeadRecord lead, IReadOnlyList<string[]> master)
+    {
+        var company = master.Where(row => row.Length >= 7 && ApplicationCap.Same(row[2], lead.CompanyName)).ToList();
+        if (company.Any(row => ApplicationCap.Same(row[1], lead.ContactName)))
+        {
+            return lead;
+        }
+        var names = company.Where(row => Nickname(row[1], lead.ContactName)).Select(row => row[1].Trim()).DistinctBy(PersonName, StringComparer.Ordinal).ToList();
+        return names.Count == 1 ? lead with { ContactName = names[0] } : lead;
+    }
+
+    /// <summary>Two names for one person: the same family name, and one first name, two letters or more, the start of the other.</summary>
+    /// <param name="a">A Person cell.</param>
+    /// <param name="b">Another.</param>
+    public static bool Nickname(string a, string b)
+    {
+        string[] x = PersonName(a).Split(' ', StringSplitOptions.RemoveEmptyEntries), y = PersonName(b).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (x.Length < 2 || y.Length < 2 || x[^1] != y[^1])
+        {
+            return false;
+        }
+        var (shorter, longer) = x[0].Length <= y[0].Length ? (x[0], y[0]) : (y[0], x[0]);
+        return shorter.Length >= 2 && longer.StartsWith(shorter, StringComparison.Ordinal);
+    }
+
+    /// <summary>A person's name as PersonGate.Name reads it on the box: nothing after a comma, no parenthesis, title or middle initial, lower case.</summary>
+    private static string PersonName(string cell) =>
+        Spaces().Replace(Initial().Replace(Title().Replace(Parenthesis().Replace((cell ?? string.Empty).Split(',')[0], string.Empty), string.Empty), " "), " ").Trim().ToLowerInvariant();
+
     /// <summary>What is known of the lead's person: verified LinkedIn rows and real emails as touches, their inbound rows, the first email.</summary>
     public static SequenceFacts Facts(LeadRecord lead, IReadOnlyList<LoggedEmail> real, IReadOnlyList<string[]> master)
     {
         var mine = real.Where(e => e.LeadId == lead.Id && !e.Shadow).ToList();
-        var rows = master.Where(row => Person(row, lead)).ToList();
+        var person = Tracked(lead, master);
+        var rows = master.Where(row => Person(row, person)).ToList();
         var touches = rows.Where(LinkedInTouch).Select(row => (Row: row, Day: Day(row[4]))).Where(r => r.Day is not null)
             .Select(r => new SequenceStep(r.Day!.Value, Sequence.LinkedIn, r.Row[6].Contains(LinkedInMark, StringComparison.Ordinal)) { TrackerCount = Count(r.Row[0]) })
             .Concat(mine.Select(e => new SequenceStep(e.CentralDay, Sequence.Email, e.Touch == 2 || e.Template?.StartsWith("F-", StringComparison.Ordinal) == true) { At = e.SentAt }))
@@ -184,6 +223,18 @@ public static partial class DaySeven
         DateOnly.TryParseExact((cell ?? string.Empty).Trim(), ["M/d/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
 
     private static int? Count(string cell) => int.TryParse((cell ?? string.Empty).Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : null;
+
+    [GeneratedRegex(@"\([^)]*\)")]
+    private static partial Regex Parenthesis();
+
+    [GeneratedRegex(@"^\s*(Dr|Mr|Mrs|Ms)\.?\s+", RegexOptions.IgnoreCase)]
+    private static partial Regex Title();
+
+    [GeneratedRegex(@"\s[A-Za-z]\.?\s")]
+    private static partial Regex Initial();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Spaces();
 
     [GeneratedRegex(@"^\W*(INBOUND|REPLY RECEIVED|EMAIL RECEIVED|RECEIVED)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Inbound();
