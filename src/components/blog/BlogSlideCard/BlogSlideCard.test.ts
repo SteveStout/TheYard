@@ -79,6 +79,31 @@ describe('an Every post card', () => {
     expect(html.match(/<h3/g)).toHaveLength(1);
   });
 
+  it('opens on slide 2, since the band already says the title, with one progress mark a slide it draws', () => {
+    const html = drawn(post());
+    expect(html).toMatch(/^<article[^>]*data-slide="2"/);
+    expect(html).toContain('src="/thumb/2.jpg"');
+    expect(html).not.toContain('src="/thumb/1.jpg"');
+    expect(
+      html.match(/<div class="[^"]*progress[^"]*"[^>]*>(.*?)<\/div>/)?.[1].match(/<span/g)
+    ).toHaveLength(1);
+    const three = drawn(
+      post({ slides: 3, slide_thumbs: ['/thumb/1.jpg', '/thumb/2.jpg', '/thumb/3.jpg'] })
+    );
+    expect(
+      three.match(/<div class="[^"]*progress[^"]*"[^>]*>(.*?)<\/div>/)?.[1].match(/<span/g)
+    ).toHaveLength(2);
+  });
+
+  it('draws a deck of one or a cover alone whole, from slide 1', () => {
+    const one = drawn(post({ slides: 1, slide_thumbs: ['/thumb/1.jpg'] }));
+    expect(one).toMatch(/^<article[^>]*data-slide="1"/);
+    expect(one).toContain('src="/thumb/1.jpg"');
+    const cover = drawn(post({ slides: 0, slide_thumbs: [] }));
+    expect(cover).toMatch(/^<article[^>]*data-slide="1"/);
+    expect(cover).toContain('src="/thumb/1.jpg"');
+  });
+
   it('keeps a search’s marks in the band’s title', () => {
     expect(drawn(post(), ['friction'])).toMatch(
       /data-mock="card-head"><h3[^>]*><a [^>]*><span>AI is sanding the <\/span><mark[^>]*>friction<\/mark><span> out of work<\/span><\/a>/

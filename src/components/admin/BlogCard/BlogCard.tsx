@@ -4,13 +4,8 @@
  * blog's SQL views and none typed by hand. Bots are flagged when a read is kept and left out of
  * every view, and no reader is named: a read is the day's keyed hash, never an address.
  */
-import {
-  picturesLine,
-  postDate,
-  sourceShares,
-  type BlogStat,
-  type BlogStats,
-} from '../../../lib/blog';
+import { postDate, type BlogStat, type BlogStats } from '../../../lib/blog';
+import { picturesLine, sourceShares } from '../../../lib/blogStats';
 import styles from '../shared/card.module.css';
 import { About, failed, useRead } from '../shared/common';
 import { CardState } from '../shared/CardState';

@@ -2,15 +2,14 @@
  * Does:      Draws the blog's filter bar (ADR: Every LinkedIn post is also a blog post, the addendum on the read model):
  *            the search box, the month and the order, Clear, the topic chips and the keyword chips each with the count
  *            the list answered, the keywords folded behind one "More keywords (n)" pill (ADR-142, the addendum on the
- *            landing views) that stand open from 1280 and folded under it until the reader presses it (ADR: Square on a
- *            desk), and the line that says how many posts show. Every control says what it changes; a chip
+ *            landing views) at every width until the reader presses it or the address presses one of them (ADR: Square
+ *            on a desk, the addendum on the folded keywords), and the line that says how many posts show, on the box's
+ *            bottom line from 1280. Every control says what it changes; a chip
  *            that would leave no post is disabled unless it is the one pressed.
  * Does not:  Keep the filter (the address does), read the list (useBlogList.ts does) or wait on the keys (the reader does).
  * Used by:   BlogPage.tsx.
  */
 import { useState } from 'react';
-import { useMediaQuery } from '../../../hooks/useMediaQuery';
-import { WIDE } from '../../../lib/breakpoints';
 import { ICON } from '../../../lib/icons';
 import type { BlogFacet } from '../../../lib/blog';
 import { NO_FILTER, isFiltered, type BlogFilter } from '../../../lib/blogFilter';
@@ -80,12 +79,15 @@ export function BlogFilters({
     setShownQ(filter.q);
     if (filter.q !== text) setText(filter.q);
   }
-  // The keywords stand open from the first draw when the address already presses one of them. Until the reader
-  // chooses, the width decides: open from 1280, folded under it, drawn by the stylesheet before the page is live,
-  // since the server does not know the width; after a press the reader's choice wins at every width.
-  const [chosen, setChosen] = useState<boolean | null>(filter.keyword !== null ? true : null);
-  const wide = useMediaQuery(WIDE);
-  const keywordsOpen = chosen ?? wide;
+  // The keywords stand folded at every width, so the latest post shows sooner, and open from the first draw when the
+  // address already presses one of them, or opens once a keyword is chosen (a post's own tag); a press on the pill
+  // opens or folds them.
+  const [keywordsOpen, setKeywordsOpen] = useState(filter.keyword !== null);
+  const [shownKeyword, setShownKeyword] = useState(filter.keyword);
+  if (filter.keyword !== shownKeyword) {
+    setShownKeyword(filter.keyword);
+    if (filter.keyword !== null) setKeywordsOpen(true);
+  }
   return (
     <section
       className={`${styles.bar} op-glass`}
@@ -172,19 +174,14 @@ export function BlogFilters({
           className={`op-pill-secondary ${styles.foldPill}`}
           aria-expanded={keywordsOpen}
           aria-controls="blog-keywords"
-          onClick={() => setChosen(!keywordsOpen)}
+          onClick={() => setKeywordsOpen(!keywordsOpen)}
           data-mock="keywords-toggle"
           data-testid="blog-keywords-toggle"
         >
           More keywords ({keywords.length})
         </button>
       </div>
-      <div
-        id="blog-keywords"
-        className={chosen === null ? styles.byWidth : undefined}
-        hidden={chosen === false}
-        data-mock="keywords-row"
-      >
+      <div id="blog-keywords" hidden={!keywordsOpen} data-mock="keywords-row">
         <Chips
           label="Keywords"
           facets={keywords}

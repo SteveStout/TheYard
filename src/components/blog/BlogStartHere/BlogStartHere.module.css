@@ -1,0 +1,110 @@
+/**
+ * Does:      Lays out the blog's Start here box: the side column's glass box and small-caps title, the three picks as an
+ *            ordered list, each its reason in bold teal over its title, a hairline between picks. When the box takes the
+ *            side's spare height (a post at a desk, ADR: Square on a desk) the three share it evenly, each centred in its
+ *            share; from 768 to 1279 they stand side by side. Which copy is displayed at which width.
+ * Does not:  Place the box in its column (BlogSide.module.css and BlogPage.module.css do) or keep room for anything.
+ * Used by:   BlogStartHere.tsx.
+ */
+.box {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+}
+
+.title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--readout-tracking);
+  text-transform: uppercase;
+  color: var(--color-teal-deep);
+}
+
+/* The picks share whatever height the box is given, so no empty band is left under the last one. */
+.picks {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.picks li {
+  display: list-item;
+  flex: 1 0 auto;
+  align-content: center;
+  margin: 0;
+  padding: var(--space-2) 0;
+}
+
+.picks li:first-child {
+  padding-top: 0;
+}
+
+.picks li:last-child {
+  padding-bottom: 0;
+}
+
+.picks li + li {
+  border-top: 1px solid var(--glass-border);
+}
+
+.why {
+  display: block;
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: var(--color-teal-deep);
+}
+
+.picks button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-heading);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The body's copy on the list is drawn under 1280 only, the side's from 1280 only; a post's one copy always. */
+.narrow {
+  display: none;
+}
+
+@media (max-width: 1279.98px) {
+  .narrow {
+    display: flex;
+  }
+
+  .desk {
+    display: none;
+  }
+}
+
+/* From 768 to 1279 the box is the page's width, so the three picks stand side by side, with no lines between them. */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-5);
+  }
+
+  .picks li {
+    align-content: start;
+    padding: 0;
+  }
+
+  .picks li + li {
+    border-top: 0;
+  }
+}
+
+/* A title is a target of its own: a thumb's height on a phone (WCAG 2.2 target size). */
+@media (max-width: 639.98px) {
+  .picks button {
+    min-height: 28px;
+  }
+}

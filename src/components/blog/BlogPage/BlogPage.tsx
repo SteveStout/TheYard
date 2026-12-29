@@ -1,8 +1,8 @@
 /**
  * Does:      Draws the blog at ?view=blog in the review route's look (ADR: Every LinkedIn post is also a blog post, and
  *            its addendum on the read model; ADR-142, the addendum on the landing views): the shared page head, its side
- *            the author card over the most read this week and where readers came from; on the list the filter bar beside
- *            it, then "01 Latest post" in full and "02 Every post" as a grid of moving slides (BlogEveryPost), a page
+ *            the author card over Start here (three picks for a hiring manager); on the list Start here's own copy over
+ *            the filter bar beside it under 1280 (the side's is displayed from 1280), then "01 Latest post" in full and "02 Every post" as a grid of moving slides (BlogEveryPost), a page
  *            more at a time, in the head's full part (ADR: Square on a desk), then 03 Keep going and the close as 04; on
  *            a post its own title as the h1, its summary, its panel (the cover, what is in it, All posts), "01 The full post" the content area's
  *            width, the posts around it, 02 Keep going (three doors onward, in place of Where next) and the close as 03
@@ -42,6 +42,7 @@ import { BlogPostCard } from '../BlogPostCard';
 import { BlogPostNav } from '../BlogPostNav';
 import { PostPanel } from '../PostPanel';
 import { BlogSide } from '../BlogSide';
+import { BlogStartHere } from '../BlogStartHere';
 import styles from './BlogPage.module.css';
 
 export function BlogPage({
@@ -234,10 +235,19 @@ export function BlogPage({
         side={
           <>
             <AuthorCard />
-            <BlogSide cards={all?.cards ?? null} onOpen={(posted) => onOpen(posted)} />
+            <BlogSide copied={slug === null} onOpen={(posted) => onOpen(posted)} />
           </>
         }
       >
+        {/* Under 1280 the side stands under the list, so the list draws Start here over the filters too: one copy of
+            the two is displayed at any width (ADR: Every LinkedIn post is also a blog post, the five blog changes). */}
+        {slug === null && (
+          <BlogStartHere
+            shown="narrow"
+            className={styles.startCopy}
+            onOpen={(posted) => onOpen(posted)}
+          />
+        )}
         {slug === null && (
           <BlogFilters
             filter={filter}

@@ -1,6 +1,7 @@
 /**
  * Does:      Lays out the blog page in the landing views' one box: the head's body (the filters or a post's panel, which
- *            from 1280 takes the height the side sets: ADR: Square on a desk), the numbered sections in the head's full
+ *            from 1280 takes the height the side sets: ADR: Square on a desk; on the list, Start here's copy over the
+ *            filters under 1280, the filters 16 px under it), the numbered sections in the head's full
  *            part, the list dimmed while a newer one is read, the empty result, the "More posts" button, and the posts
  *            around a post, its close and its Where next 48 px apart under the head.
  * Does not:  Lay out the head, its side and its full part (PageHead does), the panel (PostPanel does) or style the full post, the short cards, the filter bar or the
@@ -17,9 +18,14 @@
   container-type: inline-size;
 }
 
-/* The head's body: the filters or a post's panel, 24 px under the line. */
+/* The head's body: Start here's copy on the list, or a post's panel, 24 px under the line. */
 .body > :first-child {
   margin-top: var(--space-6);
+}
+
+/* On the list the filter bar follows Start here's copy, 16 px under it while the copy is drawn. */
+.startCopy + * {
+  margin-top: var(--space-4);
 }
 
 .back {
@@ -95,9 +101,15 @@
   cursor: pointer;
 }
 
-/* From 1280 the body's one card takes the spare height, so it ends on the side's line (ADR: Square on a desk). */
+/* From 1280 the body's one card takes the spare height, so it ends on the side's line (ADR: Square on a desk): a
+   post's panel, or on the list the filter bar, 24 px under the line, since Start here's copy is not drawn there. */
 @media (min-width: 1280px) {
-  .body > :first-child {
+  .body > :first-child,
+  .startCopy + * {
     flex: 1 0 auto;
+  }
+
+  .startCopy + * {
+    margin-top: var(--space-6);
   }
 }

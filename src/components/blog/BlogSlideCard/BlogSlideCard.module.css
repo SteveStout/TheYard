@@ -5,7 +5,10 @@
  *            slides in over the one showing, an older deck's baked strip cropped off; the progress line; then the
  *            summary in two lines unless a search is on, the match line and the foot, which sits on the card's bottom
  *            line so a row's feet line up. The card's four parts sit on the grid's own rows (subgrid), so every band in
- *            a row is as tall as the row's tallest and the pictures start level.
+ *            a row is as tall as the row's tallest and the pictures start level. In a box under 560 px, where the grid is
+ *            one column, the card is a row instead: the picture at 88 by 110 beside the title, the date and the minutes
+ *            (and what matched, while a search is on), with no band, summary, progress line or Read the post, the
+ *            title's link stretched over the row's text side.
  * Does not:  Lay out the grid's columns (BlogEveryPost.module.css does) or style the marks (BlogTags.module.css does).
  * Used by:   BlogSlideCard.tsx.
  */
@@ -205,5 +208,87 @@
     gap: var(--space-1);
     align-items: center;
     min-height: 28px;
+  }
+}
+
+/* Under 560 px of box, where the grid is one column (BlogEveryPost.module.css goes two across at 560), a card is a
+   row: its one picture at 88 by 110 beside the title, the date and the minutes, so a phone reaches the post it wants
+   without a screen of picture for each. Written for the same box, so the server's page is right before any script. */
+@container (max-width: 559.98px) {
+  .card {
+    position: relative;
+    grid-row: auto;
+    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3);
+  }
+
+  /* Positioned and after the title in the page, so it is drawn over the title link's stretch and keeps its own press. */
+  .media {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+    width: 88px;
+    height: 110px;
+    aspect-ratio: auto;
+  }
+
+  .band {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  .band::before,
+  .progress,
+  .summary,
+  .foot > span + span,
+  .read {
+    display: none;
+  }
+
+  .title {
+    color: var(--color-teal-deep);
+    font-size: var(--text-base);
+    line-height: 1.3;
+  }
+
+  /* The whole text side of a row opens the post: a one-line title is 18 px tall, under a thumb's height, so the
+     title's link is stretched over the row from the picture's right edge (WCAG 2.2 target size). The picture stays
+     its own target, over it, and opens the slides. */
+  .title a::after {
+    position: absolute;
+    inset: 0 0 0 calc(88px + 1.5 * var(--space-3));
+    content: '';
+  }
+
+  /* The focus ring a light ground takes, now the band's dark is gone. */
+  .title a:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .text {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    padding: 0;
+  }
+
+  /* A post with no cover: its title and words take the row's whole width. */
+  .card:not(:has(> .media)) > .band,
+  .alone {
+    grid-column: 1 / -1;
+  }
+
+  .foot {
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 }

@@ -187,11 +187,12 @@ test.describe('WCAG 2.1 AA, on every view', () => {
   }
 
   // The blog's Every post grid (ADR-155's addendum on the grid): its cards, their picture buttons, the progress lines
-  // and the Pause slides button, on the faked posts so the scan sees nine cards whatever the local store holds.
+  // and the Pause slides button at a desk, and on a phone its rows, which hold still and draw no button, on the faked
+  // posts so the scan sees nine cards whatever the local store holds.
   for (const width of [1440, 390]) {
     test(`the blog's Every post grid at ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      // With the slides moving, so the scan sees the Pause slides button too.
+      // With the slides moving, so the scan sees the Pause slides button too where the cards are cards.
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       // Not a data-saving browser either, which openTheYard stands in to keep the prefetch off.
       await page.addInitScript(() => {
@@ -207,7 +208,8 @@ test.describe('WCAG 2.1 AA, on every view', () => {
       const grid = page.locator('[data-mock="every-grid"]');
       await expect(grid.locator('[data-mock="card"]')).toHaveCount(9);
       await grid.scrollIntoViewIfNeeded();
-      await expect(page.locator('[data-mock="pause"]')).toBeVisible();
+      if (width === 390) await expect(page.locator('[data-mock="pause"]')).toHaveCount(0);
+      else await expect(page.locator('[data-mock="pause"]')).toBeVisible();
       expect(await violations(page)).toEqual([]);
     });
   }

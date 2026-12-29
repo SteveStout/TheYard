@@ -6,7 +6,8 @@ import { answerBlog, made } from './blogFake';
  * Square on a desk (ADR: Square on a desk): from 1280 every page that opens with the shared page head ends its two
  * columns on one line (a head with no side is one column), read from the page head itself so the next page that uses
  * it is held too; the blog's posts run
- * the page's full width under them, so does a post, and a post's panel fills its column. Nothing
+ * the page's full width under them, so does a post, and a post's panel fills its column. The blog's keywords stand
+ * folded at a desk too, and a post's Start here takes the side's spare height with its picks spread. Nothing
  * scrolls sideways. A phone keeps its own order, held by hooks.spec.ts and the design checks.
  */
 const WIDTHS = [1280, 1440, 1920];
@@ -86,7 +87,7 @@ for (const width of WIDTHS) {
         await openTheYard(page, address);
         await expect(page.locator('[data-mock="page-head"]')).toBeVisible();
         if (address.includes('view=blog'))
-          await expect(page.getByTestId('blog-most-read').locator('li').first()).toBeVisible();
+          await expect(page.locator('[data-mock="start-here"] li').first()).toBeVisible();
         if (address.includes('view=about'))
           await expect(page.locator('[data-mock="hero-photo"] img')).toBeVisible();
         await expect
@@ -110,14 +111,51 @@ for (const width of WIDTHS) {
       expect(await edges(page, '[data-mock="page-full"]')).toEqual(
         await edges(page, '[data-testid="blog-page"]')
       );
-      // The keywords stand open at a desk until the reader folds them.
+      // The keywords stand folded at a desk too, so the latest post shows sooner; a press opens them.
+      await expect(page.locator('[data-mock="keywords-row"]')).toBeHidden();
+      await expect(page.getByTestId('blog-keywords-toggle')).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
+      // The filter box ends on the side's line with its count on its bottom line: no empty band under the count.
+      const bar = (await page.getByTestId('blog-filters').boundingBox())!;
+      const count = (await page.getByTestId('blog-count').boundingBox())!;
+      expect(bar.y + bar.height - (count.y + count.height)).toBeLessThanOrEqual(20);
+      await page.getByTestId('blog-keywords-toggle').click();
       await expect(page.locator('[data-mock="keywords-row"]')).toBeVisible();
       await expect(page.getByTestId('blog-keywords-toggle')).toHaveAttribute(
         'aria-expanded',
         'true'
       );
-      await page.getByTestId('blog-keywords-toggle').click();
-      await expect(page.locator('[data-mock="keywords-row"]')).toBeHidden();
+    });
+
+    test("a post: Start here is the side's last card, ends on the panel's line and spreads its three picks", async ({
+      page,
+    }) => {
+      await openTheYard(page, `/?view=blog&post=${ONE_LINE.slug}`);
+      const start = page.locator('[data-mock="page-side"] [data-mock="start-here"]');
+      await expect(start.locator('li')).toHaveCount(3);
+      await expect
+        .poll(async () => {
+          const box = (await start.boundingBox())!;
+          const panel = (await page.locator('[data-mock="cover"]').boundingBox())!;
+          return Math.abs(box.y + box.height - (panel.y + panel.height));
+        })
+        .toBeLessThanOrEqual(2);
+      // The three share the box's height: the last pick ends on the list's bottom line, with no empty band under it.
+      const gap = await start.evaluate((box) => {
+        const list = box.querySelector('ol')!.getBoundingClientRect();
+        const last = box.querySelector('li:last-child')!.getBoundingClientRect();
+        const heights = [...box.querySelectorAll('li')].map(
+          (li) => li.getBoundingClientRect().height
+        );
+        return {
+          under: list.bottom - last.bottom,
+          spread: Math.max(...heights) - Math.min(...heights),
+        };
+      });
+      expect(gap.under).toBeLessThanOrEqual(1);
+      expect(gap.spread).toBeLessThanOrEqual(24);
     });
 
     test("a post: its panel on the title's edges, the cover beside what is in it, the full post at the page's full width", async ({

@@ -246,11 +246,12 @@ test('the grid asks for no slide of a card out of view, and at most two of a car
     made(`a-grid-post-${n + 1}`, `A grid post ${n + 1}`, 1 + n, { slides: 6 })
   );
   await answerBlog(page, posts);
-  // A slide past the cover, by its post: the cover is the list's own picture, the rest are what the motion asks for.
+  // A slide past a card's own first picture, by its post: a card opens on slide 2 (the band already says the title), so
+  // slides 1 and 2 are the list's own pictures and from 3 on they are what the motion asks for.
   const asked: string[] = [];
   page.on('request', (request) => {
     const slide = /[?&]thumb=(.+)-(\d+)$/.exec(request.url());
-    if (slide && Number(slide[2]) > 1) asked.push(slide[1]);
+    if (slide && Number(slide[2]) > 2) asked.push(slide[1]);
   });
   await openTheYard(page, '/?view=blog');
   const cards = page.locator('[data-mock="every-grid"] [data-mock="card"]');
