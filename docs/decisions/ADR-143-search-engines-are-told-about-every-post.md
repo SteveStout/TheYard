@@ -116,3 +116,15 @@ The tests: `render/pageAnswer.test.ts`, the renderer's "every address declares i
 ## Addendum, 2026-12-29 (1.0.5.426): posts live at /blog/slug
 
 What stopped being true: decision 1, that a post's address is `/?view=blog&post=<slug>` with no `/blog/<slug>` path routes. On 14 December Steve chose clean addresses: a post is `/blog/<slug>` and the blog `/blog`, and the old addresses answer 301 to them from the rendering service. The decision and its reasons are their own record, [ADR: Posts live at /blog/slug](https://theyard.stevenstout.biz/?doc=adr-posts-live-at-blog-slug); the sitemap, llms.txt and the ping above write the new form from this version.
+
+## Addendum, 2026-12-29 (1.0.5.428): the main sitemap lists every post
+
+What stopped being true: that the posts are listed only in `/sitemap-blog.xml`, and that `/sitemap.xml` is a file served from the built site as it is. Google Search Console read `/sitemap.xml` (223 pages) and wrote that `/sitemap-blog.xml` "could not be read", on 24 December and again on 29 December after a resubmit, while the file answered 200 to a Googlebot user agent in 0.2 seconds with valid XML and robots.txt allowed it; `/blog` was "URL is unknown to Google". Why Google cannot read it is not known, so nothing here claims a cause: the blog's addresses go into the sitemap Google does read.
+
+1. **`/sitemap.xml` is the API's route** (`BlogSitemap.MapBlogSitemap`, `GetSitemap`). It answers the documents' sitemap as the build made it (`public/sitemap.xml`, the day stamped in place of its placeholder by the Dockerfile, read from the web root; a checkout and the test host, which have no built site, read `public/sitemap.xml`) with the blog's address and every published post added after the documents' own entries, each at its canonical address with the day it was published, read from the store at request time. A post saved by the operator is listed with no release.
+2. **One writer.** The entries are the same `BlogSitemap` writes for `/sitemap-blog.xml`, one an address, and an address the documents already list is not added again. The documents' entries are kept as they are, in their order.
+3. **It never answers 503.** A store that cannot be read leaves the blog's entries out and the documents stand, as llms.txt does; `/sitemap-blog.xml` keeps its 503.
+4. **The files ahead of routing leave it alone.** The web root still holds the stamped `sitemap.xml`; the static files step skips that one path so the route answers it (`ResponseKeeping.SitemapPath`).
+5. **Unchanged:** `/sitemap-blog.xml`, robots.txt (both sitemaps named) and the IndexNow ping.
+
+Where it is served: the edge proxies `/sitemap.xml` on both Yard names to the one web app, so the main site and the Cosmos DB site both list the posts, at the canonical origin's addresses; the rendering service answers pages only and has no `/sitemap.xml`. The tests: `BlogSitemapTests` (the merge, a duplicate, the route from an in-memory store, the store down), `SearchHeadersTests`.

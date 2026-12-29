@@ -35,6 +35,17 @@ public sealed record HostPaths(
     /// (ADR: Search engines are told about every post).</summary>
     public string LlmsPath => Path.Combine(Path.GetDirectoryName(DataPath)!, "llms.txt");
 
+    /// <summary>The documents' sitemap /sitemap.xml starts from: the built site's copy in wwwroot, which the image's build stamped,
+    /// else public/sitemap.xml in a checkout or the test host, which has no built site (ADR: Search engines are told about every post).</summary>
+    public string DocumentsSitemapPath
+    {
+        get
+        {
+            string built = Path.Combine(Path.GetDirectoryName(AssetsRoot)!, "sitemap.xml");
+            return File.Exists(built) ? built : Path.Combine(RepoRoot, "public", "sitemap.xml");
+        }
+    }
+
     /// <summary>The blog's backfill of topics by slug, data/blog/topics.json, beside the dataset (ADR-113, the addendum on the read model).</summary>
     public string BlogTopicsPath => Path.Combine(Path.GetDirectoryName(DataPath)!, "blog", "topics.json");
 

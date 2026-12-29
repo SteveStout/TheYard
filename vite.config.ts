@@ -282,6 +282,8 @@ const apiProxy = {
   '^/resume(\\?.*)?$': 'http://localhost:5210',
   // And the two crawler files the blog writes from its store (BlogSitemap.cs, LlmsText.cs).
   '^/sitemap-blog\\.xml$': 'http://localhost:5210',
+  // And the main sitemap, which is public/sitemap.xml with every post added by the API (BlogSitemap.cs).
+  '^/sitemap\\.xml$': 'http://localhost:5210',
   '^/llms\\.txt$': 'http://localhost:5210',
   // And the review route's short door (DocumentationEndpoints.cs), a redirect to /?view=review.
   '^/review(\\?.*)?$': 'http://localhost:5210',
