@@ -87,4 +87,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '161',
   },
+  adrALaneIsPrivateUntilItIsMarkedPublic: {
+    title: 'ADR: A lane is private until it is marked public',
+    menuLabel: 'ADR: A lane is private until it is marked public',
+    url: '/api/docs/adr-a-lane-is-private-until-it-is-marked-public',
+    kind: 'adr',
+    number: '162',
+  },
 } as const satisfies Record<string, RecordEntry>;

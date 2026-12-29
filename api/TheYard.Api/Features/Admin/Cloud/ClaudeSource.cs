@@ -2,6 +2,9 @@
 // the lanes post, thirty days of them, read back from the log once a minute by the recorder and held
 // for the card's view, which draws synchronously. The card's own minute keeps two counts, so the
 // frame's live-read line and its staleness rule work for it the way they do for every other card.
+// The dispatcher posts each run with its lane's name as the mode, and a lane is private until it is
+// marked public (ADR: A lane is private until it is marked public), so every dispatch document is read
+// back here with its mode as "not listed": the one place the card's documents come from.
 using System.Globalization;
 
 namespace TheYard.Api.Features.Admin.Cloud;
@@ -16,6 +19,17 @@ public sealed class ClaudeSource(IUsageLog log, TimeProvider clock)
 
     /// <summary>The two counts the card's minute keeps.</summary>
     public const string RunsToday = "runs_today", TokensOutToday = "tokens_out_today";
+
+    /// <summary>The lane the dispatcher posts every run under, its lane's name in the mode.</summary>
+    public const string DispatchLane = "dispatch";
+
+    /// <summary>What a dispatch run's mode reads on the card.</summary>
+    public const string NotListed = "not listed";
+
+    /// <summary>A document as the card may show it: a dispatch run's mode is "not listed", a dry one keeping its dry mark.</summary>
+    /// <param name="record">The document as it was kept.</param>
+    public static UsageRecord Listed(UsageRecord record) =>
+        record.Lane != DispatchLane ? record : record with { Mode = record.Dry ? NotListed + "-dry" : NotListed };
 
     /// <summary>The documents read last, newest first; empty before the first read. Replaced whole, never added to.</summary>
     private volatile IReadOnlyList<UsageRecord> _records = [];
@@ -39,7 +53,7 @@ public sealed class ClaudeSource(IUsageLog log, TimeProvider clock)
             _said = "not read: " + availability.Reason;
             return;
         }
-        _records = [.. (await log.SinceAsync(clock.GetUtcNow() - Window, cancellation)).OrderByDescending(record => record.At)];
+        _records = [.. (await log.SinceAsync(clock.GetUtcNow() - Window, cancellation)).OrderByDescending(record => record.At).Select(Listed)];
         _said = availability.Reason;
     }
 

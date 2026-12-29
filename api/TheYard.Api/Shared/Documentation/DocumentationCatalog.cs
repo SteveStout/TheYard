@@ -192,6 +192,7 @@ public static class DocumentationCatalog
         ["adr-a-below-range-reply-keeps-the-door-open"] = "docs/decisions/ADR-159-a-below-range-reply-keeps-the-door-open.md",
         ["adr-one-layout-on-every-page"] = "docs/decisions/ADR-160-one-layout-on-every-page.md",
         ["adr-posts-live-at-blog-slug"] = "docs/decisions/ADR-161-posts-live-at-blog-slug.md",
+        ["adr-a-lane-is-private-until-it-is-marked-public"] = "docs/decisions/ADR-162-a-lane-is-private-until-it-is-marked-public.md",
         ["incidents"] = "docs/incidents/INCIDENTS.md",
         ["inc-001-the-share-that-billed-for-looking"] = "docs/incidents/INC-001-the-share-that-billed-for-looking.md",
         ["style-guide"] = "docs/style/STYLE-GUIDE.md",
