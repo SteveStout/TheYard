@@ -68,6 +68,9 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
     /// <summary>The stored posting texts the fit line's phrases are read against; with none, every fit line is the fallback.</summary>
     public IPostingTexts? Postings { get; init; }
 
+    /// <summary>COLDFOLLOWUP, COLD_EVERY_DAY and the Gmail thread read (ColdSettings); off keeps the Day 7 one-liner as it was.</summary>
+    public ColdSettings ColdFollowUps { get; init; } = ColdSettings.Off;
+
     /// <summary>Runs one pass in a mode.</summary>
     public async Task<CampaignPassResult> RunAsync(CampaignMode mode, CancellationToken ct)
     {
@@ -82,12 +85,16 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         string settled = SentBox is { } box ? await new UnstampedSends(log, box).SettleAsync(now, ct) : string.Empty;
         var all = await log.SinceAsync(today.AddDays(-(ThirtyDayRule.WindowDays + 1)), ct);
         var logged = all.Where(e => e.Shadow == shadow).ToList();
-        var followUps = new FollowUps(FollowUpMode, logged, [.. all.Where(e => !e.Shadow)]);
-        int already = logged.Count(e => e.CentralDay == today);
+        bool cold = ColdFollowUps.Mode is "on" or "shadow";
+        var taken = cold ? await new LinkCodes(store).TakenAsync(ct) : [];
+        var blanks = cold && await store.ExistsAsync(ColdFollowUp.BlanksPath, ct) ? ColdFollowUp.Blanks(TrackerCsvText.Decode(await store.ReadAsync(ColdFollowUp.BlanksPath, ct))) : new Dictionary<string, ColdBlanks>();
+        var followUps = new FollowUps(FollowUpMode, logged, [.. all.Where(e => !e.Shadow)]) { Cold = ColdFollowUps.Mode, Blanks = blanks, Mint = () => RefCodes.New(taken) };
+        int already = logged.Count(e => e.CentralDay == today && !(cold && e.Touch == 2));
         int? dayOfOn = shadow ? null : (await log.OnDaysAsync(ct)).Count(day => day < today) + 1;
         int left = CampaignRules.Left(already, dayOfOn);
         var open = await leads.OpenAsync(ct);
-        if (left == 0)
+        var ledger = new List<string>();
+        if (left == 0 && !cold)
         {
             return new CampaignPassResult("unchanged", open.Count, 0, 0, empty, $"{Word(mode)}: {already} already today, cap {CampaignRules.CapFor(dayOfOn)}{settled}");
         }
@@ -116,6 +123,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
                     text, NoRoleFirstTouch(lead, NoRoleEmail, hiring));
             if (!verdict.Allowed)
             {
+                ledger.AddRange(cold && ColdCheck.IsDueHold(verdict.Reason) ? [ColdFollowUp.LedgerLine(today, "email", "held", lead.ContactName, lead.CompanyName, verdict.Reason, "", "", "")] : []);
                 string reason = SecondTouch.Key(verdict.Reason);
                 held[reason] = held.GetValueOrDefault(reason) + 1;
                 if (block)
@@ -129,7 +137,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             ready.Add((lead, email!, new RankedLead(lead.Id, linkedIn, strength, lead.CreatedAt) { Track = lead.Track, AppliedAt = lead.AppliedAt, Posted = posted, DayZero = posted ? PostedFeed.DayTwo(lead, master, today).DayZero : null, FirstEmail = DaySeven.First(lead, followUps.Real)?.CentralDay, Icp = IcpScore.Score(IcpOrder.Inputs(lead, sizes), today) }));
         }
 
-        int written = 0;
+        int written = 0, followed = 0;
         var emails = new List<(LeadRecord Lead, RenderedEmail Email)>();
         var threads = new Dictionary<long, string>();
         var chosenCompanies = new List<PastSend>();
@@ -137,21 +145,29 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         var wouldFollow = new List<(LeadRecord Lead, RenderedEmail Email, LoggedEmail First)>();
         foreach (var rank in SendOrder.Sort(ready.Select(r => r.Rank)))
         {
-            if (written >= left)
-            {
-                break;
-            }
             var (lead, email, _) = ready.Single(r => r.Rank.LeadId == rank.LeadId);
-            if (!ThirtyDayRule.Check(Company(lead), chosenCompanies, today).Allowed)
+            bool coldFollowUp = cold && lead.Touches > 0;
+            if (written >= left && !coldFollowUp)
+            {
+                continue;
+            }
+            if (!coldFollowUp && !ThirtyDayRule.Check(Company(lead), chosenCompanies, today).Allowed)
             {
                 held["30-day rule"] = held.GetValueOrDefault("30-day rule") + 1;
                 continue;
             }
             // An emailed lead that passed is its Day 7 follow-up: a reply in the first email's thread, counted in the day's cap.
             var first = lead.Touches > 0 ? DaySeven.First(lead, followUps.Real) : null;
-            if (first is not null && FollowUpMode == CampaignMode.Shadow)
+            if (coldFollowUp && first is not null && await ColdCheck.ThreadHoldAsync(ColdFollowUps.Threads, first, ct) is { } threadHold)
+            {
+                held[SecondTouch.Key(threadHold)] = held.GetValueOrDefault(SecondTouch.Key(threadHold)) + 1;
+                ledger.Add(ColdFollowUp.LedgerLine(today, "email", "held", lead.ContactName, lead.CompanyName, threadHold, first.ThreadId ?? "", "", ""));
+                continue;
+            }
+            if (first is not null && (FollowUpMode == CampaignMode.Shadow || ColdFollowUps.Mode == "shadow"))
             {
                 wouldFollow.Add((lead, email, first));
+                ledger.AddRange(coldFollowUp ? [ColdFollowUp.LedgerLine(today, "email", "shadow", lead.ContactName, lead.CompanyName, "would send", first.ThreadId ?? "", email.Code ?? "", email.Template?.Text ?? "")] : []);
                 continue;
             }
             if (rank.Posted && Posted == CampaignMode.Shadow)
@@ -163,14 +179,14 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             {
                 await Task.Delay(Spacing, time, ct);
             }
-            var outgoing = first is not null ? DaySeven.Mail(first, email) : new OutgoingMail(lead.ContactEmail!, email.Subject!, email.Text!, email.Html!);
+            var outgoing = (first is not null ? DaySeven.Mail(first, email) : new OutgoingMail(lead.ContactEmail!, email.Subject!, email.Text!, email.Html!)) with { Cold = ColdFollowUps.EveryDay && (first is null || cold) };
             if (!shadow && mail.HeldReason(outgoing) is { } heldToday)
             {
                 // A no-email day (NoEmailDayGate): nothing goes, nothing is written or counted, and the next open day sends.
                 held[heldToday] = held.GetValueOrDefault(heldToday) + 1;
                 break;
             }
-            var template = first is not null ? CampaignTemplate.FollowUp : email.Template ?? CampaignTemplate.For(lead, NoRoleFirstTouch(lead, NoRoleEmail, hiring));
+            var template = first is not null ? email.Template ?? CampaignTemplate.FollowUp : email.Template ?? CampaignTemplate.For(lead, NoRoleFirstTouch(lead, NoRoleEmail, hiring));
             // The row first, ids empty, stamped after the send: from 11/21 to 11/25 a write after the send threw and five emails
             // went with no row. Now a refused write sends nothing, and a send that throws leaves a row SettleAsync settles.
             long id = await log.WriteAsync(new EmailRecord
@@ -196,7 +212,13 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             if (refused is not null)
             {
                 held[refused] = held.GetValueOrDefault(refused) + 1;
+                ledger.AddRange(coldFollowUp ? [ColdFollowUp.LedgerLine(today, "email", "held", lead.ContactName, lead.CompanyName, ColdFollowUp.HeldPrefix + refused, first?.ThreadId ?? "", "", "")] : []);
                 break;
+            }
+            if (coldFollowUp && sent is not null && email.Code is { } code)
+            {
+                await new LinkCodes(store).SpoolAsync(code, lead.ContactName, lead.CompanyName, "Email", sent.ThreadId, ColdFollowUp.Lane, time.GetUtcNow(), ct);
+                ledger.Add(ColdFollowUp.LedgerLine(today, "email", "sent", lead.ContactName, lead.CompanyName, "", sent.ThreadId, code, email.Template?.Text ?? ""));
             }
             chosenCompanies.Add(new PastSend(lead.Company.Key, lead.Company.ParentKey, lead.CompanyName, today));
             emails.Add((lead, email));
@@ -204,19 +226,21 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
             {
                 threads[lead.Id] = sent.ThreadId;
             }
-            written++;
+            written += coldFollowUp ? 0 : 1;
+            followed += coldFollowUp ? 1 : 0;
         }
+        await ColdLedger.AppendAsync(store, today, ledger, ct);
 
         string postedWords = wouldSend.Count > 0 ? await PostedFeed.ShadowAsync(store, today, wouldSend, ct) : string.Empty;
         postedWords += wouldFollow.Count > 0 ? await DaySeven.ShadowAsync(store, today, wouldFollow, ct) : string.Empty;
         string heldWords = held.Count == 0 ? "none" : string.Join(", ", held.OrderByDescending(h => h.Value).ThenBy(h => h.Key, StringComparer.Ordinal).Select(h => $"{h.Value} {h.Key}"));
         var firsts = ready.Where(r => r.Rank.FirstEmail is null).Select(r => r.Rank.LeadId).ToHashSet();
         string icp = IcpOrder.Line(firsts.Count, emails.Count(e => firsts.Contains(e.Lead.Id)));
-        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today | held: {heldWords}{settled}{postedWords}{Fits(emails)}{icp}{Audit(emails)}";
-        string came = written > 0 ? (shadow ? "planned" : "success") : "unchanged";
+        string line = $"{Word(mode)}: {open.Count} open, {ready.Count} eligible, {written} {(shadow ? "written" : "sent")} of {left} left today{(cold ? $" | cold follow-ups: {followed} {(shadow ? "written" : "sent")}, {wouldFollow.Count} shadow" : string.Empty)} | held: {heldWords}{settled}{postedWords}{Fits(emails)}{icp}{Audit(emails)}";
+        string came = written + followed > 0 ? (shadow ? "planned" : "success") : "unchanged";
         var sources = open.Where(l => l.ContactEmail is not null && l.EmailSource is not null)
             .GroupBy(l => CampaignReport.SourceKind(l.EmailSource!, l.Company.Key)).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
-        return new CampaignPassResult(came, open.Count, ready.Count, written, held, line) { Emails = emails, AddressesBySource = sources, Threads = threads, Room = Math.Max(0, left - written) };
+        return new CampaignPassResult(came, open.Count, ready.Count, written + followed, held, line) { Emails = emails, AddressesBySource = sources, Threads = threads, Room = Math.Max(0, left - written) };
     }
 
     /// <summary>The pass line's fit part: for each template with a fit line, how many full lines and fallbacks went.</summary>

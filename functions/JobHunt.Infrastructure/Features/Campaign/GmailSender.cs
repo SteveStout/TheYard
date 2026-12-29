@@ -14,7 +14,7 @@ namespace JobHunt.Infrastructure.Features.Campaign;
 /// <param name="http">The client factory.</param>
 /// <param name="google">The lane's credentials.</param>
 /// <param name="time">The clock a rate answer is waited out on.</param>
-public sealed class GmailSender(IHttpClientFactory http, GoogleCredentials google, TimeProvider time) : IMailSender, ISentReader, ISentSearch
+public sealed class GmailSender(IHttpClientFactory http, GoogleCredentials google, TimeProvider time) : IMailSender, ISentReader, ISentSearch, IThreadRead
 {
     private const string Api = GmailHttp.Api;
 
@@ -66,6 +66,33 @@ public sealed class GmailSender(IHttpClientFactory http, GoogleCredentials googl
             found.Add(new SentCopy(new SentMail(id, root.GetProperty("threadId").GetString()!, Header("Message-Id")), Header("Subject") ?? "", at));
         }
         return [.. found.OrderByDescending(f => f.At)];
+    }
+
+    /// <summary>users.threads.get with minimal format: each message's labels, counted as ours (SENT), drafts (DRAFT) and theirs.</summary>
+    public async Task<MailThreadState> ReadAsync(string threadId, CancellationToken ct)
+    {
+        using var json = await _gmail.GetAsync($"{Api}/threads/{Uri.EscapeDataString(threadId)}?format=minimal", ct);
+        int ours = 0, theirs = 0, drafts = 0;
+        if (json.RootElement.TryGetProperty("messages", out var messages))
+        {
+            foreach (var message in messages.EnumerateArray())
+            {
+                var labels = message.TryGetProperty("labelIds", out var ids) ? ids.EnumerateArray().Select(l => l.GetString()).ToList() : [];
+                if (labels.Contains("DRAFT"))
+                {
+                    drafts++;
+                }
+                else if (labels.Contains("SENT"))
+                {
+                    ours++;
+                }
+                else
+                {
+                    theirs++;
+                }
+            }
+        }
+        return new MailThreadState(ours, theirs, drafts);
     }
 
     /// <summary>The sent message's Message-Id header, or null when it cannot be read: the message went either way.</summary>

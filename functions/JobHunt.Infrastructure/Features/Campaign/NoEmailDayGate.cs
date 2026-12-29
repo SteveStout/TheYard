@@ -11,7 +11,8 @@ namespace JobHunt.Infrastructure.Features.Campaign;
 /// <see cref="NoEmailDays"/> lists, it lets through only mail whose every recipient is Steve's own address (the 07:30
 /// card, a NOT WORKING mail) and throws <see cref="MailHeldException"/> for anything else, before the inner sender is
 /// called. The caller writes no_email_day on its run line, counts nothing against a cap, and tries again the next
-/// open day. It wraps the sender and changes no rule of a caller: every GmailSender the timers build is wrapped.
+/// open day. Cold mail (<see cref="OutgoingMail.Cold"/>: a cold first message or its one follow-up) passes on every day,
+/// his rule for cold outreach, and the file still holds every other email. It wraps the sender and changes no rule of a caller: every GmailSender the timers build is wrapped.
 /// </summary>
 /// <param name="inner">The sender a passed mail goes to.</param>
 /// <param name="days">The listed days.</param>
@@ -30,7 +31,7 @@ public sealed class NoEmailDayGate(IMailSender inner, NoEmailDays days, TimeProv
         HeldReason(mail) is { } held ? throw new MailHeldException(held) : inner.SendAsync(mail, ct);
 
     /// <inheritdoc />
-    public string? HeldReason(OutgoingMail mail) => HeldToday && !OwnOnly(mail.To, own) ? Reason : null;
+    public string? HeldReason(OutgoingMail mail) => HeldToday && !mail.Cold && !OwnOnly(mail.To, own) ? Reason : null;
 
     /// <summary>Whether every address in a To line is the given one (case and spaces aside); an empty line is not.</summary>
     public static bool OwnOnly(string to, string own)

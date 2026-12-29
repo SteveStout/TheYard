@@ -21,12 +21,12 @@ public sealed partial class WorklistBuilder
     }
 
     /// <summary>
-    /// One message candidate a person the file says is due on LinkedIn: Steve's Day 7 line, built here by code, with the
+    /// One message candidate a person the file says is due on LinkedIn: the Function's whole text, sent as written, with the
     /// profile the tracker holds (else the file's own address). Its tracker row ends on SequenceFile.Mark.
     /// </summary>
     private static IEnumerable<Candidate> SequenceCandidates(IReadOnlyList<SequencePerson> people, DayReads reads, DateOnly fileDay) =>
         SequenceFile.DueOnLinkedIn(people).Select(person => new Candidate(person.Name, person.Company, WorkAction.Message,
-            SequenceFile.FollowUp(person.Name, person.RoleTitle),
+            person.FollowUpText,
             Profile(reads, person.Name, person.Company) is { Length: > 0 } tracked ? tracked : person.ThreadUrl,
             $"{SequenceFile.For(fileDay)}, day 7", Pair: SequenceFile.Mark, Sequence: true));
 
