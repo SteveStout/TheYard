@@ -152,6 +152,11 @@ describe('the hook data, one entry a page', () => {
     expect(trend!.points.length).toBe(measured.length);
     expect(trend!.marker).toBe(history.first_ratchet_version);
     expect(trend!.points.at(-1)?.version).toBe(measured.at(-1)?.version);
+    // The build drops a false flag; the chart still gets a boolean on every reading.
+    expect(trend!.points.every((point) => typeof point.preScan === 'boolean')).toBe(true);
+    expect(trend!.points.filter((point) => point.preScan).length).toBe(
+      measured.filter((row) => (row as { source?: string }).source === 'pre-scan').length
+    );
   });
 });
 // #endregion one-file

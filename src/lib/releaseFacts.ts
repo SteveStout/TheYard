@@ -35,8 +35,12 @@ export type ReleaseFacts = {
 /** A version the gate stopped: which, the Central day its branch was pushed, and the jobs that failed. */
 export type GateStop = { version: string; day: string; failed: string[] };
 
-/** One reading of one number, as a chart draws it. */
-export type QualityPoint = { date: string; version: string; value: number; preScan: boolean };
+/**
+ * One reading of one number as the build carries it. Every page's scripts carry the whole line, so a reading holds only
+ * what the chart draws: the day only where the version is blank (the chart labels a reading by its version, else its
+ * day), and the pre-scan flag only where it is true. pageHooks.hookTrend fills both back in.
+ */
+export type CarriedPoint = { version: string; value: number; date?: string; preScan?: true };
 
 /** The landing's whole need of the quality history. */
 export type QualityDigest = {
@@ -48,8 +52,8 @@ export type QualityDigest = {
   held: { version: string; date: string; releases: number } | null;
   /** The ratchet's first version, marked on a chart. */
   marker: string;
-  /** Every reading of each charted number, in the history's order, pre-scan readings flagged. */
-  trends: Record<string, QualityPoint[]>;
+  /** Every reading of each charted number, in the history's order, pre-scan readings flagged and no others. */
+  trends: Record<string, CarriedPoint[]>;
 };
 
 /** The history file's shape, as much of it as the build reads. */
@@ -59,12 +63,19 @@ type HistoryFile = { rows: HistoryRow[]; first_ratchet_version?: string };
 export function qualityDigest(history: HistoryFile, charted: readonly string[]): QualityDigest {
   const rows = measured(history.rows);
   const newest = rows[rows.length - 1];
-  const trends: Record<string, QualityPoint[]> = {};
+  const trends: Record<string, CarriedPoint[]> = {};
   for (const key of charted) {
     trends[key] = history.rows.flatMap((row) => {
       const value = row.numbers[key];
       return typeof value === 'number'
-        ? [{ date: row.date, version: row.version, value, preScan: row.source === 'pre-scan' }]
+        ? [
+            {
+              version: row.version,
+              value,
+              ...(row.version === '' ? { date: row.date } : {}),
+              ...(row.source === 'pre-scan' ? { preScan: true as const } : {}),
+            },
+          ]
         : [];
     });
   }

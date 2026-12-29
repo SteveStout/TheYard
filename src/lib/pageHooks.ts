@@ -46,7 +46,11 @@ export function hookTrend(hook: PageHook): QualityTrendData | null {
     label: hook.chart.label,
     direction: hook.chart.direction,
     marker: RELEASES.quality.marker,
-    points: RELEASES.quality.trends[hook.chart.number] ?? [],
+    points: (RELEASES.quality.trends[hook.chart.number] ?? []).map((point) => ({
+      ...point,
+      date: point.date ?? '',
+      preScan: point.preScan === true,
+    })),
   };
 }
 

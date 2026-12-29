@@ -6,7 +6,7 @@
  * Used by:   Vitest (npm test).
  */
 import { describe, expect, it } from 'vitest';
-import { centralDay, releaseFacts, releasesInLastSevenDays } from './releaseFacts';
+import { centralDay, qualityDigest, releaseFacts, releasesInLastSevenDays } from './releaseFacts';
 
 const line = (version: string, day: string) => `- **${version}** (${day}): words.`;
 
@@ -50,10 +50,11 @@ describe('release facts', () => {
         marker: '1.0.0.2',
         trends: {
           a: [
-            { date: '2026-11-14', version: '1.0.0.1', value: 3, preScan: false },
-            { date: '2026-11-15', version: '1.0.0.2', value: 2, preScan: true },
-            { date: '2026-11-17', version: '1.0.0.3', value: 2, preScan: false },
-            { date: '2026-11-17', version: '1.0.0.4', value: 1, preScan: false },
+            // Only what the chart draws: every page's scripts carry this line.
+            { version: '1.0.0.1', value: 3 },
+            { version: '1.0.0.2', value: 2, preScan: true },
+            { version: '1.0.0.3', value: 2 },
+            { version: '1.0.0.4', value: 1 },
           ],
         },
       },
@@ -101,6 +102,22 @@ describe('release facts', () => {
   it('counts the seven days ending today, today included, and nothing older or newer', () => {
     const days = { '2026-11-18': 9, '2026-11-17': 2, '2026-11-11': 3, '2026-11-10': 5 };
     expect(releasesInLastSevenDays(days, '2026-11-17')).toBe(5);
+  });
+
+  it('carries the day of a reading only when its version is blank, the one place the chart labels by day', () => {
+    const digest = qualityDigest(
+      {
+        rows: [
+          { version: '', date: '2026-10-01', source: 'pre-scan', numbers: { a: 9 } },
+          { version: '1.0.0.1', date: '2026-10-02', source: 'quality.py', numbers: { a: 8 } },
+        ],
+      },
+      ['a']
+    );
+    expect(digest.trends.a).toEqual([
+      { version: '', value: 9, date: '2026-10-01', preScan: true },
+      { version: '1.0.0.1', value: 8 },
+    ]);
   });
 
   it('says the Central day, which is the day before in UTC late in the evening', () => {
