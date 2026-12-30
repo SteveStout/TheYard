@@ -26,6 +26,7 @@ public static class EmailLegRun
             return;
         }
         IReadOnlyList<QueueBlock> blocks;
+        RejectedPostings rejected;
         try
         {
             blocks = (await new DayReader(share).ReadAsync(start.Day, ct)).Queues;
@@ -35,7 +36,15 @@ public static class EmailLegRun
             lines.Add($"EMAIL LEG: not run, the day's queues would not read: {failure.Message}");
             return;
         }
-        var rejected = await ApplyPostings.RejectedAsync(share, start.Day, ct);
+        try
+        {
+            rejected = await ApplyPostings.RejectedAsync(share, start.Day, ct);
+        }
+        catch (Exception failure) when (failure is IOException or FormatException)
+        {
+            lines.Add($"EMAIL LEG: not run, the jobs lane's rejected list would not read: {failure.Message}");
+            return;
+        }
         foreach (EmailLegStep step in EmailLeg.Plan(sends.Select(send => (send.Row, send.Missing.Count == 0)), blocks, start.Day, rejected))
         {
             if (step.Contact is not { } contact)

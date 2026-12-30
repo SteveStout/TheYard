@@ -163,7 +163,7 @@ public static partial class ApplyBoards
     {
         null => null,
         true => WorkArrangement.Remote,
-        false => PostingArrangement.Token(notes) ?? (StLouisHybrid().IsMatch(notes) ? WorkArrangement.StLouis : WorkArrangement.Other),
+        false => PostingArrangement.Token(notes) ?? (StLouisHybrid().Match(notes) is { Success: true } stl && !MoreThanOneDay().IsMatch(stl.Value) ? WorkArrangement.StLouis : WorkArrangement.Other),
     };
 
     [GeneratedRegex(@"\b(?:the\s+)?remote ask\b[^.;|]*", RegexOptions.IgnoreCase)]
@@ -172,8 +172,12 @@ public static partial class ApplyBoards
     [GeneratedRegex(@"\b(?:not|no|non)[\s-]remote\b|\bremote\s+(?:is\s+)?(?:not|never)\b", RegexOptions.IgnoreCase)]
     private static partial Regex NotRemote();
 
-    [GeneratedRegex(@"\bSt\.?\s*Louis\b[^.;|]*\bhybrid\b|\bhybrid\b[^.;|]*\bSt\.?\s*Louis\b", RegexOptions.IgnoreCase)]
+    // The St. Louis area the picker reads (JobsGates), beside "hybrid", in one clause.
+    [GeneratedRegex(@"(?:\b(?:st\.? ?louis|saint louis|stl|clayton|chesterfield|creve coeur|maryland heights|town and country|st\.? charles)\b|\b63\d{3}\b)[^.;|]*\bhybrid\b[^.;|]*|\bhybrid\b[^.;|]*(?:\b(?:st\.? ?louis|saint louis|stl|clayton|chesterfield|creve coeur|maryland heights|town and country|st\.? charles)\b|\b63\d{3}\b)[^.;|]*", RegexOptions.IgnoreCase)]
     private static partial Regex StLouisHybrid();
+
+    [GeneratedRegex(@"\b(?:[2-5]|two|three|four|five)(?:\s*(?:-|to)\s*(?:[2-5]|two|three|four|five))?\s+days?\b", RegexOptions.IgnoreCase)]
+    private static partial Regex MoreThanOneDay();
 
     [GeneratedRegex(@"\b(?:[Hh]iring manager|[Rr]eports (?:up )?to)\b(?:[^.;(]|\([^)]*\)|\.(?=\S))*")]
     private static partial Regex ManagerLine();

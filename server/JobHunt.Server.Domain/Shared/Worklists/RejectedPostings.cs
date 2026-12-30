@@ -55,7 +55,7 @@ public sealed partial class RejectedPostings
             {
                 continue;
             }
-            string key = ApplySkips.Key(cells[0]);
+            string key = Identity(cells[0]);
             if (!newest.TryGetValue(key, out Rejection? held) || held.Day < day)
             {
                 newest[key] = new Rejection(cells[0].Trim(), day, Cell(cells, 2), Cell(cells, 3), Cell(cells, 4));
@@ -66,7 +66,7 @@ public sealed partial class RejectedPostings
         {
             if (JobsDay(posting.Source) is { } day && posting.Link.Trim().Length > 0)
             {
-                string key = ApplySkips.Key(posting.Link);
+                string key = Identity(posting.Link);
                 if (!ready.TryGetValue(key, out DateOnly held) || held < day)
                 {
                     ready[key] = day;
@@ -80,9 +80,19 @@ public sealed partial class RejectedPostings
     /// <param name="url">The posting's address.</param>
     public Rejection? Holds(string url)
     {
-        string key = ApplySkips.Key(url);
+        string key = Identity(url);
         return newest.TryGetValue(key, out Rejection? rejection) && !(ready.TryGetValue(key, out DateOnly listed) && listed > rejection.Day) ? rejection : null;
     }
+
+    /// <summary>
+    /// One posting's identity across the forms its address takes: ApplySkips.Key, and for Greenhouse the board's own
+    /// posting address, so an embed form, the board page and either Greenhouse host name the one posting (Pairing.Bare).
+    /// </summary>
+    /// <param name="url">A posting's address.</param>
+    public static string Identity(string url) =>
+        url.Contains("greenhouse.io/", StringComparison.OrdinalIgnoreCase) && Pairing.Bare(url) is var bare && bare.Contains("/jobs/", StringComparison.OrdinalIgnoreCase)
+            ? "job-boards." + bare[(bare.IndexOf("greenhouse.io/", StringComparison.OrdinalIgnoreCase))..].ToLowerInvariant()
+            : ApplySkips.Key(url);
 
     /// <summary>The gate's words for a held posting.</summary>
     /// <param name="rejection">The rejection.</param>

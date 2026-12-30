@@ -70,6 +70,54 @@ public sealed class EmailLegTests
         Assert.DoesNotContain(lines, line => line.StartsWith("DEFECT", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task A_rejected_list_that_will_not_read_stops_the_leg_with_a_line_and_writes_nothing()
+    {
+        var memory = new MemoryShare();
+        memory.Files["Job_Hunt_Tracker.csv"] = Fixture.Read("tracker.csv");
+        foreach ((string file, string fixture) in new[] { ("outreach-limits.md", "limits.md"), ("CONVENTIONS.md", "conventions.md"), ("systemRules.md", "rules.md"), ("responders.md", "responders.md") })
+        {
+            memory.Files[file] = Fixture.Read(fixture);
+        }
+        memory.Files["BLACKLIST.md"] = BlacklistTests.File;
+        memory.Files[RejectedPostings.Path] = RejectedPostings.Header + "\n";
+        var emails = new Helpers();
+        var lines = new List<string>();
+        SendRecord Sent(WorkRow row) => new(row, new RowResult(1, "sent", null, null, row.Role, row.Url, null), string.Empty, [], "claude-sonnet-5-5", string.Empty);
+
+        await EmailLegRun.WriteAsync(new Unreadable(memory, RejectedPostings.Path), emails, new LaneStart(Lane.Apply, Day, false, null, []), [Sent(Apply("Pomelo Care", Pomelo, 7, true))], lines, new FixedTime(new DateTimeOffset(2026, 12, 2, 13, 10, 0, TimeSpan.Zero)), default);
+
+        Assert.Empty(emails.Asked);
+        Assert.Equal(["EMAIL LEG: not run, the jobs lane's rejected list would not read: the share dropped"], lines);
+    }
+
+    private sealed class Unreadable(MemoryShare inner, string path) : IShare
+    {
+        public string Root => inner.Root;
+
+        public string Full(string relative) => inner.Full(relative);
+
+        public Task<string> ReadAsync(string relative, CancellationToken ct) => relative == path ? throw new IOException("the share dropped") : inner.ReadAsync(relative, ct);
+
+        public Task<string> TailAsync(string relative, int bytes, CancellationToken ct) => inner.TailAsync(relative, bytes, ct);
+
+        public Task<IReadOnlyList<ShareFile>> ListAsync(string folder, string pattern, CancellationToken ct) => inner.ListAsync(folder, pattern, ct);
+
+        public Task<IReadOnlyList<string>> FoldersAsync(string folder, string pattern, CancellationToken ct) => inner.FoldersAsync(folder, pattern, ct);
+
+        public Task<bool> ExistsAsync(string relative, CancellationToken ct) => inner.ExistsAsync(relative, ct);
+
+        public Task WriteAsync(string relative, string text, CancellationToken ct) => inner.WriteAsync(relative, text, ct);
+
+        public Task WriteNewAsync(string relative, string text, CancellationToken ct) => inner.WriteNewAsync(relative, text, ct);
+
+        public Task AppendAsync(string relative, string text, CancellationToken ct) => inner.AppendAsync(relative, text, ct);
+
+        public Task SetAsideAsync(string relative, string name, CancellationToken ct) => inner.SetAsideAsync(relative, name, ct);
+
+        public Task CopyInAsync(string from, string relative, CancellationToken ct) => inner.CopyInAsync(from, relative, ct);
+    }
+
     private sealed class Helpers : IPairedEmail
     {
         public List<PairedContact> Asked { get; } = [];

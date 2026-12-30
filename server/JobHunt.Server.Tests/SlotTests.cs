@@ -346,6 +346,22 @@ public sealed class SlotTests
     }
 
     [Fact]
+    public async Task A_caught_role_the_jobs_lane_rejected_is_not_applied_to_until_a_later_READY_row_lists_it()
+    {
+        Morning morning = RoleMorning(NoOriented);
+        morning.Share.Files[RejectedPostings.Path] = $"{RejectedPostings.Header}\nhttps://job-boards.greenhouse.io/zephyr/jobs/1\t2026-11-01\tZephyr Labs\tStaff Software Engineer - Web\trole: not the seat\n";
+        await morning.Lanes().ExecuteAsync(new RunOptions(false, null, Slot, Handoff), default);
+        Assert.Empty(morning.Resumes.Asked);
+
+        Morning listed = RoleMorning(NoOriented);
+        listed.Share.Files[RejectedPostings.Path] = morning.Share.Files[RejectedPostings.Path];
+        listed.Share.Files["JOBS-2026-11-02.md"] = "## READY TO APPLY\n| # | Company | Role | Link | Board | Band | Posted | Notes |\n|---|---|---|---|---|---|---|---|\n"
+            + "| 1 | Zephyr Labs | Staff Software Engineer - Web | https://job-boards.greenhouse.io/zephyr/jobs/1 | greenhouse | PASS | 2026-11-01 | read again |\n";
+        await listed.Lanes().ExecuteAsync(new RunOptions(false, null, Slot, Handoff), default);
+        Assert.Single(listed.Resumes.Asked);
+    }
+
+    [Fact]
     public async Task A_caught_role_that_went_live_past_the_age_limit_is_not_applied_to()
     {
         Morning morning = RoleMorning(NoOriented);
