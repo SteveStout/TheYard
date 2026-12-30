@@ -33,6 +33,8 @@ COPY data/coderabbit-findings.json ./data/coderabbit-findings.json
 # landing's line (release-facts, G5's data).
 COPY data/test-results.json ./data/test-results.json
 COPY data/gate-reds.json ./data/gate-reds.json
+# The gates the factory page's station line draws its names from, read at build time (src/lib/gates.ts).
+COPY data/gates.json ./data/gates.json
 COPY render ./render
 RUN npx vite build --config render/vite.config.ts
 # #endregion build
