@@ -25,6 +25,7 @@ public sealed record FactoryInput(FactoryReading? Reading, IReadOnlyList<Factory
 /// <param name="UnlistedToday">How many versions shipped today that nobody listed.</param>
 /// <param name="Days">A card a Central day with something on it, newest first.</param>
 /// <param name="LastListed">The newest listed version of all, for the home strip; null when none is listed.</param>
+/// <param name="TheyardRunning">How many lanes building this site were running at the last reading, public or private; 0 when the server is quiet.</param>
 public sealed record FactoryView(
     string Window,
     DateTimeOffset AsOf,
@@ -37,7 +38,8 @@ public sealed record FactoryView(
     int Versions,
     int UnlistedToday,
     IReadOnlyList<FactoryDay> Days,
-    FactoryEntry? LastListed);
+    FactoryEntry? LastListed,
+    int TheyardRunning);
 // #endregion factory-view
 
 /// <summary>The four figures, on Central calendar days.</summary>
@@ -69,6 +71,7 @@ public sealed record FactoryFigures(int Today, int Week, int? Tests, int Stopped
 /// <param name="Steps">The steps in Claude's plan; null when not read.</param>
 /// <param name="Attempt">Which attempt, from 1.</param>
 /// <param name="Failed">The jobs that failed in its newest stopped gate run; empty for none.</param>
+/// <param name="Versions">On a lane's page, every version the lane shipped, newest first; empty on a card.</param>
 public sealed record FactoryEntry(
     string Key,
     string Title,
@@ -90,7 +93,16 @@ public sealed record FactoryEntry(
     int? Step,
     int? Steps,
     int Attempt,
-    IReadOnlyList<string> Failed);
+    IReadOnlyList<string> Failed,
+    IReadOnlyList<FactoryVersion> Versions);
+
+/// <summary>One version on a lane's page: its own listed title and sentence when the checked-in list names it, else the lane's.</summary>
+/// <param name="Version">The version.</param>
+/// <param name="Commit">Its commit; null when not known.</param>
+/// <param name="Title">Its public title.</param>
+/// <param name="Note">Its one sentence; null for none.</param>
+/// <param name="LandedAt">When it landed; null when the gate's files no longer hold it.</param>
+public sealed record FactoryVersion(string Version, string? Commit, string Title, string? Note, DateTimeOffset? LandedAt);
 
 /// <summary>One Central day's card.</summary>
 /// <param name="Date">The day, yyyy-MM-dd.</param>

@@ -201,7 +201,9 @@ A TheYard lane header may carry `Public: <title>`, `Public_area: <area>` and `Pu
 `Public:` the lane is private. The words join with an underscore, never a hyphen: the dispatcher's header reader stops a
 key at a hyphen. A private lane's name, company or person never reaches the site, this repository or a public API: commit
 messages, changelog lines, tests and records name none, and test fixtures use made-up names (example1230, Example Co)
-(ADR: A lane is private until it is marked public).
+(ADR: A lane is private until it is marked public). Every `Scope: theyard` queue item carries `Public:`, `Public_area:` and
+`Public_note:` from now on, with no person, employer or company name; a lane without them stays private, and a title is never
+derived from a lane name.
 
 ## Testing
 

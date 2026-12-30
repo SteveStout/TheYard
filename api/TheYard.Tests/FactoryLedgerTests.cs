@@ -230,7 +230,7 @@ public sealed class FactoryLedgerTests
     }
 
     [Fact]
-    public void A_lane_that_landed_twice_lists_its_newest_and_only_the_checked_in_list_keeps_the_earlier()
+    public void A_lane_kept_before_the_version_list_lists_its_one_version_and_the_checked_in_list_keeps_the_earlier()
     {
         var lane = new FactoryLane("abcdef", "Example lane title", "Design", null, null, FactoryRules.Live, null, Central(12, 29, 7), Central(12, 29, 10),
             null, null, 1, "9.0.0.5", null, [], Now);
@@ -247,11 +247,11 @@ public sealed class FactoryLedgerTests
         var lane = new FactoryLane("abcdef", "Example lane title", "Search", null, "Claude Opus 5.5", FactoryRules.Live, null, Central(12, 29, 7), Central(12, 29, 10),
             6, 6, 2, "9.0.0.5", null, [], Now);
         var input = Spread() with { Lanes = [lane], Seeds = [new("9.0.0.5", "abcdef1", "Example seed title", "Docs", "Seed note.", new FactoryMetric("bytes", 9, 8))] };
-        var entry = FactoryBoard.Lane(input, "abcdef")!;
+        var entry = FactoryBoard.Lane(input, "abcdef", Now)!;
         Assert.Equal(("Example lane title", "Search", "Seed note.", "abcdef1"), (entry.Title, entry.Area, entry.Note, entry.Commit));
         Assert.Equal((new FactoryMetric("bytes", 9, 8), 2, FactoryRules.Live), (entry.Metric!, entry.Attempt, entry.State));
         Assert.Equal("abcdef", FactoryBoard.Build(input, "7d", Now).Cards.Single().Key);
-        Assert.Null(FactoryBoard.Lane(input, ""));
-        Assert.Null(FactoryBoard.Lane(input, null));
+        Assert.Null(FactoryBoard.Lane(input, "", Now));
+        Assert.Null(FactoryBoard.Lane(input, null, Now));
     }
 }

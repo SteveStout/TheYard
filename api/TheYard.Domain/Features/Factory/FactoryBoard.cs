@@ -63,24 +63,34 @@ public static class FactoryBoard
             : [];
         return new FactoryView(window, now, input.Reading?.At, quiet, input.Reading?.PrivateRunning ?? 0, running, figures,
             [.. cards.Where(card => card.LandedAt is { } at && InWindow(at))], windowShips.Count,
-            ships.Count(ship => DayOf(ship.LandedAt) == today && !listing.ContainsKey(ship.Version)), days, cards.FirstOrDefault());
+            ships.Count(ship => DayOf(ship.LandedAt) == today && !listing.ContainsKey(ship.Version)), days, cards.FirstOrDefault(),
+            quiet ? 0 : input.Reading?.TheyardRunning ?? 0);
     }
 
-    /// <summary>One lane's page by its key, or by its version for a listed version before the store; null when nothing public has the key.</summary>
+    /// <summary>
+    /// One lane's page by its key, or by its version for a listed version before the store; null when nothing public has
+    /// the key. A stored lane still marked at work that a fresh reading no longer lists has ended (or shipped, with its
+    /// versions), with no running clock; a reading older than <see cref="Quiet"/> leaves it as it was.
+    /// </summary>
     /// <param name="input">What the box posted and what the gate's files hold.</param>
     /// <param name="key">The run key, or a version number.</param>
-    public static FactoryEntry? Lane(FactoryInput input, string? key)
+    /// <param name="now">This process's clock, which says whether the reading is fresh.</param>
+    public static FactoryEntry? Lane(FactoryInput input, string? key, DateTimeOffset now)
     {
         if (string.IsNullOrEmpty(key))
         {
             return null;
         }
         var listing = Listing(input);
-        if (input.Lanes.Where(lane => lane.Key == key).OrderByDescending(lane => lane.SeenAt).FirstOrDefault() is { } lane)
+        if (input.Lanes.Where(lane => lane.Key == key).OrderByDescending(lane => lane.SeenAt).FirstOrDefault() is { } found)
         {
-            return lane.Version is { } version && !lane.Running && input.Ships.FirstOrDefault(ship => ship.Version == version) is { } shipped
-                ? Card(shipped, listing[version]) with { State = FactoryRules.Live, Model = lane.Model, QueuedAt = lane.QueuedAt, StartedAt = lane.StartedAt, FinishedAt = lane.FinishedAt, Step = lane.Step, Steps = lane.Steps, Attempt = lane.Attempt }
-                : Running(lane, input.Reds);
+            bool gone = found.Running && input.Reading is { } reading && now - reading.At <= Quiet && !reading.Running.Contains(found.Key);
+            var lane = gone ? found with { State = found.ShippedVersions().Count > 0 ? FactoryRules.Live : FactoryRules.Ended, FinishedAt = found.SeenAt } : found;
+            var versions = VersionsOf(lane, listing, input.Ships);
+            var newest = lane.ShippedVersions().Reverse().Select(shipped => input.Ships.FirstOrDefault(ship => ship.Version == shipped.Version)).FirstOrDefault(ship => ship is not null);
+            return !lane.Running && newest is not null
+                ? Card(newest, listing[newest.Version]) with { Title = lane.Title, Area = lane.Area, State = FactoryRules.Live, Model = lane.Model, QueuedAt = lane.QueuedAt, StartedAt = lane.StartedAt, FinishedAt = lane.FinishedAt, Step = lane.Step, Steps = lane.Steps, Attempt = lane.Attempt, Versions = versions }
+                : Running(lane, input.Reds) with { Versions = versions };
         }
         return FactoryRules.IsVersion(key) && listing.TryGetValue(key, out var listed) && input.Ships.FirstOrDefault(ship => ship.Version == key) is { } ship
             ? Card(ship, listed)
@@ -91,33 +101,52 @@ public static class FactoryBoard
     /// <param name="day">The day.</param>
     public static string Label(DateOnly day) => day.ToString("dddd d MMMM", CultureInfo.InvariantCulture);
 
-    /// <summary>Every listed version and what lists it: a stored public lane first, then the checked-in list.</summary>
+    /// <summary>
+    /// Every listed version and what lists it: the checked-in list, and every version a stored public lane shipped. A
+    /// version's own entry in the checked-in list names it (its title, area, sentence and figures) even when a lane
+    /// shipped it, so four versions of one lane are four names; the lane gives the key its card opens and its commit.
+    /// </summary>
     private static Dictionary<string, Listed> Listing(FactoryInput input)
     {
         var listing = new Dictionary<string, Listed>(StringComparer.Ordinal);
+        var seeds = new Dictionary<string, FactorySeed>(StringComparer.Ordinal);
         foreach (var seed in input.Seeds)
         {
+            seeds[seed.Version] = seed;
             listing[seed.Version] = new Listed(seed.Version, seed.Title, FactoryRules.AreaOf(seed.Area), seed.Note, seed.Commit, seed.Metric);
         }
-        foreach (var lane in input.Lanes.Where(lane => lane.Version is not null).OrderBy(lane => lane.SeenAt))
+        foreach (var lane in input.Lanes.OrderBy(lane => lane.SeenAt))
         {
-            listing.TryGetValue(lane.Version!, out var seeded);
-            listing[lane.Version!] = new Listed(lane.Key, lane.Title, lane.Area, lane.Note ?? seeded?.Note, lane.Commit ?? seeded?.Commit, seeded?.Metric);
+            foreach (var shipped in lane.ShippedVersions())
+            {
+                listing[shipped.Version] = seeds.TryGetValue(shipped.Version, out var seed)
+                    ? new Listed(lane.Key, seed.Title, FactoryRules.AreaOf(seed.Area), seed.Note, shipped.Commit ?? seed.Commit, seed.Metric)
+                    : new Listed(lane.Key, lane.Title, lane.Area, lane.Note, shipped.Commit, null);
+            }
         }
         return listing;
     }
 
+    /// <summary>A lane's versions for its page, newest first, each under its listed title and with when it landed.</summary>
+    private static IReadOnlyList<FactoryVersion> VersionsOf(FactoryLane lane, Dictionary<string, Listed> listing, IReadOnlyList<FactoryShip> ships) =>
+        [.. lane.ShippedVersions().Reverse().Select(shipped =>
+        {
+            var listed = listing.GetValueOrDefault(shipped.Version);
+            return new FactoryVersion(shipped.Version, shipped.Commit ?? listed?.Commit, listed?.Title ?? lane.Title, listed is null ? lane.Note : listed.Note,
+                ships.FirstOrDefault(ship => ship.Version == shipped.Version)?.LandedAt);
+        })];
+
     /// <summary>A shipped version as a card.</summary>
     private static FactoryEntry Card(FactoryShip ship, Listed listed) =>
         new(listed.Key, listed.Title, listed.Area, listed.Note, FactoryRules.Live, ship.Version, ship.LandedAt, ship.Review, ship.Tests, ship.Lines, ship.LiveSeconds,
-            listed.Commit, listed.Metric, null, null, null, null, null, null, 1, []);
+            listed.Commit, listed.Metric, null, null, null, null, null, null, 1, [], []);
 
     /// <summary>A lane that has not shipped, with the jobs that failed in the newest of its stopped gate runs.</summary>
     private static FactoryEntry Running(FactoryLane lane, IReadOnlyList<FactoryRed> reds)
     {
         var failed = reds.Where(red => lane.GateRuns.Contains(red.Run)).OrderByDescending(red => red.At).FirstOrDefault()?.Failed ?? [];
         return new FactoryEntry(lane.Key, lane.Title, lane.Area, lane.Note, lane.State, lane.Version, null, null, null, null, null, lane.Commit, null,
-            lane.Model, lane.QueuedAt, lane.StartedAt, lane.FinishedAt, lane.Step, lane.Steps, lane.Attempt, failed);
+            lane.Model, lane.QueuedAt, lane.StartedAt, lane.FinishedAt, lane.Step, lane.Steps, lane.Attempt, failed, []);
     }
 
     /// <summary>One Central day's card: its listed versions and its public lanes' stops newest first, and the rest as counts.</summary>

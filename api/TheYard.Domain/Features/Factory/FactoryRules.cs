@@ -18,6 +18,9 @@ public static partial class FactoryRules
     /// <summary>The most gate runs a lane may name.</summary>
     public const int MostGateRuns = 20;
 
+    /// <summary>The most versions a lane keeps; the oldest go first.</summary>
+    public const int MostVersions = 20;
+
     /// <summary>The states a lane may be in.</summary>
     public const string Queued = "queued", Building = "building", Gate = "gate", Stopped = "stopped", Live = "live", Ended = "ended";
 
@@ -73,13 +76,50 @@ public static partial class FactoryRules
         int? steps = post.Steps is >= 1 and <= 999 ? post.Steps : null;
         int? step = post.Step is { } s && s >= 0 && s <= (steps ?? 999) ? s : null;
         string? model = post.Model is { } m && m.Length <= ModelLength && ModelWords().IsMatch(m) ? m : null;
-        string? version = post.Version is { } v && Version().IsMatch(v) ? v : null;
-        string? commit = post.Commit is { } c && Commit().IsMatch(c) ? c : null;
+        string? version = IsVersion(post.Version) ? post.Version : null;
+        string? commit = CommitOf(post.Commit);
         IReadOnlyList<long> runs = [.. (post.GateRuns ?? []).Where(run => run > 0).Distinct().Take(MostGateRuns)];
+        var shipped = (post.Versions ?? []).Where(posted => posted is not null && IsVersion(posted.Version)).Select(posted => new FactoryShipped(posted.Version!, CommitOf(posted.Commit))).ToList();
+        if (version is not null && shipped.All(known => known.Version != version))
+        {
+            shipped.Add(new FactoryShipped(version, commit));
+        }
+        IReadOnlyList<FactoryShipped> versions = Newest(shipped);
+        if (version is null && versions.Count > 0)
+        {
+            (version, commit) = (versions[^1].Version, versions[^1].Commit);
+        }
         return (new FactoryLane(key, title, AreaOf(post.Area), Words(post.Note, NoteLength), model, state,
             Time(post.QueuedAt, now), Time(post.StartedAt, now), Time(post.FinishedAt, now), step, steps,
-            post.Attempt is >= 1 and <= 99 ? post.Attempt.Value : 1, version, commit, runs, now), null);
+            post.Attempt is >= 1 and <= 99 ? post.Attempt.Value : 1, version, commit, runs, now, versions), null);
     }
+
+    /// <summary>
+    /// A lane posted again over the copy kept: the new copy's fields, but a version or list of versions already kept is
+    /// never replaced by null (an agent that has not asked the cop yet does not know it), and a finished lane that shipped
+    /// a version reads live, never ended.
+    /// </summary>
+    /// <param name="kept">The copy kept.</param>
+    /// <param name="posted">The copy just admitted.</param>
+    public static FactoryLane Merge(FactoryLane kept, FactoryLane posted)
+    {
+        var versions = Newest(kept.ShippedVersions().Concat(posted.ShippedVersions())
+            .GroupBy(shipped => shipped.Version, StringComparer.Ordinal)
+            .Select(group => group.Last() with { Commit = group.Select(shipped => shipped.Commit).LastOrDefault(found => found is not null) }));
+        var (version, commit) = posted.Version is not null ? (posted.Version, posted.Commit ?? versions.FirstOrDefault(v => v.Version == posted.Version)?.Commit) : (kept.Version, kept.Commit);
+        string state = posted.FinishedAt is not null && posted.State == Ended && versions.Count > 0 ? Live : posted.State;
+        return posted with { Version = version, Commit = commit, Versions = versions, State = state };
+    }
+
+    /// <summary>The newest <see cref="MostVersions"/> of a list kept oldest first.</summary>
+    private static List<FactoryShipped> Newest(IEnumerable<FactoryShipped> versions)
+    {
+        var all = versions.ToList();
+        return all.Skip(Math.Max(0, all.Count - MostVersions)).ToList();
+    }
+
+    /// <summary>A commit as the rule admits it, or null.</summary>
+    private static string? CommitOf(string? commit) => commit is { } c && Commit().IsMatch(c) ? c : null;
 
     /// <summary>A version number as the changelog writes it.</summary>
     /// <param name="version">The text to test.</param>

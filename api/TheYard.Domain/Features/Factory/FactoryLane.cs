@@ -22,6 +22,7 @@ namespace TheYard.Domain.Features.Factory;
 /// <param name="Commit">The landed commit; null before it lands.</param>
 /// <param name="GateRuns">The gate runs its branches started.</param>
 /// <param name="SeenAt">When the box last posted it.</param>
+/// <param name="Versions">Every version it shipped with its commit, oldest first, at most twenty; null in a document kept before the list.</param>
 public sealed record FactoryLane(
     string Key,
     string Title,
@@ -38,11 +39,26 @@ public sealed record FactoryLane(
     string? Version,
     string? Commit,
     IReadOnlyList<long> GateRuns,
-    DateTimeOffset SeenAt)
+    DateTimeOffset SeenAt,
+    IReadOnlyList<FactoryShipped>? Versions = null)
 {
     /// <summary>True while the lane is queued, building, in the gate or stopped by it and not finished.</summary>
     public bool Running => FinishedAt is null && State is FactoryRules.Queued or FactoryRules.Building or FactoryRules.Gate or FactoryRules.Stopped;
+
+    /// <summary>Every version it shipped, oldest first: its list, else the one version a document kept before the list holds.</summary>
+    public IReadOnlyList<FactoryShipped> ShippedVersions() =>
+        Versions is { Count: > 0 } list ? list : Version is { } version ? [new FactoryShipped(version, Commit)] : [];
 }
+
+/// <summary>One version a lane shipped, with its commit.</summary>
+/// <param name="Version">The version.</param>
+/// <param name="Commit">Its landed commit; null when not known.</param>
+public sealed record FactoryShipped(string Version, string? Commit);
+
+/// <summary>One version as the box agent posts it: either field may be missing or wrong until the rules admit it.</summary>
+/// <param name="Version">The version.</param>
+/// <param name="Commit">Its landed commit.</param>
+public sealed record FactoryShippedPost(string? Version, string? Commit);
 // #endregion factory-lane
 
 /// <summary>A lane as the box agent posts it: every field may be missing or wrong until the rules admit it.</summary>
@@ -61,6 +77,7 @@ public sealed record FactoryLane(
 /// <param name="Version">The version it landed as.</param>
 /// <param name="Commit">The landed commit.</param>
 /// <param name="GateRuns">The gate run ids.</param>
+/// <param name="Versions">Every version it shipped with its commit, oldest first.</param>
 public sealed record FactoryLanePost(
     string? Key,
     string? Title,
@@ -76,13 +93,15 @@ public sealed record FactoryLanePost(
     int? Attempt,
     string? Version,
     string? Commit,
-    IReadOnlyList<long>? GateRuns);
+    IReadOnlyList<long>? GateRuns,
+    IReadOnlyList<FactoryShippedPost>? Versions = null);
 
 /// <summary>One reading of the box: when it was posted, how many private lanes were running, and the public lanes running then.</summary>
 /// <param name="At">When the reading arrived, by this process's clock.</param>
 /// <param name="PrivateRunning">How many private lanes were running.</param>
 /// <param name="Running">The keys of the public lanes running in it.</param>
-public sealed record FactoryReading(DateTimeOffset At, int PrivateRunning, IReadOnlyList<string> Running);
+/// <param name="TheyardRunning">How many lanes building this site were running, public or private; null from an agent that did not count them.</param>
+public sealed record FactoryReading(DateTimeOffset At, int PrivateRunning, IReadOnlyList<string> Running, int? TheyardRunning = null);
 
 /// <summary>How a version's CodeRabbit review went, as the findings file says it.</summary>
 public enum FactoryReview

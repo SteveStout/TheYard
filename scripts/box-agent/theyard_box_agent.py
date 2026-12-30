@@ -15,7 +15,7 @@ Public line sends nothing about itself but a count, and a public lane sends a fi
 """
 import datetime, hashlib, http.client, json, os, re, signal, socket, subprocess, sys, time, urllib.parse, urllib.request
 
-VERSION = "7"
+VERSION = "8"
 TICK, SNAPSHOT_EVERY, KEEP_SNAPSHOTS, GPU_EVERY = 2.0, 30, 60, 5
 BACKOFF = [2, 4, 8, 16, 32, 60]
 CONFIG = os.path.expanduser("~/.config/theyard")
@@ -330,49 +330,78 @@ def public_of(meta):
     title = str(header.get("public") or "").strip()
     return None if not title else {"title": title[:60], "area": area_of(header.get("public_area")), "note": str(header.get("public_note") or "").strip()[:200] or None}
 
+def ls_remote(lane):
+    """The ready refs a lane's name starts, as git ls-remote prints them: sha, a tab, the ref."""
+    return run("git", "ls-remote", REPO_GIT, f"refs/heads/ready/{lane}-*", timeout=15)
+
+def cop_statuses(sha):
+    """GitHub's public statuses of one commit."""
+    request = urllib.request.Request(STATUS_API.format(sha=sha), headers={"Accept": "application/vnd.github+json", "User-Agent": "theyard-box-agent"})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        return json.load(response)
+
+def settled(found):
+    """True once the cop has said landed or stopped: nothing more will change, so it is never asked again."""
+    return bool(found and (found.get("landed") or found.get("stopped")))
+
 class Gate:
-    """The ready branches of a public lane and what the cop said of each, read at most once a minute and cached."""
+    """
+    The ready commits of each public lane run and what the cop said of each, kept on this box only. One status request
+    a minute, for the unanswered commit asked longest ago, so one commit the cop never answers cannot hold up the rest.
+    """
 
-    def __init__(self, cache_path=GATE_CACHE):
-        self.path, self.last = cache_path, 0.0
+    def __init__(self, cache_path=GATE_CACHE, ls_remote=ls_remote, fetch=cop_statuses, clock=time.monotonic, wall=time.time):
+        self.path, self.last, self.ls_remote, self.fetch, self.clock, self.wall = cache_path, None, ls_remote, fetch, clock, wall
         kept = read_json(cache_path) or {}
-        # Kept on this box only: the cop deletes a landed ready branch, so each lane's commits are remembered here.
-        self.cache, self.lanes = kept.get("shas") or {}, kept.get("lanes") or {}
+        # Commits are kept per run (lane and start), so a rerun of a lane starts with none of the old run's versions.
+        self.cache, self.runs, self.asked = kept.get("shas") or {}, kept.get("runs") or {}, kept.get("asked") or {}
+        # Agent 7 kept them per lane name; each is handed to the run whose start it follows, by when the cop answered.
+        self.legacy = kept.get("lanes") or {}
 
-    def branches(self, lane, finished=False):
-        """Every ready commit the lane has pushed: the remembered ones, and while it runs the ones ls-remote finds now."""
-        if not finished:
-            out = run("git", "ls-remote", REPO_GIT, f"refs/heads/ready/{lane}-*", timeout=15)
-            found = [line.split()[0] for line in (out or "").splitlines() if re.match(r"^[0-9a-f]{40}\s", line)]
-            new = [sha for sha in found if sha not in self.lanes.get(lane, [])]
-            if new:
-                self.lanes[lane] = self.lanes.get(lane, []) + new
-                self.save()
-        return list(self.lanes.get(lane, []))
+    def adopt(self, lane, started, finished_at):
+        mine = [sha for sha in self.legacy.get(lane, [])
+                if (self.cache.get(sha) or {}).get("at") and started and self.cache[sha]["at"] >= started[:19]
+                and (not finished_at or self.cache[sha]["at"] <= finished_at[:19] + "Z")]
+        return mine
+
+    def branches(self, lane, started, finished_at=None):
+        """Every ready commit the run pushed: the kept ones, and while it runs the refs that are exactly ready/<lane>-<its sha8>."""
+        run_id = f"{lane}|{started}"
+        known = self.runs.get(run_id)
+        changed = known is None
+        if known is None:
+            known = self.adopt(lane, started, finished_at)
+        if finished_at is None:
+            for line in (self.ls_remote(lane) or "").splitlines():
+                parts = line.split()
+                if len(parts) == 2 and re.match(r"^[0-9a-f]{40}$", parts[0]) and parts[1] == f"refs/heads/ready/{lane}-{parts[0][:8]}" and parts[0] not in known:
+                    known, changed = known + [parts[0]], True
+        if changed:
+            self.runs[run_id] = known
+            self.save()
+        return list(known)
 
     def save(self):
         try:
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
             with open(self.path, "w", encoding="utf-8") as f:
-                json.dump({"shas": self.cache, "lanes": self.lanes}, f)
+                json.dump({"shas": self.cache, "runs": self.runs, "asked": self.asked, "lanes": self.legacy}, f)
             os.chmod(self.path, 0o600)
         except OSError:
             pass
 
-    def status(self, sha):
-        """What the cop said of a commit, from the cache, or from GitHub's public statuses API at most once a minute."""
-        known = self.cache.get(sha)
-        if known and (known.get("landed") or known.get("stopped")):
-            return known
-        if time.monotonic() - self.last < STATUS_EVERY:
-            return known or {}
-        self.last = time.monotonic()
+    def ask(self, shas):
+        """At most one request a minute: the unanswered commit asked longest ago (never asked first), then the cache keeps it."""
+        waiting = [sha for sha in dict.fromkeys(shas) if not settled(self.cache.get(sha))]
+        if not waiting or (self.last is not None and self.clock() - self.last < STATUS_EVERY):
+            return None
+        sha = min(waiting, key=lambda each: self.asked.get(each, 0))
+        self.last, self.asked[sha] = self.clock(), self.wall()
         try:
-            request = urllib.request.Request(STATUS_API.format(sha=sha), headers={"Accept": "application/vnd.github+json", "User-Agent": "theyard-box-agent"})
-            with urllib.request.urlopen(request, timeout=10) as response:
-                statuses = json.load(response)
+            statuses = self.fetch(sha)
         except (OSError, ValueError):
-            return known or {}
+            self.save()
+            return None
         cop = next((s for s in statuses if s.get("context") == "cop"), None)
         found = {"at": (cop or {}).get("created_at") or ""}
         if cop:
@@ -383,22 +412,24 @@ class Gate:
                           "stopped": words.startswith(("red gate", "skipped")), "run": int(run_id.group(1)) if run_id else None})
         self.cache[sha] = found
         self.save()
-        return found
+        return sha
 
-    def read(self, lane, finished=False):
-        """The lane's gate state: building with no ready branch, gate, stopped, or landed with its version and commit."""
-        said = [self.status(sha) for sha in self.branches(lane, finished)]
+    def read(self, lane, started, finished_at=None):
+        """The run's gate state from the cache: building with no ready commit, gate, stopped, or live; and every version it landed."""
+        said = [self.cache.get(sha) or {} for sha in self.branches(lane, started, finished_at)]
         runs = sorted({s["run"] for s in said if s.get("run")})
         landed = sorted((s for s in said if s.get("landed")), key=lambda s: s.get("at") or "")
+        versions = list({s["version"]: {"version": s["version"], "commit": s.get("commit")} for s in landed}.values())[-20:]
         newest = max(said, key=lambda s: s.get("at") or "", default=None)
         state = "building" if not said else "stopped" if newest and newest.get("stopped") else "live" if newest and newest.get("landed") else "gate"
-        return {"state": state, "version": landed[-1]["version"] if landed else None, "commit": landed[-1]["commit"] if landed else None, "runs": runs}
+        return {"state": state, "version": landed[-1]["version"] if landed else None, "commit": landed[-1]["commit"] if landed else None, "runs": runs, "versions": versions}
 
 def lane_entry(key, lane, meta, public, progress, gate, finished):
     """One public lane as the allow list names it. Nothing else of its folder is read into it."""
     started = meta.get("started") or ""
     step, steps = plan_step(progress)
-    said = gate.read(lane, finished) if gate else {"state": "building", "version": None, "commit": None, "runs": []}
+    finished_at = (meta.get("last_event") or started or "?") if finished else None
+    said = gate.read(lane, started, finished_at) if gate else {"state": "building", "version": None, "commit": None, "runs": [], "versions": []}
     state = said["state"]
     if finished:
         state = "live" if said["version"] else "ended"
@@ -409,10 +440,14 @@ def lane_entry(key, lane, meta, public, progress, gate, finished):
             "model": model_words((meta.get("header") or {}).get("model")), "state": state, "queued_at": None,
             "started_at": started or None, "finished_at": (meta.get("last_event") or None) if finished else None,
             "step": step, "steps": steps, "attempt": attempt if isinstance(attempt, int) else 1,
-            "version": said["version"], "commit": said["commit"], "gate_runs": said["runs"]}
+            "version": said["version"], "commit": said["commit"], "gate_runs": said["runs"], "versions": said["versions"]}
+
+def is_theyard(meta):
+    """True for a lane that builds this site: its header's Scope is theyard. Media and job-hunt lanes are not."""
+    return str(((meta or {}).get("header") or {}).get("scope") or "").strip().lower() == "theyard"
 
 class Factory:
-    """The factory's reading: public lanes running, the last finished public lanes, and how many private lanes run."""
+    """The factory's reading: public lanes running, the last finished public lanes, and two counts of lanes building this site."""
 
     def __init__(self, key, dispatch=DISPATCH, gate=None):
         self.key, self.dispatch, self.gate, self.done, self.told = key, dispatch, gate, {}, set()
@@ -441,7 +476,11 @@ class Factory:
         return sorted(found, key=lambda item: item[1].get("last_event") or "")[-FINISHED_SENT:]
 
     def reading(self):
-        lanes, private = [], 0
+        """
+        The public lanes with their allow list; private_running, the private lanes building this site; theyard_running,
+        every lane building this site, public or private. Both counts are numbers only: no other field of a private lane.
+        """
+        public_lanes, private, theyard = [], 0, 0
         root = os.path.join(self.dispatch, "running")
         try:
             running = sorted(os.listdir(root))
@@ -451,19 +490,24 @@ class Factory:
             meta = read_json(os.path.join(root, lane, "meta.json"))
             if not meta:
                 continue
-            public = public_of(meta)
+            public, site = public_of(meta), is_theyard(meta)
+            theyard += site
             if not public:
-                private += 1
+                private += site
                 continue
-            progress = read(os.path.join(root, lane, "PROGRESS.md")) or ""
-            lanes.append(lane_entry(self.key, lane, meta, public, progress, self.gate, False))
-        for lane, meta, public in self.finished():
-            lanes.append(lane_entry(self.key, lane, meta, public, "", self.gate, True))
+            public_lanes.append((lane, meta, public, read(os.path.join(root, lane, "PROGRESS.md")) or "", False))
+        public_lanes += [(lane, meta, public, "", True) for lane, meta, public in self.finished()]
+        if self.gate:
+            # Every run's commits first, then the one request a minute goes to the unanswered commit asked longest ago.
+            shas = [sha for lane, meta, _, _, finished in public_lanes
+                    for sha in self.gate.branches(lane, meta.get("started") or "", (meta.get("last_event") or meta.get("started") or "?") if finished else None)]
+            self.gate.ask(shas)
+        lanes = [lane_entry(self.key, lane, meta, public, progress, self.gate, finished) for lane, meta, public, progress, finished in public_lanes]
         for entry in lanes:
             if entry["key"] not in self.told:
                 self.told.add(entry["key"])
                 print(f"factory: sending public lane {entry['key']} titled {json.dumps(entry['title'])}", flush=True)
-        return {"lanes": lanes[:50], "private_running": private}
+        return {"lanes": lanes[:50], "private_running": private, "theyard_running": theyard}
 
 class Poster:
     """One kept-open HTTPS connection to the site, reopened on any error."""
