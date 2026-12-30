@@ -68,7 +68,9 @@ permissions:
 # frontend job also typechecks and builds: a type error should fail before a
 # test does. Style's condition is the one place a run is told to skip: on a
 # ready/ branch's pull request it skips, and every job behind it skips with it,
-# because none carries a condition of its own (CiReadyBranchTests).
+# because none carries a condition that would run it after a skipped need
+# (CiReadyBranchTests). An eighth, attest, comes last, on a push to main only,
+# and signs the record (CiSignedProofTests).
 jobs:
   # #region style-job
   # Format drift fails the build rather than getting argued about in review.
@@ -390,4 +392,41 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report/
+
+  # #region attest-job
+  # The public signed proof (ADR: A public signed proof for each release). On a push to main, once every suite
+  # above has passed on the commit that shipped, GitHub signs data/test-results.json for that commit and keeps
+  # the signature in a public log nobody here can edit. Anybody holding the release checks it with one command:
+  #
+  #   gh attestation verify data/test-results.json --repo SteveStout/TheYard \
+  #     --signer-workflow SteveStout/TheYard/.github/workflows/ci.yml --source-ref refs/heads/main
+  #
+  # It proves CI on main passed for that commit and that this is the record in it, not that the tests are good
+  # tests. It signs from this file and never from the gate: a ready branch carries its own gate workflow, and the
+  # signature would carry that branch's name in the public log for good. A run started by hand or a pull request
+  # signs nothing, so the ref in the signature is always main and the commit the release. It is not a gate: the
+  # job and its step may fail without turning the run red, because a red CI holds the next promote (the line-stop).
+  # The permissions are the job's own and the fewest the action asks for: the token to mint the signing
+  # certificate and the one to store the attestation. Its artifact-metadata permission is for a storage record,
+  # made only for an image pushed to a registry from an organization's repository, so it is not asked for.
+  attest:
+    needs: [style, frontend, api, functions, server, database, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - name: Sign the record for this commit
+        uses: actions/attest@v4
+        continue-on-error: true
+        with:
+          subject-path: data/test-results.json
+  # #endregion attest-job
 # #endregion ci-jobs

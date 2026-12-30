@@ -101,4 +101,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '163',
   },
+  adrAPublicSignedProofForEachRelease: {
+    title: 'ADR: A public signed proof for each release',
+    menuLabel: 'ADR: A public signed proof for each release',
+    url: '/api/docs/adr-a-public-signed-proof-for-each-release',
+    kind: 'adr',
+    number: '@ADR@',
+  },
 } as const satisfies Record<string, RecordEntry>;
