@@ -2,7 +2,8 @@
  * Does:      Draws every card under Cloud infrastructure from its report, in one frame (ADR: The onion cut into
  *            vertical slices, the CardShell; ADR: One frame for every resource): a lead block (the header, the colour
  *            legend, the sub line, a card's lead dials in a row of their own (the box's drives), the two dial panels as the approved canvas draws them, each with its name, its
- *            thresholds named on the dial, one quiet hold line and its sixty minutes, and the quiet line under them saying how often
+ *            thresholds named on the dial, one quiet hold line and its sixty minutes, a card's temperature dials in a row of their own
+ *            under them (the box's processor and GPUs, in degrees), and the quiet line under them saying how often
  *            the card is read and when it reads unread) with the readout beside it, then a card's own live block
  *            when it hands one, the chart, the processes and the rows across the card's full width. The parts are in the folders beside it:
  *              CardLegend     what each colour means, under the title, as the API serves it
@@ -229,6 +230,21 @@ export function CardShell({
               />
             ))}
           </div>
+          {/* A card's temperature dials, in degrees, in a row of their own under its two: the box's processor and GPUs. */}
+          {report.temp_dials !== undefined && report.temp_dials.length > 0 && (
+            <div className={`${styles.dials} ${styles.tempDials}`} data-mock="temp-dials">
+              {report.temp_dials.map((dial) => (
+                <DialPanel
+                  key={dial.key ?? dial.name}
+                  dial={dial}
+                  testId={`cloud-dial-temp-${dial.key ?? 'temp'}`}
+                  mock={`temp-dial-${dial.key ?? 'temp'}`}
+                  hold={hold}
+                  spark={undefined}
+                />
+              ))}
+            </div>
+          )}
           {cadence !== null && (
             <p className={styles.quiet} data-testid="cloud-cadence">
               {cadence}

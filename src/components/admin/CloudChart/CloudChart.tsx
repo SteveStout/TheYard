@@ -1,7 +1,7 @@
 /**
  * Does:      Draws a card's window as the approved canvas "Admin card chart redesign" does: one panel a series when
  *            each series has its own lines, stacked on one time axis, each titled with its name and ending in its
- *            newest reading; under them the time axis with the rolls and the tallies as counted ticks, a day label
+ *            newest reading on one line (or, before its first, the words saying when its history starts); under them the time axis with the rolls and the tallies as counted ticks, a day label
  *            under every day and a "now" mark at the right edge; and the legend saying only what the chart does not.
  *            It measures its own width, so the words on it stay the size the page sets. A missing bucket breaks the
  *            line rather than drawing a zero nobody measured.
@@ -10,7 +10,7 @@
  * Used by:   src/components/admin/CardShell/CardShell.tsx, through index.ts.
  */
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
-import { xOf, type CloudReport } from '../../../lib/cloud';
+import { newestValue, xOf, type CloudReport } from '../../../lib/cloud';
 import {
   dayLabels,
   isWide,
@@ -142,7 +142,16 @@ export function CloudChart({
               {how === '' ? '' : ` · ${how}`}
             </span>
             {panel.series.length === 1 && (
-              <span className={styles.now}>{nowLabel(panel.series[0])}</span>
+              // The newest figure stays on one line; the words a panel says before its first reading may wrap.
+              <span
+                className={
+                  newestValue(panel.series[0].points.map((p) => p.value)) === null
+                    ? `${styles.now} ${styles.nowWords}`
+                    : styles.now
+                }
+              >
+                {nowLabel(panel.series[0])}
+              </span>
             )}
           </p>
           <CloudPanel

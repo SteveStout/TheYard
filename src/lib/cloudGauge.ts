@@ -1,8 +1,9 @@
 /**
  * Does:      Gives a dial the geometry the owner approved on the canvas "Admin card chart redesign": an open ring of
  *            three quarters from seven o'clock to five, the arc, each threshold named on the dial by a leader line
- *            from its tick to its words outside the ring ("amber 60 %", "red 80 %", "p95 18 %") with labels on one
- *            side pushed apart, and the one quiet line on how a dial's colour is held.
+ *            from its tick to its words outside the ring ("amber 60 %", "red 80 %", "p95 18 %"; on a dial in degrees
+ *            "amber 76°" and "max 86°") with labels on one side pushed apart, and the one quiet line on how a dial's
+ *            colour is held.
  * Does not:  Draw the dial (CloudDial.tsx does) or decide its tone or levels (the server does). The summary column's
  *            full ring stays in src/lib/cloud.ts. No React in here.
  * Used by:   src/components/admin/CloudDial/CloudDial.tsx, src/components/admin/CardShell/CardShell.tsx.
@@ -65,23 +66,30 @@ export const LABEL_GAP = 15;
  * inside the drawing.
  */
 export function gaugeLabels(
-  dial: Pick<CloudDial, 'amber' | 'red' | 'p95' | 'low'>,
+  dial: Pick<CloudDial, 'amber' | 'red' | 'p95' | 'low' | 'unit'>,
   cx: number,
   cy: number,
   r: number,
   height: number
 ): GaugeLabel[] {
+  // A dial in a unit of its own (a temperature in °C) names its levels in degrees, and its red line is its max.
+  const unit = dial.unit != null;
+  const of = (value: string) => (unit ? `${value}°` : `${value} %`);
   // A dial read against no limit has no marks to draw.
   const wanted: { key: GaugeLabel['key']; text: string; percent: number }[] = [];
   if (dial.amber !== null)
-    wanted.push({ key: 'amber', text: `amber ${level(dial.amber)} %`, percent: dial.amber });
+    wanted.push({ key: 'amber', text: `amber ${of(level(dial.amber))}`, percent: dial.amber });
   if (dial.red !== null)
-    wanted.push({ key: 'red', text: `red ${level(dial.red)} %`, percent: dial.red });
+    wanted.push({
+      key: 'red',
+      text: `${unit ? 'max' : 'red'} ${of(level(dial.red))}`,
+      percent: dial.red,
+    });
   // A low line (the space keeper's, on the box's "/") is one amber tick of its own, named for what it is.
   if (dial.low != null)
-    wanted.push({ key: 'low', text: `low ${Math.round(dial.low)} %`, percent: dial.low });
+    wanted.push({ key: 'low', text: `low ${of(`${Math.round(dial.low)}`)}`, percent: dial.low });
   if (dial.p95 !== null)
-    wanted.push({ key: 'p95', text: `p95 ${Math.round(dial.p95)} %`, percent: dial.p95 });
+    wanted.push({ key: 'p95', text: `p95 ${of(`${Math.round(dial.p95)}`)}`, percent: dial.p95 });
   const placed = wanted.map((w) => {
     const angle = gaugeAngle(w.percent);
     const inner = gaugePoint(cx, cy, r - 9, angle);

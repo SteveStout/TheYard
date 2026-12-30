@@ -23,6 +23,8 @@ public static class CardEvidence
             // ring, and folded into it the words ran past the ring and across the card beside it.
             Dials = [.. view.Dials.Select(dial => Lit(dial.Tone) && !dial.Absolute.Contains(Needs, StringComparison.Ordinal) && Rule(key, dial.Name) is { } rule
                 ? dial with { Evidence = Words(rule, read) } : dial)],
+            // A temperature dial (the box's) the same way: its own sentence while it is fine, its action and line when lit.
+            TempDials = [.. view.TempDials.Select(dial => Lit(dial.Tone) && Rule(key, dial.Name) is { } rule ? dial with { Evidence = Words(rule, read) } : dial)],
             // A lead dial (the box's disks) carries its evidence at every tone, green included: its own words, then its line.
             LeadDials = [.. view.LeadDials.Select(dial => Rule(key, LeadPart(dial.Name)) is { } rule
                 ? dial with { Evidence = $"{(dial.Evidence is { Length: > 0 } words && (!Lit(dial.Tone) || words.StartsWith(Needs, StringComparison.Ordinal)) ? words : rule.Action)} (the line: {rule.LimitFrom}; read {read} Central)" } : dial)],

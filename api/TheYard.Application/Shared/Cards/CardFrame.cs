@@ -47,8 +47,8 @@ public static class CardFrame
         // dial keeps its tone, because a dial whose newest minute is missing still holds the tone its
         // sustained minutes earned (CloudTones.Dial), and that is a reading, not a gap.
         int cadence = hourly ? HourCadence : MinuteCadence;
-        // A card's lead dials (the box's disks) colour it the way its two dials do: one reading, one rule.
-        var tone = CardTones.Of(report.Dials.Concat(report.LeadDials).Select(dial => Level(dial.Tone)).Concat(report.Rows.Select(row => Level(Unread(row.Answer) ? "info" : row.Tone))), report.ReadAgeSeconds, cadence);
+        // A card's lead dials (the box's disks) and its temperature dials colour it the way its two dials do: one reading, one rule.
+        var tone = CardTones.Of(report.Dials.Concat(report.LeadDials).Concat(report.TempDials).Select(dial => Level(dial.Tone)).Concat(report.Rows.Select(row => Level(Unread(row.Answer) ? "info" : row.Tone))), report.ReadAgeSeconds, cadence);
         bool held = !hourly;
         var first = report.Dials.Count > 0 ? report.Dials[0] : null;
         return (tone == CardTone.Unread ? Unjudged(report) : report) with
@@ -74,6 +74,7 @@ public static class CardFrame
     {
         Dials = [.. report.Dials.Select(dial => dial.Tone == "good" ? dial with { Tone = "info" } : dial)],
         LeadDials = [.. report.LeadDials.Select(dial => dial.Tone == "good" ? dial with { Tone = "info" } : dial)],
+        TempDials = [.. report.TempDials.Select(dial => dial.Tone == "good" ? dial with { Tone = "info" } : dial)],
         Rows = [.. report.Rows.Select(row => row.Tone == "good" ? row with { Tone = "info" } : row)],
         Readout = report.Readout with { Lines = [.. report.Readout.Lines.Select(line => line.Tone == "good" ? line with { Tone = "info" } : line)] },
     };

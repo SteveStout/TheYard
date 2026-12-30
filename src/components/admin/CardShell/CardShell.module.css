@@ -1,8 +1,9 @@
 /**
  * Does:      Lays out what the shell's lead block holds: the header with its tone chip and the spec's source chip,
  *            the sub line, and the two dial panels (side by side when the lead is wide, stacked when it is a phone's
- *            width), each with its name, its hold line and its own sparkline under it, then any sparkline that is
- *            no dial's own.
+ *            width), each with its name, its hold line and its own sparkline under it, a row of three temperature
+ *            dials whose last takes the whole row where the dials sit two across, then any sparkline that is no
+ *            dial's own.
  * Does not:  Place the lead, the readout and the full-width blocks (shared/cardAreas.module.css does, for every
  *            card in the section), or draw a dial, the chart, the rows or the readout (each has its own sheet), or
  *            the panels' glass.
@@ -50,6 +51,12 @@
   .dials {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+}
+
+/* Where the dials sit two across, a row of an odd count (the box's three temperatures) gives its last dial the whole row,
+   so the row never ends in an empty cell. One across, as on a phone, it changes nothing. */
+.tempDials > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .spark {

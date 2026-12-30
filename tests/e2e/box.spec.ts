@@ -37,6 +37,37 @@ test('the box card draws its four live panels and polls the ring only while the 
     'box-live-disks'
   );
   await expect(card.getByTestId('cloud-rows').locator('[data-tone]')).toHaveCount(8);
+  // The temperatures (the addendum on the temperatures on dials and in the chart): three dials in degrees after the
+  // processor and memory, each waiting in gray with no agent posting, and three panels after the GPU loads, each saying
+  // when its history starts; nine panels in all.
+  const temps = card.locator('[data-mock="temp-dials"]');
+  await expect(temps.locator('h3')).toHaveText([
+    'CPU temperature',
+    'Hot GPU (bottom)',
+    'Steady GPU (top)',
+  ]);
+  for (const key of ['cpu', 'gpu-hot', 'gpu-steady']) {
+    const dial = temps.getByTestId(`cloud-dial-temp-${key}`);
+    await expect(dial).toHaveAttribute('data-tone', 'info');
+    await expect(dial.getByTestId('dial-big')).toHaveText('not read');
+    await expect(dial.getByTestId('dial-evidence')).toContainText('Not read: waiting for the box');
+  }
+  const chart = card.getByTestId('cloud-chart');
+  await expect(chart.getByTestId('cloud-panel')).toHaveCount(9);
+  await expect(chart.locator('[data-mock="temp-chart-cpu"]')).toContainText(
+    "history starts with the box's first snapshot"
+  );
+  for (const key of ['gpu-hot', 'gpu-steady']) {
+    await expect(chart.locator(`[data-mock="temp-chart-${key}"]`)).toContainText(
+      'history starts with the next kept minute'
+    );
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(temps.getByTestId('cloud-dial-temp-cpu')).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    'sideways scroll at 390'
+  ).toBeLessThanOrEqual(0);
   // Five live tiles, no size tile (the addendum on the size tile folded into the labels): the network right after the
   // percent tile, whose key names each drive, and every tile's key is the one series key, a chip a series.
   await expect(card.getByTestId('box-live').locator(':scope > div > figure')).toHaveCount(5);
