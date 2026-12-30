@@ -1,6 +1,7 @@
 /**
- * Does:      Types the parts of a card's answer only the box's card sends (its lead dials, its day tile, the rail's
- *            title, the hooks on a row and a cell, a history-only series) and lays the day tile out as one more live
+ * Does:      Types the parts of a card's answer only the box's card sends (its lead dials, its temperature dials and
+ *            the unit they read in, its day tile, the rail's title, the hooks on a row and a cell, a history-only series
+ *            and a series' unit and shade) and lays the day tile out as one more live
  *            panel (ADR: The box reports itself, the addendum on the disks at the front). The server reads each drive
  *            once and owns every figure and word; these functions only place them.
  * Does not:  Read a route, decide a figure, a tone or a word, or draw anything. No React in here.
@@ -52,28 +53,36 @@ export type CloudCellHook = { row: number; column: number; hook: string };
 export type LeadParts = {
   /** Dials drawn in a row above the two, each with its key: the box's two drives. */
   lead_dials?: CloudDial[];
+  /** Dials in degrees drawn in a row under the two, each with its key: the box's processor and its two GPUs. */
+  temp_dials?: CloudDial[];
   /** A day of each drive among the live panels. */
   day_tile?: CloudDayTile | null;
   /** What the rail's line says when pointed at. */
   rail_title?: string | null;
 };
 
-/** What a lead dial adds to a dial: its key, which its hooks are named for, and a low line drawn as one amber tick. */
+/**
+ * What a lead or temperature dial adds to a dial: its key, which its hooks are named for, a low line drawn as one amber
+ * tick, and the unit its reading, lines and peak are in ("°C"); no unit means percent.
+ */
 export type DialMarks = {
   key?: string | null;
   low?: number | null;
+  unit?: string | null;
 };
 
 /**
  * What a history-only series adds (CloudWire.cs, CloudSeries): a hook for its panel, no rolls or events on it, the
- * drive it is (so it is drawn in that drive's one colour), and what its panel says in place of a figure while it has no
- * reading.
+ * drive it is (so it is drawn in that drive's one colour), what its panel says in place of a figure while it has no
+ * reading, the unit it reads in ("°C", no unit means percent) and the series colour it wears whatever its place.
  */
 export type SeriesFlags = {
   hook?: string | null;
   marks?: boolean;
   drive?: string | null;
   empty?: string | null;
+  unit?: string | null;
+  shade?: string | null;
 };
 
 /**

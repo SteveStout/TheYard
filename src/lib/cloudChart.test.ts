@@ -71,6 +71,12 @@ describe('one threshold, one line', () => {
     expect(lineLabel('red', 85)).toBe('red 85');
     expect(lineLabel('red', 12.5)).toBe('red 12.5');
   });
+
+  it('names a line in a unit as a temperature reads it: red is max, amber stays amber', () => {
+    expect(lineLabel('red', 86, '°C')).toBe('max 86');
+    expect(lineLabel('amber', 76, '°C')).toBe('amber 76');
+    expect(lineLabel('red', 86, null)).toBe('red 86');
+  });
 });
 
 describe('rolls on the wider windows', () => {
@@ -160,6 +166,14 @@ describe('the time axis', () => {
   it('ends each panel in its newest reading', () => {
     expect(nowLabel(planChart().series[0])).toBe('now 6 %');
     expect(nowLabel({ name: 'x', points: [{ at_ms: 0, value: null }] })).toBe('');
+    // A temperature reads in its own unit; with nothing read it says when its history starts.
+    const temp = {
+      name: 'CPU temperature',
+      unit: '°C',
+      empty: 'history starts with the box’s first snapshot',
+    };
+    expect(nowLabel({ ...temp, points: [{ at_ms: 0, value: 66.6 }] })).toBe('now 67 °C');
+    expect(nowLabel({ ...temp, points: [{ at_ms: 0, value: null }] })).toBe(temp.empty);
   });
 });
 

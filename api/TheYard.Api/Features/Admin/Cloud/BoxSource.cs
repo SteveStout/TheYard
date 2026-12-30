@@ -15,7 +15,7 @@ namespace TheYard.Api.Features.Admin.Cloud;
 public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart start, TimeProvider clock)
 {
     /// <summary>The readings a kept minute holds, each a share or a count the chart and the sparks read.</summary>
-    public static IReadOnlyList<string> Readings { get; } = ["cpu", "memory", "swap", "gpu_hot", "gpu_steady", BoxDrives.RootReading, BoxDrives.MediaReading, "temp_cpu", "net_in_bps", "net_out_bps", "load1", BoxKeeper.FreeReading];
+    public static IReadOnlyList<string> Readings { get; } = ["cpu", "memory", "swap", "gpu_hot", "gpu_steady", BoxDrives.RootReading, BoxDrives.MediaReading, BoxTemps.CpuReading, BoxTemps.HotReading, BoxTemps.SteadyReading, "net_in_bps", "net_out_bps", "load1", BoxKeeper.FreeReading];
 
     /// <summary>The words every row and line says before the first snapshot lands.</summary>
     public const string Waiting = "waiting for the box's first snapshot";
@@ -43,7 +43,7 @@ public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart 
         return Task.FromResult(new ResourceHour(hour, "", null, facts, []));
     }
 
-    /// <summary>A snapshot's readings: shares of their limits, each GPU's load by its role, the fill of "/" and of the media drive (BoxDrives), the package temperature, the rates and the load.</summary>
+    /// <summary>A snapshot's readings: shares of their limits, each GPU's load by its role, the fill of "/" and of the media drive (BoxDrives), the package temperature and each GPU's by its role (BoxTemps), the rates and the load.</summary>
     public static IReadOnlyDictionary<string, double?> Values(BoxSnapshot snapshot)
     {
         double? Share(long used, long total) => total > 0 ? Math.Round(100.0 * used / total, 2) : null;
@@ -58,7 +58,9 @@ public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart 
             ["gpu_steady"] = Load(snapshot, BoxGpuRules.Steady),
             [BoxDrives.RootReading] = root is null ? null : BoxDrives.Share(root.UsedB, root.SizeB),
             [BoxDrives.MediaReading] = snapshot.Media is { } media ? BoxDrives.Share(media.UsedB, media.SizeB) : null,
-            ["temp_cpu"] = Package(snapshot)?.Now,
+            [BoxTemps.CpuReading] = Package(snapshot)?.Now,
+            [BoxTemps.HotReading] = GpuTemp(snapshot, BoxGpuRules.Hot),
+            [BoxTemps.SteadyReading] = GpuTemp(snapshot, BoxGpuRules.Steady),
             ["net_in_bps"] = Math.Round(real.Sum(net => net.InBps), 0),
             ["net_out_bps"] = Math.Round(real.Sum(net => net.OutBps), 0),
             ["load1"] = snapshot.Loadavg.Count > 0 ? snapshot.Loadavg[0] : null,
@@ -70,8 +72,16 @@ public sealed class BoxSource(IBoxSnapshots snapshots, IBoxLive live, HostStart 
     /// A card's load as a kept minute holds it, found by its UUID, never by an index that moves; null when the card was not
     /// read within the stale line of the snapshot, so a reading that stopped moving never enters the history.
     /// </summary>
-    public static double? Load(BoxSnapshot snapshot, BoxGpuRole role) =>
-        snapshot.Gpus.FirstOrDefault(gpu => BoxGpuRules.RoleOf(gpu.Uuid) == role) is { } gpu && !BoxGpuRules.IsStale(gpu.ReadAt, snapshot.At) ? gpu.Load : null;
+    public static double? Load(BoxSnapshot snapshot, BoxGpuRole role) => Fresh(snapshot, role)?.Load;
+
+    /// <summary>A card's temperature as a kept minute holds it, found by its UUID as its load is, and null when its reading is stale the same way.</summary>
+    /// <param name="snapshot">The snapshot.</param>
+    /// <param name="role">The card's role.</param>
+    public static double? GpuTemp(BoxSnapshot snapshot, BoxGpuRole role) => Fresh(snapshot, role)?.Temp;
+
+    /// <summary>The card with the role's UUID when it was read within the stale line of the snapshot, else null.</summary>
+    private static BoxGpu? Fresh(BoxSnapshot snapshot, BoxGpuRole role) =>
+        snapshot.Gpus.FirstOrDefault(gpu => BoxGpuRules.RoleOf(gpu.Uuid) == role) is { } gpu && !BoxGpuRules.IsStale(gpu.ReadAt, snapshot.At) ? gpu : null;
 
     /// <summary>The processor's package sensor, or the hottest sensor with a high mark when none is named so.</summary>
     public static BoxTemp? Package(BoxSnapshot snapshot) =>

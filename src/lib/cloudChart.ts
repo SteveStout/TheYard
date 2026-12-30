@@ -2,11 +2,12 @@
  * Does:      Says how a Cloud infrastructure card draws time (ADR: One frame for every resource, the addendum on how
  *            a card draws time): which panels a chart splits into, which marks are full-height lines and which are
  *            counted ticks on the time axis, the day labels and the "now" mark, the peak band of a wide window, what
- *            a narrow axis joins or drops. Plain functions over the server's chart; its key's chips are cloudChartKey.ts.
+ *            a narrow axis joins or drops, and a series' newest figure and line labels in its unit. Plain functions over
+ *            the server's chart; its key's chips are cloudChartKey.ts, a panel's notes cloudPanelNotes.ts.
  * Does not:  Draw anything (CloudChart.tsx and CloudPanel.tsx do), read a route, or decide a tone or a line (the
  *            server does). No React in here.
  * Used by:   src/components/admin/CloudChart/CloudChart.tsx, src/components/admin/CloudChart/CloudPanel.tsx,
- *            src/lib/cloudChartKey.ts.
+ *            src/lib/cloudChartKey.ts, src/lib/cloudPanelNotes.ts.
  */
 import { newestValue, type CloudReport } from './cloud';
 
@@ -16,7 +17,8 @@ export type ChartMark = Chart['marks'][number];
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** The days' short names, as the axis and a panel's history note name them. */
+export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** The windows that plot each bucket's average with its peak, and draw a roll as a tick rather than a line. */
 export function isWide(window: string): boolean {
@@ -230,14 +232,15 @@ export function peakBand(
     .join(' ');
 }
 
-/** The newest reading of a series as its right-edge label: "now 6 %", or nothing when none was read. */
+/** The newest reading of a series as its right-edge label: "now 6 %", "now 67 °C" in a unit, or nothing when none was read. */
 export function nowLabel(series: ChartSeries): string {
   const newest = newestValue(series.points.map((p) => p.value));
   // A history-only series with nothing read yet says when its history starts.
-  return newest === null ? (series.empty ?? '') : `now ${Math.round(newest)} %`;
+  return newest === null ? (series.empty ?? '') : `now ${Math.round(newest)} ${series.unit ?? '%'}`;
 }
 
-/** A line's label as the panel prints it beside the line: "amber 60", "red 85". */
-export function lineLabel(kind: 'amber' | 'red', level: number): string {
-  return `${kind} ${Number.isInteger(level) ? level : level.toFixed(1)}`;
+/** A line's label as the panel prints it beside the line: "amber 60", "red 85"; in a unit (a temperature) red is "max 86". */
+export function lineLabel(kind: 'amber' | 'red', level: number, unit?: string | null): string {
+  const name = kind === 'red' && unit != null ? 'max' : kind;
+  return `${name} ${Number.isInteger(level) ? level : level.toFixed(1)}`;
 }

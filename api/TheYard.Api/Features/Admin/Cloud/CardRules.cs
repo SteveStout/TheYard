@@ -32,6 +32,12 @@ public static class CardRules
 
     private const string Drives = "BoxDisksTests.Dial_row_tile_and_rail_print_one_reading_per_drive";
 
+    private const string Temps = "BoxTempsTests";
+    private const string Cpu = Temps + ".The_processor_dial_reads_the_snapshot_in_degrees_against_its_sensor_s_own_mark";
+    private const string Panels = Temps + ".The_three_temperatures_are_panels_after_the_loads_in_degrees_with_no_rolls";
+    private const string Fans = "Needs Steve: the fans or the load";
+    private const string Box = "Steve, WickedAwsome";
+
     /// <summary>Every rule, card by card in the rail's order, the App Service plan's last.</summary>
     public static readonly IReadOnlyList<CardRule> All =
     [
@@ -87,6 +93,12 @@ public static class CardRules
         new("derived:box.disk_chart_root", "box", "disk-chart-root", NoLine, "derived", "no line, history only: the kept minutes' disk_root over the window", "a drive filling over days shows before it crosses a line", "Needs nobody: history only", "automatic, the box agent and this site's recorder", "BoxDisksTests.Both_drives_histories_follow_the_window_as_panels_of_their_own_with_no_line_and_no_rolls"),
         new("derived:box.disk_chart_media", "box", "disk-chart-media", NoLine, "derived", "no line, history only: the kept minutes' disk_media over the window, from the day agent 6 reports", "a drive filling over days shows before it crosses a line", "Needs nobody: history only", "automatic, the box agent and this site's recorder", "BoxDisksTests.Both_drives_histories_follow_the_window_as_panels_of_their_own_with_no_line_and_no_rolls"),
         new("CloudThresholds.BoxTemperatureUnder", "box", "temps", "amber", "config", "ADR-127; of each sensor's own high mark", "a part at its high mark throttles or shuts down", "Needs Steve: the fans or the load", "Steve, WickedAwsome", "BoxRowsTests.The_temperature_table_shows_each_sensors_own_marks_and_none_for_one_without"),
+        new("CloudThresholds.BoxTemperatureUnder", "box", "CPU temperature", "amber", "config", "ADR-127; 10 °C under the package sensor's own high mark; held 15 min", "a part at its high mark throttles or shuts down", Fans, Box, Cpu),
+        new("api:temp_high", "box", "CPU temperature", "red", "api", "the package sensor's own high mark, read from /sys/class/hwmon by the box agent", "a part at its high mark throttles or shuts down", Fans, Box, $"{Cpu}; {Temps}.Before_the_first_snapshot_every_temperature_says_what_it_waits_for"),
+        new("derived:box.gpu_temperature", "box", "Hot GPU (bottom) | Steady GPU (top)", "amber and red", "derived", "BoxGpuRules.Temperature: amber 75 °C, the caps crawl's limit, red 80 °C, the guard's trip; ADR-127, the addendum on the GPUs; held 15 min", "a card at 80 °C trips the guard, which stops the upscaling", Fans, Box, $"{Temps}.Each_gpu_dial_reads_the_guard_s_lines_seventy_five_and_eighty"),
+        new("derived:box.temp_chart_cpu", "box", "temp-chart-cpu", NoLine, "derived", "no line of its own: the panel draws its dial's lines", "a part at its high mark throttles or shuts down", "Needs nobody: history only", "automatic, the box agent and this site's recorder", Panels),
+        new("derived:box.temp_chart_gpu_hot", "box", "temp-chart-gpu-hot", NoLine, "derived", "no line of its own: the panel draws its dial's lines", "a card at 80 °C trips the guard, which stops the upscaling", "Needs nobody: history only", "automatic, the box agent and this site's recorder", Panels),
+        new("derived:box.temp_chart_gpu_steady", "box", "temp-chart-gpu-steady", NoLine, "derived", "no line of its own: the panel draws its dial's lines", "a card at 80 °C trips the guard, which stops the upscaling", "Needs nobody: history only", "automatic, the box agent and this site's recorder", Panels),
         new("CloudThresholds.PickerSilentBoards", "picker", "Boards that did not answer", "amber and red", "config", "ADR-125, the nightly picker", "boards that do not answer leave their postings unread", "Needs Steve: the boards the scan row names", "Steve, the picker", "PickerCardTests.The_boards_dial_turns_amber_at_a_tenth_silent_and_red_at_a_quarter"),
         new("derived:sqldb.deadlocks", "sqldb", "Deadlocks", "red", "derived", "Azure Monitor's deadlock count for the database, any one in the window", "a deadlock ends one of the two queries in an error", "Needs Steve: the two queries the deadlock names, Azure portal, the database's Query Performance Insight", "Steve, Azure portal", "CardContractTests.Every_part_at_warning_or_alarm_carries_its_action_and_its_line"),
         new("derived:sqldb.waiting", "sqldb", "waiting", "amber and red", "derived", "red at any deadlock in the window, else the DTU dial's held tone", "queries that wait or deadlock are pages that stall or fail", "Needs Steve: the deadlock or the DTU the detail names, Azure portal, the database's Query Performance Insight", "Steve, Azure portal", "CardContractTests.Every_part_at_warning_or_alarm_carries_its_action_and_its_line"),

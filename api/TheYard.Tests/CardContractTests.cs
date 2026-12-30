@@ -50,7 +50,7 @@ public sealed class CardContractTests(WebApplicationFactory<Program> factory) : 
 
         Assert.All(view.Rows, row => Assert.False(string.IsNullOrEmpty(row.Source), $"{key}: {row.Key} names no source"));
         Assert.All(view.Readout.Lines, line => Assert.False(string.IsNullOrEmpty(line.Source), $"{key}: {line.Label} names no source"));
-        Assert.All(view.Dials, dial => Assert.DoesNotContain(dial.Tone, new[] { "warning", "alarm" }));
+        Assert.All(view.Dials.Concat(view.TempDials), dial => Assert.DoesNotContain(dial.Tone, new[] { "warning", "alarm" }));
         Assert.Contains(view.Tone, new[] { "fine", "unread" });
     }
 
@@ -111,6 +111,9 @@ public sealed class CardContractTests(WebApplicationFactory<Program> factory) : 
 
         Assert.All(view.LeadDials, dial => Assert.True(CardEvidence.Rule(key, CardEvidence.LeadPart(dial.Name)) is not null && dial.Source is not null && dial.Evidence?.Contains("(the line: ", StringComparison.Ordinal) == true, dial.Name));
         Assert.All(view.LeadDials.Where(dial => Lit(dial.Tone)), dial => Assert.StartsWith("Needs ", dial.Evidence, StringComparison.Ordinal));
+        // A temperature dial (the box's) names its rule and its source at every tone; lit, its evidence is its action and its line.
+        Assert.All(view.TempDials, dial => Assert.True(CardEvidence.Rule(key, dial.Name) is not null && dial.Source is not null, dial.Name));
+        Assert.All(view.TempDials.Where(dial => Lit(dial.Tone)), dial => Assert.True(dial.Evidence?.StartsWith("Needs ", StringComparison.Ordinal) == true && dial.Evidence.Contains("(the line: ", StringComparison.Ordinal), dial.Name));
         Assert.All(view.Dials.Where(dial => Lit(dial.Tone)), dial => Assert.True(dial.Absolute.Contains("Needs ", StringComparison.Ordinal) || dial.Evidence?.StartsWith("Needs ", StringComparison.Ordinal) == true, dial.Name));
         Assert.All(view.Rows.Where(row => Lit(row.Tone)), row => Assert.Contains(row.Detail, line => line.Text.StartsWith("Needs ", StringComparison.Ordinal)));
         Assert.All(view.Readout.Lines.Where(line => Lit(line.Tone)), line => Assert.Contains("Needs ", line.Value, StringComparison.Ordinal));
@@ -139,7 +142,7 @@ public sealed class CardContractTests(WebApplicationFactory<Program> factory) : 
     {
         var card = Card(key);
         var view = CardFrame.Complete(card.View(Quiet(card, 15)), card.SpecSource, card.Hourly);
-        var parts = view.Dials.Select(dial => dial.Name).Concat(view.LeadDials.Select(dial => CardEvidence.LeadPart(dial.Name))).Concat(view.Rows.Select(row => row.Key))
+        var parts = view.Dials.Select(dial => dial.Name).Concat(view.LeadDials.Select(dial => CardEvidence.LeadPart(dial.Name))).Concat(view.TempDials.Select(dial => dial.Name)).Concat(view.Rows.Select(row => row.Key))
             .Concat(view.Readout.Lines.Select(line => line.Label)).Concat(view.DayTile is { } tile ? [tile.Title] : []).Concat(view.Chart.Series.Select(series => series.Hook).OfType<string>()).ToHashSet(StringComparer.Ordinal);
 
         Assert.All(CardRules.All.Where(rule => rule.Card == key).SelectMany(rule => rule.Part.Split(" | ")), part => Assert.Contains(part, parts));

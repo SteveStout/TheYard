@@ -1,7 +1,8 @@
 // The box's card (ADR: The box reports itself): WickedAwsome, the Linux box that supports the job hunt, in the
-// one frame every resource gets. The two drives first, each named with its size (BoxDisks), then the processor and the memory on the dials, an hour of the processor, the memory
-// and each GPU by its role on the sparks, the processor, the memory and each GPU's load over the window, the eight
-// rows, and the readout. Every figure is the box's own snapshot; before the first lands, every row and line says it waits.
+// one frame every resource gets. The two drives first, each named with its size (BoxDisks), then the processor and the memory on the dials,
+// the processor's and each GPU's temperature on dials of their own (BoxTemps), an hour of the processor, the memory and each GPU
+// by its role on the sparks, the processor, the memory, each GPU's load, the three temperatures and the two drives over the
+// window, the eight rows, and the readout. Every figure is the box's own snapshot; before the first lands, every row and line says it waits.
 using TheYard.Application.Features.Admin.Cloud;
 
 namespace TheYard.Api.Features.Admin.Cloud;
@@ -47,13 +48,15 @@ public static class BoxCard
         var rows = BoxRows.All(snapshot, newestKept, box.Started, inputs.Now, inputs.LastHour.Count, lowADay);
         // Each drive read once; its dial, its tile line, its row and the rail all print this reading.
         IReadOnlyList<BoxDriveReading> drives = snapshot is null ? BoxDrives.Waiting(BoxSource.Waiting) : [BoxDrives.Root(snapshot, lowADay), BoxDrives.Media(snapshot)];
+        // Each temperature read once; its dial and its panel print this reading.
+        var temps = BoxTemps.Read(snapshot, inputs.Now);
         var dials = new[]
         {
             ResourceView.Dial(inputs, "cpu", "Processor, all cores", 100, CloudThresholds.BoxCpu, value => snapshot is null ? BoxSource.Waiting : $"load {snapshot.Loadavg.FirstOrDefault():0.00}", percentReading: true),
             ResourceView.Dial(inputs, "memory", "Memory", 100, CloudThresholds.BoxMemory, value => snapshot is null ? BoxSource.Waiting : $"{BoxWords.Bytes(snapshot.Memory.UsedB)} of {BoxWords.Bytes(snapshot.Memory.TotalB)}", percentReading: true),
         };
-        var chart = ResourceView.Chart(inputs, "Processor, memory, the GPUs and the disks", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxCpu.Red,
-            $"each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · amber {CloudThresholds.BoxCpu.Amber} % · red {CloudThresholds.BoxCpu.Red} %",
+        var chart = ResourceView.Chart(inputs, "Processor, memory, the GPUs, the temperatures and the disks", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxCpu.Red,
+            $"each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · temperatures in °C on a 0 to 100 scale; max is the processor's own sensor mark and the GPU guard's trip · amber {CloudThresholds.BoxCpu.Amber} % · red {CloudThresholds.BoxCpu.Red} %",
             firstLines: CloudThresholds.BoxCpu, secondLines: CloudThresholds.BoxMemory);
         var report = new CloudReport(
             inputs.Window, PlanView.Windows, inputs.Availability.Available && (inputs.LastHour.Count > 0 || inputs.Hours.Count > 0 || snapshot is not null),
@@ -65,11 +68,12 @@ public static class BoxCard
             dials,
             [ResourceView.Spark(inputs, "cpu", "cpu, 60 min", 100, true), ResourceView.Spark(inputs, "memory", "memory, 60 min", 100, true),
                 ResourceView.Spark(inputs, "gpu_hot", "GPU hot, 60 min", 100, true), ResourceView.Spark(inputs, "gpu_steady", "GPU steady, 60 min", 100, true)],
-            chart with { Series = [.. chart.Series, ResourceView.Series(inputs, "gpu_hot", "GPU hot (bottom) load"), ResourceView.Series(inputs, "gpu_steady", "GPU steady (top) load"), .. drives.Select(drive => BoxDisks.History(inputs, drive))] },
+            chart with { Series = [.. chart.Series, ResourceView.Series(inputs, "gpu_hot", "GPU hot (bottom) load"), ResourceView.Series(inputs, "gpu_steady", "GPU steady (top) load"), .. temps.Select(temp => BoxTemps.History(inputs, temp)), .. drives.Select(drive => BoxDisks.History(inputs, drive))] },
             rows,
             Readout(inputs, box, snapshot))
         {
             LeadDials = [.. drives.Select(drive => BoxDisks.Dial(inputs, drive))],
+            TempDials = [.. temps.Select(temp => BoxTemps.Dial(inputs, temp))],
             DayTile = BoxDisks.Tile(inputs, drives),
             // The rail prints the processor's figure, as every card that declares none of its own does; its title names both drives.
             RailTitle = snapshot is null ? null : BoxDisks.RailTitle(dials[0].Big, drives),

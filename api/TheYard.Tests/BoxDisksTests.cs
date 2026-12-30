@@ -145,11 +145,12 @@ public sealed class BoxDisksTests
     {
         var report = View(Six());
         var five = View(BoxSamples.Snapshot() with { AgentVersion = "5", SpaceKeeper = BoxDrivesTests.Keeper });
-        var disks = report.Chart.Series.Where(series => series.Hook is not null).ToList();
+        var disks = report.Chart.Series.Where(series => series.Drive is not null).ToList();
         var waiting = five.Chart.Series.Single(series => series.Hook == "disk-chart-media");
 
-        Assert.StartsWith("Processor, memory, the GPUs and the disks, ", report.Chart.Title, StringComparison.Ordinal);
-        Assert.Equal(["cpu", "memory", "GPU hot (bottom) load", "GPU steady (top) load", "disk / (RAID 0, 6 disks, 2.5 TiB) space used", "disk media drive (18.2 TiB, sold as 20 TB) space used"], report.Chart.Series.Select(series => series.Name));
+        Assert.StartsWith("Processor, memory, the GPUs, the temperatures and the disks, ", report.Chart.Title, StringComparison.Ordinal);
+        Assert.Equal(["cpu", "memory", "GPU hot (bottom) load", "GPU steady (top) load", "CPU temperature", "GPU hot (bottom) temperature", "GPU steady (top) temperature", "disk / (RAID 0, 6 disks, 2.5 TiB) space used", "disk media drive (18.2 TiB, sold as 20 TB) space used"], report.Chart.Series.Select(series => series.Name));
+        Assert.Equal(["disk-chart-root", "disk-chart-media"], report.Chart.Series.TakeLast(2).Select(series => series.Hook));
         Assert.Equal(["disk-chart-root", "disk-chart-media"], disks.Select(series => series.Hook));
         Assert.All(disks, series => Assert.Equal((false, (double?)null, (double?)null), (series.Marks, series.Amber, series.Red)));
         Assert.Equal(["root", "media"], disks.Select(series => series.Drive));

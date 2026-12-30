@@ -72,6 +72,9 @@ public sealed record CloudReport(
     /// <summary>Dials drawn in a row of their own above the two, each with its key; empty on every card but the box's, whose disks come first.</summary>
     public IReadOnlyList<CloudDial> LeadDials { get; init; } = [];
 
+    /// <summary>Dials in degrees drawn in a row of their own under the two, each with its key; empty on every card but the box's, whose temperatures follow its processor and memory.</summary>
+    public IReadOnlyList<CloudDial> TempDials { get; init; } = [];
+
     /// <summary>A day's tile among the card's live panels, read from the kept minutes; null on every card but the box's.</summary>
     public CloudDayTile? DayTile { get; init; }
 
@@ -120,6 +123,9 @@ public sealed record CloudDial(string Name, double? Percent, string Big, string 
 
     /// <summary>Where a lead dial is read; null on a card's two dials, whose source is the card's.</summary>
     public string? Source { get; init; }
+
+    /// <summary>The unit the reading, its lines and its peak are in when they are not percent: "°C" on a temperature dial; null means percent.</summary>
+    public string? Unit { get; init; }
 }
 
 /// <summary>One sixty-minute sparkline.</summary>
@@ -171,6 +177,12 @@ public sealed record CloudSeries(string Name, IReadOnlyList<CloudPoint> Points)
 
     /// <summary>What its panel says in place of its newest figure while it has no reading: "history starts when agent 6 reports"; null otherwise.</summary>
     public string? Empty { get; init; }
+
+    /// <summary>The unit its points and lines are in when they are not percent: "°C" on a temperature, drawn on 0 to 100 of it; null means percent.</summary>
+    public string? Unit { get; init; }
+
+    /// <summary>The series colour it wears whatever its place in the chart ("first", "third", "fourth"), so a temperature wears its part's load colour; null draws it by its place.</summary>
+    public string? Shade { get; init; }
 }
 
 /// <summary>One point of a series.</summary>

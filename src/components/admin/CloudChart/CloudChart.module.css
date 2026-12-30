@@ -2,7 +2,8 @@
  * Does:      Draws a card's chart as the approved canvas does: one panel a series with its own amber and red lines
  *            labelled in the margin, light day lines, the peak band pale behind each line, the series heaviest and
  *            darkest, Azure's events dotted red at full height, the rolls gold, and under the panels the time axis
- *            with counted ticks, a day label under every day and the "now" mark; the legend as chips.
+ *            with counted ticks, a day label under every day and the "now" mark; the legend as chips. A panel's newest
+ *            reading stays on one line.
  * Does not:  Place points, marks or labels (src/lib/cloud.ts and src/lib/cloudChart.ts do) or draw the dials.
  * Used by:   CloudChart.tsx, CloudPanel.tsx.
  */
@@ -46,10 +47,20 @@
   color: var(--color-heading);
 }
 
+/* A panel's newest reading never breaks across lines beside a long name on a phone: "now 67 °C" stays one line. */
 .now {
+  flex: none;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-semibold);
   color: var(--color-heading);
+}
+
+/* Before its first reading a panel says when its history starts, in words that wrap rather than run off a phone. */
+.nowWords {
+  flex: 0 1 auto;
+  white-space: normal;
+  text-align: right;
 }
 
 .panel,
