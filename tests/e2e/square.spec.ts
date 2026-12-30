@@ -179,6 +179,48 @@ for (const width of WIDTHS) {
       await expect(panel.locator('[data-mock="all-posts"]')).toBeVisible();
       await expect(panel.locator('[data-mock="slides-open"]')).toHaveText('View the 6 slides');
     });
+
+    test("a post: the panel's rows share its height and reach the pills, no hole over them", async ({
+      page,
+    }) => {
+      // The fewest rows leave the most height to share: four slides, where the side sets the panel's height.
+      await openTheYard(page, `/?view=blog&post=${NO_SECTIONS.slug}`);
+      const inside = page.locator('[data-mock="inside"]');
+      await expect(inside.locator('[data-mock="inside-item"]')).toHaveCount(4);
+      const rows = () =>
+        inside.evaluate((box) => {
+          const all = [...box.querySelectorAll('ol > li')].map((li) => li.getBoundingClientRect());
+          const pills = box.querySelector('[data-mock="slides-open"]')!.getBoundingClientRect();
+          const heights = all.map((row) => row.height);
+          return {
+            hole: pills.top - all[all.length - 1].bottom,
+            spread: Math.max(...heights) - Math.min(...heights),
+          };
+        });
+      // The pills stand 16 px under the last row, as the panel's padding sets, whatever height the side gives it.
+      await expect.poll(async () => Math.round((await rows()).hole)).toBeLessThanOrEqual(17);
+      expect((await rows()).spread, 'the rows share the height alike').toBeLessThanOrEqual(2);
+    });
+
+    test('the blog list: the filter box shares its spare height between its rows, no one hole over the count', async ({
+      page,
+    }) => {
+      await openTheYard(page, '/?view=blog');
+      await expect(
+        page.locator('[data-testid="blog-filters"] [aria-pressed]').first()
+      ).toBeVisible();
+      await expect
+        .poll(() =>
+          page.getByTestId('blog-filters').evaluate((bar) => {
+            const rows = [...bar.children]
+              .filter((row) => row.getClientRects().length > 0)
+              .map((row) => row.getBoundingClientRect());
+            const gaps = rows.slice(1).map((row, at) => row.top - rows[at].bottom);
+            return Math.round(Math.max(...gaps) - Math.min(...gaps));
+          })
+        )
+        .toBeLessThanOrEqual(2);
+    });
   });
 }
 

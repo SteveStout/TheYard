@@ -111,9 +111,10 @@
   margin-bottom: var(--space-4);
 }
 
-/* The one close, a section's step under the groups. */
-.close {
-  margin-top: var(--space-8);
+/* Keep going and the close each stand 48 px down: this margin over the page's 16 px gap. */
+.page > .onward,
+.page > .close {
+  margin-top: var(--space-7);
 }
 
 /* A step of the numbered path lands on its group or the close with the bar's room left clear. */

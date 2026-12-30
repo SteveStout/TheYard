@@ -1,8 +1,8 @@
 /**
  * Does:      Lays out the filter bar: the search box, the two selects and Clear on one row that wraps, then the topic
  *            and keyword chips each under its label, the keywords folded until the reader opens them, then the count, on
- *            the box's bottom line from 1280 where the box is stretched to the side's line; every control at least a
- *            finger's height.
+ *            the box's bottom line from 1280 where the box is stretched to the side's line and the rows share what that
+ *            adds; every control at least a finger's height.
  * Does not:  Style the list it filters (BlogPage.module.css does).
  * Used by:   BlogFilters.tsx.
  */
@@ -226,10 +226,10 @@
   }
 }
 
-/* From 1280 the box is stretched to end on the side's line (ADR: Square on a desk): the count sits on its bottom line,
-   as a grid card's foot does, so what the stretch adds stands between the controls and the count, not under them. */
+/* From 1280 the box is stretched to end on the side's line (ADR: Square on a desk): what the stretch adds is shared
+   between the rows, so no one hole opens over the count. */
 @media (min-width: 1280px) {
-  .count {
-    margin-top: auto;
+  .bar {
+    justify-content: space-between;
   }
 }

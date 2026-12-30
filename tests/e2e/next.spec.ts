@@ -229,6 +229,16 @@ for (const [width, height] of [
       expect(box.y + box.height, `${name}: the row ends above the close`).toBeLessThanOrEqual(
         close.y
       );
+      // One step of 48 px above the row and under it, never two stacked (a gap and a margin both set).
+      const steps = await row.evaluate((element) => {
+        let above = element.previousElementSibling;
+        while (above && above.getBoundingClientRect().height === 0)
+          above = above.previousElementSibling;
+        const own = element.getBoundingClientRect();
+        return above ? [own.top - above.getBoundingClientRect().bottom] : [];
+      });
+      for (const step of [...steps, close.y - (box.y + box.height)])
+        expect(Math.round(step), `${name}: one step beside Keep going`).toBeLessThanOrEqual(48);
       const cells = await row.locator('li').evaluateAll((all) =>
         all.map((cell) => {
           const rect = cell.getBoundingClientRect();
