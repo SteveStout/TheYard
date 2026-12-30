@@ -13,7 +13,10 @@ public sealed record ApplyListRow(string Company, string Title, string Link, int
 /// <summary>
 /// The apply worklist, and the same list as the feed reads it before the apply lane runs: one set of gates
 /// (ApplyCandidatesAsync) builds both, so the feed's people are found for exactly the roles the apply lane will work. The
-/// list keeps the order its files give and lays the senior third (SeniorMix) over it before the day's room cuts it. Each
+/// list is in RULE 76 check 2's order (ApplyOrder): fully remote, St. Louis hybrid, then the rest, each group in the
+/// order its files give with the senior third (SeniorMix) laid over it, and the day's room keeps its set places for the
+/// third group (ServerConfig.HybridOnsiteSlots) before it cuts. A BLACKLIST.md row leaves before the order, so a kept place
+/// never goes to a row the cut would drop. Each
 /// application row carries RULE 87's MATCH marker; a pounce role takes the score its feed wrote in candidates.json.
 /// </summary>
 public sealed partial class WorklistBuilder
@@ -28,8 +31,8 @@ public sealed partial class WorklistBuilder
     /// <param name="ct">Stops the build.</param>
     public async Task<Worklist> ApplyAsync(DayReads reads, string? linkedInClosed, bool dry, CancellationToken ct)
     {
-        (List<(Candidate Candidate, Posting Posting)> candidates, List<Dropped> dropped, List<Posting> blockers) = await ApplyCandidatesAsync(reads, linkedInClosed, dry, ct);
         int room = dry ? config.DryRows : config.MostApplications;
+        (List<(Candidate Candidate, Posting Posting)> candidates, List<Dropped> dropped, List<Posting> blockers) = await ApplyCandidatesAsync(reads, linkedInClosed, room, dry, ct);
         Worklist list = await FinishAsync(candidates.Select(pair => pair.Candidate), reads, _ => null, room, dry, ct);
         return list with { Dropped = [.. dropped, .. list.Dropped], Blockers = blockers };
     }
@@ -41,9 +44,9 @@ public sealed partial class WorklistBuilder
     /// <param name="ct">Stops the reads.</param>
     public async Task<IReadOnlyList<ApplyListRow>> ApplyListAsync(DayReads reads, string? linkedInClosed, bool dry, CancellationToken ct)
     {
-        var (candidates, _, _) = await ApplyCandidatesAsync(reads, linkedInClosed, dry, ct);
         int room = dry ? config.DryRows : config.MostApplications;
-        return [.. candidates.Where(pair => reads.Gate.Blacklisted(pair.Candidate.Person, pair.Candidate.Company, pair.Candidate.Url) is null).Take(Math.Max(0, room))
+        var (candidates, _, _) = await ApplyCandidatesAsync(reads, linkedInClosed, room, dry, ct);
+        return [.. candidates.Take(Math.Max(0, room))
             .Select(pair => new ApplyListRow(pair.Posting.Company, pair.Posting.Role, pair.Posting.Link, pair.Posting.Match, pair.Posting.Manager))];
     }
 
@@ -55,7 +58,7 @@ public sealed partial class WorklistBuilder
 
     private static string Cell(string value) => value.Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ');
 
-    private async Task<(List<(Candidate Candidate, Posting Posting)> Candidates, List<Dropped> Dropped, List<Posting> Blockers)> ApplyCandidatesAsync(DayReads reads, string? linkedInClosed, bool dry, CancellationToken ct)
+    private async Task<(List<(Candidate Candidate, Posting Posting)> Candidates, List<Dropped> Dropped, List<Posting> Blockers)> ApplyCandidatesAsync(DayReads reads, string? linkedInClosed, int room, bool dry, CancellationToken ct)
     {
         var dropped = new List<Dropped>();
         var postings = reads.Role is { } role
@@ -68,10 +71,15 @@ public sealed partial class WorklistBuilder
         {
             dropped.Add(new Dropped($"{posting.Company}, {posting.Role}", $"no link in the row ({posting.Source}), nothing to apply to"));
         }
-        foreach (Posting posting in await ApplyPostings.Unskipped(share, reads, ApplyPostings.Unapplied(postings, reads.Gate, dropped), dropped, ct))
+        var rejected = await ApplyPostings.RejectedAsync(share, postings, ct);
+        foreach (Posting posting in await ApplyPostings.Unskipped(share, reads, ApplyPostings.Unapplied(ApplyPostings.Unrejected(postings, rejected, dropped), reads.Gate, dropped), dropped, ct))
         {
             string what = $"{posting.Company}, {posting.Role}";
-            if (reads.Gate.Apply(posting.Company, posting.Link, posting.Role) is { } reason)
+            if (reads.Gate.Blacklisted(string.Empty, posting.Company, posting.Link) is { } blacklisted)
+            {
+                dropped.Add(new Dropped(posting.Company, blacklisted));
+            }
+            else if (reads.Gate.Apply(posting.Company, posting.Link, posting.Role) is { } reason)
             {
                 dropped.Add(new Dropped(what, reason));
             }
@@ -102,7 +110,7 @@ public sealed partial class WorklistBuilder
                 candidates.Add((new Candidate(string.Empty, posting.Company, WorkAction.Apply, string.Empty, posting.Link, $"{posting.Source}, {posting.Role}{posted}", posting.Role, Pair: Pairing.ApplicationMark(posting.Match), Remote: posting.Remote), posting));
             }
         }
-        return ([.. SeniorMix.Order(candidates, pair => SeniorMix.Counts(pair.Posting.Role, pair.Posting.BandTop))], dropped, blockers);
+        return ([.. ApplyOrder.Order(candidates, pair => pair.Posting.Arrangement, pair => SeniorMix.Counts(pair.Posting.Role, pair.Posting.BandTop), room, config.HybridOnsiteSlots)], dropped, blockers);
     }
 
     /// <summary>A caught role never passes the jobs lane: its score is the one its own feed wrote for the company.</summary>

@@ -190,11 +190,25 @@ public static partial class JobsGates
         return c.Text.Length == 0 ? "unread" : "none";
     }
 
+    /// <summary>The level gate's failure for a Senior row with no band: the night's picker reads its text before it lets this stand.</summary>
+    public const string SeniorNoBand = "senior, no band";
+
+    /// <summary>
+    /// The candidate with its description, and, for a Senior row whose board published no band, the band its text
+    /// writes (PostingBand). Every other row keeps its band as the board gave it.
+    /// </summary>
+    /// <param name="c">The candidate.</param>
+    /// <param name="text">The description's text.</param>
+    public static Candidate WithText(Candidate c, string text) =>
+        c.BandMax is null && c.Level == PostingLevel.Senior && PostingBand.FromText(text) is { } band
+            ? c with { Text = text, BandMax = band.Max, BandMin = band.Min }
+            : c with { Text = text };
+
     private static string? LevelFailure(Candidate c) => c.Level switch
     {
         PostingLevel.Manager or PostingLevel.Director when !Engineering().IsMatch(c.Title) => $"level {c.Level}, not an engineering title",
         var level when Levels.Contains(level) => null,
-        PostingLevel.Senior when c.BandMax is null => "senior, no band",
+        PostingLevel.Senior when c.BandMax is null => SeniorNoBand,
         PostingLevel.Senior when c.BandMax < PayFloor.Pass => $"senior, band tops at ${c.BandMax.Value.ToString("N0", CultureInfo.InvariantCulture)}",
         PostingLevel.Senior => null,
         var level => $"level {level}",

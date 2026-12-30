@@ -52,6 +52,7 @@ public sealed class ModularMonolithTests
                 "functions/JobHunt.Domain/Shared/Postings/PostingLevel.cs",
                 "functions/JobHunt.Domain/Shared/Postings/RoleTitle.cs",
                 "functions/JobHunt.Domain/Shared/Postings/SeniorMix.cs",
+                "functions/JobHunt.Domain/Shared/Postings/WorkArrangement.cs",
                 "functions/JobHunt.Domain/Shared/Tracker/TrackerCsvText.cs",
                 "functions/JobHunt.Domain/Shared/Tracker/TrackerRows.cs",
             ],

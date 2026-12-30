@@ -3,8 +3,9 @@ namespace JobHunt.Server.Application.Features.Run;
 /// <summary>
 /// The postings the morning's apply lane may work: the CONFIRMED LIVE and READY TO APPLY tables of the sweeps written in
 /// the last 21 days, newest first, then the picker's passed rows of the last three days (FreshPostings), and the leads
-/// scored 8 or above. A slot run reads none of them: its one posting is
+/// scored 8 or above, each with its work arrangement read (PostingArrangement). A slot run reads none of them: its one posting is
 /// the caught role's own. A LEADS.md none of whose numbered lines read is one left-out line, never a silent empty source.
+/// A posting the jobs lane rejected (RejectedPostings) leaves before the gates, unless a later night's READY row lists it.
 /// </summary>
 public static class ApplyPostings
 {
@@ -26,11 +27,14 @@ public static class ApplyPostings
                 postings.AddRange(ApplyBoards.Confirmed(file.Path, await share.ReadAsync(file.Path, ct)));
             }
         }
+        IReadOnlyDictionary<string, int> column = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (string fresh in new[] { FreshPostings.PathFor(day), FreshPostings.PathFor(day.AddDays(-1)) })
         {
             if (await share.ExistsAsync(fresh, ct))
             {
-                postings.AddRange(FreshPostings.Read(fresh, await share.ReadAsync(fresh, ct), day));
+                string picker = await share.ReadAsync(fresh, ct);
+                postings.AddRange(FreshPostings.Read(fresh, picker, day));
+                column = FreshPostings.Arrangements(picker);
                 break;
             }
         }
@@ -40,7 +44,64 @@ public static class ApplyPostings
         {
             dropped.Add(unread);
         }
-        return postings;
+        return [.. postings.Select(posting => PostingArrangement.Resolve(posting, column))];
+    }
+
+    /// <summary>
+    /// The jobs lane's rejected list (RejectedPostings) with the READY rows that may win over it taken from the postings
+    /// already read; an empty list when the share holds no file.
+    /// </summary>
+    /// <param name="share">The share.</param>
+    /// <param name="postings">The morning's postings, the JOBS files' among them.</param>
+    /// <param name="ct">Stops the read.</param>
+    public static async Task<RejectedPostings> RejectedAsync(IShare share, IEnumerable<Posting> postings, CancellationToken ct) =>
+        await share.ExistsAsync(RejectedPostings.Path, ct) ? RejectedPostings.Parse(await share.ReadAsync(RejectedPostings.Path, ct), postings) : RejectedPostings.Empty;
+
+    /// <summary>
+    /// The rejected list for a builder that has not read the JOBS files (the invites worklist, the email leg): the list,
+    /// then, only when it holds a row, the READY rows of the JOBS files of the last 21 days that may win over it.
+    /// </summary>
+    /// <param name="share">The share.</param>
+    /// <param name="day">The Central day.</param>
+    /// <param name="ct">Stops the reads.</param>
+    public static async Task<RejectedPostings> RejectedAsync(IShare share, DateOnly day, CancellationToken ct)
+    {
+        if (!await share.ExistsAsync(RejectedPostings.Path, ct))
+        {
+            return RejectedPostings.Empty;
+        }
+        string tsv = await share.ReadAsync(RejectedPostings.Path, ct);
+        if (RejectedPostings.Parse(tsv, []).Count == 0)
+        {
+            return RejectedPostings.Empty;
+        }
+        var ready = new List<Posting>();
+        foreach (ShareFile file in (await share.ListAsync(string.Empty, "JOBS-*.md", ct)).Where(file => day.DayNumber - DateOnly.FromDateTime(file.Changed.UtcDateTime).DayNumber <= ApplyBoards.NewestDays))
+        {
+            ready.AddRange(ApplyBoards.Confirmed(file.Path, await share.ReadAsync(file.Path, ct)));
+        }
+        return RejectedPostings.Parse(tsv, ready);
+    }
+
+    /// <summary>
+    /// The postings less every one the jobs lane rejected (RejectedPostings.Holds), as one count line: a role it read and
+    /// turned down as the wrong seat never comes back through the picker's fresh rows or an older sweep.
+    /// </summary>
+    /// <param name="postings">The postings.</param>
+    /// <param name="rejected">The rejected list.</param>
+    /// <param name="dropped">Where the count line goes.</param>
+    public static List<Posting> Unrejected(IEnumerable<Posting> postings, RejectedPostings rejected, List<Dropped> dropped)
+    {
+        var kept = postings.ToList();
+        var names = kept.Where(posting => posting.Link.Trim().Length > 0 && rejected.Holds(posting.Link) is not null)
+            .Select(posting => $"{posting.Company}, {posting.Role}").Distinct(StringComparer.Ordinal).ToList();
+        if (names.Count == 0)
+        {
+            return kept;
+        }
+        kept.RemoveAll(posting => posting.Link.Trim().Length > 0 && rejected.Holds(posting.Link) is not null);
+        dropped.Add(new Dropped($"{names.Count} postings", $"off the list before the gates: the jobs lane rejected them by judgment ({RejectedPostings.Path}): {string.Join("; ", names)}"));
+        return kept;
     }
 
     /// <summary>

@@ -35,7 +35,8 @@ public static class EmailLegRun
             lines.Add($"EMAIL LEG: not run, the day's queues would not read: {failure.Message}");
             return;
         }
-        foreach (EmailLegStep step in EmailLeg.Plan(sends.Select(send => (send.Row, send.Missing.Count == 0)), blocks, start.Day))
+        var rejected = await ApplyPostings.RejectedAsync(share, start.Day, ct);
+        foreach (EmailLegStep step in EmailLeg.Plan(sends.Select(send => (send.Row, send.Missing.Count == 0)), blocks, start.Day, rejected))
         {
             if (step.Contact is not { } contact)
             {

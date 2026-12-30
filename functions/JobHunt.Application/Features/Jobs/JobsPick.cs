@@ -6,7 +6,8 @@ namespace JobHunt.Application.Features.Jobs;
 /// The night's picker (PROMPT-JOBHUNT-NIGHTLY-JOBS rung 3, D4), a command run in the 2 o'clock hour Central right before
 /// the jobs lane is started: every posting the 1 AM scan saw open on an employer's board, and every alert lead that
 /// passed the inbox pass's filter today or yesterday, held to JobsGates against the tracker's SQL copy, the do-not-
-/// apply list and BLACKLIST.md; a description is read only for a posting the other gates passed. An alert lead whose company and title
+/// apply list and BLACKLIST.md; a description is read only for a posting the other gates passed, or one they failed
+/// only as a Senior role with no band, whose text may print the band its board's pay fields left out (PostingBand). An alert lead whose company and title
 /// the scan read tonight is dropped for the posting, which is confirmed. The result is the candidates file, with its
 /// supply line first and every failure at its foot. The passed rows keep RULE 76's order (remote first, then
 /// confirmed, then freshness) with the senior third (SeniorMix) laid over it. With the postings tables not yet published it writes from the
@@ -34,9 +35,9 @@ public sealed class JobsPick(IMergeStore store, IJobsPostings postings, ITracker
         bool ready = await postings.ReadyAsync(ct);
         var feed = ready ? await postings.OpenAsync(now - Tonight, ct) : [];
         var first = feed.Select(f => (f.Key, Verdict: JobsGates.Judge(f.Candidate, master, list, today, blacklist))).ToList();
-        var texts = await postings.TextsAsync([.. first.Where(f => f.Verdict.Failed is null).Select(f => f.Key)], ct);
-        var feedVerdicts = first.Select(f => f.Verdict.Failed is null && texts.TryGetValue(f.Key, out var text)
-            ? JobsGates.Judge(f.Verdict.Candidate with { Text = text }, master, list, today, blacklist) : f.Verdict).ToList();
+        var texts = await postings.TextsAsync([.. first.Where(f => f.Verdict.Failed is null or JobsGates.SeniorNoBand).Select(f => f.Key)], ct);
+        var feedVerdicts = first.Select(f => f.Verdict.Failed is null or JobsGates.SeniorNoBand && texts.TryGetValue(f.Key, out var text)
+            ? JobsGates.Judge(JobsGates.WithText(f.Verdict.Candidate, text), master, list, today, blacklist) : f.Verdict).ToList();
 
         var alerts = new List<Candidate>();
         foreach (var day in new[] { today, today.AddDays(-1) })
