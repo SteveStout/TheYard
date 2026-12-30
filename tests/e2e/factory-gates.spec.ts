@@ -26,6 +26,7 @@ type Answer = {
     suites: { id: string; failed: number; carried: string | null }[] | null;
   }[];
   stops: { latest: { run: number; version: string; at: string; failed: string[] }[] };
+  review: { major: number };
 };
 
 /** The real answer, as the API gives it to every visitor. */
@@ -74,6 +75,12 @@ test('the Live tab leads with the headline, the gate line and its line, the nine
     );
     await expect(page.locator('[data-mock=gate-stopline]')).toContainText('Nothing shipped');
     await expect(page.locator('[data-mock=factory-lede]')).toContainText('Claude writes the code.');
+    // The three tabs are one pill on one line, on a phone beside Filter and sort.
+    const tabTops = await page
+      .locator('[data-mock=factory-tabs] a')
+      .evaluateAll((tabs) => tabs.map((tab) => Math.round(tab.getBoundingClientRect().top)));
+    expect(tabTops).toHaveLength(3);
+    expect(new Set(tabTops).size).toBe(1);
     const tops = await markTops(page);
     if (width === 1440) expect(new Set(tops).size).toBe(1);
     else expect(new Set(tops).size).toBe(9);
@@ -201,6 +208,10 @@ test('the Gates tab draws every gate, a square a release, the charts, the fiftee
     await expect(page.locator('[data-mock=gates-stopped]')).toHaveCount(6);
     await expect(page.locator('[data-mock=gates-crchart]')).toContainText('rate limited');
     await expect(page.locator('[data-mock=gates-row]').first()).toContainText('No reading');
+    // CodeRabbit's row carries its totals so far, read from the review counts.
+    await expect(
+      page.locator('[data-mock=gates-row]').filter({ hasText: 'CodeRabbit' })
+    ).toContainText(`So far: ${real.review.major.toLocaleString('en-US')} major`);
     // One column: every section shares the page's left and right edge.
     const sides = await edges(page, [
       'gates-figures',

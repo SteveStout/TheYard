@@ -21,6 +21,7 @@
 
 .filterButton {
   display: none;
+  white-space: nowrap;
   padding: 10px var(--space-4);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);

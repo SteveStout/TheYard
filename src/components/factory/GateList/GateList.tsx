@@ -49,7 +49,11 @@ export function GateList({
               </span>
               <div className={styles.what}>
                 <b>{gate.name}</b>
-                <p>{gate.checks}</p>
+                <p>
+                  {gate.checks}
+                  {gate.reading === 'review' &&
+                    ` So far: ${numberOf(answer.review.major)} major, ${numberOf(answer.review.minor)} minor, ${numberOf(answer.review.trivial)} trivial.`}
+                </p>
               </div>
               <div className={styles.stops}>
                 <b data-red={stops.red}>{stops.count}</b> <small>{stops.words}</small>
