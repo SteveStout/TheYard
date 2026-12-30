@@ -63,6 +63,7 @@ readers=(
 #   ActivityTests: the address /og.png as a string
 #   AuthorPageTests: test-results.json only as a link's text
 #   ChangelogQualityTests: plants its own quality history in a throwaway folder
+#   CiSignedProofTests: ci.yml's and gate.yml's text, and the record's path in the job's subject line
 #   CloudReadersTests: the address /og.png as a string
 #   CloudThresholdTests: the address /og.png as a string
 #   DiagramPageTests: test-results.json only as a link's text
