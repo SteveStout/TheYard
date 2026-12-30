@@ -3,8 +3,10 @@
  *            own), the address's own parts of the page (?tab=history, ?lane=<key>, ?window=30d), and the one read.
  * Does not:  Word anything (factoryWords.ts does), filter the cards (factoryFilter.ts does), poll (useFactory.ts does)
  *            or decide what is listed: the server does, and a lane nobody marked public is only ever a count.
- * Used by:   factoryWords.ts, factoryFilter.ts, useFactory.ts, FactoryPage, FactoryLive, FactoryHistory, FactoryLane,
- *            FactoryCard, FactoryBand, FactoryStrip, loaders.ts.
+ *            Whether the reading is fresh, judged on the server's clock (its as_of, plus the time since the answer arrived),
+ *            never the visitor's, and whether a lane building this site is at work for the In progress tag.
+ * Used by:   factoryWords.ts, factoryFilter.ts, useFactory.ts, useFactoryBusy.ts, FactoryPage, FactoryLive,
+ *            FactoryHistory, FactoryLane, FactoryCard, FactoryBand, FactoryStrip, loaders.ts.
  */
 
 import { counted } from './working';
@@ -41,6 +43,17 @@ export type FactoryEntry = {
   steps: number | null;
   attempt: number;
   failed: string[];
+  /** On a lane's page, every version the lane shipped, newest first; empty on a card. */
+  versions?: FactoryVersion[];
+};
+
+/** One version on a lane's page, under its own listed title. */
+export type FactoryVersion = {
+  version: string;
+  commit: string | null;
+  title: string;
+  note: string | null;
+  landed_at: string | null;
 };
 
 /** One line on a day of the history: a listed version, or a stopped run of a public lane. */
@@ -78,10 +91,63 @@ export type FactoryView = {
   unlisted_today: number;
   days: FactoryDay[];
   last_listed: FactoryEntry | null;
+  /** The lanes building this site at work at the last reading, public or private; 0 when the server is quiet. */
+  theyard_running?: number;
 };
 
-/** The answer: the reading, and the lane a ?lane= address names (null when it names none, or one nobody listed). */
-export type FactoryAnswer = { view: FactoryView; lane: FactoryEntry | null };
+/**
+ * The answer: the reading, and the lane a ?lane= address names (null when it names none, or one nobody listed), and
+ * when it arrived by this browser's clock, so its age is counted from then and never from the visitor's wall clock.
+ */
+export type FactoryAnswer = { view: FactoryView; lane: FactoryEntry | null; received_ms?: number };
+
+/** No reading for this long and the server is quiet. */
+export const QUIET_MS = 3 * 60_000;
+
+/**
+ * The server's clock now, and whether its reading is quiet: as_of plus the time since the answer arrived, and the
+ * reading's age on that clock. A visitor whose clock runs fast or slow sees the same as everybody.
+ * @param answer the answer, with when it arrived
+ * @param nowMs this browser's clock now
+ */
+export function factoryClock(
+  answer: FactoryAnswer,
+  nowMs: number
+): { serverNow: number; quiet: boolean } {
+  const view = answer.view;
+  const serverNow = Date.parse(view.as_of) + Math.max(0, nowMs - (answer.received_ms ?? nowMs));
+  const quiet =
+    view.quiet || view.reading_at === null || serverNow - Date.parse(view.reading_at) > QUIET_MS;
+  return { serverNow, quiet };
+}
+
+/**
+ * Whether the In progress tag shows: a lane building this site is at work, public or private, and the reading is
+ * under three minutes old. Never for a missing answer, and never for the box's media or job-hunt work, which the
+ * server does not count.
+ * @param answer the newest answer, or null when there is none or the last read failed
+ * @param nowMs this browser's clock now
+ */
+export function factoryBusy(answer: FactoryAnswer | null, nowMs: number): boolean {
+  if (answer === null) return false;
+  return (answer.view.theyard_running ?? 0) > 0 && !factoryClock(answer, nowMs).quiet;
+}
+
+/**
+ * How long until the reading turns three minutes old on the server's clock, so a tag goes out on time; 0 once it is.
+ * @param answer the answer, with when it arrived
+ * @param nowMs this browser's clock now
+ */
+export function factoryStaleIn(answer: FactoryAnswer, nowMs: number): number {
+  const { serverNow } = factoryClock(answer, nowMs);
+  const at = answer.view.reading_at;
+  return at === null ? 0 : Math.max(0, Date.parse(at) + QUIET_MS - serverNow);
+}
+
+/** The lanes building this site at work that the page lists no title for: the count less the listed lanes running. */
+export function unlistedAtWork(view: FactoryView): number {
+  return Math.max(0, (view.theyard_running ?? 0) - view.running.length);
+}
 
 /** The history's three windows, as the address and the API name them. */
 export const FACTORY_WINDOWS = ['7d', '30d', 'all'] as const;
@@ -164,7 +230,8 @@ export async function readFactory(
     const response = await counted(() => fetch(factoryUrl(place), { signal, cache: 'no-store' }), {
       background: true,
     });
-    return response.ok ? factoryAnswerFrom(await response.json()) : null;
+    const answer = response.ok ? factoryAnswerFrom(await response.json()) : null;
+    return answer === null ? null : { ...answer, received_ms: Date.now() };
   } catch {
     return null;
   }

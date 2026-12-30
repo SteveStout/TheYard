@@ -8,7 +8,7 @@
  * Used by:   FactoryLive.
  */
 import type { MouseEvent } from 'react';
-import type { FactoryEntry, FactoryView } from '../../../lib/factory';
+import { unlistedAtWork, type FactoryEntry, type FactoryView } from '../../../lib/factory';
 import { artOf, bandLine, clockOf, stagesOf, stateWords } from '../../../lib/factoryWords';
 import { FactoryBadge } from '../FactoryBadge';
 import { FactoryMedia } from '../FactoryMedia';
@@ -76,9 +76,11 @@ function Running({
   );
 }
 
-/** When nothing listed is building: what shipped last, and how many unlisted lanes are at work. */
+/** When nothing listed is building: what shipped last, and how many unlisted lanes building this site are at work. */
 function Idle({ view }: { view: FactoryView }) {
   const last = view.last_listed;
+  // The same count the In progress tag reads: lanes building this site, never the box's media or job-hunt work.
+  const unlisted = unlistedAtWork(view);
   return (
     <div className={`op-glass op-inset ${styles.band}`}>
       <FactoryMedia kind={last ? artOf(last.area) : 'head'} chip={null} fit="meet" size="band" />
@@ -89,8 +91,8 @@ function Idle({ view }: { view: FactoryView }) {
           {last?.version && last.landed_at
             ? `Last shipped ${last.version}, ${last.title}, at ${clockOf(last.landed_at)}.`
             : 'Every version still passes the full test suite before it ships.'}
-          {view.private_running > 0 &&
-            ` ${view.private_running} unlisted ${view.private_running === 1 ? 'lane is' : 'lanes are'} at work.`}
+          {unlisted > 0 &&
+            ` ${unlisted} unlisted ${unlisted === 1 ? 'lane is' : 'lanes are'} at work.`}
         </p>
       </div>
     </div>

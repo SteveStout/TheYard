@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FactoryEntry } from './factory';
-import { filterFactory, NO_FACTORY_FILTER } from './factoryFilter';
+import { emptyLine, filterFactory, NO_FACTORY_FILTER } from './factoryFilter';
 
 const entry = (key: string, over: Partial<FactoryEntry>): FactoryEntry => ({
   key,
@@ -44,8 +44,20 @@ const running = [
 const keys = (list: FactoryEntry[]) => list.map((each) => each.key);
 
 describe('the Live tab filter', () => {
-  it('lists the shipped versions newest first, leaving a running lane to the band', () => {
-    expect(keys(filterFactory(cards, running, NO_FACTORY_FILTER))).toEqual(['2', '1', '3']);
+  it('lists every status under Any status, a running lane with the shipped versions, newest first', () => {
+    expect(keys(filterFactory(cards, running, NO_FACTORY_FILTER))).toEqual(['9', '2', '1', '3']);
+    expect(keys(filterFactory(cards, running, { ...NO_FACTORY_FILTER, status: 'live' }))).toEqual([
+      '2',
+      '1',
+      '3',
+    ]);
+  });
+
+  it('says why Stopped by the gate is empty, and where stopped runs are counted', () => {
+    expect(emptyLine({ ...NO_FACTORY_FILTER, status: 'stopped' })).toBe(
+      'No listed lane is stopped right now. Stopped runs are counted in History.'
+    );
+    expect(emptyLine(NO_FACTORY_FILTER)).toBe('No listed version matches these filters.');
   });
 
   it('lists a running lane as a card only when Building is chosen', () => {
@@ -77,15 +89,18 @@ describe('the Live tab filter', () => {
       '3',
       '1',
       '2',
+      '9',
     ]);
     expect(keys(filterFactory(cards, running, { ...NO_FACTORY_FILTER, sort: 'tests' }))).toEqual([
       '2',
       '3',
       '1',
+      '9',
     ]);
     expect(keys(filterFactory(cards, running, { ...NO_FACTORY_FILTER, sort: 'fast' }))).toEqual([
       '1',
       '2',
+      '9',
       '3',
     ]);
   });

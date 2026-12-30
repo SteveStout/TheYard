@@ -60,6 +60,7 @@ type Reading = {
   quiet?: boolean;
   readingAt?: string | null;
   privateRunning?: number;
+  theyardRunning?: number;
   lane?: Entry | null;
 };
 
@@ -69,6 +70,7 @@ function answer({
   quiet = false,
   readingAt = at(0),
   privateRunning = 0,
+  theyardRunning = 0,
   lane: found = null,
 }: Reading) {
   return {
@@ -78,6 +80,7 @@ function answer({
       reading_at: readingAt,
       quiet,
       private_running: privateRunning,
+      theyard_running: theyardRunning,
       running,
       figures: { today: cards.length, week: cards.length, tests: 7001, stopped: 0 },
       cards,
@@ -113,7 +116,8 @@ test.beforeEach(async ({ page }) => {
 test('with nothing listed building, the band is idle and names the last version and the unlisted lanes', async ({
   page,
 }) => {
-  await serve(page, { privateRunning: 2 });
+  // The count is the lanes building this site; the box's other work is never a factory lane.
+  await serve(page, { privateRunning: 9, theyardRunning: 2 });
   await openTheYard(page, '/?view=factory');
   const band = page.locator('[data-mock=factory-band]');
   await expect(band).toContainText('Idle');
@@ -128,7 +132,7 @@ test('with nothing listed building, the band is idle and names the last version 
 });
 
 test('with one unlisted lane at work, the idle band says one lane is', async ({ page }) => {
-  await serve(page, { privateRunning: 1 });
+  await serve(page, { privateRunning: 4, theyardRunning: 1 });
   await openTheYard(page, '/?view=factory');
   await expect(page.locator('[data-mock=factory-band]')).toContainText(
     '1 unlisted lane is at work.'

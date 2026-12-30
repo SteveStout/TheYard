@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { factoryAnswerFrom, factoryUrl, placeOf, queryOf } from './factory';
+import {
+  factoryAnswerFrom,
+  factoryBusy,
+  factoryClock,
+  factoryStaleIn,
+  factoryUrl,
+  placeOf,
+  queryOf,
+  unlistedAtWork,
+  type FactoryAnswer,
+  type FactoryView,
+} from './factory';
 import { pageQueryFrom, readFirstAddress } from '../app/firstAddress';
 
 describe('the factory address', () => {
@@ -44,5 +55,59 @@ describe('the factory address', () => {
     expect(factoryAnswerFrom({ view: { cards: [] } })).toBeNull();
     const whole = { view: { cards: [], running: [], days: [], figures: {} }, lane: null };
     expect(factoryAnswerFrom(whole)).toBe(whole);
+  });
+});
+
+/** An answer the server built at 21:00:00 UTC from a reading taken 40 seconds before, received at `received`. */
+const answer = (over: Partial<FactoryView>, received: number): FactoryAnswer => ({
+  view: {
+    window: '7d',
+    as_of: '2026-12-29T21:00:00Z',
+    reading_at: '2026-12-29T20:59:20Z',
+    quiet: false,
+    private_running: 0,
+    running: [],
+    figures: { today: 0, week: 0, tests: null, stopped: 0 },
+    cards: [],
+    versions: 0,
+    unlisted_today: 0,
+    days: [],
+    last_listed: null,
+    theyard_running: 1,
+    ...over,
+  },
+  lane: null,
+  received_ms: received,
+});
+
+describe('the factory clock and the In progress tag', () => {
+  // The visitor's clock runs four minutes fast: it read the answer at what it calls 21:04:00.
+  const fast = Date.parse('2026-12-29T21:04:00Z');
+
+  it('judges freshness from the server, never from a visitor whose clock is four minutes fast', () => {
+    const read = answer({}, fast);
+    expect(factoryClock(read, fast)).toEqual({
+      serverNow: Date.parse('2026-12-29T21:00:00Z'),
+      quiet: false,
+    });
+    expect(factoryClock(read, fast + 90_000).serverNow).toBe(Date.parse('2026-12-29T21:01:30Z'));
+    expect(factoryClock(read, fast + 141_000).quiet).toBe(true);
+    expect(factoryStaleIn(read, fast)).toBe(140_000);
+    expect(factoryStaleIn(read, fast + 200_000)).toBe(0);
+  });
+
+  it('shows the tag only while a lane building this site is at work and the reading is under three minutes old', () => {
+    expect(factoryBusy(answer({}, fast), fast)).toBe(true);
+    expect(factoryBusy(answer({ theyard_running: 0, private_running: 2 }, fast), fast)).toBe(false);
+    expect(factoryBusy(answer({ theyard_running: undefined }, fast), fast)).toBe(false);
+    expect(factoryBusy(answer({ reading_at: '2026-12-29T20:56:59Z' }, fast), fast)).toBe(false);
+    expect(factoryBusy(answer({ quiet: true }, fast), fast)).toBe(false);
+    expect(factoryBusy(answer({}, fast), fast + 200_000)).toBe(false);
+    expect(factoryBusy(null, fast)).toBe(false);
+  });
+
+  it('counts the unlisted site lanes at work from the same count', () => {
+    expect(unlistedAtWork(answer({ theyard_running: 3, private_running: 9 }, fast).view)).toBe(3);
+    expect(unlistedAtWork(answer({ theyard_running: 0, private_running: 9 }, fast).view)).toBe(0);
   });
 });

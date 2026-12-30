@@ -1,0 +1,80 @@
+/**
+ * Does:      Styles the In progress tag: the live dot with the vehicle page's pulse, stilled for a reader who asked for
+ *            less motion; on the dark strip in the live green made for it, kept hidden but in place while nothing is at
+ *            work; in a rail row as a small green pill at the row's end, as NEW POST is gold; and on a collapsed rail
+ *            as a dot on the icon's corner that takes no room.
+ * Does not:  Lay out the strip or the row (FactoryStrip.module.css and SideNav.module.css do).
+ * Used by:   FactoryBusy.tsx.
+ */
+.tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-live);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.strip {
+  margin-left: auto;
+  color: var(--color-live-on-dark);
+}
+
+.strip .dot {
+  background: var(--color-live-on-dark);
+}
+
+.strip[data-on='false'] {
+  visibility: hidden;
+}
+
+.row {
+  padding: 3px var(--space-2);
+  border: 1px solid var(--color-live);
+  border-radius: var(--radius-full);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.corner {
+  position: relative;
+  flex: none;
+  width: 0;
+  height: 0;
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.corner .dot {
+  position: absolute;
+  top: -14px;
+  left: -5px;
+  box-shadow: 0 0 0 2px var(--color-sheet-bg);
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: var(--opacity-pulse);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}
