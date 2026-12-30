@@ -167,6 +167,104 @@ public sealed class ReconnectTests
         Assert.DoesNotContain(ReconnectFile.Parse(NetworkPool), person => person.Person == "Sal Staff");
     }
 
+    // The peers: staff engineers and architects among his connections get the same note, after the engineering leaders,
+    // inside the same three, one a company, while SWITCHES.md also says "reconnect-peers: on".
+    private const string PeersOn = NetworkOn + "\nreconnect-peers: on\n";
+
+    private const string PeerPool = NetworkPool
+        + "Pat Quill\thttps://www.linkedin.com/in/pat-quill/\tStaff Software Engineer\tQuill\t1st-degree Staff Software Engineer (network search: staff software engineer)\tnetwork\t2026-12-31\teligible\t\t\t4\t2026-12-31\tnetwork\n"
+        + "Ari Arch\thttps://www.linkedin.com/in/ari-arch/\tSolutions Architect\tAlpine\t1st-degree Solutions Architect (network search: solutions architect)\tnetwork\t2026-12-31\teligible\t\t\t4\t2026-12-31\tnetwork\n";
+
+    private static Morning Peers(string? switches, string pool = PeerPool, string extraTracker = "")
+    {
+        Morning morning = Seeded(switches);
+        morning.Share.Files["Job_Hunt_Tracker.csv"] += extraTracker;
+        morning.Share.Files[ReconnectFile.Path] = pool;
+        return morning;
+    }
+
+    [Fact]
+    public async Task Peers_go_after_the_network_leaders_inside_the_shared_three_and_one_a_company()
+    {
+        Worklist list = await BuildAsync(Peers(PeersOn, PeerPool.Replace("Dee Date\t", "Dee Gone\t", StringComparison.Ordinal).Replace("\teligible\t\t\t2\t2026-12-10\tcompany", "\tout\tx\t\t2\t2026-12-10\tcompany", StringComparison.Ordinal)), Friday);
+
+        var reconnects = list.Rows.Where(row => row.Pair == ReconnectFile.Mark).ToList();
+        Assert.Equal(["Em Quill", "Nia North", "Ari Arch"], reconnects.Select(row => row.Person));
+        Assert.StartsWith("nightly/reconnect-candidates.tsv, reconnect network: Solutions Architect at Alpine", reconnects[2].Source, StringComparison.Ordinal);
+        Assert.DoesNotContain(list.Rows, row => row.Person is "Pat Quill" or "Sal Staff" or "Cy Quill");
+    }
+
+    [Fact]
+    public async Task A_peer_fills_the_room_the_leaders_leave_and_the_list_sources_still_go_first()
+    {
+        Worklist list = await BuildAsync(Peers(PeersOn), Friday);
+
+        Assert.Equal(["Dee Date", "Em Quill", "Nia North"], list.Rows.Where(row => row.Pair == ReconnectFile.Mark).Select(row => row.Person));
+        string leadersGone = PeerPool.Replace("\tVP Engineering\tNorthwind Traders", "\tVP Engineering\tFabrikam", StringComparison.Ordinal);
+        Worklist fewer = await BuildAsync(Peers(PeersOn, leadersGone), Friday);
+        Assert.Equal(["Dee Date", "Em Quill", "Ari Arch"], fewer.Rows.Where(row => row.Pair == ReconnectFile.Mark).Select(row => row.Person));
+    }
+
+    [Theory]
+    [InlineData(NetworkOn)]
+    [InlineData(NetworkOn + "\nreconnect-peers: off\n")]
+    public async Task Without_reconnect_peers_on_the_peers_stay_home_and_the_leaders_still_go(string switches)
+    {
+        string leadersGone = PeerPool.Replace("\tVP Engineering\tNorthwind Traders", "\tVP Engineering\tFabrikam", StringComparison.Ordinal);
+        Worklist list = await BuildAsync(Peers(switches, leadersGone), Friday);
+
+        Assert.Equal(["Dee Date", "Em Quill"], list.Rows.Where(row => row.Pair == ReconnectFile.Mark).Select(row => row.Person));
+        Assert.False(ReconnectFile.PeersOn(switches));
+        Assert.True(ReconnectFile.PeersOn(PeersOn));
+    }
+
+    [Theory]
+    [InlineData("# SWITCHES\n\nreconnect: on\n\nreconnect-network: off\n\nreconnect-peers: on\n")]
+    [InlineData("# SWITCHES\n\nreconnect: off\n\nreconnect-network: on\n\nreconnect-peers: on\n")]
+    public async Task Reconnect_network_off_or_reconnect_off_stops_the_peers_too(string switches)
+    {
+        Worklist list = await BuildAsync(Peers(switches), Friday);
+
+        Assert.DoesNotContain(list.Rows, row => row.Person is "Sal Staff" or "Pat Quill" or "Ari Arch");
+        Assert.False(ReconnectFile.PeersOn(switches));
+        Assert.Contains(await BuildAsync(Peers(PeersOn), Friday) is { } on ? on.Rows : [], row => row.Person == "Dee Date");
+        Assert.True(ReconnectFile.PeersOn(PeersOn), "the same pool with every switch on reads the peers");
+    }
+
+    [Fact]
+    public async Task The_peer_note_is_the_approved_text_word_for_word()
+    {
+        string only = NetworkPool.Split('\n')[0] + "\n" + string.Join(string.Empty, PeerPool.Split('\n').Where(line => line.StartsWith("Ari Arch\t", StringComparison.Ordinal)).Select(line => line + "\n"));
+        Worklist list = await BuildAsync(Peers(PeersOn, only), Friday);
+        WorkRow ari = Assert.Single(list.Rows, row => row.Pair == ReconnectFile.Mark);
+
+        Assert.Equal("Ari Arch", ari.Person);
+        Assert.Equal("Ari,\n\nGood to reconnect.\n\nI build with AI and gate it so quality never slides. You can check my work in two minutes:\n\n"
+            + $"https://theyard.stevenstout.biz/?view=review&r={ari.Code}\n\n"
+            + "I am a Lead / Staff .NET Engineer; I consolidated four apps onto one .NET platform on Azure and cut release cycle time 50%.\n\n"
+            + "What is the biggest problem your team is stuck on right now that nobody has been hired to fix yet?\n\nThanks,\nSteve\n", list.Texts[ari.Row]);
+        Assert.Contains(ReconnectFile.Parse(PeerPool, peers: true), person => person.Person == "Ari Arch");
+        Assert.DoesNotContain(ReconnectFile.Parse(PeerPool), person => person.Person == "Ari Arch");
+    }
+
+    private const string FormerPool = "Person\tProfile\tTitle\tCompany\tWhy\tSource\tFirstSeen\tStatus\tOutWhy\tRole\tRank\tSearched\tVia\n"
+        + "Andy Gauge\thttps://www.linkedin.com/in/andy-gauge/\tSenior Engineering Manager\tHunter Engineering\t1st-degree Senior Engineering Manager (network search: research1229 connections)\tnetwork\t2026-12-29\teligible\t\t\t1\t2026-12-29\tnetwork\n"
+        + "Stu Store\thttps://www.linkedin.com/in/stu-store/\tDirector of Engineering\tStoree Construction\tx\tnetwork\t2026-12-29\teligible\t\t\t1\t2026-12-29\tnetwork\n"
+        + "Liv Live\thttps://www.linkedin.com/in/liv-live/\tStaff Software Engineer\tLiveco\tx\tnetwork\t2026-12-31\teligible\t\t\t4\t2026-12-31\tnetwork\n";
+
+    [Fact]
+    public async Task A_Hunter_Engineering_connection_reaches_the_list_and_Storee_and_a_live_process_are_still_passed_over_by_name()
+    {
+        // 12/30: the only eligible person, at Hunter Engineering, read eligible and the 06:00 run said "Nothing on the worklist": the messages gate
+        // refused him as a former employer, and the reconnect source passed him over without a word. THE ANSWERS 3 allows Hunter Engineering.
+        Worklist list = await BuildAsync(Peers(PeersOn, FormerPool, "9400,Ira Interviewer,Liveco,Interview,12/8/2026,,\"Video interview, round 1.\"\n"), Friday);
+
+        WorkRow andy = Assert.Single(list.Rows, row => row.Pair == ReconnectFile.Mark);
+        Assert.Equal(("Andy Gauge", "Hunter Engineering"), (andy.Person, andy.Company));
+        Assert.Contains(list.Dropped, d => d.What == "Stu Store, Storee Construction" && d.Reason == "reconnect passed over: former employer: Storee Construction");
+        Assert.Contains(list.Dropped, d => d.What == "Liv Live, Liveco" && d.Reason == "reconnect passed over: live process at the company");
+    }
+
     [Fact]
     public void Only_eligible_rows_with_a_profile_are_read()
     {

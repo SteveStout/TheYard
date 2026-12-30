@@ -94,8 +94,9 @@ public sealed partial class PersonGate
     /// <summary>Why this person may not get a message, or null.</summary>
     /// <param name="person">The person.</param>
     /// <param name="company">The company.</param>
-    public string? Message(string person, string company) =>
-        Outreach(person, company) ?? (Touched(person, TrackerKinds.IsMessage) ? "Rule 25: already messaged" : null);
+    /// <param name="formerAllowed">Former employers' resume names this message may reach (the reconnect note's); every other gate still runs.</param>
+    public string? Message(string person, string company, IReadOnlyCollection<string>? formerAllowed = null) =>
+        Outreach(person, company, formerAllowed) ?? (Touched(person, TrackerKinds.IsMessage) ? "Rule 25: already messaged" : null);
 
     /// <summary>
     /// Why the campaign's Day 7 follow-up may not go, or null: the company gates every message has, or the person wrote in.
@@ -144,7 +145,7 @@ public sealed partial class PersonGate
     /// <param name="role">The role's title, for an application row that holds no link.</param>
     public string? Apply(string company, string link, string role)
     {
-        string? employer = Blacklisted(string.Empty, company, link) ?? Employer(company);
+        string? employer = Blacklisted(string.Empty, company, link) ?? Employer(company, []);
         if (employer is not null)
         {
             return employer;
@@ -172,9 +173,9 @@ public sealed partial class PersonGate
     public string CompanyOf(string person) =>
         rows.Where(row => row.Length >= 7 && TrackerKinds.IsLinkedIn(row) && Name(row[1]) == Name(person)).Select(row => row[2].Trim()).LastOrDefault() ?? string.Empty;
 
-    private string? Outreach(string person, string company)
+    private string? Outreach(string person, string company, IReadOnlyCollection<string>? formerAllowed = null)
     {
-        if ((Blacklisted(person, company) ?? Employer(company)) is { } employer)
+        if ((Blacklisted(person, company) ?? Employer(company, formerAllowed ?? [])) is { } employer)
         {
             return employer;
         }
@@ -185,7 +186,7 @@ public sealed partial class PersonGate
         return LiveProcess(company) ? "live process at the company" : null;
     }
 
-    private string? Employer(string company)
+    private string? Employer(string company, IReadOnlyCollection<string> formerAllowed)
     {
         if (blocks.Any(block => ApplicationCap.Same(block, company)))
         {
@@ -195,7 +196,7 @@ public sealed partial class PersonGate
         {
             return "agency-submitted";
         }
-        return FormerEmployers.Of(company, null) is { } former ? $"former employer: {former.Name}" : null;
+        return FormerEmployers.Of(company, null) is { } former && !formerAllowed.Contains(former.Name, StringComparer.Ordinal) ? $"former employer: {former.Name}" : null;
     }
 
     private bool LiveProcess(string company) =>
