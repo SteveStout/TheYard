@@ -78,6 +78,31 @@ public class DockerBuildInputsTests
     // #endregion inputs
 
     /// <summary>
+    /// The page render image (render/Dockerfile) builds the same src with its own COPY lines, so every data file a
+    /// file under src imports has to reach that stage too: data/gates.json reached the site's image and not this one,
+    /// and the render deploy failed at its build with "Could not resolve '../../data/gates.json'" while every gate was green.
+    /// </summary>
+    [Fact]
+    public void Every_data_file_src_imports_is_copied_into_the_render_image()
+    {
+        string root = Repo.Root();
+        string dockerfile = File.ReadAllText(Path.Combine(root, "render", "Dockerfile"));
+        int end = dockerfile.IndexOf("RUN npx vite build", StringComparison.Ordinal);
+        Assert.True(end > 0, "render/Dockerfile should build the pages with vite");
+        string stage = dockerfile[..end];
+
+        var imported = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.ts*", SearchOption.AllDirectories)
+            .Where(file => !file.Contains(".test.", StringComparison.Ordinal))
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"from\s+['""](?:\.\./)+(data/[^'""]+\.json)['""]").Select(match => match.Groups[1].Value))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var missing = imported.Where(input => !Regex.IsMatch(stage, $@"^COPY\s+(?:[^\s]+\s+)*{Regex.Escape(input)}[\s/]", RegexOptions.Multiline)).ToArray();
+
+        Assert.NotEmpty(imported);
+        Assert.True(missing.Length == 0, "src imports these and render/Dockerfile's build stage never copies them, so the render deploy fails at its build: " + string.Join(", ", missing));
+    }
+
+    /// <summary>
     /// What the API reads from the repository when it serves a page has to be in the runtime image too: the
     /// Quality page names the job hunt Function's test classes from their folder (QualityCounts.cs), and without
     /// it every Function rule would be counted from the site's same-named tests on the live site alone.
