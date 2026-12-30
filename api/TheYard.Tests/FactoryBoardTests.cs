@@ -109,12 +109,12 @@ public sealed class FactoryBoardTests
     {
         var shipped = Lane("cccccc", "Docs search", FactoryRules.Live, version: "1.0.5.23");
         var input = Input(lanes: [shipped]);
-        var byKey = FactoryBoard.Lane(input, "cccccc")!;
+        var byKey = FactoryBoard.Lane(input, "cccccc", Now)!;
         Assert.Equal(("1.0.5.23", FactoryRules.Live, "Claude Opus 5.5", 8417), (byKey.Version, byKey.State, byKey.Model, byKey.Tests));
         Assert.Equal("cccccc", FactoryBoard.Build(input, "7d", Now).Cards.Single(card => card.Version == "1.0.5.23").Key);
-        Assert.Equal("A route under budget", FactoryBoard.Lane(input, "1.0.5.22")!.Title);
-        Assert.Null(FactoryBoard.Lane(input, "1.0.5.21"));
-        Assert.Null(FactoryBoard.Lane(input, "example1230"));
+        Assert.Equal("A route under budget", FactoryBoard.Lane(input, "1.0.5.22", Now)!.Title);
+        Assert.Null(FactoryBoard.Lane(input, "1.0.5.21", Now));
+        Assert.Null(FactoryBoard.Lane(input, "example1230", Now));
     }
 
     [Fact]

@@ -19,10 +19,11 @@ public static class FactoryEndpoints
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) },
     };
 
-    /// <summary>A reading of the box as it is posted: the public lanes, at most fifty kept, and how many private lanes run.</summary>
+    /// <summary>A reading of the box as it is posted: the public lanes, at most fifty kept, how many private lanes run, and how many lanes building this site run.</summary>
     /// <param name="Lanes">The public lanes.</param>
     /// <param name="PrivateRunning">The private lanes running.</param>
-    public sealed record SnapshotWire(IReadOnlyList<FactoryLanePost>? Lanes, int PrivateRunning);
+    /// <param name="TheyardRunning">The lanes building this site running, public or private: a count and nothing else.</param>
+    public sealed record SnapshotWire(IReadOnlyList<FactoryLanePost>? Lanes, int PrivateRunning, int? TheyardRunning = null);
 
     /// <summary>Maps the two routes.</summary>
     /// <param name="app">The built host's routes.</param>
@@ -64,7 +65,7 @@ public static class FactoryEndpoints
         {
             return Results.Problem(detail: "The body is one factory reading as JSON: lanes and private_running.", statusCode: 400, title: "The reading could not be read");
         }
-        var kept = await keep.HandleAsync(new KeepFactoryReadingCommand(wire.Lanes ?? [], wire.PrivateRunning), cancellation);
+        var kept = await keep.HandleAsync(new KeepFactoryReadingCommand(wire.Lanes ?? [], wire.PrivateRunning, wire.TheyardRunning), cancellation);
         return Results.Json(kept, WireFormat);
     }
 

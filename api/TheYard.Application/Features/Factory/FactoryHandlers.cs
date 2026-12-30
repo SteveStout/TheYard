@@ -53,9 +53,11 @@ public sealed class FactoryKeeper(IFactoryLog log) : IFactoryReader
         try
         {
             await LoadAsync(reading.At, cancellation);
-            var changed = lanes.Where(lane => !_lanes.TryGetValue(lane.Key, out var kept) || !Same(kept, lane)).ToList();
+            // A version already kept is never replaced by null: the agent may not have asked the cop about it yet.
+            var merged = lanes.Select(lane => _lanes.TryGetValue(lane.Key, out var kept) ? FactoryRules.Merge(kept, lane) : lane).ToList();
+            var changed = merged.Where(lane => !_lanes.TryGetValue(lane.Key, out var kept) || !Same(kept, lane)).ToList();
             await log.KeepAsync(changed, reading, cancellation);
-            foreach (var lane in lanes)
+            foreach (var lane in merged)
             {
                 _lanes[lane.Key] = lane;
             }
@@ -72,7 +74,8 @@ public sealed class FactoryKeeper(IFactoryLog log) : IFactoryReader
     /// <param name="a">One copy.</param>
     /// <param name="b">The other.</param>
     public static bool Same(FactoryLane a, FactoryLane b) =>
-        a with { SeenAt = default, GateRuns = [] } == b with { SeenAt = default, GateRuns = [] } && a.GateRuns.SequenceEqual(b.GateRuns);
+        a with { SeenAt = default, GateRuns = [], Versions = null } == b with { SeenAt = default, GateRuns = [], Versions = null }
+        && a.GateRuns.SequenceEqual(b.GateRuns) && a.ShippedVersions().SequenceEqual(b.ShippedVersions());
 
     /// <summary>Reads the log back once.</summary>
     private async Task LoadAsync(DateTimeOffset now, CancellationToken cancellation)
@@ -117,16 +120,18 @@ public sealed class KeepFactoryReadingHandler(FactoryKeeper keeper, TimeProvider
             }
         }
         int over = Math.Max(0, command.Lanes.Count - FactoryRules.MostLanes);
-        var reading = new FactoryReading(now, Math.Clamp(command.PrivateRunning, 0, 999), [.. admitted.Where(lane => lane.Running).Select(lane => lane.Key)]);
+        var reading = new FactoryReading(now, Math.Clamp(command.PrivateRunning, 0, 999), [.. admitted.Where(lane => lane.Running).Select(lane => lane.Key)],
+            command.TheyardRunning is { } site ? Math.Clamp(site, 0, 999) : null);
         await keeper.KeepAsync(admitted, reading, cancellation);
         return new FactoryKept(now, admitted.Count, dropped.Count + over, dropped.FirstOrDefault());
     }
 }
 
-/// <summary>One reading of the box: its public lanes as posted, and how many private lanes were running.</summary>
+/// <summary>One reading of the box: its public lanes as posted, how many private lanes were running, and how many lanes building this site.</summary>
 /// <param name="Lanes">The public lanes.</param>
 /// <param name="PrivateRunning">The private lanes running.</param>
-public sealed record KeepFactoryReadingCommand(IReadOnlyList<FactoryLanePost> Lanes, int PrivateRunning);
+/// <param name="TheyardRunning">The lanes building this site running, public or private; null from an agent that does not count them.</param>
+public sealed record KeepFactoryReadingCommand(IReadOnlyList<FactoryLanePost> Lanes, int PrivateRunning, int? TheyardRunning = null);
 
 /// <summary>What became of a reading.</summary>
 /// <param name="At">The reading's time.</param>
@@ -150,7 +155,7 @@ public sealed class ReadFactoryHandler(IFactoryReader keeper, IFactoryLedger led
         var (reading, lanes) = await keeper.CurrentAsync(now, cancellation);
         var (ships, reds, seeds) = ledger.Read();
         var input = new FactoryInput(reading, lanes, ships, reds, seeds);
-        return new FactoryAnswer(FactoryBoard.Build(input, query.Window ?? "7d", now), query.Lane is null ? null : FactoryBoard.Lane(input, query.Lane));
+        return new FactoryAnswer(FactoryBoard.Build(input, query.Window ?? "7d", now), query.Lane is null ? null : FactoryBoard.Lane(input, query.Lane, now));
     }
 }
 
