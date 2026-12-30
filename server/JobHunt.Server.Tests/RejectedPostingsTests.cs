@@ -21,7 +21,8 @@ public sealed class RejectedPostingsTests
         Assert.NotNull(RejectedPostings.Parse(List((Url, "2026-12-30")), [Ready("2026-12-30")]).Holds(Url));
         Assert.NotNull(RejectedPostings.Parse(List((Url, "2026-12-28"), (Url, "2026-12-30")), [Ready("2026-12-29")]).Holds(Url));
         Assert.Null(RejectedPostings.Parse(List((Url, "2026-12-30")), [Ready("2026-12-31")]).Holds(Url));
-        Assert.Null(RejectedPostings.Parse(List((Url, "2026-12-30")), [Ready("2026-12-31") with { Source = "nightly/jobs-candidates-2026-12-31.tsv:4" }]).Holds("https://jobs.lever.co/other/1"));
+        Assert.NotNull(RejectedPostings.Parse(List((Url, "2026-12-30")), [Ready("2026-12-31") with { Source = "nightly/jobs-candidates-2026-12-31.tsv:4" }]).Holds(Url));
+        Assert.Null(RejectedPostings.Parse(List((Url, "2026-12-30")), []).Holds("https://jobs.lever.co/other/1"));
         Assert.Equal(0, RejectedPostings.Parse("url\tdate\n# a comment\nnot a row\n", []).Count);
     }
 
@@ -36,6 +37,19 @@ public sealed class RejectedPostingsTests
         Assert.Null(RejectedPostings.Parse(List((First, "2026-12-30")), []).Holds(Other));
         Assert.NotNull(RejectedPostings.Parse(List((First, "2026-12-30")), []).Holds(First));
         Assert.Equal([ApplySkips.Key(First)], ApplySkips.Closed($"{First}\t2026-12-26\tclosed: the posting redirected to the board\n", new DateOnly(2026, 12, 30)));
+    }
+
+    [Fact]
+    public void A_Greenhouse_rejection_holds_the_posting_on_every_form_of_its_address()
+    {
+        const string Embed = "https://job-boards.greenhouse.io/embed/job_app?for=exampleco&token=7432100";
+        var rejected = RejectedPostings.Parse(List((Embed, "2026-12-30")), []);
+        Assert.NotNull(rejected.Holds("https://job-boards.greenhouse.io/exampleco/jobs/7432100"));
+        Assert.NotNull(rejected.Holds("https://boards.greenhouse.io/exampleco/jobs/7432100?gh_src=x"));
+        Assert.NotNull(rejected.Holds("https://boards.greenhouse.io/embed/job_app?for=exampleco&token=7432100"));
+        Assert.Null(rejected.Holds("https://job-boards.greenhouse.io/exampleco/jobs/7432101"));
+        Assert.Null(rejected.Holds("https://job-boards.greenhouse.io/embed/job_app?for=otherco&token=7432100"));
+        Assert.Null(RejectedPostings.Parse(List((Embed, "2026-12-30")), [Ready("2026-12-31") with { Link = "https://boards.greenhouse.io/exampleco/jobs/7432100" }]).Holds(Embed));
     }
 
     [Fact]
@@ -57,6 +71,15 @@ public sealed class RejectedPostingsTests
     [InlineData("Austin onsite. arr:OTHER", WorkArrangement.Other)]
     [InlineData("Remote US.", null)]
     public void Each_token_reads_as_its_group(string notes, int? group) => Assert.Equal(group, PostingArrangement.Token(notes));
+
+    [Theory]
+    [InlineData("St. Louis hybrid, days unknown (posting).", WorkArrangement.StLouis)]
+    [InlineData("St. Louis hybrid, one day a week in office.", WorkArrangement.StLouis)]
+    [InlineData("St. Louis hybrid, 3 days a week in office.", WorkArrangement.Other)]
+    [InlineData("Clayton MO hybrid, days unknown.", WorkArrangement.StLouis)]
+    [InlineData("Hybrid in Chesterfield, two days a week.", WorkArrangement.Other)]
+    [InlineData("New York hybrid, days unknown.", WorkArrangement.Other)]
+    public void The_notes_read_St_Louis_area_hybrid_at_one_day_or_less_as_the_second_group(string notes, int group) => Assert.Equal(group, ApplyBoards.NotesArrangement(notes));
 
     [Theory]
     [InlineData("remote", 0)]
@@ -91,5 +114,7 @@ public sealed class RejectedPostingsTests
         Assert.Equal(["r1", "r2", "r3", "o1", "o2", "o3"], ApplyOrder.Order(rows, Group, _ => false, 3, 0));
         Assert.Equal(["r1", "r2", "r3", "o1", "o2", "o3"], ApplyOrder.Order(rows, Group, _ => false, 1, 2));
         Assert.Equal(["r1", "o1", "r2", "r3", "o2", "o3"], ApplyOrder.Order(rows, Group, _ => false, 2, 2));
+        Assert.Equal(["r1", "r2", "o1", "o2", "r3", "o3"], ApplyOrder.Order(rows, Group, _ => false, 4, 2));
+        Assert.Equal(["r1", "r2", "r3", "o1", "o2", "o3"], ApplyOrder.Order(rows, Group, _ => false, 5, 2));
     }
 }

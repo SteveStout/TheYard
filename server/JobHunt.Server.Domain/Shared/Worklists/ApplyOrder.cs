@@ -36,14 +36,15 @@ public static class ApplyOrder
     private static List<(T Row, bool Other)> Floor<T>(List<(T Row, bool Other)> list, int room, int kept)
     {
         int want = Math.Min(Math.Min(Math.Max(0, kept), Math.Max(0, room - 1)), list.Count(pair => pair.Other));
-        int move = want - list.Take(room).Count(pair => pair.Other);
-        if (move <= 0)
+        int start = list.FindIndex(pair => pair.Other);
+        if (want == 0 || start <= room - want)
         {
             return list;
         }
-        var moved = list.Select((pair, i) => (pair, i)).Skip(room).Where(item => item.pair.Other).Take(move).Select(item => item.i).ToHashSet();
-        var order = list.Where((_, i) => !moved.Contains(i)).ToList();
-        order.InsertRange(room - move, moved.Order().Select(i => list[i]));
+        var order = list.ToList();
+        var block = order.GetRange(start, want);
+        order.RemoveRange(start, want);
+        order.InsertRange(room - want, block);
         return order;
     }
 }

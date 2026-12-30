@@ -17,6 +17,13 @@ public sealed partial class JobsTests
     [InlineData("A $5 billion company with a $50,000 sign-on bonus.", null, null)]
     [InlineData("Contract at $60 - $80 per hour.", null, null)]
     [InlineData("No pay is published.", null, null)]
+    [InlineData("Base salary: $140,000 - $160,000 per year. Equity grant: $190,000 - $220,000 over four years.", 140_000, 160_000)]
+    [InlineData("Salary: $180,000 - $215,000 CAD per year.", null, null)]
+    [InlineData("Salary: CA$180,000 - CA$215,000 per year.", null, null)]
+    [InlineData("Salary: US$180,000 - US$215,000 per year.", 180_000, 215_000)]
+    [InlineData("Salary: $180,000.00 - $215,000.00 per year.", 180_000, 215_000)]
+    [InlineData("Salary: $180,000 - $2150000 per year.", null, null)]
+    [InlineData("Salary: $50,000 - $10,000,000,000 per year.", null, null)]
     public void A_posting_s_text_band_is_a_dollar_range_and_nothing_else(string text, int? low, int? top)
     {
         var band = PostingBand.FromText(text);

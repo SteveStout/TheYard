@@ -71,7 +71,7 @@ public sealed partial class WorklistBuilder
         {
             dropped.Add(new Dropped($"{posting.Company}, {posting.Role}", $"no link in the row ({posting.Source}), nothing to apply to"));
         }
-        var rejected = await ApplyPostings.RejectedAsync(share, postings, ct);
+        var rejected = reads.Role is null ? await ApplyPostings.RejectedAsync(share, postings, ct) : await ApplyPostings.RejectedAsync(share, reads.Day, ct);
         foreach (Posting posting in await ApplyPostings.Unskipped(share, reads, ApplyPostings.Unapplied(ApplyPostings.Unrejected(postings, rejected, dropped), reads.Gate, dropped), dropped, ct))
         {
             string what = $"{posting.Company}, {posting.Role}";
