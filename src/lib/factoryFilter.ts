@@ -2,6 +2,8 @@
  * Does:      The Live tab's one row of filters (ADR: The software factory is a page of its own): status, area, review,
  *            sort and a search on title and version, applied to the listed cards and the running lanes, newest first.
  * Does not:  Read the address (the filter is the visit's, not a link's) or decide what is listed (the server does).
+ *            Any status is every status: the running lanes beside the listed versions. An empty Stopped by the gate says
+ *            where stopped runs are counted.
  * Used by:   FactoryLive, FactoryFilters.
  */
 import type { FactoryEntry, FactoryReview } from './factory';
@@ -59,11 +61,11 @@ const whenOf = (entry: FactoryEntry) =>
 /** Whether one entry passes the filter. */
 function passes(entry: FactoryEntry, filter: FactoryFilter): boolean {
   const running = entry.state !== 'live' && entry.state !== 'ended';
-  if (filter.status === 'any' || filter.status === 'live') {
+  if (filter.status === 'live') {
     if (running) return false;
   } else if (filter.status === 'stopped') {
     if (entry.state !== 'stopped') return false;
-  } else if (!running || entry.state === 'stopped') return false;
+  } else if (filter.status === 'building' && (!running || entry.state === 'stopped')) return false;
   if (filter.area !== 'any' && entry.area !== filter.area) return false;
   if (filter.review !== 'any' && (entry.review ?? 'not_reviewed') !== filter.review) return false;
   const q = filter.q.trim().toLowerCase();
@@ -71,8 +73,19 @@ function passes(entry: FactoryEntry, filter: FactoryFilter): boolean {
 }
 
 /**
- * The cards the filter keeps, in its order. Any status shows the listed versions alone: a lane still running is in
- * the band, and is a card here only when Building or Stopped is chosen.
+ * The line under an empty grid: Stopped by the gate says no listed lane is stopped and that History counts the
+ * stopped runs; any other choice says nothing listed matches.
+ * @param filter the row's choices
+ */
+export function emptyLine(filter: FactoryFilter): string {
+  return filter.status === 'stopped'
+    ? 'No listed lane is stopped right now. Stopped runs are counted in History.'
+    : 'No listed version matches these filters.';
+}
+
+/**
+ * The cards the filter keeps, in its order. Any status keeps every status: the listed versions and the public lanes
+ * running now; Shipped keeps the versions alone, Building and Stopped the running lanes.
  * @param cards the listed versions in the window
  * @param running the public lanes running now
  * @param filter the row's choices

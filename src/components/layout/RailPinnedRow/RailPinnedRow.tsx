@@ -3,8 +3,11 @@
  * app opens, or a link out in a new tab when the caller hands it an address.
  * Its own file because the pinned rows draw from the site map, not from the
  * document sections, and read as current by view rather than by document.
+ * The Factory row carries the In progress tag while a lane building the site is at work: at its end, or on a
+ * collapsed rail as a dot on its icon with In progress in its name and tooltip.
  */
 import type { ReactNode } from 'react';
+import { BUSY_WORDS, FactoryBusy } from '../../shared/FactoryBusy';
 import { NavGlyph } from '../../shared/SheetIcons';
 import type { SiteAction } from '../../../lib/siteMap';
 import styles from '../SideNav/SideNav.module.css';
@@ -23,6 +26,7 @@ export function RailPinnedRow({
   onOpen,
   after,
   badge,
+  busy = false,
 }: {
   action: SiteAction;
   iconsOnly: boolean;
@@ -32,11 +36,16 @@ export function RailPinnedRow({
   onOpen: () => void;
   after: ReactNode;
   badge?: string | null;
+  /** The Factory row's In progress: a lane building the site is at work. */
+  busy?: boolean;
 }) {
+  const named = busy && iconsOnly ? `${label}, ${BUSY_WORDS}` : label;
   const inner = (
     <>
       <NavGlyph icon={action.icon} className={styles.icon} />
-      <span className={iconsOnly ? styles.srOnly : styles.label}>{label}</span>
+      {iconsOnly && <FactoryBusy busy={busy} kind="dot" />}
+      <span className={iconsOnly ? styles.srOnly : styles.label}>{named}</span>
+      {!iconsOnly && <FactoryBusy busy={busy} kind="row" />}
       {badge && !iconsOnly ? (
         <span className={styles.newBadge} data-testid="rail-new-post">
           {badge}
@@ -61,7 +70,7 @@ export function RailPinnedRow({
         className={styles.row}
         onClick={onOpen}
         aria-current={current ? 'page' : undefined}
-        title={iconsOnly ? label : undefined}
+        title={iconsOnly ? named : undefined}
       >
         {inner}
       </button>

@@ -3,7 +3,9 @@
  *            the factory, the title and its line, then the panel (its stage, a ring of the four stages, how long it
  *            has run or the version it shipped, its readings and Talk about a role) beside the content (the picture
  *            while it builds, or what changed with its before and after bars and the commit; then the stages), and
- *            the gate's card. The panel comes first on a phone. A key nobody listed is a page that says so.
+ *            the gate's card. The panel comes first on a phone. A key nobody listed is a page that says so. A lane that
+ *            shipped more than one version lists each, newest first, under its own title; a lane that ended shows how
+ *            long it ran, never a clock still running.
  * Does not:  Read the API (FactoryPage does), word anything (factoryWords.ts does), or link into the changelog.
  * Used by:   FactoryPage.
  */
@@ -82,6 +84,38 @@ function Changed({ entry }: { entry: FactoryEntry }) {
   );
 }
 
+/** Every version the lane shipped, newest first, each under its own listed title with its sentence and commit. */
+function Versions({ entry }: { entry: FactoryEntry }) {
+  const versions = entry.versions ?? [];
+  return (
+    <section
+      className={`op-glass ${styles.card}`}
+      aria-labelledby="lane-versions-title"
+      data-mock="lane-versions"
+    >
+      <h2 id="lane-versions-title" className={styles.cardTitle}>
+        {versions.length === 1
+          ? 'The version it shipped'
+          : `The ${versions.length} versions it shipped`}
+      </h2>
+      <ol className={styles.versions}>
+        {versions.map((shipped) => (
+          <li key={shipped.version}>
+            <b>{shipped.version}</b> {shipped.title}
+            {shipped.landed_at && <span> · {stampOf(shipped.landed_at)}</span>}
+            {shipped.note && <p>{shipped.note}</p>}
+            {shipped.commit && (
+              <a href={`${COMMITS}${shipped.commit}`} target="_blank" rel="noreferrer">
+                See the commit on GitHub →
+              </a>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function FactoryLane({
   entry,
   view,
@@ -98,6 +132,8 @@ export function FactoryLane({
   onBook: () => void;
 }) {
   const shipped = entry.state === 'live';
+  const ended = entry.state === 'ended';
+  const versions = entry.versions ?? [];
   const done = stagesDone(entry);
   const clockMs = quiet && view.reading_at ? Date.parse(view.reading_at) : now;
   const review = reviewBadge(entry.review);
@@ -175,16 +211,24 @@ export function FactoryLane({
                 label={`${done} of 4 stages done`}
               />
               <div className={bid.priceBlock}>
-                <span className={bid.priceLabel}>{shipped ? 'Version' : 'Running for'}</span>
+                <span className={bid.priceLabel}>
+                  {shipped ? 'Version' : ended ? 'Ran for' : 'Running for'}
+                </span>
                 <span className={bid.price}>
                   {shipped
                     ? entry.version
-                    : entry.started_at
-                      ? lengthOf(clockMs - Date.parse(entry.started_at))
-                      : stateWords(entry)}
+                    : ended
+                      ? entry.started_at && entry.finished_at
+                        ? lengthOf(Date.parse(entry.finished_at) - Date.parse(entry.started_at))
+                        : stateWords(entry)
+                      : entry.started_at
+                        ? lengthOf(clockMs - Date.parse(entry.started_at))
+                        : stateWords(entry)}
                 </span>
                 {shipped && <FactoryBadge tone="ok">Live</FactoryBadge>}
-                {quiet && !shipped && <FactoryBadge tone="no">No reading for 3 min</FactoryBadge>}
+                {quiet && !shipped && !ended && (
+                  <FactoryBadge tone="no">No reading for 3 min</FactoryBadge>
+                )}
               </div>
             </div>
             <Readout rows={rows} />
@@ -216,6 +260,7 @@ export function FactoryLane({
               />
             </section>
           )}
+          {versions.length > (shipped ? 1 : 0) && <Versions entry={entry} />}
           <FactoryStages stages={stagesOf(entry)} />
         </div>
       </div>

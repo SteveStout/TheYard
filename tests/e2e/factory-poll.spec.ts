@@ -4,9 +4,9 @@ import { openTheYard } from './app';
 // #region factory-poll
 /**
  * How the software factory page asks again (ADR: The software factory is a page of its own): every 30 seconds while
- * its tab is in view, never while it is hidden, once more as it comes back, and once only for the home strip. A
- * History row opens its lane, and the lane page fits a phone. The page's clock is Playwright's, so the 30 seconds pass
- * at once. Every name here is made up.
+ * its tab is in view, never while it is hidden, once more as it comes back, and once a minute for the home strip and
+ * the In progress tags together. A History row opens its lane, and the lane page fits a phone. The page's clock is
+ * Playwright's, so the 30 seconds pass at once. Every name here is made up.
  */
 const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
@@ -124,14 +124,22 @@ test('a hidden tab stops asking, and asks once as it comes back into view', asyn
   await expect.poll(() => asked.length).toBe(hidden + 1);
 });
 
-test('the home strip reads the factory once and does not keep asking', async ({ page }) => {
+test('the home strip and the In progress tags share one read a minute, never more', async ({
+  page,
+}) => {
   await page.clock.install();
   const asked = await counted(page);
   await openTheYard(page, '/');
   await expect(page.locator('[data-mock=home-strip]')).toContainText('Last shipped 9.2.0.1');
   const first = asked.length;
-  await page.clock.runFor(95_000);
+  expect(first).toBe(1);
+  await page.clock.runFor(30_000);
   expect(asked.length).toBe(first);
+  await page.clock.runFor(65_000);
+  await expect.poll(() => asked.length).toBe(first + 1);
+  await setHidden(page, true);
+  await page.clock.runFor(125_000);
+  expect(asked.length).toBe(first + 1);
 });
 
 test('a History row opens its lane and the window it was read in stays in the address', async ({

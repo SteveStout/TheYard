@@ -294,8 +294,8 @@ describe('the filter in every status', () => {
       (each) => each.key
     );
 
-  it('shows only what finished under Any and Shipped', () => {
-    expect(keysOf({})).toEqual(['9.0.0.2', '9.0.0.1']);
+  it('shows every status under Any, newest first, and only what finished under Shipped', () => {
+    expect(keysOf({})).toEqual(['bbbbbb', 'aaaaaa', 'cccccc', '9.0.0.2', 'dddddd', '9.0.0.1']);
     expect(keysOf({ status: 'live' })).toEqual(['9.0.0.2', '9.0.0.1']);
   });
 
@@ -308,18 +308,18 @@ describe('the filter in every status', () => {
   });
 
   it('reads a lane with no review as not reviewed', () => {
-    expect(keysOf({ review: 'not_reviewed' })).toEqual(['9.0.0.2']);
+    expect(keysOf({ status: 'live', review: 'not_reviewed' })).toEqual(['9.0.0.2']);
     expect(keysOf({ review: 'reviewed' })).toEqual(['9.0.0.1']);
   });
 
   it('searches without case or the spaces around it, and finds nothing for a stranger', () => {
-    expect(keysOf({ q: '  EXAMPLE docs ' })).toEqual(['9.0.0.2', '9.0.0.1']);
+    expect(keysOf({ status: 'live', q: '  EXAMPLE docs ' })).toEqual(['9.0.0.2', '9.0.0.1']);
     expect(keysOf({ q: '9.0.0.1' })).toEqual(['9.0.0.1']);
     expect(keysOf({ q: 'nothing like it' })).toEqual([]);
   });
 
   it('keeps an area it is asked for and none other', () => {
-    expect(keysOf({ area: 'Docs' })).toEqual(['9.0.0.2', '9.0.0.1']);
+    expect(keysOf({ status: 'live', area: 'Docs' })).toEqual(['9.0.0.2', '9.0.0.1']);
     expect(keysOf({ area: 'Blog' })).toEqual([]);
   });
 

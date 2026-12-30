@@ -1,5 +1,6 @@
 {
   "versions": [
+    { "version": "1.0.5.433", "commit": "cdfe60f", "title": "The factory keeps every version a lane ships", "area": "Design", "note": "Each version a lane lands is listed with its commit, a commit the gate never answers no longer holds up the rest, and lanes building this site are counted apart." },
     { "version": "1.0.5.431", "commit": "3cdf6c6", "title": "The factory lists its own first versions", "area": "Design", "note": "The factory page and the privacy rule before it are listed again by title; a lane that landed twice had kept only its newest." },
     { "version": "1.0.5.430", "commit": "2ea922d", "title": "The factory's role door keeps its look", "area": "Design", "note": "The Talk about a role door had a class named undefined; it now carries the other doors' style, and a browser check finds no such class." },
     { "version": "1.0.5.429", "commit": "35cfd15", "title": "The software factory page", "area": "Design", "note": "One page for the factory: the lane building now, four figures, every listed version as a card, a History tab and a page a lane." },

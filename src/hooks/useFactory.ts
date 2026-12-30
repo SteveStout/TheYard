@@ -3,7 +3,9 @@
  *            the rendering service drew the page with when it has one, so the first paint holds figures and never an
  *            empty card (ADR: The software factory is a page of its own).
  * Does not:  Word or filter anything (src/lib/factoryWords.ts and factoryFilter.ts do), or read while the tab is hidden.
- * Used by:   FactoryPage, FactoryStrip.
+ *            Each answer it reads, and the one it was drawn with, also stands as the In progress tags' read
+ *            (useFactoryBusy.ts), and each carries when it arrived, so the page judges its age on the server's clock.
+ * Used by:   FactoryPage.
  */
 import { useEffect, useState } from 'react';
 import {
@@ -12,6 +14,7 @@ import {
   type FactoryAnswer,
   type FactoryPlace,
 } from '../lib/factory';
+import { shareFactoryRead } from './useFactoryBusy';
 import { useFirstLoad } from './useFirstLoad';
 
 /** How often an open page asks again. */
@@ -29,7 +32,7 @@ export function useFactory(
   const drawn = factoryAnswerFrom(useFirstLoad()?.factory);
   const key = `${place.window}|${place.lane ?? ''}`;
   const [held, setHeld] = useState<{ key: string; answer: FactoryAnswer } | null>(() =>
-    drawn ? { key, answer: drawn } : null
+    drawn ? { key, answer: { ...drawn, received_ms: Date.now() } } : null
   );
   useEffect(() => {
     let alive = true;
@@ -41,9 +44,11 @@ export function useFactory(
       timer = null;
       if (!alive || busy || document.visibilityState !== 'visible') return;
       busy = true;
-      const answer = await readFactory(
-        { window: window as FactoryPlace['window'], lane: lane === '' ? null : lane },
-        controller.signal
+      const answer = await shareFactoryRead(
+        readFactory(
+          { window: window as FactoryPlace['window'], lane: lane === '' ? null : lane },
+          controller.signal
+        )
       );
       busy = false;
       if (!alive) return;

@@ -78,3 +78,7 @@ The sentence above that "until then nothing reads a `Public:` line and nothing a
 Decision 3's list gains one field for a public lane: `versions`, every version its ready branches landed in this run, each with its landed commit, oldest first and at most twenty; `version` and `commit` stay as the newest of them. A run is the lane and the time it started, so a rerun of a lane starts with none of the old run's versions. The reading gains one count and nothing else: `theyard_running`, how many running lanes have `Scope: theyard` in their header, public or private. `private_running` now counts only the private lanes among those, so a job-hunt or media lane is in neither number. No name, title or other field of a private lane is added. `FactoryRules` admits each version as the changelog writes one and each commit as seven to forty hex digits, and drops the rest.
 
 From this version every `Scope: theyard` queue item carries `Public:`, `Public_area:` and `Public_note:`, with no person, employer or company named in them. A lane without them stays private, and a title is never made from a lane's name. `FactoryAgentTests` and `FactoryVersionsTests` hold it, with made-up names.
+
+## Addendum, @DATE@ (@VER@): the In progress tag reads the count alone
+
+The In progress tag beside every link to the factory (ADR: The software factory is a page of its own, the addendum on In progress) reads `theyard_running` and nothing else, so a private lane building this site lights it as a public one does, and says no more about itself than the count already does.

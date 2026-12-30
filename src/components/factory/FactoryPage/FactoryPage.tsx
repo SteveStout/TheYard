@@ -3,13 +3,15 @@
  *            ("My software factory, built by AI" on Live, "What shipped" on History), then the Live tab, the History
  *            tab (?tab=history, with ?window=30d or all) or one lane's page (?lane=<key>), from the reading it asks for
  *            every 30 seconds while it is open and in view. A server with no reading for three minutes is quiet: the
- *            belt and the clock stop. Every Talk about a role opens the booking sheet.
+ *            belt and the clock stop. The reading's age and every running time are counted on the server's clock (its
+ *            as_of plus the time since the answer arrived), so a visitor whose clock is off sees the same page.
+ *            Every Talk about a role opens the booking sheet.
  * Does not:  Read the address bar (App.tsx hands in the page's part of it) or word anything (factoryWords.ts does).
  * Used by:   lateViews.tsx.
  */
 import { useEffect, useState } from 'react';
 import { useFactory } from '../../../hooks/useFactory';
-import { placeOf } from '../../../lib/factory';
+import { factoryClock, placeOf } from '../../../lib/factory';
 import { docKeyForSlug } from '../../../library/addresses';
 import type { DocKey } from '../../../library/documents';
 import { BookSheet } from '../../review/BookSheet';
@@ -18,9 +20,6 @@ import { FactoryHistory } from '../FactoryHistory';
 import { FactoryLane } from '../FactoryLane';
 import { FactoryLive, type FactoryMoves } from '../FactoryLive';
 import styles from './FactoryPage.module.css';
-
-/** No reading for this long and the server is quiet. */
-export const QUIET_MS = 3 * 60_000;
 
 const LEDE =
   'I designed it and set the rules. AI built it, and it builds this site. A lane is one job given to Claude, taken from prompt to live.';
@@ -48,9 +47,10 @@ export function FactoryPage({
     if (place.lane !== null) window.scrollTo(0, 0);
   }, [place.lane]);
   const view = answer?.view ?? null;
-  const quiet =
-    view !== null &&
-    (view.quiet || view.reading_at === null || now - Date.parse(view.reading_at) > QUIET_MS);
+  // The server's clock, never the visitor's: a clock four minutes fast would read every reading as stale.
+  const clock = answer === null ? null : factoryClock(answer, now);
+  const quiet = clock?.quiet ?? false;
+  const serverNow = clock?.serverNow ?? now;
   const moves: FactoryMoves = {
     onMove,
     onOpenLane: (key) => onMove(`lane=${key}`),
@@ -89,7 +89,7 @@ export function FactoryPage({
           <FactoryLane
             entry={answer.lane}
             view={answer.view}
-            now={now}
+            now={serverNow}
             quiet={quiet}
             onBack={() => onMove('')}
             onBook={moves.onBook}
@@ -103,7 +103,7 @@ export function FactoryPage({
           ) : history ? (
             <FactoryHistory view={view} place={place} moves={moves} />
           ) : (
-            <FactoryLive view={view} quiet={quiet} now={now} moves={moves} />
+            <FactoryLive view={view} quiet={quiet} now={serverNow} moves={moves} />
           )}
         </>
       )}

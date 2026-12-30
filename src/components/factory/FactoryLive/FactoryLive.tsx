@@ -8,7 +8,12 @@
  */
 import { useState, type MouseEvent } from 'react';
 import type { FactoryView } from '../../../lib/factory';
-import { filterFactory, NO_FACTORY_FILTER, type FactoryFilter } from '../../../lib/factoryFilter';
+import {
+  emptyLine,
+  filterFactory,
+  NO_FACTORY_FILTER,
+  type FactoryFilter,
+} from '../../../lib/factoryFilter';
 import { countLine, countOf, unlistedLine } from '../../../lib/factoryWords';
 import grid from '../../inventory/InventoryGrid/InventoryGrid.module.css';
 import { FactoryBand } from '../FactoryBand';
@@ -120,9 +125,7 @@ export function FactoryLive({
           />
         ))}
       </ul>
-      {shown.length === 0 && (
-        <p className={styles.none}>No listed version matches these filters.</p>
-      )}
+      {shown.length === 0 && <p className={styles.none}>{emptyLine(filter)}</p>}
       <p className={`op-glass ${styles.unlisted}`} data-mock="factory-private">
         {unlistedLine(view.unlisted_today)}
       </p>
