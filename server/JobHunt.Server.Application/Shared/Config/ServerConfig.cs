@@ -45,6 +45,13 @@ public sealed class ServerConfig
     /// </summary>
     public int MostApplications { get; set; } = 12;
 
+    /// <summary>
+    /// Of the morning's apply room, the places kept for RULE 76 check 2's third group (every US hybrid or onsite role
+    /// outside St. Louis) when it has rows that passed every gate, so a long remote list never takes them to zero
+    /// (ApplyOrder; STRATEGY choice 1). 0 turns the floor off.
+    /// </summary>
+    public int HybridOnsiteSlots { get; set; } = 2;
+
     /// <summary>Rows per lane a dry run works.</summary>
     public int DryRows { get; set; } = 2;
 

@@ -12,9 +12,11 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="Posted">The posted date the source read off the board, empty when it gives none.</param>
 /// <param name="Match">RULE 87's MATCH score, 1 to 10: the READY row's "MATCH:&lt;n&gt;" or the lead's score; null when it has none.</param>
 /// <param name="Manager">The READY row's sentence naming the hiring manager or whom the seat reports to, empty when none.</param>
-/// <param name="Remote">True when the READY row's Notes call the seat remote and never hybrid or onsite, false when they say otherwise, null with no Notes.</param>
+/// <param name="Remote">True when the posting's arrangement reads fully remote, false when it reads otherwise, null when nothing read it (<see cref="PostingArrangement"/>).</param>
 /// <param name="BandTop">The band's top a year read from the row's Band cell (SeniorMix.BandTop), null when it names none.</param>
-public sealed record Posting(string Company, string Role, string Link, string Board, string Source, string Posted = "", int? Match = null, string Manager = "", bool? Remote = null, int? BandTop = null);
+/// <param name="Arrangement">RULE 76 check 2's group (WorkArrangement), null until a reader decides it: the READY row's ARR: token, the picker's Remote column, or the Notes.</param>
+/// <param name="Notes">The READY row's Notes as written, empty for any other source.</param>
+public sealed record Posting(string Company, string Role, string Link, string Board, string Source, string Posted = "", int? Match = null, string Manager = "", bool? Remote = null, int? BandTop = null, int? Arrangement = null, string Notes = "");
 
 /// <summary>
 /// Reads the postings the apply lane may work: the CONFIRMED LIVE and READY TO APPLY tables of the newest sweeps, and
@@ -62,7 +64,7 @@ public static partial class ApplyBoards
                     string note = notes >= 0 && cells.Length > notes ? cells[notes] : string.Empty;
                     postings.Add(new Posting(Parenthesis().Replace(cells[company], string.Empty).Trim(), cells[role], cells[link], board >= 0 && cells.Length > board ? cells[board] : string.Empty, $"{name}:{j + 1}", posted >= 0 && cells.Length > posted ? cells[posted] : string.Empty,
                         Pairing.Match(note), ManagerLine().Match(note) is { Success: true } manager ? manager.Value.Trim() : string.Empty, IsRemote(note),
-                        band >= 0 && cells.Length > band ? SeniorMix.BandTop(cells[band]) : null));
+                        band >= 0 && cells.Length > band ? SeniorMix.BandTop(cells[band]) : null, PostingArrangement.Token(note), note));
                 }
             }
         }
@@ -134,10 +136,44 @@ public static partial class ApplyBoards
     [GeneratedRegex(@"\([^)]*\)")]
     private static partial Regex Parenthesis();
 
-    /// <summary>True when Notes call the seat remote and never hybrid or onsite; null when there are no Notes to read.</summary>
+    /// <summary>
+    /// True when Notes call the seat remote and never hybrid or onsite; null when there are no Notes to read. An ARR:
+    /// token decides by itself. Otherwise the RULE 76 note ("remote ask in the first human reply"), which the jobs lane
+    /// writes on rows that are not remote, and a remote the Notes deny ("remote not considered") are taken out first, so
+    /// they never read as remote; a denied remote reads as an office word.
+    /// </summary>
     /// <param name="notes">A READY row's Notes.</param>
-    public static bool? IsRemote(string notes) =>
-        notes.Trim().Length == 0 ? null : RemoteWord().IsMatch(notes) && !OfficeWord().IsMatch(notes);
+    public static bool? IsRemote(string notes)
+    {
+        if (notes.Trim().Length == 0)
+        {
+            return null;
+        }
+        if (PostingArrangement.Token(notes) is { } token)
+        {
+            return token == WorkArrangement.Remote;
+        }
+        string read = RemoteAsk().Replace(notes, " ");
+        return !NotRemote().IsMatch(read) && RemoteWord().IsMatch(read) && !OfficeWord().IsMatch(read);
+    }
+
+    /// <summary>The Notes' own group, the last reading of the three (<see cref="PostingArrangement.Resolve"/>): remote, St. Louis hybrid, or the rest; null with no Notes.</summary>
+    /// <param name="notes">A READY row's Notes.</param>
+    public static int? NotesArrangement(string notes) => IsRemote(notes) switch
+    {
+        null => null,
+        true => WorkArrangement.Remote,
+        false => PostingArrangement.Token(notes) ?? (StLouisHybrid().IsMatch(notes) ? WorkArrangement.StLouis : WorkArrangement.Other),
+    };
+
+    [GeneratedRegex(@"\b(?:the\s+)?remote ask\b[^.;|]*", RegexOptions.IgnoreCase)]
+    private static partial Regex RemoteAsk();
+
+    [GeneratedRegex(@"\b(?:not|no|non)[\s-]remote\b|\bremote\s+(?:is\s+)?(?:not|never)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex NotRemote();
+
+    [GeneratedRegex(@"\bSt\.?\s*Louis\b[^.;|]*\bhybrid\b|\bhybrid\b[^.;|]*\bSt\.?\s*Louis\b", RegexOptions.IgnoreCase)]
+    private static partial Regex StLouisHybrid();
 
     [GeneratedRegex(@"\b(?:[Hh]iring manager|[Rr]eports (?:up )?to)\b(?:[^.;(]|\([^)]*\)|\.(?=\S))*")]
     private static partial Regex ManagerLine();

@@ -14,6 +14,8 @@ namespace JobHunt.Server.Application.Features.Run;
 /// "[First name]" row the lane gives the leader it reads that morning, so a day with no postings still fills its room. A
 /// research company that already holds a named person this week gets no row. No ceiling moves. A person the campaign's sequence file shows closed
 /// (30 quiet days after the last touch) or at three touches in 14 days is left out (SequenceFile.Invite).
+/// A paired block whose posting the jobs lane rejected (RejectedPostings) is left out too, so no note names a role the
+/// lane turned down.
 /// </summary>
 public sealed partial class WorklistBuilder
 {
@@ -30,13 +32,17 @@ public sealed partial class WorklistBuilder
         var heading = blocks.ToDictionary(block => block.Source, block => block.Person, StringComparer.Ordinal);
         var research = await ResearchAsync(reads.Day, ct);
         var named = (await CampaignRolesAsync(reads.Day, ct)).Values.Select(role => role.Company).ToList();
+        var rejected = await ApplyPostings.RejectedAsync(share, reads.Day, ct);
+        var posting = blocks.Where(block => block.Posting.Length > 0).ToDictionary(block => block.Source, block => block.Posting, StringComparer.Ordinal);
         var candidates = blocks
             .Select(block => new Candidate(block.Text.Contains(Placeholder, StringComparison.OrdinalIgnoreCase) ? string.Empty : block.Person, block.Company, WorkAction.Invite, block.Text, block.Url, block.Source, Budget: block.Budget))
             .Concat(research.Select(company => new Candidate(string.Empty, company.Company, WorkAction.Invite, ResearchRows.Text(company), string.Empty, ResearchRows.Source(company))));
         var invited = new List<string>();
         Worklist list = await FinishAsync(candidates, reads, candidate =>
         {
-            string? reason = Held(reads, candidate) ?? reads.Gate.Invite(candidate.Person, candidate.Company) ?? HeadingGate(reads, candidate, heading)
+            string? reason = Held(reads, candidate)
+                ?? (posting.TryGetValue(candidate.Source, out string? link) && rejected.Holds(link) is { } turnedDown ? RejectedPostings.Reason(turnedDown) : null)
+                ?? reads.Gate.Invite(candidate.Person, candidate.Company) ?? HeadingGate(reads, candidate, heading)
                 ?? SequenceFile.Invite(sequence, candidate.Person.Length > 0 ? candidate.Person : heading.GetValueOrDefault(candidate.Source, string.Empty), candidate.Company)
                 ?? (ResearchRows.Is(candidate.Source) ? NamedThisWeek(reads, candidate.Company, named) : null);
             if (reason is "already invited" || reason?.EndsWith(": already invited", StringComparison.Ordinal) == true)

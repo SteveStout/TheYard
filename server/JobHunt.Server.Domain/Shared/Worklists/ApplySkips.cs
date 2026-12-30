@@ -109,7 +109,9 @@ public static partial class ApplySkips
     /// <summary>
     /// A posting's address reduced to what names it: lower case, no trailing slash, no query or fragment, and no closing
     /// /application, because an Ashby posting is the same page with or without it (the JOBS tables carry the form's
-    /// address, the picker the posting's).
+    /// address, the picker the posting's). A Greenhouse embed form (/embed/job_app) keeps its for= and token= values:
+    /// its path is the same for every company's posting, so without them one skipped, closed or rejected embed posting
+    /// read as all of them.
     /// </summary>
     /// <param name="link">The address.</param>
     public static string Key(string link)
@@ -117,7 +119,18 @@ public static partial class ApplySkips
         string trimmed = link.Trim();
         int end = trimmed.IndexOfAny(['?', '#']);
         string path = (end < 0 ? trimmed : trimmed[..end]).TrimEnd('/').ToLowerInvariant();
+        if (path.EndsWith("/embed/job_app", StringComparison.Ordinal))
+        {
+            return path + EmbedQuery(end < 0 || trimmed[end] == '#' ? string.Empty : trimmed[(end + 1)..].Split('#')[0]);
+        }
         return path.EndsWith("/application", StringComparison.Ordinal) ? path[..^"/application".Length] : path;
+    }
+
+    private static string EmbedQuery(string query)
+    {
+        var values = query.Split('&').Select(part => part.Split('=', 2)).Where(pair => pair.Length == 2)
+            .GroupBy(pair => pair[0].ToLowerInvariant(), StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First()[1].ToLowerInvariant(), StringComparer.Ordinal);
+        return $"?for={values.GetValueOrDefault("for", string.Empty)}&token={values.GetValueOrDefault("token", string.Empty)}";
     }
 
     [GeneratedRegex(@"^(?:skipped:\s*)?no banked answer\b", RegexOptions.IgnoreCase)]

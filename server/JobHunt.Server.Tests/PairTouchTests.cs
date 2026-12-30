@@ -54,6 +54,25 @@ public sealed class PairTouchTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task A_paired_block_for_a_posting_the_jobs_lane_rejected_gets_no_invite_until_a_later_READY_row_lists_it()
+    {
+        (Morning morning, DayReads reads) = await DayAsync();
+        morning.Share.Files[RejectedPostings.Path] = $"{RejectedPostings.Header}\n{Pomelo}\t2026-12-01\tPomelo Care\tStaff Engineering Manager, Security\trole: not the seat\n";
+        morning.Config.DryRows = 20;
+        var builder = new WorklistBuilder(morning.Share, morning.Minter, new FakeProse(), morning.Resumes, morning.Config);
+
+        Worklist held = await builder.InvitesAsync(reads, 14, dry: true, default);
+        morning.Share.Files["JOBS-2026-12-02.md"] = "## READY TO APPLY\n| # | Company | Role | Link | Board | Band | Posted | Notes |\n|---|---|---|---|---|---|---|---|\n"
+            + $"| 1 | Pomelo Care | Staff Engineering Manager, Security | {Pomelo} | ashby | RANGE Q FIRST | 2026-11-24 | Remote US. MATCH:7 fits SRC:ashby-feed |\n";
+        morning.Share.Changed["JOBS-2026-12-02.md"] = new DateTimeOffset(2026, 12, 2, 8, 16, 0, TimeSpan.Zero);
+        Worklist listed = await new WorklistBuilder(morning.Share, morning.Minter, new FakeProse(), morning.Resumes, morning.Config).InvitesAsync(reads, 14, dry: true, default);
+
+        Assert.DoesNotContain(held.Rows, row => row.Person == "Kevin Hobson");
+        Assert.Contains(held.Dropped, d => d.What.Contains("Kevin Hobson", StringComparison.Ordinal) && d.Reason.StartsWith("the jobs lane rejected the posting on 2026-12-01", StringComparison.Ordinal));
+        Assert.Contains(listed.Rows, row => row.Person == "Kevin Hobson");
+    }
+
+    [Fact]
     public void The_invites_lane_runs_after_the_apply_lane_morning_and_pounce()
     {
         Assert.True(RunSlot.Order.ToList().IndexOf(Lane.Apply) < RunSlot.Order.ToList().IndexOf(Lane.Invites));

@@ -23,7 +23,8 @@ public sealed record EmailLegStep(string Company, PairedContact? Contact, string
 /// <summary>
 /// RULE 87's email leg (answer A12): after the apply lane, one Track A contact row for each application sent this run that
 /// verified, whose tier is 1 or 2, whose READY row reads remote (both templates say "Remote", answer A20), and whose poster
-/// the feed found today with the profile read live and the company's domain read. Everything else is a reason line. The
+/// the feed found today with the profile read live and the company's domain read, and whose posting the jobs lane did
+/// not reject (RejectedPostings). Everything else is a reason line. The
 /// row goes through leaders.py add --paired, so the week's one row a company, the shared-mailbox rule and RULE 25's tracker
 /// check are the leaders lane's own; the address is hunter_find.py's KEEP, its month count and log as they are.
 /// </summary>
@@ -44,7 +45,8 @@ public static class EmailLeg
     /// <param name="sent">The application rows sent this run, with whether each verified.</param>
     /// <param name="blocks">The open queue blocks.</param>
     /// <param name="day">The Central day.</param>
-    public static IReadOnlyList<EmailLegStep> Plan(IEnumerable<(WorkRow Row, bool Verified)> sent, IReadOnlyList<QueueBlock> blocks, DateOnly day)
+    /// <param name="rejected">The jobs lane's rejected postings, none when null: a rejected posting gets no row.</param>
+    public static IReadOnlyList<EmailLegStep> Plan(IEnumerable<(WorkRow Row, bool Verified)> sent, IReadOnlyList<QueueBlock> blocks, DateOnly day, RejectedPostings? rejected = null)
     {
         string today = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var steps = new List<EmailLegStep>();
@@ -56,6 +58,7 @@ public static class EmailLeg
                 && block.Person.Length > 0 && block.Url.StartsWith("https://", StringComparison.Ordinal)
                 && (block.Source.StartsWith($"QUEUE-hotmgr-{today}", StringComparison.Ordinal) || block.Source.StartsWith($"QUEUE-pounce-{today}", StringComparison.Ordinal)));
             string? reason = !verified ? "the application did not verify"
+                : rejected?.Holds(row.Url) is { } turnedDown ? RejectedPostings.Reason(turnedDown)
                 : Pairing.Tier(match) == 3 ? $"tier 3 (MATCH {(match is { } n ? n.ToString(CultureInfo.InvariantCulture) : "none")}): the poster on LinkedIn only"
                 : row.Remote != true ? "the READY row does not read remote, and Templates A v2 and A v3 say Remote (A20)"
                 : poster is null ? "no poster the feed read live today for this posting; the leaders lane is the fallback"

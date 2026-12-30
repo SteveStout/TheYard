@@ -50,13 +50,7 @@ public static partial class JobsGates
 
     /// <summary>RULE 76 check 2's group: 0 fully remote, 1 St. Louis-area hybrid, 2 every other US hybrid or onsite role.</summary>
     /// <param name="remote">What RemoteRead gave.</param>
-    public static int Arrangement(string remote) => remote switch
-    {
-        "remote" => 0,
-        "hybrid, days unknown" => 1,
-        _ when remote.StartsWith("St. Louis hybrid", StringComparison.Ordinal) => 1,
-        _ => 2,
-    };
+    public static int Arrangement(string remote) => WorkArrangement.Group(remote);
 
     /// <summary>A remote location's place: the remote words and the brackets out, the separators folded to commas.</summary>
     private static string RemotePlace(string where) =>
