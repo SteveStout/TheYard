@@ -1,8 +1,9 @@
 // The box's temperatures on dials and in the chart (ADR: The box reports itself, the addendum "the temperatures on dials
 // and in the chart"): the processor's package sensor and each GPU by its role, each read once from the newest snapshot
 // in degrees, and drawn as a dial under the processor and the memory and as a panel of the chart after the GPUs' loads.
-// The processor's lines are its sensor's own high mark and ten degrees under it, never typed; a GPU's are the guard's
-// (BoxGpuRules.Temperature). A dial's colour is held fifteen minutes on the kept minutes, and its thirty-day high is the
+// The processor's max is its package sensor's own critical mark (its high mark when it states none) and its amber ten
+// degrees under it, never typed; a GPU's max is the maker's limit for the card (BoxGpuRules.MaxOf) and its amber the caps
+// crawl's 75 (BoxGpuRules.Temperature). A dial's colour is held fifteen minutes on the kept minutes, and its thirty-day high is the
 // month's peak, or the reading now when that is higher. Before a reading, each part says what it waits for.
 using System.Globalization;
 
@@ -15,7 +16,7 @@ namespace TheYard.Api.Features.Admin.Cloud;
 /// <param name="Series">The chart panel's name: "CPU temperature", "GPU hot (bottom) temperature".</param>
 /// <param name="Kept">The kept reading its history and its held colour are read from.</param>
 /// <param name="Now">The reading now in °C, from the newest snapshot; null when it is not read.</param>
-/// <param name="Lines">Amber and max in °C; null when nothing gives them (no snapshot yet, or a processor sensor with no high mark).</param>
+/// <param name="Lines">Amber and max in °C; null when nothing gives them (no snapshot yet, a processor sensor with no mark, or no card read).</param>
 /// <param name="Words">The sentence under the dial: where its lines come from, or why it is not read.</param>
 /// <param name="Source">Where it is read, printed with the dial.</param>
 /// <param name="Shade">The series colour its panel wears, its part's load colour ("first", "third", "fourth").</param>
@@ -38,16 +39,22 @@ public static class BoxTemps
     public const string Unit = "°C";
 
     /// <summary>Where the processor's dial is read.</summary>
-    public const string CpuSource = "/sys/class/hwmon, the package sensor and its own high mark, in the box's snapshot";
+    public const string CpuSource = "/sys/class/hwmon, the package sensor and its own critical mark, in the box's snapshot";
 
     /// <summary>Where a GPU's dial is read.</summary>
     public const string GpuSource = "nvidia-smi --query-gpu, in the box's snapshot";
 
-    /// <summary>The sentence under the processor's dial while it is not lit.</summary>
-    public const string CpuWhy = "Amber and max come from the sensor's own high mark.";
+    /// <summary>The sentence under the processor's dial while it is not lit, its max the sensor's critical mark.</summary>
+    public const string CpuWhy = "Max is the sensor's own critical mark; amber is 10 °C under it.";
 
-    /// <summary>The sentence under a GPU's dial while it is not lit.</summary>
-    public const string GpuWhy = "Max is where the GPU guard trips.";
+    /// <summary>The sentence under the processor's dial while it is not lit, on a sensor that states no critical mark.</summary>
+    public const string CpuHighWhy = "Max is the sensor's own high mark; amber is 10 °C under it.";
+
+    /// <summary>The sentence under a GPU's dial while it is not lit: its max and the guard's trip, which is not the max.</summary>
+    /// <param name="max">The card's max in °C.</param>
+    /// <param name="typed">Whether the max is the maker's limit for the card, not the driver's slowdown mark.</param>
+    public static string GpuWhy(double max, bool typed) =>
+        $"Max is {(typed ? "NVIDIA's" : "the driver's slowdown mark,")} {BoxWords.Degrees(max)}{(typed ? " limit for the card" : "")}; the GPU guard steps in at {BoxWords.Degrees(BoxGpuRules.Temperature.Red)}.";
 
     /// <summary>The three temperatures, the processor's first, then the hot card's and the steady card's; a card's staleness judged on this process's clock.</summary>
     /// <param name="snapshot">The newest snapshot, or null before the first since this process started.</param>
@@ -55,17 +62,27 @@ public static class BoxTemps
     public static IReadOnlyList<BoxTempReading> Read(BoxSnapshot? snapshot, DateTimeOffset now) =>
         [Cpu(snapshot), Gpu(snapshot, BoxGpuRules.Hot, now), Gpu(snapshot, BoxGpuRules.Steady, now)];
 
-    /// <summary>The processor's package sensor: red at its own high mark and amber ten degrees under it, no marks when it has none.</summary>
+    /// <summary>The processor's package sensor: red at its own critical mark (its high mark when it states none) and amber ten degrees under it, no marks when it has neither.</summary>
     /// <param name="snapshot">The newest snapshot, or null.</param>
     public static BoxTempReading Cpu(BoxSnapshot? snapshot)
     {
         var package = snapshot is null ? null : BoxSource.Package(snapshot);
-        (double Amber, double Red)? lines = package?.High is { } high ? (high - CloudThresholds.BoxTemperatureUnder, high) : null;
-        string words = snapshot is null ? $"Not read: {BoxSource.Waiting}" : package is null ? "Not read: no sensor read" : CpuWhy;
+        var lines = package is null ? null : SensorLines(package);
+        string words = snapshot is null ? $"Not read: {BoxSource.Waiting}" : package is null ? "Not read: no sensor read" : package.Critical is null && package.High is not null ? CpuHighWhy : CpuWhy;
         return new("cpu", "CPU temperature", "CPU temperature", CpuReading, package?.Now, lines, words, CpuSource, "first", "history starts with the box's first snapshot");
     }
 
-    /// <summary>A card found by its role's UUID, on the guard's lines, 75 and 80; not read when the snapshot has no such card or its reading is stale.</summary>
+    /// <summary>A sensor's lines: red at its critical mark, else its high mark, and amber ten degrees under it; null when it states neither.</summary>
+    /// <param name="sensor">The sensor.</param>
+    public static (double Amber, double Red)? SensorLines(BoxTemp sensor) =>
+        (sensor.Critical ?? sensor.High) is { } mark ? (mark - CloudThresholds.BoxTemperatureUnder, mark) : null;
+
+    /// <summary>A card's lines: amber at the caps crawl's 75 °C, max at the card's own limit (BoxGpuRules.MaxOf); null when it states none.</summary>
+    /// <param name="card">The card.</param>
+    public static (double Amber, double Red)? GpuLines(BoxGpu card) =>
+        BoxGpuRules.MaxOf(card) is { } max ? (BoxGpuRules.Temperature.Amber, max) : null;
+
+    /// <summary>A card found by its role's UUID, amber at 75 and max at its own limit; not read when the snapshot has no such card or its reading is stale.</summary>
     /// <param name="snapshot">The newest snapshot, or null.</param>
     /// <param name="role">The card's role.</param>
     /// <param name="now">This process's clock, which staleness is judged on as the GPU row judges it.</param>
@@ -76,10 +93,11 @@ public static class BoxTemps
         string words = snapshot is null ? $"Not read: {BoxSource.Waiting}"
             : card is null ? "Not read: no GPU read"
             : stale ? $"Not read: the card's newest reading is over {BoxGpuRules.Stale.TotalMinutes:0} min old"
-            : GpuWhy;
+            : BoxGpuRules.MaxOf(card) is { } max ? GpuWhy(max, BoxGpuRules.Limit(card.Name) is not null)
+            : "The card states no limit, so its dial draws no lines.";
         bool hot = role == BoxGpuRules.Hot;
         return new(hot ? "gpu-hot" : "gpu-steady", hot ? "Hot GPU (bottom)" : "Steady GPU (top)", hot ? "GPU hot (bottom) temperature" : "GPU steady (top) temperature",
-            hot ? HotReading : SteadyReading, card is null || stale ? null : card.Temp, BoxGpuRules.Temperature, words, GpuSource, hot ? "third" : "fourth", "history starts with the next kept minute");
+            hot ? HotReading : SteadyReading, card is null || stale ? null : card.Temp, card is null ? null : GpuLines(card), words, GpuSource, hot ? "third" : "fourth", "history starts with the next kept minute");
     }
 
     /// <summary>

@@ -210,11 +210,31 @@ public sealed class BoxRowsTests
     public void The_temperature_table_shows_each_sensors_own_marks_and_none_for_one_without()
     {
         var row = BoxRows.Temps(BoxSamples.Snapshot());
+        var gpus = BoxRows.Temps(BoxSamples.Snapshot() with { Temps = [.. BoxSamples.Snapshot().Temps, new("GPU 0", 53, 97, 100), new("GPU 1", 42, 97, 100)] });
 
         Assert.Equal(["coretemp Package id 0", "41 °C", "high 82 °C, critical 100 °C"], Cells(row, 0));
         Assert.Equal(["acpitz temp1", "30 °C", ""], Cells(row, 1));
+        Assert.Equal(["GPU 0", "53 °C", "limit 88 °C, slows at 97 °C, shuts off at 100 °C"], Cells(gpus, 2));
+        Assert.Equal("amber at 10 °C under each sensor's critical mark and red at the mark (its high mark when it states no critical one); a GPU reads amber at 75 °C and red at NVIDIA's 88 °C limit for the card; a processor's marks come from its sensor, never typed here", row.Detail[0].Text);
         Assert.Equal("no sensor read", BoxRows.Temps(BoxSamples.Snapshot() with { Temps = [] }).Answer);
     }
+
+    [Theory]
+    [InlineData(76d, 86d, 100d, "good")]
+    [InlineData(90d, 86d, 100d, "warning")]
+    [InlineData(100d, 86d, 100d, "alarm")]
+    [InlineData(76d, 86d, null, "warning")]
+    [InlineData(99d, null, null, "good")]
+    public void A_sensor_reads_amber_ten_under_its_critical_mark_and_red_at_it_its_high_mark_when_it_has_none(double now, double? high, double? critical, string tone) =>
+        Assert.Equal(tone, BoxRows.Temps(BoxSamples.Snapshot() with { Temps = [new("coretemp Package id 0", now, high, critical)] }).Tone);
+
+    [Theory]
+    [InlineData(74, "good")]
+    [InlineData(76, "warning")]
+    [InlineData(85, "warning")]
+    [InlineData(90, "alarm")]
+    public void A_gpu_sensor_reads_amber_at_seventy_five_and_red_at_nvidias_limit(double now, string tone) =>
+        Assert.Equal(tone, BoxRows.Temps(BoxSamples.Snapshot() with { Temps = [new("coretemp Package id 0", 41, 86, 100), new("GPU 1", now, 97, 100)] }).Tone);
 
     [Fact]
     public void The_services_table_says_how_long_each_running_one_has_been_up_and_a_stopped_one_is_blank()
