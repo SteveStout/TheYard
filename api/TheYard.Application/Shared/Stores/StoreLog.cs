@@ -33,6 +33,7 @@ namespace TheYard.Application.Shared.Stores;
 /// <param name="Outcome">The status code, or the failure the operation met.</param>
 /// <param name="Request">The HTTP request that caused the operation, like "GET /api/vehicles", or null when none did.</param>
 /// <param name="RequestId">The trace identifier of that HTTP request, or null when there was none.</param>
+/// <param name="Diagnosis">What the store's client says the time went on, for a point operation slower than the adapter's mark; null, and left off the wire, otherwise.</param>
 public sealed record StoreOperation(
     DateTimeOffset At,
     string Container,
@@ -45,7 +46,24 @@ public sealed record StoreOperation(
     long DurationMs,
     string Outcome,
     string? Request,
-    string? RequestId);
+    string? RequestId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StoreAttempts? Diagnosis = null);
+
+/// <summary>
+/// Where a slow operation's time went, as the store's client counted it: how many times it was sent, how many of those
+/// were answered 429 and sent again, how long each took and whether one waited for a connection to open. Numbers and a
+/// flag only, because the store log is a public page: the client's own account of a call carries addresses, activity
+/// ids and the document's id, and none of them is copied here.
+/// </summary>
+/// <param name="Attempts">How many times the operation was sent to the store.</param>
+/// <param name="Throttled">How many of those attempts were answered 429 and retried. On the wire as <c>retried_429</c>.</param>
+/// <param name="AttemptMs">How long each attempt took, in whole milliseconds, in the order they were sent.</param>
+/// <param name="ConnectionOpened">Whether an attempt waited for a new connection to open.</param>
+public sealed record StoreAttempts(
+    int Attempts,
+    [property: JsonPropertyName("retried_429")] int Throttled,
+    IReadOnlyList<long> AttemptMs,
+    bool ConnectionOpened);
 
 /// <summary>The kinds of operation the store log distinguishes. Strings, because they are read by a page.</summary>
 public static class StoreOperationKind

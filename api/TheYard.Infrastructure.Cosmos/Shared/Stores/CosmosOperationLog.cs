@@ -55,12 +55,12 @@ public sealed class CosmosOperationLog(IStoreLog log, string prefix)
         {
             var response = await operation();
             var paid = cost(response);
-            Record(container, kind, text, parameters, partitionLabel, physical, paid.Charge, clock.Elapsed, paid.Status.ToString());
+            Record(container, kind, text, parameters, partitionLabel, physical, paid.Charge, clock.Elapsed, paid.Status.ToString(), Explained(kind, clock.Elapsed, paid.Diagnostics));
             return response;
         }
         catch (CosmosException ex)
         {
-            Record(container, kind, text, parameters, partitionLabel, physical, ex.RequestCharge, clock.Elapsed, "failed: " + (int)ex.StatusCode);
+            Record(container, kind, text, parameters, partitionLabel, physical, ex.RequestCharge, clock.Elapsed, "failed: " + (int)ex.StatusCode, Explained(kind, clock.Elapsed, ex.Diagnostics));
             throw;
         }
         catch (Exception ex)
@@ -73,15 +73,29 @@ public sealed class CosmosOperationLog(IStoreLog log, string prefix)
         }
     }
 
+    /// <summary>A slow point operation's attempts (CosmosAttempts); null for any other, and never a failure of the operation it describes.</summary>
+    private static StoreAttempts? Explained(string kind, TimeSpan elapsed, CosmosDiagnostics? diagnostics)
+    {
+        try
+        {
+            return CosmosAttempts.For(kind, elapsed, diagnostics);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     // #endregion timed
 
     // #region record
     /// <summary>
     /// Write one finished operation to the store log and as one console line:
     /// the kind, the container, the charge, the time, the partition described,
-    /// the outcome and the query text, and never a parameter's value.
+    /// the outcome and the query text, and never a parameter's value; a slow
+    /// point operation also carries its attempts, numbers only.
     /// </summary>
-    internal void Record(Container container, string kind, string text, IReadOnlyList<ParameterShape> parameters, string partitionLabel, int physical, double charge, TimeSpan elapsed, string outcome)
+    internal void Record(Container container, string kind, string text, IReadOnlyList<ParameterShape> parameters, string partitionLabel, int physical, double charge, TimeSpan elapsed, string outcome, StoreAttempts? diagnosis = null)
     {
         // Nothing in here may break the operation it observed
         // (ADR: What the database is actually doing).
@@ -102,7 +116,8 @@ public sealed class CosmosOperationLog(IStoreLog log, string prefix)
                 ms,
                 outcome,
                 CurrentRequest.Describe(),
-                CurrentRequest.Identify()));
+                CurrentRequest.Identify(),
+                diagnosis));
             // The same operation as one console line, the shape Entity
             // Framework gives a statement: what ran, what it cost, how long,
             // and the query with its parameters by name and never by value.

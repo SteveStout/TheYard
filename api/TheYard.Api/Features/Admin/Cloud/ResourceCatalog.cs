@@ -23,7 +23,8 @@ public static class ResourceCatalog
     /// <param name="blobLines">The lines the blob card is read against, from configuration.</param>
     /// <param name="campaign">The email campaign's reads for its card; null leaves the card out, which only a test that builds the catalogue by hand does.</param>
     /// <param name="network">The network log's reads for its card; null leaves the card out, as for the campaign.</param>
-    public static IReadOnlyList<ResourceCard> Cards(AzureMetrics azure, ResourceDirectory directory, NetlifyEdge edge, (int Tables, string Migration) model, AzureResources names, string? sqlSite = null, NightlySource? nightly = null, Func<CancellationToken, Task<PlanHour?>>? planHour = null, ClaudeSource? claude = null, StorageSource? storage = null, BlobLines? blobLines = null, CampaignSource? campaign = null, NetworkSource? network = null, BoxSource? box = null, PickerSource? picker = null, Func<IReadOnlyList<StoreOperation>>? storeOperations = null)
+    /// <param name="storePoints">The Cosmos DB latency line's sample, the newest point operations newest first (PointSample); null reads none, so latency is not judged.</param>
+    public static IReadOnlyList<ResourceCard> Cards(AzureMetrics azure, ResourceDirectory directory, NetlifyEdge edge, (int Tables, string Migration) model, AzureResources names, string? sqlSite = null, NightlySource? nightly = null, Func<CancellationToken, Task<PlanHour?>>? planHour = null, ClaudeSource? claude = null, StorageSource? storage = null, BlobLines? blobLines = null, CampaignSource? campaign = null, NetworkSource? network = null, BoxSource? box = null, PickerSource? picker = null, Func<IReadOnlyList<StoreOperation>>? storeOperations = null, Func<CancellationToken, Task<IReadOnlyList<StoreOperation>>>? storePoints = null)
     {
         string sqlDatabase = names.SqlDatabase;
         static IReadOnlyList<string> ReadingsOf(IReadOnlyList<AzureMetric> metrics) => [.. metrics.Select(m => m.Reading).Distinct()];
@@ -79,9 +80,11 @@ public static class ResourceCatalog
                     {
                         // Left out of the header line rather than guessed.
                     }
-                    // The store log's end-to-end reading rides with the record's facts, read in the process that made the calls.
+                    // The store log's end-to-end reading rides with the record's facts, read in the process that made the calls;
+                    // the latency sample reads the kept store log once a process, here, at the first hour it records.
+                    var points = storePoints is null ? [] : await storePoints(cancellation);
                     return new Dictionary<string, string?>(CosmosCard.Facts(record, containers.RootElement, throughput, names.SiteRegion)
-                        .Concat(CosmosCard.StoreFacts(storeOperations?.Invoke() ?? [])), StringComparer.Ordinal);
+                        .Concat(CosmosStoreFacts.StoreFacts(storeOperations?.Invoke() ?? [], points)), StringComparer.Ordinal);
                 }),
                 CosmosCard.View),
             // GitHub's registry, where both images are pushed and every roll pulls from, read each hour as an anonymous

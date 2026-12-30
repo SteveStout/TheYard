@@ -95,6 +95,7 @@ public sealed class MemoryRulesTests(WebApplicationFactory<Program> factory) : I
         ["TheYard.Api.Shared.Activity.RequestRingBuffer._entries"] = "a ring of RingSizes.RequestRing",
         ["TheYard.Api.Shared.Observability.SqlRingBuffer._entries"] = "a ring of two hundred statements",
         ["TheYard.Api.Shared.Observability.StoreRingBuffer._entries"] = "a ring of two hundred operations",
+        ["TheYard.Api.Shared.Observability.PointSample._points"] = "the newest PointSample.Size point operations, the oldest removed on every take",
         ["TheYard.Api.Shared.Observability.ErrorRingBuffer._entries"] = "a ring of RingSizes.ErrorRing",
         ["TheYard.Api.Shared.MachineReadings.MachineSampler._samples"] = "a ring of an hour of samples",
         ["TheYard.Api.Shared.Observability.StartupTimings._steps"] = "the startup's named steps, a handful",

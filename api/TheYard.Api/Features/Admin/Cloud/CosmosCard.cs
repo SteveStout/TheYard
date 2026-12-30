@@ -12,7 +12,7 @@ public static class CosmosCard
     private static readonly IReadOnlyDictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["runs"] = "ARM record",
-        ["throttling"] = "Azure Monitor, and this process's store log for the end-to-end line",
+        ["throttling"] = "Azure Monitor, and the site's store log, kept across a restart, for the end-to-end line",
         ["keeping"] = "Azure Monitor",
         ["tier"] = "kept minutes, Azure Monitor",
         ["bill"] = "the bill, the ARM record and the site's own region",
@@ -73,26 +73,6 @@ public static class CosmosCard
         outcome.StartsWith("failed: ", StringComparison.Ordinal)
         && (outcome.EndsWith(" 429", StringComparison.Ordinal) || outcome.EndsWith("TooManyRequests", StringComparison.Ordinal));
 
-    /// <summary>
-    /// What this process's store log says the account did for the site, read each hour beside the record: how many of
-    /// the newest operations it keeps ran out of the SDK's retries on a 429, and the 95th percentile of its point
-    /// reads and writes, end to end with those retries. Azure Monitor's latency is the server's own average, which
-    /// never sees a retry, so the line that judges latency reads this one.
-    /// </summary>
-    /// <param name="operations">The store log's ring, the newest operations this process made.</param>
-    public static IReadOnlyDictionary<string, string?> StoreFacts(IReadOnlyList<StoreOperation> operations)
-    {
-        var points = operations.Where(operation => operation.Kind is StoreOperationKind.PointRead or StoreOperationKind.PointWrite or StoreOperationKind.PointDelete)
-            .Select(operation => operation.DurationMs).Order().ToList();
-        long? p95 = points.Count == 0 ? null : points[Math.Min(points.Count - 1, (int)Math.Ceiling(points.Count * 0.95) - 1)];
-        return new Dictionary<string, string?>(StringComparer.Ordinal)
-        {
-            ["store_operations"] = operations.Count.ToString(CultureInfo.InvariantCulture),
-            ["gave_up_429"] = operations.Count(operation => GaveUpOn429(operation.Outcome)).ToString(CultureInfo.InvariantCulture),
-            ["point_p95_ms"] = p95?.ToString(CultureInfo.InvariantCulture),
-        };
-    }
-
     /// <summary>The site's own throttles and requests over the window: every container's less the live tests' copies.</summary>
     /// <param name="inputs">The card's inputs.</param>
     public static (double? Throttled, double? Requests, double? TestsThrottled) SiteThrottling(ResourceCardInputs inputs)
@@ -120,28 +100,6 @@ public static class CosmosCard
             : "good";
         return BoxRows.Worst([throughput, throttles]);
     }
-
-    /// <summary>
-    /// The point operations' p95 of the two newest kept hours, newest first: every other level on the frame is held, so the
-    /// latency line reads two hours, not one ring of the newest operations, where four slow calls in seventy set it (ADR-102,
-    /// the addendum "a red is earned", on Cosmos latency).
-    /// </summary>
-    /// <param name="inputs">The card's inputs.</param>
-    public static (double? Newest, double? Before) PointP95Hours(ResourceCardInputs inputs)
-    {
-        var kept = inputs.Hours.Select(hour => double.TryParse(hour.Facts.GetValueOrDefault("point_p95_ms"), NumberStyles.Float, CultureInfo.InvariantCulture, out double ms) ? ms : (double?)null)
-            .Where(ms => ms is not null).TakeLast(2).ToList();
-        return kept.Count switch { 0 => (null, null), 1 => (kept[0], null), _ => (kept[1], kept[0]) };
-    }
-
-    /// <summary>The p95 the line judges: the lower of the two newest kept hours, so it passes only when both pass; null with fewer than two.</summary>
-    /// <param name="newest">The newest kept hour's p95.</param>
-    /// <param name="before">The kept hour before it.</param>
-    public static double? HeldP95(double? newest, double? before) => newest is { } n && before is { } b ? Math.Min(n, b) : null;
-
-    /// <summary>A store fact read as a number, or null when it is not kept yet.</summary>
-    private static double? StoreNumber(ResourceCardInputs inputs, string key) =>
-        double.TryParse(ResourceView.Fact(inputs, key, ""), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : null;
 
     /// <summary>RU/s amber at 70 per cent of the thousand and red at 90; storage amber at 70 and red at 90.</summary>
     public static readonly (double Amber, double Red) Throughput = CloudThresholds.CosmosThroughput;
@@ -171,11 +129,10 @@ public static class CosmosCard
             .Select(b => new CloudMark(b.At.ToUnixTimeMilliseconds(), "count", $"{SiteOf(b):0} of the site's requests throttled (429)"));
         var events = inputs.Hours.SelectMany(h => h.Events).ToList();
         var ruTone = PlanThresholds.ToneOf(ResourceView.Hour(inputs, "ru_per_s").Select(v => ResourceView.Share(v, provisioned)).ToList(), Throughput);
-        double? gaveUp = StoreNumber(inputs, "gave_up_429"), pointP95 = StoreNumber(inputs, "point_p95_ms");
-        var (newestP95, beforeP95) = PointP95Hours(inputs);
-        string throttleTone = ThrottleTone(throttled, siteRequests, ruTone, gaveUp, HeldP95(newestP95, beforeP95));
-        string storeWords = StoreNumber(inputs, "store_operations") is not { } kept ? "the store log's end-to-end reading: not kept yet"
-            : string.Create(CultureInfo.InvariantCulture, $"of the newest {kept:N0} operations this site made, {gaveUp ?? 0:N0} ran out of the SDK's retries on a 429 (red at one) · point reads and writes p95 {(pointP95 is { } ms ? $"{ms:N0} ms" : "not read")} end to end, {(beforeP95 is { } prior ? $"{prior:N0} ms the kept hour before" : "no kept hour before it yet")}, amber when the two newest kept hours both pass {CloudThresholds.CosmosPointLatencyMs:N0} ms");
+        double? gaveUp = CosmosStoreFacts.Number(inputs, "gave_up_429");
+        string throttleTone = ThrottleTone(throttled, siteRequests, ruTone, gaveUp, CosmosStoreFacts.JudgedP95(inputs));
+        string storeWords = CosmosStoreFacts.Words(inputs);
+        CloudLink[] latencyEvidence = CosmosStoreFacts.LatencyEvidence(inputs, ThrottleTone(throttled, siteRequests, PlanTone.Good, gaveUp)) is { } evidence ? [evidence] : [];
         var rows = new List<CloudRow>
         {
             new("runs", "What runs on it?", inputs.Hours.Count == 0 ? "not read yet" : $"{ResourceView.Fact(inputs, "container_count")} containers",
@@ -183,7 +140,7 @@ public static class CosmosCard
             new("throttling", "Is it throttling?", throttleAnswer,
                 [new($"the site's 429s in the window, retried by the SDK · green to {ThrottledAmberShare * 100:0} %, which Microsoft calls a healthy sign the RU/s are fully used · normalized peak {PlanView.Percent(ResourceFolding.Spread(inputs.Month, "normalized").Peak)} · server latency {ResourceView.Number(ResourceView.Now(inputs, "latency_ms"), "0.0")} ms", null),
                     new(testsThrottled is { } tt ? $"the live tests' copies (tests-*) were throttled {ResourceView.Number(tt)} more times on the same shared throughput, counted apart" : "the live tests' copies (tests-*): not read yet, so every throttle above is counted as the site's", null),
-                    new(storeWords, null)],
+                    new(storeWords, null), .. latencyEvidence],
                 throttleTone),
             new("keeping", "What is it keeping?", Documents(inputs) is { } docs ? $"{docs.ToString("N0", CultureInfo.InvariantCulture)} documents" : "not read yet",
                 [new($"storage {ResourceView.Number(ResourceView.Now(inputs, "storage_gb"), "0.00")} GB · every kept container expires its own documents", null)], "info"),
