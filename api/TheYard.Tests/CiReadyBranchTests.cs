@@ -16,7 +16,7 @@ public class CiReadyBranchTests
     private static readonly Regex JobKey = new(@"^  ([a-z0-9-]+):$", RegexOptions.Multiline);
 
     /// <summary>Each job of ci.yml by its key, from its key's line to the next job's key or the end.</summary>
-    private static Dictionary<string, string> Jobs()
+    internal static Dictionary<string, string> Jobs()
     {
         string text = File.ReadAllText(Path.Combine(Repo.Root(), ".github", "workflows", "ci.yml")).ReplaceLineEndings("\n");
         int start = text.IndexOf("\njobs:\n", StringComparison.Ordinal);
@@ -28,7 +28,7 @@ public class CiReadyBranchTests
     }
 
     /// <summary>A job's own keys, the lines four spaces in; a step's keys sit deeper.</summary>
-    private static IEnumerable<string> OwnLines(string job, string key) =>
+    internal static IEnumerable<string> OwnLines(string job, string key) =>
         job.Split('\n').Where(line => line.StartsWith($"    {key}:", StringComparison.Ordinal));
 
     [Fact]

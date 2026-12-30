@@ -1007,6 +1007,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://theyard.stevenstout.biz/?doc=adr-a-public-signed-proof-for-each-release</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://theyard.stevenstout.biz/?doc=incidents</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
