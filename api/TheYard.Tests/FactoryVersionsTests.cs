@@ -44,6 +44,22 @@ public sealed class FactoryVersionsTests
     }
 
     [Fact]
+    public async Task The_tags_read_carries_the_count_the_clock_and_the_strips_words_and_no_cards_or_days()
+    {
+        var (keep, read, ledger, _) = Handlers();
+        ledger.Ships = [Ship("1.0.5.30", 90), Ship("1.0.5.31", 30)];
+        ledger.Seeds = [new FactorySeed("1.0.5.31", "abcdef2", "Example version title", "Docs", "Example version sentence.", null)];
+        await keep.HandleAsync(new KeepFactoryReadingCommand([Post()], 1, 2), CancellationToken.None);
+        var whole = (await read.HandleAsync(new ReadFactoryQuery("7d", null), CancellationToken.None)).View;
+        var busy = (await read.HandleAsync(new ReadFactoryQuery("7d", null, Busy: true), CancellationToken.None)).View;
+
+        Assert.NotEmpty(whole.Cards);
+        Assert.NotEmpty(whole.Days);
+        Assert.Equal((0, 0), (busy.Cards.Count, busy.Days.Count));
+        Assert.Equal((whole.TheyardRunning, whole.Quiet, whole.ReadingAt, whole.Running.Count, whole.LastListed), (busy.TheyardRunning, busy.Quiet, busy.ReadingAt, busy.Running.Count, busy.LastListed));
+    }
+
+    [Fact]
     public void A_lane_keeps_every_version_it_shipped_with_its_commit_twenty_at_most_and_the_newest_is_its_version()
     {
         var posted = Enumerable.Range(1, 25).Select(n => new FactoryShippedPost($"1.0.5.{n}", $"{n:x7}")).Append(new FactoryShippedPost("not-a-version", "abcdef1")).ToList();

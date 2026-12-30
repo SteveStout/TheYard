@@ -167,20 +167,27 @@ public static class BoxRows
     /// <summary>Each GPU by its role, judged on this process's clock (BoxGpuRow).</summary>
     public static CloudRow Gpus(BoxSnapshot snapshot, DateTimeOffset now) => BoxGpuRow.Row(snapshot, now);
 
-    /// <summary>Every sensor against its own marks: amber ten degrees under its high mark, red at it; no mark, no tone.</summary>
+    /// <summary>
+    /// Every sensor against its own marks: amber ten degrees under its critical mark and red at it (its high mark when it
+    /// states no critical one), no mark, no tone; a GPU sensor ("GPU 0") against its card's own lines, amber 75 °C and red
+    /// at the maker's limit for the card (BoxTemps.GpuLines), its marks cell naming the limit and the driver's two marks.
+    /// </summary>
     public static CloudRow Temps(BoxSnapshot snapshot)
     {
-        static string ToneOf(BoxTemp temp) =>
-            temp.High is not { } high ? "good" : temp.Now >= high ? "alarm" : temp.Now >= high - CloudThresholds.BoxTemperatureUnder ? "warning" : "good";
+        BoxGpu? CardOf(BoxTemp temp) =>
+            temp.Sensor.StartsWith("GPU ", StringComparison.Ordinal) && int.TryParse(temp.Sensor.AsSpan(4), NumberStyles.None, CultureInfo.InvariantCulture, out int index)
+                ? snapshot.Gpus.FirstOrDefault(gpu => gpu.Index == index) : null;
+        string ToneOf(BoxTemp temp) =>
+            (CardOf(temp) is { } card ? BoxTemps.GpuLines(card) : BoxTemps.SensorLines(temp)) is not { } lines ? "good"
+            : temp.Now >= lines.Red ? "alarm" : temp.Now >= lines.Amber ? "warning" : "good";
+        string Marks(BoxTemp temp) => CardOf(temp) is { } card
+            ? string.Join(", ", new[] { BoxGpuRules.Limit(card.Name) is { } limit ? $"limit {BoxWords.Degrees(limit)}" : null, card.SlowdownTemp is { } slow ? $"slows at {BoxWords.Degrees(slow)}" : null, card.ShutdownTemp is { } off ? $"shuts off at {BoxWords.Degrees(off)}" : null }.OfType<string>())
+            : string.Join(", ", new[] { temp.High is { } h ? $"high {BoxWords.Degrees(h)}" : null, temp.Critical is { } c ? $"critical {BoxWords.Degrees(c)}" : null }.OfType<string>());
         var package = BoxSource.Package(snapshot);
         return new CloudRow("temps", "How hot is it?", package is null ? "no sensor read" : $"{BoxWords.Degrees(package.Now)} {BoxWords.Scrub(package.Sensor)}",
-            [new($"amber at {CloudThresholds.BoxTemperatureUnder} °C under each sensor's own high mark, red at the mark; the marks come from the sensors, never typed here", null)], Worst(snapshot.Temps.Select(ToneOf)))
+            [new($"amber at {CloudThresholds.BoxTemperatureUnder} °C under each sensor's critical mark and red at the mark (its high mark when it states no critical one); a GPU reads amber at {BoxGpuRules.Temperature.Amber} °C and red at NVIDIA's {BoxGpuRules.Rtx2080Limit} °C limit for the card; a processor's marks come from its sensor, never typed here", null)], Worst(snapshot.Temps.Select(ToneOf)))
         {
-            Table = Table(["Sensor", "Now", "Marks"], snapshot.Temps.Select(temp => new[]
-            {
-                BoxWords.Scrub(temp.Sensor), BoxWords.Degrees(temp.Now),
-                string.Join(", ", new[] { temp.High is { } h ? $"high {BoxWords.Degrees(h)}" : null, temp.Critical is { } c ? $"critical {BoxWords.Degrees(c)}" : null }.OfType<string>()),
-            })),
+            Table = Table(["Sensor", "Now", "Marks"], snapshot.Temps.Select(temp => new[] { BoxWords.Scrub(temp.Sensor), BoxWords.Degrees(temp.Now), Marks(temp) })),
         };
     }
 

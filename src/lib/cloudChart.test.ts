@@ -73,9 +73,9 @@ describe('one threshold, one line', () => {
   });
 
   it('names a line in a unit as a temperature reads it: red is max, amber stays amber', () => {
-    expect(lineLabel('red', 86, '°C')).toBe('max 86');
-    expect(lineLabel('amber', 76, '°C')).toBe('amber 76');
-    expect(lineLabel('red', 86, null)).toBe('red 86');
+    expect(lineLabel('red', 100, '°C')).toBe('max 100');
+    expect(lineLabel('amber', 90, '°C')).toBe('amber 90');
+    expect(lineLabel('red', 100, null)).toBe('red 100');
   });
 });
 

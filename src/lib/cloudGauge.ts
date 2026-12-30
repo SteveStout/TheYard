@@ -2,7 +2,7 @@
  * Does:      Gives a dial the geometry the owner approved on the canvas "Admin card chart redesign": an open ring of
  *            three quarters from seven o'clock to five, the arc, each threshold named on the dial by a leader line
  *            from its tick to its words outside the ring ("amber 60 %", "red 80 %", "p95 18 %"; on a dial in degrees
- *            "amber 76°" and "max 86°") with labels on one side pushed apart, and the one quiet line on how a dial's
+ *            "amber 90°" and "max 100°") with labels on one side pushed apart, and the one quiet line on how a dial's
  *            colour is held.
  * Does not:  Draw the dial (CloudDial.tsx does) or decide its tone or levels (the server does). The summary column's
  *            full ring stays in src/lib/cloud.ts. No React in here.
