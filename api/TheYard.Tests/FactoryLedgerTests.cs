@@ -230,6 +230,18 @@ public sealed class FactoryLedgerTests
     }
 
     [Fact]
+    public void A_lane_that_landed_twice_lists_its_newest_and_only_the_checked_in_list_keeps_the_earlier()
+    {
+        var lane = new FactoryLane("abcdef", "Example lane title", "Design", null, null, FactoryRules.Live, null, Central(12, 29, 7), Central(12, 29, 10),
+            null, null, 1, "9.0.0.5", null, [], Now);
+        var input = Spread() with { Lanes = [lane], Seeds = [] };
+        Assert.Equal(["9.0.0.5"], FactoryBoard.Build(input, "all", Now).Cards.Select(card => card.Version));
+        var listed = input with { Seeds = [new("9.0.0.4", null, "Example lane title", "Design", null, null)] };
+        Assert.Equal(["9.0.0.5", "9.0.0.4"], FactoryBoard.Build(listed, "all", Now).Cards.Select(card => card.Version));
+        Assert.Equal(["abcdef", "9.0.0.4"], FactoryBoard.Build(listed, "all", Now).Cards.Select(card => card.Key));
+    }
+
+    [Fact]
     public void A_lane_that_names_a_listed_version_gives_its_own_words_and_keeps_the_lists_figure()
     {
         var lane = new FactoryLane("abcdef", "Example lane title", "Search", null, "Claude Opus 5.5", FactoryRules.Live, null, Central(12, 29, 7), Central(12, 29, 10),
