@@ -1,8 +1,10 @@
 /**
  * Does:      Says whether a lane building this site is at work now, for the In progress tag beside every link to the
  *            software factory (ADR: The software factory is a page of its own, the addendum on the tag): one read of
- *            /api/factory shared by every tag and the home strip, at most once a minute while the tab is in view, and
- *            any answer the factory page reads for itself counts as that read. A failed read shows no tag.
+ *            /api/factory shared by every tag and the home strip, at most once a minute while the tab is in view, of
+ *            the busy part alone (the count, the clock and the strip's words, never the history's cards and days, so
+ *            every page's first screen stays small), and any answer the factory page reads for itself counts as that
+ *            read. A failed read shows no tag.
  * Does not:  Draw the tag (FactoryBusy does), decide what counts (the server counts the lanes building this site;
  *            factoryBusy in src/lib/factory.ts judges the reading's age on the server's clock), or read while hidden.
  * Used by:   FactoryStrip, RailPinnedRows, useFactory.
@@ -75,7 +77,7 @@ async function tick() {
   const old = held === null || Date.now() - (held.received_ms ?? 0) >= BUSY_READ_MS;
   if (old && !reading && document.visibilityState === 'visible') {
     reading = true;
-    const answer = await readFactory({ window: '7d', lane: null });
+    const answer = await readFactory({ window: '7d', lane: null }, undefined, true);
     reading = false;
     if (answer === null) failed = true;
     else {

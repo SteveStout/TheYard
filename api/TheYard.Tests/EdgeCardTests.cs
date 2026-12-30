@@ -140,7 +140,7 @@ public sealed class EdgeCardTests
         var grade = EdgeCredits.Of(inputs);
 
         Assert.Equal("good", grade.Tone);
-        Assert.EndsWith("by Dec 24, 18 a day", grade.Pace, StringComparison.Ordinal);
+        Assert.EndsWith("by Dec 24, 18 a day, deploys left out of the rate", grade.Pace, StringComparison.Ordinal);
     }
 
     private static Dictionary<string, string?> ThisCycle(string allowance = "1000") =>
@@ -158,8 +158,8 @@ public sealed class EdgeCardTests
 
         Assert.Equal(("good", "425 of 1,000"), (card.Dials[0].Tone, card.Dials[0].Absolute));
         Assert.Equal(("good", "425 of 1,000 this cycle"), (row.Tone, row.Answer));
-        Assert.StartsWith("at this rate 52", row.Detail[0].Text, StringComparison.Ordinal);
-        Assert.EndsWith("by Dec 24, 18 a day", row.Detail[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("at the 7-day rate 52", row.Detail[0].Text, StringComparison.Ordinal);
+        Assert.EndsWith("by Dec 24, 18 a day, deploys left out of the rate", row.Detail[0].Text, StringComparison.Ordinal);
         Assert.Contains(row.Detail, d => d.Text.Contains("web requests estimated", StringComparison.Ordinal));
         Assert.Contains(row.Detail, d => d.Text.StartsWith("allowance 1,000 credits and period Nov 24 to Dec 24, read from Netlify", StringComparison.Ordinal));
         Assert.Equal("PERSONAL PLAN · 1000 CREDITS", card.Spec);

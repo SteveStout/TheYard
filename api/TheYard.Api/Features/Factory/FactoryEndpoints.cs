@@ -69,12 +69,13 @@ public static class FactoryEndpoints
         return Results.Json(kept, WireFormat);
     }
 
-    /// <summary>The page's reading over ?window=7d|30d|all (7d when missing), with ?lane= answered beside it.</summary>
+    /// <summary>The page's reading over ?window=7d|30d|all (7d when missing), with ?lane= answered beside it; ?part=busy is the In progress tag's read, with no cards and no days.</summary>
     internal static async Task<IResult> Read(HttpContext http, ReadFactoryHandler read, CancellationToken cancellation)
     {
         string? window = http.Request.Query["window"].FirstOrDefault();
         string? lane = http.Request.Query["lane"].FirstOrDefault();
-        var answer = await read.HandleAsync(new ReadFactoryQuery(window, string.IsNullOrWhiteSpace(lane) ? null : lane), cancellation);
+        bool busy = http.Request.Query["part"].FirstOrDefault() == "busy";
+        var answer = await read.HandleAsync(new ReadFactoryQuery(window, string.IsNullOrWhiteSpace(lane) ? null : lane, busy), cancellation);
         http.Response.Headers.CacheControl = "no-cache";
         return Results.Json(answer, WireFormat);
     }

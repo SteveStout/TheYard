@@ -239,7 +239,7 @@ export function nowLabel(series: ChartSeries): string {
   return newest === null ? (series.empty ?? '') : `now ${Math.round(newest)} ${series.unit ?? '%'}`;
 }
 
-/** A line's label as the panel prints it beside the line: "amber 60", "red 85"; in a unit (a temperature) red is "max 86". */
+/** A line's label as the panel prints it beside the line: "amber 60", "red 85"; in a unit (a temperature) red is "max 100". */
 export function lineLabel(kind: 'amber' | 'red', level: number, unit?: string | null): string {
   const name = kind === 'red' && unit != null ? 'max' : kind;
   return `${name} ${Number.isInteger(level) ? level : level.toFixed(1)}`;

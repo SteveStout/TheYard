@@ -1,6 +1,10 @@
 {
   "about": "Every gate run that stopped a version from shipping, newest first: its run, the version and lane its branch named, the commit, when it was pushed and the jobs that failed. A red gate never promotes, so nothing else on main records it. Seeded on 2026-11-18 from the repository's Actions history (every gate.yml run that concluded failure and whose promote job did not succeed; runs that promoted and then failed a deploy or the after-roll are not here), and grown at every promote by scripts/gate_reds.mjs from the gate feed's reds.",
   "rows": [
+    {"run":52713274544,"version":"1.0.5.435","lane":"dialtruth1229","sha":"9cc6765d","at":"2026-12-30T08:36:56Z","failed":["dotnet","cosmos"]},
+    {"run":52713136865,"version":"1.0.5.435","lane":"factoryfix1229","sha":"acc7e778","at":"2026-12-30T08:36:03Z","failed":["browser 1 of 2"]},
+    {"run":52705377562,"version":"1.0.5.435","lane":"factoryfix1229","sha":"6524301f","at":"2026-12-30T07:43:39Z","failed":["browser 1 of 2","dotnet"]},
+    {"run":52701082426,"version":"1.0.5.435","lane":"dialtruth1229","sha":"593688ed","at":"2026-12-30T07:13:18Z","failed":["browser 1 of 2"]},
     {"run":52686692456,"version":"1.0.5.433","lane":"factoryfix1229","sha":"a323f9e6","at":"2026-12-30T05:26:12Z","failed":["cosmos","dotnet"]},
     {"run":52451852900,"version":"1.0.5.418","lane":"coldfu1228","sha":"36b37baa","at":"2026-12-29T04:51:17Z","failed":["browser 1 of 2"]},
     {"run":51401273171,"version":"1.0.5.395","lane":"boxtweaks1223","sha":"cd0f245a","at":"2026-12-23T18:00:59Z","failed":["dotnet","cosmos"]},
