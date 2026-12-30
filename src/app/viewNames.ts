@@ -15,6 +15,8 @@ export type ViewOnScreen = {
   recommendationsOpen: boolean;
   stackOpen?: boolean;
   aboutOpen?: boolean;
+  factoryOpen?: boolean;
+  pageQuery?: string;
   accountOpen: boolean;
   inventoryOpen: boolean;
   selectedVehicle: Vehicle | null;
@@ -29,6 +31,7 @@ export function viewKeyOf(view: ViewOnScreen): string {
   if (view.recommendationsOpen) return 'recommendations';
   if (view.stackOpen) return 'stack';
   if (view.aboutOpen) return 'about';
+  if (view.factoryOpen) return `factory:${view.pageQuery ?? ''}`;
   if (view.accountOpen) return 'account';
   if (view.selectedVehicle) return `vehicle:${view.selectedVehicle.id}`;
   return 'list';
@@ -45,6 +48,7 @@ export function announcementOf(view: ViewOnScreen): string {
   if (view.recommendationsOpen) return 'The people who worked with Steven';
   if (view.stackOpen) return 'What TheYard runs on';
   if (view.aboutOpen) return 'About Steven';
+  if (view.factoryOpen) return 'My software factory, built by AI';
   if (view.accountOpen) return 'Account';
   const vehicle = view.selectedVehicle;
   if (vehicle) return `${vehicle.year} ${vehicle.make} ${vehicle.model}, vehicle detail`;

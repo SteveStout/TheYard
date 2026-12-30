@@ -169,7 +169,7 @@ public sealed class BoxAgentTests
             Assert.Contains(found.RootElement.GetProperty("space_low").ValueKind, new[] { JsonValueKind.True, JsonValueKind.False });
             Assert.True(found.RootElement.GetProperty("free_b").GetInt64() > 0);
             Assert.Equal("null", none);
-            Assert.Equal("6", Python("import theyard_box_agent as a; print(a.VERSION)", null).Trim());
+            Assert.Equal("7", Python("import theyard_box_agent as a; print(a.VERSION)", null).Trim());
         }
         finally
         {

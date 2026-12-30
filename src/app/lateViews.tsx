@@ -1,6 +1,6 @@
 /**
  * Does:      Holds the views the blog route never draws (the review route, the recommendations, the stack, About Steven,
- *            the account page and a vehicle's page) as code of their own, fetched when one opens, and fetches them
+ *            the software factory, the account page and a vehicle's page) as code of their own, fetched when one opens, and fetches them
  *            ahead of a draw that must not wait: the page the rendering service draws, the page the browser takes over.
  * Does not:  Pick which view shows (App.tsx does) or decide when to fetch ahead (mount.tsx, entry-server.tsx and
  *            App.tsx's fetch-ahead do).
@@ -11,7 +11,7 @@ import { readFirstAddress } from './firstAddress';
 
 // #region late-views
 // The blog route's scripts are held to 150 KB in brotli (tests/e2e/blog-budgets.spec.ts), and the chunk every route
-// loads grows a little with every version. The six views here are drawn on other routes only, so they leave that chunk:
+// loads grows a little with every version. The seven views here are drawn on other routes only, so they leave that chunk:
 // each is fetched when it opens, or ahead of the first draw when the address names it. A view whose code is in hand when
 // it mounts (always so on the rendering service, and on a page the browser takes over) is drawn as itself, with no
 // Suspense boundary around it: the server's renderer moves a large finished boundary out of its place in the stream, and
@@ -70,6 +70,9 @@ export const StackPage = late(() =>
 export const AboutPage = late(() =>
   import('../components/about/AboutPage').then((module) => module.AboutPage)
 );
+export const FactoryPage = late(() =>
+  import('../components/factory/FactoryPage').then((module) => module.FactoryPage)
+);
 export const AccountPanel = late(() =>
   import('../components/account/AccountPanel').then((module) => module.AccountPanel)
 );
@@ -77,7 +80,15 @@ export const VehicleDetail = late(() =>
   import('../components/vehicle/VehicleDetail').then((module) => module.VehicleDetail)
 );
 
-const ALL = [ReviewPage, RecommendationsPage, StackPage, AboutPage, AccountPanel, VehicleDetail];
+const ALL = [
+  ReviewPage,
+  RecommendationsPage,
+  StackPage,
+  AboutPage,
+  FactoryPage,
+  AccountPanel,
+  VehicleDetail,
+];
 
 /** Every late view, fetched: the rendering service's draw, and the idle fetch-ahead off the blog. */
 export function loadLateViews(): Promise<void> {
@@ -96,6 +107,7 @@ export function loadLateViewsFor(search: string): Promise<void> | null {
     first.recommendations && RecommendationsPage,
     first.stack && StackPage,
     first.about && AboutPage,
+    first.factory && FactoryPage,
     first.account && AccountPanel,
     first.vehicleId !== null && VehicleDetail,
   ].filter((view): view is (typeof ALL)[number] => view !== false);

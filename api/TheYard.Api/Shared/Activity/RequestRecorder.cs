@@ -43,6 +43,8 @@ public sealed class RequestRecorder(
         "/api/health",
         "/readyz",
         "/healthz",
+        // The factory page reads itself every 30 seconds while it is open (ADR: The software factory is a page of its own).
+        FactoryRead,
     };
 
     /// <summary>
@@ -59,13 +61,16 @@ public sealed class RequestRecorder(
     /// <summary>Where the box that supports the job hunt posts its readings (ADR: The box reports itself).</summary>
     public const string BoxPrefix = "/api/admin/cloud/box/";
 
+    /// <summary>Where the box agent posts the factory's lanes about once a minute, and where the factory page reads them.</summary>
+    public const string FactorySnapshot = "/api/factory/snapshot", FactoryRead = "/api/factory";
+
     /// <summary>
     /// Whether a request is the box talking to the site: a post under <see cref="BoxPrefix"/> that was accepted. Its agent
     /// posts every two seconds, so left in it would push every real request out of the ring inside minutes; a refused one
     /// (401, 400) stays in, because the operator's key was tried against it.
     /// </summary>
     public static bool IsBoxPost(string method, string path, int status) =>
-        HttpMethods.IsPost(method) && path.StartsWith(BoxPrefix, StringComparison.Ordinal) && status is >= 200 and < 300;
+        HttpMethods.IsPost(method) && (path.StartsWith(BoxPrefix, StringComparison.Ordinal) || path == FactorySnapshot) && status is >= 200 and < 300;
 
     /// <summary>
     /// Whether a request is the operator's: it presents the operator's key, or carries the cookie presenting it set.

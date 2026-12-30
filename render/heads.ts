@@ -106,6 +106,14 @@ const STACK: Head = {
   path: '/?view=stack',
 };
 
+/** The software factory, titled as its H1 is, with its lede: one page for the Live tab, its History and a lane. */
+const FACTORY: Head = {
+  title: 'My software factory, built by AI',
+  description:
+    'I designed it and set the rules. AI built it, and it builds this site. A lane is one job given to Claude, taken from prompt to live.',
+  path: '/?view=factory',
+};
+
 /** The recommendations page, titled as its H1 is, with the count the renderer hands in. */
 const recommendationsHead = (count: number): Head => ({
   title: `${count} people who worked with Steven`,
@@ -180,6 +188,7 @@ export function headFor(
   if (slug === 'quality') return QUALITY;
   if (view === 'recommendations') return recommendationsHead(recommendations);
   if (view === 'stack') return STACK;
+  if (view === 'factory') return FACTORY;
   const key = docKeyForSlug(slug);
   if (view === null && key !== null && slug !== null) return documentHead(key, slug, doc);
   return view === null && slug === null ? HOME : null;

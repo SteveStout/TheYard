@@ -1,0 +1,55 @@
+/**
+ * Does:      Lays out the home page's factory strip on the dark live panel: one line with the words and the gold link
+ *            at its end, the row's full width under the four moves from 640 and the first thing in it on a phone,
+ *            where the words after the first line wait.
+ * Does not:  Paint the dark panel (sales.css's .op-live-panel does).
+ * Used by:   FactoryStrip.tsx.
+ */
+.slot {
+  grid-column: 1 / -1;
+}
+
+.strip {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 640px;
+  margin: 0;
+  padding: 6px var(--space-4);
+  font-size: var(--text-base);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.strip:focus-visible {
+  outline: var(--focus-ring-on-dark);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.dot {
+  color: var(--color-live-on-dark);
+}
+
+.go {
+  color: var(--color-gold-light);
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .slot {
+    order: 1;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .strip {
+    max-width: none;
+    padding: 6px var(--space-3);
+    font-size: var(--text-sm);
+  }
+
+  .long {
+    display: none;
+  }
+}

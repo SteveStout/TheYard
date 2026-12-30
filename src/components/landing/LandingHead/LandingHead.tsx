@@ -33,6 +33,7 @@ import { ReviewLeadQuote } from '../../review/ReviewLeadQuote';
 import verdict from '../../review/ReviewVerdict/ReviewVerdict.module.css';
 import { PageHead } from '../../shared/PageHead';
 import { PdfMark } from '../../shared/PdfMark';
+import { FactoryStrip } from '../FactoryStrip';
 import { ProofTile } from '../../shared/ProofTile';
 import { Voice } from '../../shared/Voice';
 import { WhatThisIs } from '../../shared/WhatThisIs';
@@ -54,6 +55,7 @@ export function LandingHead({
   recommendations,
   onOpenReview,
   onOpenInventory,
+  onOpenFactory,
   onOpenBlog,
   onBook,
   titleLevel = 'h1',
@@ -62,6 +64,8 @@ export function LandingHead({
   recommendations: Recommendation[] | null;
   onOpenReview: () => void;
   onOpenInventory: () => void;
+  /** Opens the software factory, from the strip in the moves. */
+  onOpenFactory: () => void;
   onOpenBlog: (slug: string | null) => void;
   /** Opens the booking sheet beside the email app. */
   onBook: () => void;
@@ -127,11 +131,13 @@ export function LandingHead({
         data-testid="landing-moves"
         data-mk="moves"
       >
+        <FactoryStrip onOpenFactory={onOpenFactory} />
         <a
           className={`op-pill-primary ${styles.primaryMove}`}
           href={REVIEW_ADDRESS}
           onClick={inPlace(onOpenReview)}
           data-testid="landing-primary"
+          data-mock="home-check"
         >
           {MOVES.primary}
           <span className="op-nudge-x" aria-hidden="true">

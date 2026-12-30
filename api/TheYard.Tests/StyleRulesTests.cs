@@ -438,6 +438,12 @@ public class StyleRulesTests
         ["src/library/QualityLayers.module.css"] = "the Quality page's two layers as the quality1123 picture draws them: the gold rule along each lede readout and promise tile, the readout's label in light gold on the header's dark ground, and the gold ring of each fold's mark, never data on white",
         ["src/library/DocBar.module.css"] = "a document window's title bar: the gold bar under the header gradient, the flat gold where a browser has no border-image",
         ["src/components/admin/ForemanCard/ForemanCard.module.css"] = "the left rule of the Foreman's Graded box, as the foundry1130 picture draws it, never its words",
+        ["src/components/factory/FactoryArt/FactoryArt.module.css"] = "the gold strokes of a factory card's picture on its dark teal ground, never on white, as the factory page's mock draws them",
+        ["src/components/factory/FactoryMedia/FactoryMedia.module.css"] = "the belt along the foot of a factory picture while a lane builds, on the dark teal ground, as the factory page's mock draws it",
+        ["src/components/factory/FactoryBand/FactoryBand.module.css"] = "the band's mark for the stage a lane is in now: its gold top rule and its words in the bar's dark tone, about 6 to 1 on white, as the factory page's mock draws them",
+        ["src/components/factory/FactoryStages/FactoryStages.module.css"] = "the ring round the stage a lane is in now, on the pale gold, with its number in the bar's dark tone, as the factory page's mock draws it",
+        ["src/components/factory/FactoryLane/FactoryLane.module.css"] = "the before bar of a lane's What changed, a mark beside its figure and never its words, as the factory page's mock draws it",
+        ["src/components/landing/FactoryStrip/FactoryStrip.module.css"] = "the home strip's Watch link in the light gold on the dark live panel, never on a light ground, as the factory page's mock draws it",
         ["src/components/shared/WorkingLock/WorkingLock.module.css"] = "the sweep round the working lock's ring and its glow, never its words, as look D of the approved mock draws it",
     };
 

@@ -1,0 +1,21 @@
+/**
+ * Does:      Sizes the factory's tab pills inside the shared segmented group: their padding, words and focus ring.
+ * Does not:  Draw the group or the chosen segment (panels.css's .op-seg does).
+ * Used by:   FactoryTabs.tsx.
+ */
+.tabs {
+  padding: 4px;
+}
+
+.tab {
+  padding: 7px 20px;
+  color: var(--color-teal-deep);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.tab:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-inset);
+}

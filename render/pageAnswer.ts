@@ -19,6 +19,7 @@ export const VIEWS: ReadonlySet<string> = new Set([
   'account',
   'admin',
   'blog',
+  'factory',
   'inventory',
   'recommendations',
   'review',

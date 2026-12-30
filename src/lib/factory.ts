@@ -1,0 +1,171 @@
+/**
+ * Does:      The software factory page's reading as /api/factory answers it (ADR: The software factory is a page of its
+ *            own), the address's own parts of the page (?tab=history, ?lane=<key>, ?window=30d), and the one read.
+ * Does not:  Word anything (factoryWords.ts does), filter the cards (factoryFilter.ts does), poll (useFactory.ts does)
+ *            or decide what is listed: the server does, and a lane nobody marked public is only ever a count.
+ * Used by:   factoryWords.ts, factoryFilter.ts, useFactory.ts, FactoryPage, FactoryLive, FactoryHistory, FactoryLane,
+ *            FactoryCard, FactoryBand, FactoryStrip, loaders.ts.
+ */
+
+import { counted } from './working';
+
+/** What CodeRabbit did with a version. */
+export type FactoryReview = 'reviewed' | 'rate_limited' | 'not_reviewed';
+
+/** A lane's stage as the box agent reads it, or live once its version landed. */
+export type FactoryState = 'queued' | 'building' | 'gate' | 'stopped' | 'live' | 'ended';
+
+/** A before and after figure a version's record holds, such as a route's bytes. */
+export type FactoryMetric = { unit: string; before: number; after: number };
+
+/** One listed lane or version: a card, the band, a lane page. */
+export type FactoryEntry = {
+  key: string;
+  title: string;
+  area: string;
+  note: string | null;
+  state: FactoryState;
+  version: string | null;
+  landed_at: string | null;
+  review: FactoryReview | null;
+  tests: number | null;
+  lines: number | null;
+  live_seconds: number | null;
+  commit: string | null;
+  metric: FactoryMetric | null;
+  model: string | null;
+  queued_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  step: number | null;
+  steps: number | null;
+  attempt: number;
+  failed: string[];
+};
+
+/** One line on a day of the history: a listed version, or a stopped run of a public lane. */
+export type FactoryRow = {
+  key: string;
+  version: string | null;
+  title: string;
+  at: string;
+  review: FactoryReview | null;
+  failed: string[];
+};
+
+/** One Central calendar day of the history. */
+export type FactoryDay = {
+  date: string;
+  label: string;
+  shipped: number;
+  rows: FactoryRow[];
+  unlisted: number;
+  stopped_unlisted: number;
+  stopped: number;
+};
+
+/** The page's reading. */
+export type FactoryView = {
+  window: string;
+  as_of: string;
+  reading_at: string | null;
+  quiet: boolean;
+  private_running: number;
+  running: FactoryEntry[];
+  figures: { today: number; week: number; tests: number | null; stopped: number };
+  cards: FactoryEntry[];
+  versions: number;
+  unlisted_today: number;
+  days: FactoryDay[];
+  last_listed: FactoryEntry | null;
+};
+
+/** The answer: the reading, and the lane a ?lane= address names (null when it names none, or one nobody listed). */
+export type FactoryAnswer = { view: FactoryView; lane: FactoryEntry | null };
+
+/** The history's three windows, as the address and the API name them. */
+export const FACTORY_WINDOWS = ['7d', '30d', 'all'] as const;
+export type FactoryWindow = (typeof FACTORY_WINDOWS)[number];
+
+/** The page's own parts of an address: which tab, which window, which lane. */
+export type FactoryPlace = { tab: 'live' | 'history'; window: FactoryWindow; lane: string | null };
+
+/** The address parts the factory keeps, in the order it writes them (firstAddress.ts keeps only these). */
+export const FACTORY_PARTS = ['tab', 'window', 'lane'] as const;
+
+/** A lane key, or a version number standing in for one: letters, digits and dots, nothing else. */
+const LANE_KEY = /^[0-9a-z.]{1,40}$/;
+
+/**
+ * The factory's place from the page's own part of the address.
+ * @param query the page query (tab=history&window=30d), with or without its "?"
+ */
+export function placeOf(query: string): FactoryPlace {
+  const params = new URLSearchParams(query.replace(/^\?/, ''));
+  const window = params.get('window');
+  const lane = params.get('lane');
+  return {
+    tab: params.get('tab') === 'history' ? 'history' : 'live',
+    window: (FACTORY_WINDOWS as readonly string[]).includes(window ?? '')
+      ? (window as FactoryWindow)
+      : '7d',
+    lane: lane !== null && LANE_KEY.test(lane) ? lane : null,
+  };
+}
+
+/**
+ * A place as the page's part of an address: the Live tab of 7 days is the bare ?view=factory.
+ * @param place where the page is
+ */
+export function queryOf(place: FactoryPlace): string {
+  const params = new URLSearchParams();
+  if (place.lane !== null) {
+    params.set('lane', place.lane);
+    return params.toString();
+  }
+  if (place.tab === 'history') params.set('tab', 'history');
+  if (place.tab === 'history' && place.window !== '7d') params.set('window', place.window);
+  return params.toString();
+}
+
+/** The API's address for a place: the history's window, and the lane a lane page names. */
+export function factoryUrl(place: Pick<FactoryPlace, 'window' | 'lane'>): string {
+  const params = new URLSearchParams({ window: place.window });
+  if (place.lane !== null) params.set('lane', place.lane);
+  return `/api/factory?${params}`;
+}
+
+/** The answer when it has the shape the page draws from, else null: a page drawn from half an answer shows a NaN. */
+export function factoryAnswerFrom(value: unknown): FactoryAnswer | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const view = (value as { view?: unknown }).view as Partial<FactoryView> | undefined;
+  if (
+    typeof view !== 'object' ||
+    view === null ||
+    !Array.isArray(view.cards) ||
+    !Array.isArray(view.running) ||
+    !Array.isArray(view.days) ||
+    typeof view.figures !== 'object'
+  )
+    return null;
+  return value as FactoryAnswer;
+}
+
+/**
+ * One read of the factory, in the background so the working lock never shows for it; null on anything but a 200.
+ * @param place the window and the lane the page shows
+ * @param signal cancels the read when the page closes
+ */
+export async function readFactory(
+  place: Pick<FactoryPlace, 'window' | 'lane'>,
+  signal?: AbortSignal
+): Promise<FactoryAnswer | null> {
+  try {
+    const response = await counted(() => fetch(factoryUrl(place), { signal, cache: 'no-store' }), {
+      background: true,
+    });
+    return response.ok ? factoryAnswerFrom(await response.json()) : null;
+  } catch {
+    return null;
+  }
+}

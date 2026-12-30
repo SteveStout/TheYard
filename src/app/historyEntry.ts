@@ -20,6 +20,7 @@ export type HistoryEntry = {
   viaDoc?: boolean;
   viaBlog?: boolean;
   viaReview?: boolean;
+  viaFactory?: boolean;
   viaHome?: boolean;
   from?: BackTo;
   benchDepth?: number;

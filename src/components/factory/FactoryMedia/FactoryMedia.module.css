@@ -1,0 +1,82 @@
+/**
+ * Does:      Styles the factory's dark picture: the header's teal ground, its 16 by 9 card shape, the band's and the
+ *            lane page's shapes, the white chip with its live dot, and the gold belt, still under reduced motion.
+ * Does not:  Draw the picture's strokes (FactoryArt.module.css does).
+ * Used by:   FactoryMedia.tsx.
+ */
+.media {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--color-teal-header), var(--color-green-dark));
+}
+
+.wide {
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--radius-glass) - 1px) calc(var(--radius-glass) - 1px) 0 0;
+}
+
+.row {
+  min-height: 170px;
+  height: 100%;
+}
+
+.tall {
+  height: 220px;
+  border-radius: calc(var(--radius-glass) - 1px);
+}
+
+.chip {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: var(--layer-rail);
+  padding: 5px var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--palette-white);
+  color: var(--color-teal-deep);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.on::before {
+  content: '●';
+  margin-right: 6px;
+  color: var(--color-success);
+}
+
+/* The belt along the foot: the gold trim in slanted bars, moving while the lane builds. */
+.belt {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 10px;
+  background: repeating-linear-gradient(
+    115deg,
+    var(--color-gold-light) 0 14px,
+    transparent 14px 28px
+  );
+}
+
+.moving {
+  animation: factory-belt 1s linear infinite;
+}
+
+@keyframes factory-belt {
+  to {
+    background-position: 30px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moving {
+    animation: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .row {
+    min-height: 0;
+    height: 84px;
+  }
+}

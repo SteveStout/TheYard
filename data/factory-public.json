@@ -1,0 +1,10 @@
+{
+  "versions": [
+    { "version": "1.0.5.424", "commit": "f7e000a", "title": "Every-page check waits for late views", "area": "Tests" },
+    { "version": "1.0.5.422", "commit": "1239619", "title": "Blog route speed budget", "area": "Speed", "note": "The blog loads faster. Other pages now load their own code only when someone opens them.", "metric": { "unit": "bytes", "before": 153336, "after": 143475 } },
+    { "version": "1.0.5.420", "commit": "9a6b52a", "title": "Blog titles and picks", "area": "Blog" },
+    { "version": "1.0.5.418", "commit": "b18fb8d", "title": "Blog scripts back under budget", "area": "Speed" },
+    { "version": "1.0.5.417", "commit": "146efa0", "title": "Section headings match and shine", "area": "Design" },
+    { "version": "1.0.5.416", "commit": "c2deffb", "title": "Docs load fast after a release", "area": "Docs" }
+  ]
+}

@@ -94,4 +94,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '162',
   },
+  adrTheSoftwareFactoryIsAPageOfItsOwn: {
+    title: 'ADR: The software factory is a page of its own',
+    menuLabel: 'ADR: The software factory is a page of its own',
+    url: '/api/docs/adr-the-software-factory-is-a-page-of-its-own',
+    kind: 'adr',
+    number: '@ADR@',
+  },
 } as const satisfies Record<string, RecordEntry>;

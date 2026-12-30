@@ -5,12 +5,17 @@ Reads what Linux's System Monitor shows, from /proc, /sys, df, nvidia-smi and sy
 site: a small live sample every two seconds and the full snapshot every thirtieth tick, on one kept-open HTTPS
 connection, behind the operator's key read from a file of mode 600. Standard library only; no sudo.
 
-  --dry-run  print one snapshot and one sample as JSON, post nothing, never print the key
-  --once     post one snapshot and one sample, print the two statuses
-"""
-import datetime, http.client, json, os, re, signal, socket, subprocess, sys, time, urllib.parse
+Every minute it also posts the software factory's public lanes to /api/factory/snapshot (ADR: The software factory
+is a page of its own, and ADR: A lane is private until it is marked public): a lane whose dispatcher header has no
+Public line sends nothing about itself but a count, and a public lane sends a fixed list of fields and nothing else.
 
-VERSION = "6"
+  --dry-run  print one snapshot and one sample as JSON, post nothing, never print the key
+  --once     post one snapshot, one sample and one factory reading, print the three statuses
+  --factory  print one factory reading as JSON, post nothing
+"""
+import datetime, hashlib, http.client, json, os, re, signal, socket, subprocess, sys, time, urllib.parse, urllib.request
+
+VERSION = "7"
 TICK, SNAPSHOT_EVERY, KEEP_SNAPSHOTS, GPU_EVERY = 2.0, 30, 60, 5
 BACKOFF = [2, 4, 8, 16, 32, 60]
 CONFIG = os.path.expanduser("~/.config/theyard")
@@ -285,6 +290,181 @@ class Reader:
                 "temps": temps(self.gpus), "services": services(), "agent_version": VERSION, "agent_cpu_percent": share, "at": now_iso(),
                 "space_keeper": space_keeper(), "media": media()}
 
+# The software factory (ADR: A lane is private until it is marked public). Only these leave the box for a public lane.
+DISPATCH = os.environ.get("THEYARD_DISPATCH", "/mnt/j/dispatch")
+AREAS = ["Search", "Blog", "Speed", "Design", "Docs", "Tests", "Admin", "Other"]
+FINISHED_SENT, STATUS_EVERY = 20, 60.0
+REPO_GIT = "https://github.com/SteveStout/TheYard.git"
+STATUS_API = "https://api.github.com/repos/SteveStout/TheYard/commits/{sha}/statuses"
+GATE_CACHE = os.path.expanduser("~/.cache/theyard-factory-gate.json")
+
+def model_words(model):
+    """claude-opus-5-5 as Claude Opus 5.5; None for anything else."""
+    parts = (model or "").split("-")
+    if len(parts) >= 3 and parts[0] == "claude" and parts[1].isalpha() and all(p.isdigit() for p in parts[2:]):
+        return f"Claude {parts[1].title()} {'.'.join(parts[2:])}"[:40]
+    return None
+
+def area_of(area):
+    return next((known for known in AREAS if known.lower() == (area or "").strip().lower()), "Other")
+
+def run_key(key, lane, started):
+    """The opaque run key: the first 12 hex of sha256(operator key | lane | started). The lane's name never leaves."""
+    return hashlib.sha256(f"{key}|{lane}|{started}".encode()).hexdigest()[:12]
+
+def plan_step(progress):
+    """The two numbers of 'step N of M' in a lane's PROGRESS line; no other text of it is read."""
+    found = re.search(r"\bstep\s+(\d{1,3})\s+of\s+(\d{1,3})\b", "\n".join((progress or "").splitlines()[:3]))
+    return (int(found.group(1)), int(found.group(2))) if found else (None, None)
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+def public_of(meta):
+    """The lane's public header lines, or None for a private lane: without a Public line nothing about it is sent."""
+    header = (meta or {}).get("header") or {}
+    title = str(header.get("public") or "").strip()
+    return None if not title else {"title": title[:60], "area": area_of(header.get("public_area")), "note": str(header.get("public_note") or "").strip()[:200] or None}
+
+class Gate:
+    """The ready branches of a public lane and what the cop said of each, read at most once a minute and cached."""
+
+    def __init__(self, cache_path=GATE_CACHE):
+        self.path, self.last = cache_path, 0.0
+        kept = read_json(cache_path) or {}
+        # Kept on this box only: the cop deletes a landed ready branch, so each lane's commits are remembered here.
+        self.cache, self.lanes = kept.get("shas") or {}, kept.get("lanes") or {}
+
+    def branches(self, lane, finished=False):
+        """Every ready commit the lane has pushed: the remembered ones, and while it runs the ones ls-remote finds now."""
+        if not finished:
+            out = run("git", "ls-remote", REPO_GIT, f"refs/heads/ready/{lane}-*", timeout=15)
+            found = [line.split()[0] for line in (out or "").splitlines() if re.match(r"^[0-9a-f]{40}\s", line)]
+            new = [sha for sha in found if sha not in self.lanes.get(lane, [])]
+            if new:
+                self.lanes[lane] = self.lanes.get(lane, []) + new
+                self.save()
+        return list(self.lanes.get(lane, []))
+
+    def save(self):
+        try:
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            with open(self.path, "w", encoding="utf-8") as f:
+                json.dump({"shas": self.cache, "lanes": self.lanes}, f)
+            os.chmod(self.path, 0o600)
+        except OSError:
+            pass
+
+    def status(self, sha):
+        """What the cop said of a commit, from the cache, or from GitHub's public statuses API at most once a minute."""
+        known = self.cache.get(sha)
+        if known and (known.get("landed") or known.get("stopped")):
+            return known
+        if time.monotonic() - self.last < STATUS_EVERY:
+            return known or {}
+        self.last = time.monotonic()
+        try:
+            request = urllib.request.Request(STATUS_API.format(sha=sha), headers={"Accept": "application/vnd.github+json", "User-Agent": "theyard-box-agent"})
+            with urllib.request.urlopen(request, timeout=10) as response:
+                statuses = json.load(response)
+        except (OSError, ValueError):
+            return known or {}
+        cop = next((s for s in statuses if s.get("context") == "cop"), None)
+        found = {"at": (cop or {}).get("created_at") or ""}
+        if cop:
+            words = cop.get("description") or ""
+            landed = re.match(r"^landed as (\d+\.\d+\.\d+\.\d+), main ([0-9a-f]{7,40})", words)
+            run_id = re.search(r"/actions/runs/(\d+)", cop.get("target_url") or "")
+            found.update({"landed": bool(landed), "version": landed.group(1) if landed else None, "commit": landed.group(2) if landed else None,
+                          "stopped": words.startswith(("red gate", "skipped")), "run": int(run_id.group(1)) if run_id else None})
+        self.cache[sha] = found
+        self.save()
+        return found
+
+    def read(self, lane, finished=False):
+        """The lane's gate state: building with no ready branch, gate, stopped, or landed with its version and commit."""
+        said = [self.status(sha) for sha in self.branches(lane, finished)]
+        runs = sorted({s["run"] for s in said if s.get("run")})
+        landed = sorted((s for s in said if s.get("landed")), key=lambda s: s.get("at") or "")
+        newest = max(said, key=lambda s: s.get("at") or "", default=None)
+        state = "building" if not said else "stopped" if newest and newest.get("stopped") else "live" if newest and newest.get("landed") else "gate"
+        return {"state": state, "version": landed[-1]["version"] if landed else None, "commit": landed[-1]["commit"] if landed else None, "runs": runs}
+
+def lane_entry(key, lane, meta, public, progress, gate, finished):
+    """One public lane as the allow list names it. Nothing else of its folder is read into it."""
+    started = meta.get("started") or ""
+    step, steps = plan_step(progress)
+    said = gate.read(lane, finished) if gate else {"state": "building", "version": None, "commit": None, "runs": []}
+    state = said["state"]
+    if finished:
+        state = "live" if said["version"] else "ended"
+    elif state == "live":
+        state = "building"  # landed a version and still running: it is building its next one
+    attempt = meta.get("attempt")
+    return {"key": run_key(key, lane, started), "title": public["title"], "area": public["area"], "note": public["note"],
+            "model": model_words((meta.get("header") or {}).get("model")), "state": state, "queued_at": None,
+            "started_at": started or None, "finished_at": (meta.get("last_event") or None) if finished else None,
+            "step": step, "steps": steps, "attempt": attempt if isinstance(attempt, int) else 1,
+            "version": said["version"], "commit": said["commit"], "gate_runs": said["runs"]}
+
+class Factory:
+    """The factory's reading: public lanes running, the last finished public lanes, and how many private lanes run."""
+
+    def __init__(self, key, dispatch=DISPATCH, gate=None):
+        self.key, self.dispatch, self.gate, self.done, self.told = key, dispatch, gate, {}, set()
+
+    def finished(self):
+        """Public lanes in the newest two date folders of done/, each folder's meta read once and kept."""
+        root = os.path.join(self.dispatch, "done")
+        try:
+            days = sorted(d for d in os.listdir(root) if re.match(r"^\d{4}-\d{2}-\d{2}$", d))[-2:]
+        except OSError:
+            return []
+        found = []
+        for day in days:
+            try:
+                lanes = os.listdir(os.path.join(root, day))
+            except OSError:
+                continue
+            for lane in lanes:
+                path = os.path.join(root, day, lane)
+                if path not in self.done:
+                    meta = read_json(os.path.join(path, "meta.json"))
+                    self.done[path] = (meta, public_of(meta)) if meta else (None, None)
+                meta, public = self.done[path]
+                if public:
+                    found.append((lane, meta, public))
+        return sorted(found, key=lambda item: item[1].get("last_event") or "")[-FINISHED_SENT:]
+
+    def reading(self):
+        lanes, private = [], 0
+        root = os.path.join(self.dispatch, "running")
+        try:
+            running = sorted(os.listdir(root))
+        except OSError:
+            running = []
+        for lane in running:
+            meta = read_json(os.path.join(root, lane, "meta.json"))
+            if not meta:
+                continue
+            public = public_of(meta)
+            if not public:
+                private += 1
+                continue
+            progress = read(os.path.join(root, lane, "PROGRESS.md")) or ""
+            lanes.append(lane_entry(self.key, lane, meta, public, progress, self.gate, False))
+        for lane, meta, public in self.finished():
+            lanes.append(lane_entry(self.key, lane, meta, public, "", self.gate, True))
+        for entry in lanes:
+            if entry["key"] not in self.told:
+                self.told.add(entry["key"])
+                print(f"factory: sending public lane {entry['key']} titled {json.dumps(entry['title'])}", flush=True)
+        return {"lanes": lanes[:50], "private_running": private}
+
 class Poster:
     """One kept-open HTTPS connection to the site, reopened on any error."""
 
@@ -323,9 +503,14 @@ def main():
                           "snapshot": reader.snapshot(loads, rates, memory, swap), "live": live}, indent=2))
         return
     poster = Poster(read(os.path.join(CONFIG, "site")).strip(), load_key())
+    if mode == "--factory":
+        print(json.dumps(Factory(load_key(), gate=Gate()).reading(), indent=2))
+        return
+    factory = Factory(load_key(), gate=Gate())
     if mode == "--once":
         print("snapshot", poster.post("/api/admin/cloud/box/snapshot", reader.snapshot(loads, rates, memory, swap)))
         print("live", poster.post("/api/admin/cloud/box/live", live))
+        print("factory", poster.post("/api/factory/snapshot", factory.reading()))
         return
     stopping = []
     signal.signal(signal.SIGTERM, lambda *_: stopping.append(True))
@@ -335,6 +520,11 @@ def main():
         live, loads, rates, memory, swap = reader.sample()
         if reader.tick % SNAPSHOT_EVERY == 1:
             waiting = (waiting + [reader.snapshot(loads, rates, memory, swap)])[-KEEP_SNAPSHOTS:]
+            try:
+                # Its own route and its own try: a bad lane field or a slow share never costs the box card its reading.
+                poster.post("/api/factory/snapshot", factory.reading())
+            except Exception as error:  # noqa: BLE001
+                print(f"factory: not posted: {type(error).__name__}", flush=True)
         ok = poster.post("/api/admin/cloud/box/live", live) == 200
         while ok and waiting:
             ok = poster.post("/api/admin/cloud/box/snapshot", waiting[0]) in (200, 400)

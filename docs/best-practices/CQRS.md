@@ -123,9 +123,9 @@ Read back by `CqrsTests` on every build, so a number here cannot go stale.
 
 | shape | count |
 | --- | --- |
-| queries | 53 |
-| commands | 36 |
-| handlers | 89 |
+| queries | 54 |
+| commands | 37 |
+| handlers | 91 |
 | services | 0 |
 
 ## The Function finds its read-only use cases rather than being told them

@@ -81,6 +81,8 @@ public sealed class MemoryRulesTests(WebApplicationFactory<Program> factory) : I
         ["TheYard.Application.Shared.Live.LiveLease._touched"] = "one moment a card key, the catalogue's keys and no more",
         ["TheYard.Application.Shared.Live.LiveRings._rings"] = "one ring a live source, the sources this process has and no more",
         ["TheYard.Application.Features.Admin.Cloud.MemoryBoxSnapshots._waiting"] = "the box's snapshots the recorder has not taken, MemoryBoxSnapshots.MostWaiting of them, the oldest dropped on every accept",
+        ["TheYard.Application.Features.Factory.MemoryFactoryLog._lanes"] = "the factory's public lane attempts where no document store is attached, a year of them and at most MemoryFactoryLog.MostLanes, trimmed on every keep",
+        ["TheYard.Application.Features.Factory.FactoryKeeper._lanes"] = "the same public lane attempts read back from the log, a year of them and at most MemoryFactoryLog.MostLanes, trimmed on every keep",
         ["TheYard.Application.Shared.History.MemoryUsageLog._records"] = "every Claude lane's runs, one per lane and run, a year of them, trimmed on every upsert",
         ["TheYard.Application.Shared.History.MemoryPlanHistory._minutes"] = "a month of minutes, trimmed on every append",
         ["TheYard.Application.Shared.History.MemoryPlanHistory._hours"] = "a month of hours, trimmed on every append",

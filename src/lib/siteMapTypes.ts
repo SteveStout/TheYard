@@ -33,6 +33,7 @@ export type NavIcon =
   | 'home'
   | 'review'
   | 'blog'
+  | 'factory'
   | 'inventory'
   | 'architecture'
   | 'api'
@@ -89,7 +90,8 @@ export type SiteSection = {
  * is opened by useNavigation (useAddressBar owns the address bar); a link is one of LINKS.
  */
 export type SiteAction = {
-  key: 'home' | 'review' | 'blog' | 'inventory' | 'account' | 'admin' | 'resume' | 'repo';
+  key:
+    'home' | 'review' | 'blog' | 'factory' | 'inventory' | 'account' | 'admin' | 'resume' | 'repo';
   /** The label when nobody is signed in; the account row shows the address instead. */
   label: string;
   icon: NavIcon;

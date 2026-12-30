@@ -36,6 +36,8 @@ export type FirstLoad = {
   recommendations?: unknown;
   /** /api/tests/summary as it answered, on the bare address, ?view=review and ?view=about, or null; absent elsewhere. */
   tests?: unknown;
+  /** /api/factory as it answered, on the bare address (the home strip) and ?view=factory, or null; absent elsewhere. */
+  factory?: unknown;
   /** /api/review/lot as it answered, on ?view=review, or null; absent elsewhere. */
   lot?: unknown;
   /** The post a ?view=blog&post= address names, as much as its hook draws (ADR-132), or null; absent elsewhere. */

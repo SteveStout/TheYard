@@ -1,0 +1,42 @@
+/**
+ * Does:      Lays out the Live tab's filter row: the search taking the room the four selects leave, the count on a
+ *            line of its own, and on a phone the row hidden until the Filter and sort button opens it.
+ * Does not:  Style a control (FilterBar.module.css does) or draw the glass (panels.css does).
+ * Used by:   FactoryFilters.tsx.
+ */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px var(--space-4);
+}
+
+.filters .search {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.filters .select {
+  flex: none;
+  width: auto;
+}
+
+.count {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@media (max-width: 767.98px) {
+  .filters {
+    display: none;
+  }
+
+  .filters.open {
+    display: flex;
+  }
+
+  .filters .select {
+    flex: 1 1 40%;
+  }
+}

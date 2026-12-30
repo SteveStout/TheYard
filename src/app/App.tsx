@@ -20,11 +20,13 @@ import 'virtual:late-styles/review/ReviewPage';
 import 'virtual:late-styles/recommendations/RecommendationsPage';
 import 'virtual:late-styles/landing/StackPage';
 import 'virtual:late-styles/about/AboutPage';
+import 'virtual:late-styles/factory/FactoryPage';
 import 'virtual:late-styles/vehicle/VehicleDetail';
 import { browserSearch } from './firstAddress';
 import {
   AboutPage,
   AccountPanel,
+  FactoryPage,
   loadLateViews,
   RecommendationsPage,
   ReviewPage,
@@ -118,7 +120,7 @@ export default function App() {
   // #endregion tagged-open
 
   // One view at a time, in this order: Admin, Account, the blog, the review route, the recommendations, the stack,
-  // About Steven, the landing page (held empty under a document until the browser has the page), then the inventory
+  // About Steven, the software factory, the landing page (held empty under a document until the browser has the page), then the inventory
   // (loading, unreachable, a vehicle, or the list).
   return (
     <Shell
@@ -180,6 +182,14 @@ export default function App() {
         <StackPage />
       ) : address.aboutOpen ? (
         <AboutPage />
+      ) : address.factoryOpen ? (
+        <FactoryPage
+          query={address.pageQuery}
+          now={now}
+          onMove={go.moveFactory}
+          onOpenDoc={go.openDocument}
+          onOpenReview={go.openReview}
+        />
       ) : !address.inventoryOpen && address.openDocKey !== null && !inBrowser ? (
         // A document's page is the document: the landing behind its window draws once in the browser, so the HTML a
         // crawler reads under a document's address never carries home's words. Main keeps a screen's height meanwhile.
@@ -188,6 +198,7 @@ export default function App() {
         <Landing
           accountLabel={account.email ?? 'Sign in'}
           onOpenInventory={go.openInventory}
+          onOpenFactory={() => go.openFactory()}
           onOpenAccount={go.openAccount}
           onOpenAdmin={go.openAdmin}
           onOpenDoc={go.openDocument}
