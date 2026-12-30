@@ -262,6 +262,8 @@ public class StyleRulesTests
         ("--color-text", "--color-bg", 4.5),
         ("--color-heading", "--color-surface", 4.5),
         ("--color-heading", "--color-bg", 4.5),
+        ("--color-text-read", "--color-surface", 4.5),
+        ("--color-text-read", "--color-bg", 4.5),
         ("--color-success", "--color-surface", 4.5),
         ("--color-warning", "--color-surface", 4.5),
         ("--color-danger", "--color-surface", 4.5),
@@ -1074,6 +1076,29 @@ public class StyleRulesTests
         Match full = Regex.Match(head, @"\n\.full \{(?<body>[^}]*)\}");
         Assert.True(full.Success, "PageHead.module.css has no .full rule");
         Assert.DoesNotContain("max-width", full.Groups["body"].Value, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A post open in full reads in a column (ADR: Square on a desk, the addendum on a readable post): from 1280 the
+    /// card's text and slides stand in a grid whose first column is held to the reading measure and whose second takes
+    /// the rest, and the slides in it are a grid that never scrolls sideways. The card itself still caps nothing, so the
+    /// measure lives on the text alone and the card keeps the page's full width.
+    /// </summary>
+    [Fact]
+    public void A_post_open_in_full_holds_its_text_to_the_reading_measure_and_sets_its_slides_beside_it_from_1280()
+    {
+        string blog = Path.Combine(Root, "src", "components", "blog");
+        string card = File.ReadAllText(Path.Combine(blog, "BlogPostCard", "BlogPostCard.module.css"));
+        Match wide = Regex.Match(card, @"@media \(min-width: 1280px\) \{(?<rules>.*?)\n\}", RegexOptions.Singleline);
+        Assert.True(wide.Success, "BlogPostCard.module.css has no rules from 1280");
+        Assert.Matches(@"\.beside \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, var\(--measure-read\)\) minmax\(0, 1fr\);", wide.Groups["rules"].Value);
+        Assert.Matches(@"--measure-read: 600px;", File.ReadAllText(Path.Combine(Root, "src", "styles", "sizes.css")));
+        Assert.DoesNotMatch(@"(?<![-\w])(max-)?width:", Regex.Match(card, @"\n\.card \{(?<body>[^}]*)\}").Groups["body"].Value);
+
+        string slides = File.ReadAllText(Path.Combine(blog, "PostSlides", "PostSlides.module.css"));
+        Match beside = Regex.Match(slides, @"@media \(min-width: 1280px\) \{(?<rules>.*?)\n\}", RegexOptions.Singleline);
+        Assert.True(beside.Success, "PostSlides.module.css has no rules from 1280");
+        Assert.Matches(@"\.beside \.strip \{[^}]*display: grid;[^}]*repeat\(auto-fill, minmax\(200px, 1fr\)\);[^}]*overflow: visible;", beside.Groups["rules"].Value);
     }
     // #endregion the square top
 }

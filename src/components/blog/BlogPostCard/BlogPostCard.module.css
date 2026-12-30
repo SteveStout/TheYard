@@ -1,8 +1,9 @@
 /**
- * Does:      Styles one post in full: the author line, the title, the match line, the tags, the drawn body clamped
- *            until "see more", the strip of slide buttons, the reads line and the three actions, readable on a phone
- *            with no sideways scroll but the strip's own.
- * Does not:  Lay out the blog page around it (BlogPage.module.css does).
+ * Does:      Styles one post in full: the author line, the title, the match line, the tags, the drawn body on its soft
+ *            backing clamped until "see more", the reading column with the slides beside it from 1280 when the post is
+ *            open in full, the reads line and the three actions, readable on a phone with no sideways scroll but the
+ *            strip's own.
+ * Does not:  Lay out the blog page around it (BlogPage.module.css does) or draw the slides (PostSlides.module.css does).
  * Used by:   BlogPostCard.tsx.
  */
 .card {
@@ -61,10 +62,23 @@
   color: var(--color-text-muted);
 }
 
+/* The text and the slides: one column, the slides under the text, until the post is open in full at a desk. */
+.read {
+  min-width: 0;
+}
+
+/* The text stands on a soft white backing, in the reading size and a darker ink than the card's other words. */
+.text {
+  min-width: 0;
+  padding: 18px 22px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--palette-white) 50%, transparent);
+}
+
 .body {
-  padding: var(--space-1) var(--space-5);
-  line-height: 1.55;
-  color: var(--color-text);
+  font-size: var(--text-read);
+  line-height: 1.65;
+  color: var(--color-text-read);
   overflow-wrap: break-word;
 }
 
@@ -142,108 +156,13 @@
 }
 
 .more {
-  align-self: flex-start;
-  padding: var(--space-1) var(--space-5) var(--space-3);
+  padding: var(--space-2) 0 0;
   border: 0;
   background: none;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   color: var(--color-accent);
   cursor: pointer;
-}
-
-.slides {
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface-muted);
-}
-
-.slidesHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-2);
-}
-
-.slidesHead h3 {
-  margin: 0;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--readout-tracking);
-  text-transform: uppercase;
-  color: var(--color-teal-deep);
-}
-
-.viewAll {
-  min-height: 32px;
-  padding: 2px var(--space-3);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  color: var(--color-accent);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-
-.strip {
-  display: flex;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0 0 var(--space-1);
-  overflow-x: auto;
-  list-style: none;
-  scroll-snap-type: x mandatory;
-}
-
-.strip:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.slide {
-  flex: none;
-  width: 150px;
-  scroll-snap-align: start;
-}
-
-.thumb {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  cursor: zoom-in;
-}
-
-.thumb:hover,
-.thumb:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.thumb img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1600 / 2002;
-  object-fit: cover;
-}
-
-.number {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--color-teal-deep);
-  color: var(--color-on-accent);
-  font-size: var(--text-xs);
 }
 
 .stats {
@@ -291,10 +210,18 @@
 
 @media (max-width: 639.98px) {
   .who,
-  .body,
-  .more,
-  .stats,
-  .slides {
+  .stats {
     padding-inline: var(--space-4);
+  }
+}
+
+/* From 1280 a post open in full holds its text to a reading column, about 68 characters a line, and its slides take
+   the room beside it; the card itself still fills the width (ADR: Square on a desk, the addendum on a readable post). */
+@media (min-width: 1280px) {
+  .beside {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure-read)) minmax(0, 1fr);
+    column-gap: 36px;
+    align-items: start;
   }
 }

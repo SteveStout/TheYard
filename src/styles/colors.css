@@ -88,6 +88,7 @@
   --color-text-muted: #4a4e57; /* every secondary word: the slate gray, deepened */
   --color-text-faint: var(--color-text-muted); /* kept as a name; it is the muted grey (ADR-083) */
   --color-heading: #3f3a37; /* the brown-gray, deepened for weight */
+  --color-text-read: #2d2927; /* a post's own words, near ink */
 
   /* #region teal-and-gold */
   /* The accent family: teal fills, dark green draws, gold trims (ADR-016, the

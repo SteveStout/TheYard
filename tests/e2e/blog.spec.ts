@@ -399,7 +399,7 @@ const COLUMN = [
   '[data-mock="page-full"]',
   '[data-mock="page-full"] [data-mock="section"]',
   '[data-testid="blog-post"]',
-  '[data-testid="blog-slides-strip"]',
+  '[data-mock="post-read"]',
   '[data-testid="blog-related"]',
 ];
 
@@ -418,6 +418,8 @@ for (const width of [1568, 1280]) {
       ...COLUMN,
       '[data-mock="inside"]',
       '[data-mock="page-head"] > :last-child',
+      '[data-mock="post-text"]',
+      '[data-mock="post-slides"]',
     ]);
     for (const [selector, part] of at.parts.slice(0, COLUMN.length)) {
       expect(
@@ -430,12 +432,23 @@ for (const width of [1568, 1280]) {
       ).toBeGreaterThanOrEqual(0.98);
     }
     // "In this post" stands in the panel beside the author's side cards: the pair spans the content area.
-    const [inside, side] = at.parts.slice(COLUMN.length).map(([, part]) => part);
+    const [inside, side, text, slides] = at.parts.slice(COLUMN.length).map(([, part]) => part);
     expect(inside.right).toBeLessThan(side.left);
     expect(
       Math.abs(side.right - at.area.right),
       'the side ends on the right edge'
     ).toBeLessThanOrEqual(1);
+    // The text is held to a reading column and the slides take the room beside it (the addendum on a readable post).
+    expect(text.width, 'the text column is held to 600 px').toBeLessThanOrEqual(601);
+    expect(slides.left, 'the slides stand beside the text').toBeGreaterThan(text.right);
+    expect(at.area.right - slides.right, 'the slides end near the card edge').toBeLessThanOrEqual(
+      slides.inset + 21
+    );
+    const strip = page.getByTestId('blog-slides-strip');
+    expect(
+      await strip.evaluate((list) => list.scrollWidth - list.clientWidth),
+      'no sideways strip beside the text'
+    ).toBeLessThanOrEqual(0);
     expect(at.sideways).toBeLessThanOrEqual(0);
   });
 }
@@ -454,8 +467,15 @@ for (const width of [1024, 390]) {
     const at = await widths(page, [
       '[data-testid="blog-post"]',
       '[data-mock="page-head"] > :last-child',
+      '[data-mock="post-text"]',
+      '[data-mock="post-slides"]',
     ]);
-    const [card, side] = at.parts.map(([, part]) => part);
+    const [card, side, text, slides] = at.parts.map(([, part]) => part);
+    expect(
+      Math.abs(text.width - card.width),
+      'the text spans the card inside its border'
+    ).toBeLessThanOrEqual(2);
+    expect(slides.left, 'the slides stand under the text, not beside it').toBeLessThan(text.right);
     expect(Math.abs(card.left - at.area.left)).toBeLessThanOrEqual(1);
     expect(Math.abs(card.right - at.area.right)).toBeLessThanOrEqual(1);
     expect(
@@ -465,5 +485,32 @@ for (const width of [1024, 390]) {
     expect(at.sideways).toBeLessThanOrEqual(0);
   });
 }
+
+test('at 1568 a clamped card on the list and a post with no slides keep one column, the text on its backing across the card', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1568, height: 900 });
+  await answerBlog(page, [...POSTS, made('a-bare-post', 'A bare post', 3, { slides: 0 })]);
+  const across = async () => {
+    const card = (await page.getByTestId('blog-post').first().boundingBox())!;
+    const text = page.locator('[data-mock="post-text"]').first();
+    const box = (await text.boundingBox())!;
+    expect(
+      Math.abs(box.width - card.width),
+      'the text spans the card inside its border'
+    ).toBeLessThanOrEqual(2);
+    expect(await text.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
+      'rgba(0, 0, 0, 0)'
+    );
+  };
+  await openTheYard(page, '/?view=blog&post=a-bare-post');
+  await expect(page.getByTestId('blog-related')).toBeVisible();
+  await expect(page.locator('[data-mock="post-slides"]')).toHaveCount(0);
+  await across();
+  // The list's latest post, with slides, is drawn clamped: its slides stay under the text.
+  await openTheYard(page, '/?view=blog');
+  await expect(page.getByRole('button', { name: '…see more' })).toBeVisible();
+  await across();
+});
 // #endregion blog-post-width
 // #endregion blog

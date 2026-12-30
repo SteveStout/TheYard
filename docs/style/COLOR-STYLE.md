@@ -104,10 +104,13 @@ one design token, used by every header bar.
 --color-text-muted | Text muted
 --color-text-faint | Text faint
 --color-heading | Heading
+--color-text-read | Reading text
 ```
 
 - Body text `#524b48` reads 8.54 on white and 6.89 on grey. Headings and the big numbers on tiles
   are `#3f3a37`, 11.22 on white and 9.05 on grey.
+- A post's own words, read at length on the blog, are `#2d2927`, 14.40 on white and 11.62 on grey, on a
+  soft white backing, a step darker than body text so a long column reads as ink.
 - **One grey, `#4a4e57`, for every secondary word, and only ever inside a panel.** It is measured
   against the worst thing behind it: the thinnest glass over the darkest ribbon. Through a panel
   over the watermark at its worst it reads 6.53.
