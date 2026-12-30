@@ -12,7 +12,8 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// <param name="Source">applied, signal, research or network.</param>
 /// <param name="Role">The posting title of the newest application at the company, empty when none was read.</param>
 /// <param name="Rank">1 an engineering manager or director, 2 a VP or head, 3 a CTO, 4 a staff or principal engineer, 5 a technical recruiter.</param>
-/// <remarks>A network row (an engineering leader among his connections at any company) is read only at rank 1 to 3.</remarks>
+/// <remarks>A network row (an engineering leader among his connections at any company) is read at rank 1 to 3, and at rank 4 (a staff
+/// engineer or architect, the peers) only when the caller reads the peers.</remarks>
 public sealed record ReconnectPerson(string Person, string Profile, string Title, string Company, string Why, string Source, string Role, int Rank);
 
 /// <summary>
@@ -24,7 +25,9 @@ public sealed record ReconnectPerson(string Person, string Profile, string Title
 /// row ends on <see cref="Mark"/>, so the source is countable apart from the accept follow-ups, and a company with such a row in
 /// the last <see cref="QuietDays"/> days gets no second person. The network source, with the same approved wording,
 /// adds engineering leaders among his connections at any company: read only while the file also carries "reconnect-network: on",
-/// sent last inside the same <see cref="MostADay"/>, always Version A.
+/// sent last inside the same <see cref="MostADay"/>, always Version A. The peers:
+/// network rows at rank 4, staff-level software engineers and software, solutions, application, cloud, platform or enterprise
+/// architects, read only while the file also carries "reconnect-peers: on", after the leaders inside the same three, the same text.
 /// </summary>
 public static partial class ReconnectFile
 {
@@ -43,6 +46,16 @@ public static partial class ReconnectFile
     /// <summary>The source of a row found by title among his connections at any company.</summary>
     public const string Network = "network";
 
+    /// <summary>The rank of a peer: a network row's staff engineer or architect, picked after the leaders (ranks 1 to 3).</summary>
+    public const int PeerRank = 4;
+
+    /// <summary>
+    /// The former employers this note may reach (Hunter Engineering and Payless are allowed); the messages gate refuses every
+    /// other former employer for it, and reconnect.py leaves Storee, Conway, Cass and State of Missouri out. Without this the gate
+    /// refused a Hunter Engineering connection, the only eligible person, and the 06:00 run had nothing to send.
+    /// </summary>
+    public static readonly IReadOnlyList<string> FormerAllowed = ["Hunter Engineering", "Payless"];
+
     /// <summary>The marker a reconnect row's tracker row ends on.</summary>
     public const string Mark = " | RECONNECT";
 
@@ -57,9 +70,21 @@ public static partial class ReconnectFile
     /// <param name="switches">SWITCHES.md's text, or null when it is missing.</param>
     public static bool NetworkOn(string? switches) => NetworkSwitchLine().Match(switches ?? string.Empty) is { Success: true } line && line.Groups["value"].Value.Equals("on", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// True when the switch file also turns the peers on ("reconnect-peers: on"); "reconnect-network: off" or "reconnect: off" still stops them.
+    /// </summary>
+    /// <param name="switches">SWITCHES.md's text, or null when it is missing.</param>
+    public static bool PeersOn(string? switches) => On(switches) && NetworkOn(switches)
+        && PeersSwitchLine().Match(switches ?? string.Empty) is { Success: true } line && line.Groups["value"].Value.Equals("on", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The eligible people of the file, read by its header; a file with no Person or Status column reads as nobody, and a network row ranked past 3 is not read.</summary>
     /// <param name="tsv">The file's text.</param>
-    public static IReadOnlyList<ReconnectPerson> Parse(string? tsv)
+    public static IReadOnlyList<ReconnectPerson> Parse(string? tsv) => Parse(tsv, peers: false);
+
+    /// <summary>The eligible people of the file; a network row ranked past 3 is read only at <see cref="PeerRank"/> and only with <paramref name="peers"/>.</summary>
+    /// <param name="tsv">The file's text.</param>
+    /// <param name="peers">True to read the peers (the switch file says "reconnect-peers: on").</param>
+    public static IReadOnlyList<ReconnectPerson> Parse(string? tsv, bool peers)
     {
         string[] lines = (tsv ?? string.Empty).Replace("\r", string.Empty, StringComparison.Ordinal).TrimStart('\uFEFF').Split('\n');
         string[] header = [.. lines[0].Split('\t').Select(cell => cell.Trim())];
@@ -72,7 +97,7 @@ public static partial class ReconnectFile
             .Where(cells => Cell(cells, "Status") == "eligible" && Cell(cells, "Person").Length > 0 && Cell(cells, "Profile").StartsWith("https://www.linkedin.com/in/", StringComparison.Ordinal))
             .Select(cells => new ReconnectPerson(Cell(cells, "Person"), Cell(cells, "Profile"), Cell(cells, "Title"), Cell(cells, "Company"), Cell(cells, "Why"), Cell(cells, "Source"),
                 Cell(cells, "Role"), int.TryParse(Cell(cells, "Rank"), NumberStyles.None, CultureInfo.InvariantCulture, out int rank) && rank > 0 ? rank : 9))
-            .Where(person => person.Source != Network || person.Rank <= 3)];
+            .Where(person => person.Source != Network || person.Rank <= 3 || (peers && person.Rank == PeerRank))];
     }
 
     /// <summary>
@@ -158,6 +183,9 @@ public static partial class ReconnectFile
 
     [GeneratedRegex(@"^reconnect-network:\s*(?<value>\w+)", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
     private static partial Regex NetworkSwitchLine();
+
+    [GeneratedRegex(@"^reconnect-peers:\s*(?<value>\w+)", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
+    private static partial Regex PeersSwitchLine();
 
     [GeneratedRegex(@"\b(manager|director|head|vp|vice president|lead|leader|cto|chief)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Leads();
