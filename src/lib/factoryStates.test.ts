@@ -260,7 +260,7 @@ describe('the home strip in every state', () => {
 
   it('says it is building while a lane runs and the server reports', () => {
     expect(stripWords(view({ running: [entry()] }))).toEqual({
-      rest: '. It is building this site right now.',
+      rest: '.',
       go: 'Watch →',
     });
   });

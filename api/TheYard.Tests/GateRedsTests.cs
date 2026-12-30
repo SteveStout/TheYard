@@ -71,7 +71,7 @@ public sealed class GateRedsTests : IDisposable
     private long[] Runs() =>
         [.. JsonDocument.Parse(File.ReadAllText(Path.Combine(_root, "data", "gate-reds.json"))).RootElement.GetProperty("rows").EnumerateArray().Select(row => row.GetProperty("run").GetInt64())];
 
-    /// <summary>A failure joins the list in time order, once, without the gate's own verdict job; a cancelled run never does.</summary>
+    /// <summary>A failure joins the list in time order, once, without the gate's own verdict job or its lane; a cancelled run never does.</summary>
     [Fact]
     public void A_red_joins_once_in_time_order_and_a_cancelled_run_never_does()
     {
@@ -93,7 +93,9 @@ public sealed class GateRedsTests : IDisposable
         using var kept = JsonDocument.Parse(File.ReadAllText(Path.Combine(_root, "data", "gate-reds.json")));
         JsonElement newest = kept.RootElement.GetProperty("rows")[0];
         Assert.Equal(["browser 1 of 2"], newest.GetProperty("failed").EnumerateArray().Select(job => job.GetString()!));
-        Assert.Equal("code1118", newest.GetProperty("lane").GetString());
+        // The feed named the lane; the kept row does not (ADR: The factory page leads with the gates).
+        Assert.False(newest.TryGetProperty("lane", out _), newest.GetRawText());
+        Assert.DoesNotContain("code1118", File.ReadAllText(Path.Combine(_root, "data", "gate-reds.json")), StringComparison.Ordinal);
         Assert.Equal("kept", kept.RootElement.GetProperty("about").GetString());
 
         // The next promote reads a feed that still names run 40: it is not written twice.

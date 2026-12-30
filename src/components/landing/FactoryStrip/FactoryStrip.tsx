@@ -1,8 +1,8 @@
 /**
  * Does:      Draws the home page's factory strip (ADR: The software factory is a page of its own), always there, on the
- *            dark live panel: "AI built my software factory" drawn at once, then the rest once the reading arrives,
- *            "It is building this site right now" while a listed lane builds, else the version it last shipped and
- *            when, short on a phone. Under the Check my work button at a desk, over it on a phone. Beside its link, the
+ *            dark live panel: "My gates decide what ships" on a phone and "AI writes it. My gates decide what ships."
+ *            wider (ADR: The factory page leads with the gates), drawn at once, then the rest once the reading arrives:
+ *            Watch while a listed lane builds, else the version it last shipped and when, wider. Under the Check my work button at a desk, over it on a phone. Beside its link, the
  *            In progress tag while a lane building this site is at work, in space the strip keeps for it from 480 wide;
  *            narrower, the tag takes no room while off and the gold link shortens to its arrow while it shows.
  * Does not:  Read on its own (the one shared read, useFactoryBusy, does, at most once a minute) or decide what is
@@ -41,7 +41,7 @@ export function FactoryStrip({ onOpenFactory }: { onOpenFactory: () => void }) {
           <span className={styles.dot} aria-hidden="true">
             ●
           </span>{' '}
-          AI built my software factory
+          <span className={styles.long}>AI writes it. </span>My gates decide what ships
           <span className={styles.long}>{words?.rest ?? ''}</span>
         </span>
         <FactoryBusy busy={busy} kind="strip" />

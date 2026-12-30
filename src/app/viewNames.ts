@@ -48,7 +48,7 @@ export function announcementOf(view: ViewOnScreen): string {
   if (view.recommendationsOpen) return 'The people who worked with Steven';
   if (view.stackOpen) return 'What TheYard runs on';
   if (view.aboutOpen) return 'About Steven';
-  if (view.factoryOpen) return 'My software factory, built by AI';
+  if (view.factoryOpen) return 'AI writes it. My gates decide what ships.';
   if (view.accountOpen) return 'Account';
   const vehicle = view.selectedVehicle;
   if (vehicle) return `${vehicle.year} ${vehicle.make} ${vehicle.model}, vehicle detail`;

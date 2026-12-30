@@ -306,7 +306,7 @@ test('the rail item opens the factory from another page and the address bar goes
   await page.locator('button[title="Factory"]').first().click();
   await expect(page).toHaveURL(/view=factory/);
   await expect(page.locator('[data-mock=factory-head]')).toContainText(
-    'My software factory, built by AI'
+    'AI writes it. My gates decide what ships.'
   );
   await page.goBack();
   await expect(page).not.toHaveURL(/view=factory/);

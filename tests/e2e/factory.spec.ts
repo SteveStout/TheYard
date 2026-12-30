@@ -126,8 +126,10 @@ test('at a desk the Live tab draws the band, the figures, six cards three across
   await fakeTheFactory(page);
   await openTheYard(page, '/?view=factory');
   const head = page.locator('[data-mock=factory-head]');
-  await expect(head).toContainText('My software factory, built by AI');
-  await expect(head).toContainText('A lane is one job given to Claude');
+  await expect(head).toContainText('AI writes it. My gates decide what ships.');
+  await expect(page.locator('[data-mock=factory-lede]')).toContainText(
+    'A version reaches this site only when the gate passes it.'
+  );
   const band = page.locator('[data-mock=factory-band]');
   await expect(band).toContainText('Example search page');
   await expect(band).toContainText('Building now');
@@ -253,7 +255,7 @@ test('the home strip opens the factory, under Check my work at a desk and over i
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await openTheYard(page, '/');
     const strip = page.locator('[data-mock=home-strip]');
-    await expect(strip).toContainText('AI built my software factory');
+    await expect(strip).toContainText('My gates decide what ships');
     await expect(strip).toHaveAttribute('href', /view=factory/);
     const stripTop = await strip.evaluate((node) => node.getBoundingClientRect().top);
     const check = await page

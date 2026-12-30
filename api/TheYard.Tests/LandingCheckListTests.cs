@@ -72,7 +72,7 @@ public sealed class LandingCheckListTests
     public void Every_test_file_that_names_a_folded_file_or_walks_for_its_kind_is_in_one_list()
     {
         var folded = Folded();
-        Assert.Equal(8, folded.Count);
+        Assert.Equal(9, folded.Count);
         var readers = Readers();
         var leftOut = LeftOut();
         var unlisted = TestFiles()

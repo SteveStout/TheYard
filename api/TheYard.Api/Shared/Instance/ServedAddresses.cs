@@ -63,6 +63,8 @@ public static class ServedAddresses
             new("/api/vehicles?limit=1", "The listing", "api"),
             new("/api/facets", "The filter values", "api"),
             new("/api/stores", "The stores this container runs", "api"),
+            // The factory page's gates and every release's gate card, read once a visit (ADR: The factory page leads with the gates).
+            new("/api/factory/releases", "Every release's gate card", "api"),
             // The Admin tab's own readings, because an endpoint that throws is
             // a page that is down, and a sweep that does not ask for them
             // cannot notice when one of them answers 500 (ADR: What the
