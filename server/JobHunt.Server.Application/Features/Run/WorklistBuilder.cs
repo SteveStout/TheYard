@@ -93,7 +93,9 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
                 candidates.Add(new Candidate(person, company, WorkAction.Message, body, Profile(reads, person, company), $"{item.Source}, {path}", FollowUp: true));
             }
         }
-        candidates.AddRange(await ReconnectAsync(reads, sequence, ct));
+        var (reconnects, passedOver) = await ReconnectAsync(reads, sequence, ct);
+        candidates.AddRange(reconnects);
+        dropped.AddRange(passedOver);
         Worklist list = await FinishAsync(candidates, reads, candidate => SequenceMessageGate(reads, candidate, sequence), room, dry, ct);
         return list with { Dropped = [.. dropped, .. list.Dropped] };
     }
@@ -239,7 +241,8 @@ public sealed partial class WorklistBuilder(IShare share, ICodeMinter minter, IP
         reads.Holds.Holds(candidate.Person, candidate.Company) ? "held for Steve's yes (linkedin-proof/FEED-HOLD.md)" : null;
 
     private static string? MessageGate(DayReads reads, Candidate candidate) =>
-        Held(reads, candidate) ?? reads.Gate.Message(candidate.Person, candidate.Company) ?? (candidate.FollowUp ? reads.Gate.WroteIn(candidate.Person) : null);
+        Held(reads, candidate) ?? reads.Gate.Message(candidate.Person, candidate.Company, candidate.Pair == ReconnectFile.Mark ? ReconnectFile.FormerAllowed : [])
+            ?? (candidate.FollowUp ? reads.Gate.WroteIn(candidate.Person) : null);
 
     private static string Profile(DayReads reads, string person, string company) =>
         reads.Rows.Where(row => row.Length >= 7 && string.Equals(row[1].Trim(), person, StringComparison.OrdinalIgnoreCase) && ApplicationCap.Same(row[2], company))
