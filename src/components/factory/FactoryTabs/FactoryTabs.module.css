@@ -1,5 +1,6 @@
 /**
- * Does:      Sizes the factory's tab pills inside the shared segmented group: their padding, words and focus ring.
+ * Does:      Sizes the factory's tab pills inside the shared segmented group: their padding, words and focus ring, and
+ *            keeps the three on one line on a phone.
  * Does not:  Draw the group or the chosen segment (panels.css's .op-seg does).
  * Used by:   FactoryTabs.tsx.
  */
@@ -18,4 +19,17 @@
 .tab:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-inset);
+}
+
+/* On a phone the three tabs stay one pill on one line beside Filter and sort, as the mock draws them. */
+@media (max-width: 639.98px) {
+  .tabs {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .tab {
+    padding: 7px 14px;
+    white-space: nowrap;
+  }
 }
