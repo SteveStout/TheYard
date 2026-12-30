@@ -29,7 +29,7 @@ export function StackPage() {
     <section className={landing.landing} aria-labelledby="stack-title" data-testid="stack-page">
       <PageHead eyebrow={EYEBROW} title={LINE} titleId="stack-title" testId="hook" hook="stack" />
       <TechStack number="01" />
-      <KeepGoing page="stack" number="02" />
+      <KeepGoing page="stack" number="02" className={landing.stackClose} />
       <AskClose
         onBook={() => setBooking(true)}
         number="03"

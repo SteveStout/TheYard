@@ -19,9 +19,10 @@
   margin: 0 auto;
 }
 
-/* The stack page's close stands 48 px under its table, a section's step at a desk (ADR: One layout on every page). */
-.stackClose {
-  margin-top: var(--space-8);
+/* On the stack page Keep going stands 48 px under its table and the close 48 px under Keep going, a section's step
+   (ADR: One layout on every page): this margin over the column's 20 px gap. */
+.landing > .stackClose {
+  margin-top: calc(var(--space-8) - var(--space-5));
 }
 
 /* ---- the head's own parts (profileaudit1127): the review route's tiles and side, as the picture draws them ---- */

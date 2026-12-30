@@ -28,6 +28,11 @@
   margin-top: var(--space-4);
 }
 
+/* The page's gap already gives Keep going its 48 px. */
+.page > .keep {
+  margin-top: 0;
+}
+
 .back {
   min-height: var(--pill-height);
   padding: var(--pill-padding);

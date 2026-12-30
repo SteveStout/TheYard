@@ -1,8 +1,8 @@
 /**
  * Does:      Lays out a post's panel (ADR: Square on a desk): one glass card the body's width, the 320 px cover on the
- *            left and "In this post" on the right with its rows one line each, the two pills on its bottom line; from 1280
- *            the panel takes the height the side sets, so the two columns end on one line. Under 640 the panel is not
- *            drawn and All posts is the row's width, 24 px under the line.
+ *            left and "In this post" on the right with its rows one line each sharing the column's height, the two pills
+ *            16 px under them on its bottom line; from 1280 the panel takes the height the side sets, so the two columns
+ *            end on one line. Under 640 the panel is not drawn and All posts is the row's width, 24 px under the line.
  * Does not:  Draw the glass (panels.css does), the pills' look (pills.css does) or the page around it (BlogPage.module.css
  *            and PageHead.module.css do).
  * Used by:   PostPanel.tsx.
@@ -58,13 +58,20 @@ button.cover {
   color: var(--color-teal-deep);
 }
 
+/* The rows share what the stretch adds, so no hole opens over the pills. */
 .rows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .rows li {
+  display: flex;
+  flex: 1;
+  align-items: center;
   border-top: 1px solid var(--glass-border);
 }
 

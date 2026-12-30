@@ -280,7 +280,11 @@ export function BlogPage({
       )}
       {(slug === null ? list !== null : full.post !== null) && (
         <>
-          <KeepGoing page={slug === null ? 'blog' : 'post'} number={slug === null ? '03' : '02'} />
+          <KeepGoing
+            className={styles.keep}
+            page={slug === null ? 'blog' : 'post'}
+            number={slug === null ? '03' : '02'}
+          />
           <AskClose
             number={slug === null ? '04' : '03'}
             spaced={false}
