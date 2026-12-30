@@ -1,6 +1,7 @@
 /**
  * Does:      Draws the software factory at ?view=factory (ADR: The software factory is a page of its own): the head
- *            ("My software factory, built by AI" on Live, "What shipped" on History), then the Live tab, the History
+ *            ("AI writes it. My gates decide what ships." on Live, with the gate line and its line under it, ADR: The
+ *            factory page leads with the gates; "What shipped" on History), then the Live tab, the History
  *            tab (?tab=history, with ?window=30d or all) or one lane's page (?lane=<key>), from the reading it asks for
  *            every 30 seconds while it is open and in view. A server with no reading for three minutes is quiet: the
  *            belt and the clock stop. The reading's age and every running time are counted on the server's clock (its
@@ -19,10 +20,13 @@ import { PageHead } from '../../shared/PageHead';
 import { FactoryHistory } from '../FactoryHistory';
 import { FactoryLane } from '../FactoryLane';
 import { FactoryLive, type FactoryMoves } from '../FactoryLive';
+import { GateLine } from '../GateLine';
 import styles from './FactoryPage.module.css';
 
+/** The headline on Live (ADR: The factory page leads with the gates); History keeps its own. */
+const HEADLINE = 'AI writes it. My gates decide what ships.';
 const LEDE =
-  'I designed it and set the rules. AI built it, and it builds this site. A lane is one job given to Claude, taken from prompt to live.';
+  'I design it and set the rules. Claude writes the code. A version reaches this site only when the gate passes it.';
 const HISTORY_LEDE =
   'Newest first. Each line is a version that passed the full test suite. Stopped runs are counted too.';
 
@@ -63,9 +67,9 @@ export function FactoryPage({
     <div data-mock="factory-head">
       <PageHead
         eyebrow={['Steven Stout', 'AI software factory', history ? 'History' : 'Live']}
-        title={history ? 'What shipped' : 'My software factory, built by AI'}
+        title={history ? 'What shipped' : HEADLINE}
         titleId="factory-title"
-        lede={history ? HISTORY_LEDE : LEDE}
+        lede={history ? HISTORY_LEDE : undefined}
       />
     </div>
   );
@@ -98,6 +102,14 @@ export function FactoryPage({
       ) : (
         <>
           {head}
+          {!history && (
+            <>
+              <GateLine />
+              <p className={styles.lede} data-mock="factory-lede">
+                {LEDE}
+              </p>
+            </>
+          )}
           {view === null ? (
             <p className={styles.hold}>Reading the factory…</p>
           ) : history ? (

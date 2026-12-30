@@ -46,6 +46,10 @@ public class DockerBuildInputsTests
         // The badge's link to the gate run and the landing's last stopped release, read the same way (G5's data).
         "data/test-results.json",
         "data/gate-reds.json",
+        // The gates the factory page's station line draws its names from at build time, and the gate cards promote
+        // writes beside the record, copied with them (ADR: The factory page leads with the gates).
+        "data/gates.json",
+        "data/gate-cards.json",
     ];
 
     [Fact]

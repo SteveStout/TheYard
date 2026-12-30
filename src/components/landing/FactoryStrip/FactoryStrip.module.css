@@ -1,6 +1,7 @@
 /**
  * Does:      Lays out the home page's factory strip on the dark live panel: one line with the words and the gold link
- *            at its end, the row's full width under the four moves from 640 and the first thing in it on a phone,
+ *            at its end, at least 640 wide and as wide as its words up to the row's width under the four moves from
+ *            640, so the idle line with the last version stays one line, and the first thing in the row on a phone,
  *            where the words after the first line wait; under 480 wide, while the In progress tag shows, the gold link
  *            keeps only its arrow so the strip stays one line.
  * Does not:  Paint the dark panel (sales.css's .op-live-panel does).
@@ -15,7 +16,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  max-width: 640px;
+  width: fit-content;
+  min-width: min(640px, 100%);
+  max-width: 100%;
   margin: 0;
   padding: 6px var(--space-4);
   font-size: var(--text-base);

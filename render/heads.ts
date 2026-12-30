@@ -108,9 +108,9 @@ const STACK: Head = {
 
 /** The software factory, titled as its H1 is, with its lede: one page for the Live tab, its History and a lane. */
 const FACTORY: Head = {
-  title: 'My software factory, built by AI',
+  title: 'AI writes it. My gates decide what ships.',
   description:
-    'I designed it and set the rules. AI built it, and it builds this site. A lane is one job given to Claude, taken from prompt to live.',
+    'I design it and set the rules. Claude writes the code. A version reaches this site only when the gate passes it.',
   path: '/?view=factory',
 };
 

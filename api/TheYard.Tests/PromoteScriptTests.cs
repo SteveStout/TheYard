@@ -89,7 +89,7 @@ public sealed partial class PromoteScriptTests : IDisposable
         Directory.CreateDirectory(Path.Combine(Work, Path.GetDirectoryName(resume)!));
         File.Copy(Path.Combine(Repo.Root(), resume), Path.Combine(Work, resume));
         Directory.CreateDirectory(Path.Combine(Work, "scripts"));
-        foreach (string script in new[] { "promote.sh", "versions.sh", "gate_feed.sh", "pr_size.sh", "landing_check.sh", "emdash_scan.sh", "results_check.mjs" })
+        foreach (string script in new[] { "promote.sh", "versions.sh", "gate_feed.sh", "pr_size.sh", "landing_check.sh", "emdash_scan.sh", "results_check.mjs", "gate_cards.py" })
         {
             File.Copy(Path.Combine(Repo.Root(), "scripts", script), Path.Combine(Work, "scripts", script));
         }
@@ -120,7 +120,8 @@ public sealed partial class PromoteScriptTests : IDisposable
         File.WriteAllText(Path.Combine(bin, "curl"), "#!/usr/bin/env bash\n[ -n \"$FAKE_CARD\" ] || exit 22\nprintf '%s' \"$FAKE_CARD\"\n");
         // The results writer stands in; the results check runs on the real node when a case names it (REAL_NODE).
         File.WriteAllText(Path.Combine(bin, "node"), "#!/usr/bin/env bash\nif [ -n \"${REAL_NODE:-}\" ] && [ \"$1\" = scripts/results_check.mjs ]; then exec \"$REAL_NODE\" \"$@\"; fi\nexit 0\n");
-        File.WriteAllText(Path.Combine(bin, "python3"), "#!/usr/bin/env bash\nexit 0\n");
+        // The other writers stand in; the gate cards' writer runs on the real python when a case names it (REAL_PYTHON).
+        File.WriteAllText(Path.Combine(bin, "python3"), "#!/usr/bin/env bash\nif [ -n \"${REAL_PYTHON:-}\" ] && [ \"$1\" = scripts/gate_cards.py ]; then exec \"$REAL_PYTHON\" \"$@\"; fi\nexit 0\n");
         // The landing check's two runners: green unless a case plants an answer (PromoteScriptTests.Landing.cs), so no
         // case starts a real test run inside a test.
         File.WriteAllText(Path.Combine(bin, "dotnet"), Standin("DOTNET"));
@@ -230,7 +231,7 @@ public sealed partial class PromoteScriptTests : IDisposable
         { "not-on-main", "not one commit on main" },
         { "two-ahead", "not one commit on main" },
         { "goes-down", "the version goes down" },
-        { "extra-file", "the results touched more than their six files" },
+        { "extra-file", "the results touched more than their seven files" },
         { "review-unread", "coderabbit job is cancelled, not green" },
         { "owners-number-without-a-yes", "ships from a machine with his yes (OWNER_YES=1.0.5.0)" },
         { "owners-number-skipped", "and not to 1.0.5.0" },

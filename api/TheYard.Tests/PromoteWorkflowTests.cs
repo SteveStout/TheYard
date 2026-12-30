@@ -116,7 +116,7 @@ public class PromoteWorkflowTests
         { "the results file", "promote.sh", "node scripts/test_results.mjs \"$raw\" \"$version\" \"$seconds\"" },
         { "the results describe this run and not another attempt", "promote.sh", "the results file records a suite this green gate did not have" },
         { "the README's figures", "promote.sh", "python3 scripts/readme_results.py" },
-        { "the results touch six files only", "promote.sh", "the results touched more than their six files" },
+        { "the results touch seven files only", "promote.sh", "the results touched more than their seven files" },
         { "the results folded into the gate's commit", "promote.sh", "git commit -q --amend --no-edit" },
         { "four tries at main", "promote.sh", "for try in 1 2 3 4" },
         { "the edge moved after the deploy", "after-roll.yml", "bash scripts/dispatch.sh edge-branch.yml --ref main" },
