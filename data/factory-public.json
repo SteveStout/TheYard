@@ -1,5 +1,7 @@
 {
   "versions": [
+    { "version": "1.0.5.429", "commit": "35cfd15", "title": "The software factory page", "area": "Design", "note": "One page for the factory: the lane building now, every listed version as a card, a History tab and a page a lane." },
+    { "version": "1.0.5.427", "commit": "bd7f2b2", "title": "A lane is private until it is marked public", "area": "Docs", "note": "The usage card stops naming lanes, and a lane stays off every public page until its header gives it a title." },
     { "version": "1.0.5.424", "commit": "f7e000a", "title": "Every-page check waits for late views", "area": "Tests" },
     { "version": "1.0.5.422", "commit": "1239619", "title": "Blog route speed budget", "area": "Speed", "note": "The blog loads faster. Other pages now load their own code only when someone opens them.", "metric": { "unit": "bytes", "before": 153336, "after": 143475 } },
     { "version": "1.0.5.420", "commit": "9a6b52a", "title": "Blog titles and picks", "area": "Blog" },
