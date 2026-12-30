@@ -88,3 +88,7 @@ A vertical slice of its own, `Factory`, by ADR: The onion cut into vertical slic
 - [`src/components/landing/FactoryStrip/FactoryStrip.tsx`](https://github.com/SteveStout/TheYard/blob/main/src/components/landing/FactoryStrip/FactoryStrip.tsx): the home strip.
 - [`src/lib/factory.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/factory.ts), [`src/lib/factoryWords.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/factoryWords.ts), [`src/lib/factoryFilter.ts`](https://github.com/SteveStout/TheYard/blob/main/src/lib/factoryFilter.ts) and [`src/hooks/useFactory.ts`](https://github.com/SteveStout/TheYard/blob/main/src/hooks/useFactory.ts): the address, the words, the filter and the 30 second read.
 - [`tests/e2e/factory.spec.ts`](https://github.com/SteveStout/TheYard/blob/main/tests/e2e/factory.spec.ts): what holds it in the browser.
+
+## Addendum, @DATE@ (@VER@): a lane that lands twice
+
+A lane's document holds one version, the newest its ready branches landed, so a lane that lands more than one version lists only its newest; each earlier one becomes a count in its day until `data/factory-public.json` lists it. The lane that built this page landed three, and its first two are listed there now. A lane that lists every version it landed would send a list of versions in place of one, which is a change to the fields ADR: A lane is private until it is marked public allows, and is not made here. `FactoryLedgerTests` holds it.
