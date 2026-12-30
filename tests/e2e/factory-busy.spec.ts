@@ -6,8 +6,9 @@ import { openTheYard } from './app';
  * The In progress tag beside every link to the software factory (ADR: The software factory is a page of its own, the
  * addendum on the tag): on the home strip, on the collapsed rail's Factory icon with the words in its name, and at the
  * Factory row's end in the phone menu, while a lane building this site is at work and the reading is under three
- * minutes old. It moves nothing already drawn, the strip stays one line at 390 with Check my work on the first screen,
- * and it is off for a reading with no such lane, a stale reading and a failed read. Every name here is made up.
+ * minutes old. It moves nothing already drawn, the strip stays one line at 390 and at 360 with Check my work on the
+ * first screen, and it is off for a reading with no such lane, a stale reading and a failed read. Every name here is
+ * made up.
  */
 const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
@@ -96,6 +97,27 @@ test('at 390 the strip stays one line, Check my work stays on the first screen, 
   const menu = page.getByRole('dialog', { name: 'Menu' });
   await expect(menu.getByTestId('factory-busy-row')).toHaveText('In progress');
   await expect(menu.getByRole('button', { name: /^Factory/ })).toContainText('In progress');
+});
+
+test('at 360 the strip stays one line both ways and Check my work stays on the first screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  const heights: number[] = [];
+  for (const running of [0, 1]) {
+    await page.unrouteAll();
+    await serve(page, answer(running));
+    await openTheYard(page, '/');
+    if (running) await expect(strip(page)).toBeVisible();
+    else await expect(page.locator('[data-mock=home-strip]')).toContainText('See it');
+    const box = await page.locator('[data-mock=home-strip]').boundingBox();
+    heights.push(box?.height ?? 0);
+    const check = page.getByRole('link', { name: /^Check my work in/ }).first();
+    const bottom = await check.evaluate((node) => node.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThanOrEqual(844);
+  }
+  expect(heights[0]).toBeLessThan(40);
+  expect(heights[1]).toBe(heights[0]);
 });
 
 test('a reader who asked for less motion gets a still dot', async ({ page }) => {

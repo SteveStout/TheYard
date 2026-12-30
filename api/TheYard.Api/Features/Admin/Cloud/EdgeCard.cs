@@ -1,5 +1,5 @@
 // The Netlify edge card (ADR: One frame for every resource): credits spent this cycle of the allowance Netlify states,
-// graded on where they are heading by the period's end (EdgeCredits), and the share of sampled pages the edge served from its cache on the dials, the
+// graded on where they are heading by the period's end at the 7-day rate (EdgeCredits), and the share of sampled pages the edge served from its cache on the dials, the
 // certificate it answers with, what it is costing, and the date it is meant to go. Netlify's
 // figures move hourly, so the card keeps one document an hour; without a token it says so.
 using System.Globalization;
@@ -65,7 +65,8 @@ public static class EdgeCard
         var dials = new[]
         {
             // No marks on the used share: the grade is on the projection, and the card's own chips say so.
-            new CloudDial("Credits, this cycle", creditShare, PlanView.Percent(creditShare), grade.OfAllowance, null, null, ResourceView.Share(creditP95, allowance), ResourceView.Share(creditPeak, allowance), grade.Tone),
+            new CloudDial("Credits, this cycle", creditShare, PlanView.Percent(creditShare), grade.OfAllowance, null, null, ResourceView.Share(creditP95, allowance), ResourceView.Share(creditPeak, allowance), grade.Tone,
+                $"{(grade.Projected is null ? "Not judged: " : "Graded ")}{grade.Pace} (the line: {CardRules.Earned}, on the edge's 7-day rate)"),
             ResourceView.Dial(inputs, "cache_hit", "Cache hits", 100, (100 - Misses.Amber, 100 - Misses.Red), v => v is { } h ? $"{h.ToString("0", CultureInfo.InvariantCulture)} % of {sampledCount} cacheable" : "not sampled yet", percentReading: true, hourly: true) with { Percent = hit, Big = PlanView.Percent(hit), Absolute = hit is { } dialShare ? $"{dialShare.ToString("0", CultureInfo.InvariantCulture)} % of {sampledCount} cacheable" : "not sampled yet", Tone = CloudTones.Of(missTone) },
         };
         string? cert = ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("cert_expires");
@@ -97,7 +98,7 @@ public static class EdgeCard
             ResourceView.Uptime(inputs, 60),
             $"answered, {CloudTones.WindowWords(inputs.Window)}",
             [
-                new("Credits", $"{ResourceView.Number(credits, "0")} / {ResourceView.Number(allowance, "0")}, web requests estimated", grade.Tone),
+                new("Credits", $"{ResourceView.Number(credits, "0")} / {ResourceView.Number(allowance, "0")}, web requests estimated{(grade.Projected is { } heading && grade.PeriodEnd is { } end ? $" · {heading.ToString("N0", CultureInfo.InvariantCulture)} by {end.ToString("MMM d", CultureInfo.InvariantCulture)} at the 7-day rate" : "")}", grade.Tone),
                 new("Allowance", grade.Evidence, "info"),
                 new("Credits p95, 30 d", ResourceView.Number(ResourceFolding.Spread(inputs.Month, "credits").P95, "0"), "info"),
                 new("Deploys, cycle", ResourceView.Number(ResourceView.Now(inputs, "deploys")), "info"),

@@ -48,10 +48,11 @@ public static class CloudThresholds
     public static readonly (double Amber, double Red) MailBounces = (5, 10);
 
     /// <summary>
-    /// The Netlify edge: where the cycle's credits are heading by the period's end, as a share of the allowance Netlify
-    /// states for the account, amber past 80 and red at 100. Running out pauses every site on the team until the next
-    /// cycle, so the harm has a date, the period's end. Both the allowance and the period are read from Netlify; neither
-    /// is typed here (ADR-102, the addendum "a red is earned").
+    /// The Netlify edge: where the cycle's credits are heading by the period's end at the 7-day rate, deploys left out of the
+    /// rate (EdgeCredits.WeekRate), as a share of the allowance Netlify states for the account, amber past 80 and red at
+    /// 100. Running out pauses every site on the team until the next cycle, so the harm has a date, the period's end. Both
+    /// the allowance and the period are read from Netlify; neither is typed here (ADR-102, the addendum "a red is earned",
+    /// and its addendum on the edge's 7-day rate).
     /// </summary>
     public static readonly (double Amber, double Red) EdgeCredits = (80, 100);
 
@@ -152,10 +153,12 @@ public static class CloudThresholds
     public const double FreeGrantExecutions = 250_000;
 
     /// <summary>
-    /// The box: all four cores, amber at 70 per cent and red at 90, held fifteen minutes like every dial. Source: the box's
-    /// own number; the local gate takes the i3 to 100 per cent for about eight minutes, which stays under the hold.
+    /// The box's processor load has no line, so nothing on the card lights for it at any percent: WickedAwsome is a work
+    /// server for media conversion, and every core at 100 per cent is the work it is for (ADR-127, the addendum "the
+    /// processor's load is never lit"). The dial and the chart print the load; what does warn is the memory, the disks,
+    /// the GPUs, the temperatures and the services.
     /// </summary>
-    public static readonly (double Amber, double Red) BoxCpu = (70, 90);
+    public static readonly (double? Amber, double? Red) BoxCpu = (null, null);
 
     /// <summary>The box: memory of its 32 GB, amber at 85 and red at 95. Source: the box's own number, with the headroom it has.</summary>
     public static readonly (double Amber, double Red) BoxMemory = (85, 95);
@@ -209,8 +212,5 @@ public static class CloudThresholds
 
     /// <summary>The nightly picker's boards dial: amber when a tenth of the boards did not answer the newest scan, red at a quarter (ADR-125).</summary>
     public static readonly (double Amber, double Red) PickerSilentBoards = (10, 25);
-
-    /// <summary>The box: a temperature reads amber this many degrees under its sensor's own high mark, and red at the mark. The GPUs' row reads the box's own lines instead (BoxGpuRules).</summary>
-    public const double BoxTemperatureUnder = 10;
 }
 // #endregion cloud-thresholds

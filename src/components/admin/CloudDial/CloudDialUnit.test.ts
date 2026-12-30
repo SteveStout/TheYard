@@ -14,12 +14,12 @@ const temp: Dial = {
   percent: 67,
   big: '67 °C',
   absolute: '30-day high 91°',
-  amber: 76,
-  red: 86,
+  amber: 86,
+  red: 100,
   p95: null,
   peak: 91,
   tone: 'good',
-  evidence: 'Amber and max come from the sensor’s own high mark.',
+  evidence: 'Amber is the sensor’s own high mark; max is its critical mark.',
   key: 'cpu',
   unit: '°C',
 };
@@ -30,11 +30,11 @@ describe('a temperature dial', () => {
       createElement(CloudDial, { dial: temp, testId: 'cloud-dial-temp-cpu' })
     );
     expect(markup).not.toContain('%');
-    expect(markup).toContain('amber 76°');
-    expect(markup).toContain('max 86°');
+    expect(markup).toContain('amber 86°');
+    expect(markup).toContain('max 100°');
     expect(markup).toContain('30-day high: 91 °C');
     expect(markup).toContain(
-      'aria-label="CPU temperature: 67 °C, 30-day high 91°; amber 76°, max 86°"'
+      'aria-label="CPU temperature: 67 °C, 30-day high 91°; amber 86°, max 100°"'
     );
   });
 
@@ -42,7 +42,7 @@ describe('a temperature dial', () => {
     const markup = renderToStaticMarkup(
       createElement(CloudDial, { dial: { ...temp, unit: null, big: '67 %' }, testId: 'x' })
     );
-    expect(markup).toContain('red 86 %');
+    expect(markup).toContain('red 100 %');
     expect(markup).toContain('Peak over 30 days: 91 %');
   });
 });

@@ -17,6 +17,9 @@ public static class BoxCard
     /// <summary>The card's title, and the rail row's name.</summary>
     public const string Title = "WickedAwsome";
 
+    /// <summary>The levels the processor's dial is held against: none it can reach, so its tone is never amber or red.</summary>
+    private static readonly (double Amber, double Red) Unlit = (double.PositiveInfinity, double.PositiveInfinity);
+
     private static readonly IReadOnlyDictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["cores"] = "/proc/stat and /proc/cpuinfo, 1 s apart, in the box's snapshot",
@@ -52,11 +55,12 @@ public static class BoxCard
         var temps = BoxTemps.Read(snapshot, inputs.Now);
         var dials = new[]
         {
-            ResourceView.Dial(inputs, "cpu", "Processor, all cores", 100, CloudThresholds.BoxCpu, value => snapshot is null ? BoxSource.Waiting : $"load {snapshot.Loadavg.FirstOrDefault():0.00}", percentReading: true),
+            // The processor's load has no line (CloudThresholds.BoxCpu): the dial prints it, draws no mark and is never lit.
+            ResourceView.Dial(inputs, "cpu", "Processor, all cores", 100, Unlit, value => snapshot is null ? BoxSource.Waiting : $"load {snapshot.Loadavg.FirstOrDefault():0.00}", percentReading: true) with { Amber = CloudThresholds.BoxCpu.Amber, Red = CloudThresholds.BoxCpu.Red },
             ResourceView.Dial(inputs, "memory", "Memory", 100, CloudThresholds.BoxMemory, value => snapshot is null ? BoxSource.Waiting : $"{BoxWords.Bytes(snapshot.Memory.UsedB)} of {BoxWords.Bytes(snapshot.Memory.TotalB)}", percentReading: true),
         };
-        var chart = ResourceView.Chart(inputs, "Processor, memory, the GPUs, the temperatures and the disks", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxCpu.Red,
-            $"each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · temperatures in °C on a 0 to 100 scale; max is the processor's own sensor mark and the GPU guard's trip · amber {CloudThresholds.BoxCpu.Amber} % · red {CloudThresholds.BoxCpu.Red} %",
+        var chart = ResourceView.Chart(inputs, "Processor, memory, the GPUs, the temperatures and the disks", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxMemory.Red,
+            $"each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · temperatures in °C on a 0 to 100 scale; amber at the processor's own high mark and max at its critical mark, NVIDIA's limit for each card · processor load has no line: the box converts media and 100 % is its work, so these are the memory's · amber {CloudThresholds.BoxMemory.Amber} % · red {CloudThresholds.BoxMemory.Red} %",
             firstLines: CloudThresholds.BoxCpu, secondLines: CloudThresholds.BoxMemory);
         var report = new CloudReport(
             inputs.Window, PlanView.Windows, inputs.Availability.Available && (inputs.LastHour.Count > 0 || inputs.Hours.Count > 0 || snapshot is not null),

@@ -1,7 +1,8 @@
 // How the box's two GPUs are named and judged (ADR: The box reports itself, the addendum on the GPUs). nvidia-smi's index
 // order is not stable on this box, so a card is named by its UUID and the role it has there; the cap is the limit the
 // driver enforces now, never the factory limit or the highest cap it accepts; a reading over two minutes old is stale
-// and never reads fine; and the temperature lines are the box's own, the caps crawl's limit and the guard's trip. Pure:
+// and never reads fine; the GPUs row's temperature lines are the box's own, the caps crawl's limit and the guard's trip,
+// and a card's dial runs to the maker's limit for the card, the driver's slowdown mark when its name has none. Pure:
 // the reading and the clock go in, the name and the level come out.
 namespace TheYard.Domain.Features.Admin;
 
@@ -21,8 +22,24 @@ public static class BoxGpuRules
     /// <summary>How old a card's reading may be before it is stale: past it the row is amber and says so, never fine.</summary>
     public static readonly TimeSpan Stale = TimeSpan.FromMinutes(2);
 
-    /// <summary>The card's temperature lines: amber at 75 °C, the caps crawl's own limit, red at 80 °C, where the guard trips.</summary>
+    /// <summary>The GPUs row's temperature lines: amber at 75 °C, the caps crawl's own limit, red at 80 °C, where the guard trips. A card's dial reads its own limit instead (<see cref="MaxOf"/>).</summary>
     public static readonly (double Amber, double Red) Temperature = (75, 80);
+
+    /// <summary>
+    /// The maker's maximum temperature for a card, by its name: 88 °C for an RTX 2080, which nvidia-smi -q on the box
+    /// states as "GPU Max Operating Temp: 88 C" and NVIDIA's own compare page as its Maximum GPU Temperature
+    /// (https://www.nvidia.com/en-us/geforce/graphics-cards/compare/?section=compare-20); null for any other card.
+    /// </summary>
+    /// <param name="name">The card's name as nvidia-smi gives it.</param>
+    public static double? Limit(string? name) =>
+        name is not null && name.Contains("RTX 2080", StringComparison.OrdinalIgnoreCase) ? Rtx2080Limit : null;
+
+    /// <summary>An RTX 2080's maximum temperature in °C, the figure <see cref="Limit"/> gives for one.</summary>
+    public const double Rtx2080Limit = 88;
+
+    /// <summary>A card's max on its dial, its panel and the temperatures row: the maker's limit, else the driver's own slowdown mark, else null.</summary>
+    /// <param name="gpu">The card.</param>
+    public static double? MaxOf(BoxGpu gpu) => Limit(gpu.Name) ?? gpu.SlowdownTemp;
 
     /// <summary>The card's memory lines, as a share of its own memory: amber at 85 %, red at 95 %.</summary>
     public static readonly (double Amber, double Red) Memory = (85, 95);

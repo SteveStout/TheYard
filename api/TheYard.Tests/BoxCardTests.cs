@@ -85,8 +85,8 @@ public sealed class BoxCardTests
         CloudReport View(BoxSnapshot changed) => BoxCard.View(Inputs(kept: true), Source(TimeSpan.FromHours(2), changed).Source);
 
         var failed = View(With(s => s with { Disks = [s.Disks[0] with { RaidState = "active raid0 sdb1[1](F)", MembersActive = 5 }, s.Disks[1]] }));
-        var hot = View(With(s => s with { Temps = [new("coretemp Package id 0", 82, 82, 100)] }));
-        var warm = View(With(s => s with { Temps = [new("coretemp Package id 0", 75, 82, 100)] }));
+        var hot = View(With(s => s with { Temps = [new("coretemp Package id 0", 100, 86, 100)] }));
+        var warm = View(With(s => s with { Temps = [new("coretemp Package id 0", 90, 86, 100)] }));
         var full = View(With(s => s with { Disks = [s.Disks[0] with { UsedB = 2_600_000_000_000 }] }));
         var stopped = View(With(s => s with { Services = [.. s.Services.Where(service => service.Unit != "jdrive.service")] }));
         var morning = View(With(s => s with { Services = [.. s.Services.Select(service => service.Unit == BoxRows.MorningRun ? service with { Note = "last result exit-code" } : service)] }));
