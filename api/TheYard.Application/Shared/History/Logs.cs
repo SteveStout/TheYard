@@ -109,10 +109,11 @@ public static class KeptRings
         new(at, kind, site, "", "", "", "", 0, 0, "", "", "", "", "", json, RetentionSeconds);
 }
 
-/// <summary>A window of one kept ring: the newest entries as the ring would have served them, and how many the window holds in all.</summary>
+/// <summary>A window of one kept ring: the newest entries as the ring would have served them, how many the window holds in all, and what reading them cost.</summary>
 /// <param name="Entries">The newest entries in the window, as JSON strings the ring would have served.</param>
 /// <param name="Total">How many entries the window holds in all.</param>
-public sealed record KeptRingPage(IReadOnlyList<string> Entries, int Total);
+/// <param name="Charge">What the read cost the store, in its own unit; zero where nothing was read.</param>
+public sealed record KeptRingPage(IReadOnlyList<string> Entries, int Total, double Charge = 0);
 // #endregion kept-rings
 
 // #region log-text

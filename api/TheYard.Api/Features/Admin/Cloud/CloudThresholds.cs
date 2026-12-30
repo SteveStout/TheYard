@@ -28,7 +28,9 @@ public static class CloudThresholds
     /// <summary>
     /// Cosmos DB: the 95th percentile of the site's point reads and writes, end to end with the SDK's retries, past which
     /// the throttling row is amber, in milliseconds. Source: this card's own reading, about 70 ms across the two regions
-    /// (site in West US 3, account in West US 2; ADR-102's addendum has the date); a burst of retried 429s waits hundreds of milliseconds and crosses it. Judged on the two newest kept hours together, never one ring.
+    /// (site in West US 3, account in West US 2; ADR-102's addendum has the date); a burst of retried 429s waits hundreds of milliseconds and crosses it. Judged on
+    /// one p95 over the site's newest PointSample.Size point reads, writes and deletes, which a restart does not empty, so five slow calls in the hundred stay
+    /// green and six turn the row amber; under a hundred it is not judged (ADR-102, the addendum "a red is earned", on Cosmos latency, one sample of a hundred).
     /// </summary>
     public const double CosmosPointLatencyMs = 250;
 

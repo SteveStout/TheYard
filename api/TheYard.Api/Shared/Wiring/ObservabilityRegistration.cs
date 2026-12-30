@@ -73,7 +73,15 @@ public static class ObservabilityRegistration
         var keptRings = new KeptRingWriter(logCollector, backends.Default.Key);
         builder.Services.AddSingleton(keptRings);
         sqlLog.Kept = statement => keptRings.Keep(KeptRings.Statements, statement.At, statement);
-        storeLog.Kept = operation => keptRings.Keep(KeptRings.Store, operation.At, operation);
+        // The Cosmos DB card's latency line reads the newest hundred point operations, which outlive a roll because the
+        // sample takes them from the ring as they run and reads the kept store ring once for the ones before (PointSample.cs).
+        var points = new PointSample(logStore, backends.Default.Key, TimeProvider.System);
+        builder.Services.AddSingleton(points);
+        storeLog.Kept = operation =>
+        {
+            keptRings.Keep(KeptRings.Store, operation.At, operation);
+            points.Take(operation);
+        };
         logLog.Kept = line => keptRings.Keep(KeptRings.Log, line.At, line);
         builder.Services.AddSingleton(new KeptRingReader(logCollector, backends.Default.Key, backends.Named(StoreKeys.Document)?.Name ?? backends.Default.Name));
         // #endregion kept-rings-wiring

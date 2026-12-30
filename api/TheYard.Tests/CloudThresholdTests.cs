@@ -119,43 +119,56 @@ public class CloudThresholdTests
 
         StoreOperation Op(string kind, long ms, string outcome = "200") => new(Now, "plan", kind, "", [], "pinned", 1, 1, ms, outcome, null, null);
         var ring = Enumerable.Range(0, 19).Select(i => Op(StoreOperationKind.PointRead, 40 + i)).Append(Op(StoreOperationKind.PointWrite, 900, "failed: 429")).Append(Op(StoreOperationKind.Query, 4_000)).ToList();
-        var facts = CosmosCard.StoreFacts(ring);
-        Assert.Equal(("21", "1", "58"), (facts["store_operations"], facts["gave_up_429"], facts["point_p95_ms"]));
+        var facts = CosmosStoreFacts.StoreFacts(ring, ring);
+        // Twenty point operations are under the hundred the latency line reads: counted, and no p95 is written.
+        Assert.Equal(("21", "1", "20", null), (facts["store_operations"], facts["gave_up_429"], facts["point_sample"], facts["point_p95_ms"]));
 
         var quiet = new Dictionary<string, double?> { ["throttled"] = 10, ["requests"] = 100_000 };
         string ToneWith(IReadOnlyDictionary<string, string?> store) =>
             CosmosCard.View(Held("ru_per_s", 4, new Dictionary<string, string?>(store) { ["throughput"] = "1000" }, quiet)).Rows.Single(r => r.Key == "throttling").Tone;
         Assert.Equal("alarm", ToneWith(facts));
-        // One kept hour is one ring of the newest operations, not held: it is not judged on latency alone.
+        // An hour kept before the sample, with a p95 of one ring and no count beside it, is not judged on latency.
         Assert.Equal("good", ToneWith(new Dictionary<string, string?> { ["store_operations"] = "200", ["gave_up_429"] = "0", ["point_p95_ms"] = "251" }));
-        Assert.Equal("good", ToneWith(new Dictionary<string, string?> { ["store_operations"] = "200", ["gave_up_429"] = "0", ["point_p95_ms"] = "70" }));
+        Assert.Equal("warning", ToneWith(new Dictionary<string, string?> { ["store_operations"] = "200", ["gave_up_429"] = "0", ["point_sample"] = "100", ["point_p95_ms"] = "251" }));
         // A latency warning never hides the throughput's own red.
         Assert.Equal("alarm", CosmosCard.ThrottleTone(10, 100_000, PlanTone.Alarm, 0, 900));
         var row = CosmosCard.View(Held("ru_per_s", 4, new Dictionary<string, string?>(facts) { ["throughput"] = "1000" }, quiet)).Rows.Single(r => r.Key == "throttling");
-        Assert.Equal("of the newest 21 operations this site made, 1 ran out of the SDK's retries on a 429 (red at one) · point reads and writes p95 58 ms end to end, no kept hour before it yet, amber when the two newest kept hours both pass 250 ms", row.Detail[2].Text);
+        Assert.Equal("of the newest 21 operations this site made, 1 ran out of the SDK's retries on a 429 (red at one) · point reads and writes: 20 of the newest 100 the latency line reads are kept, so latency is not judged yet", row.Detail[2].Text);
+        var judged = CosmosCard.View(Held("ru_per_s", 4, new Dictionary<string, string?> { ["throughput"] = "1000", ["store_operations"] = "200", ["gave_up_429"] = "0", ["point_sample"] = "100", ["point_p95_ms"] = "58" }, quiet)).Rows.Single(r => r.Key == "throttling");
+        Assert.Equal("of the newest 200 operations this site made, 0 ran out of the SDK's retries on a 429 (red at one) · point reads and writes p95 58 ms end to end over the newest 100, amber past 250 ms", judged.Detail[2].Text);
+        var old = CosmosCard.View(Held("ru_per_s", 4, new Dictionary<string, string?> { ["throughput"] = "1000", ["store_operations"] = "200", ["gave_up_429"] = "0", ["point_p95_ms"] = "58" }, quiet)).Rows.Single(r => r.Key == "throttling");
+        Assert.EndsWith("· point reads and writes: not counted yet, latency is judged over the newest 100", old.Detail[2].Text, StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// 18 December: the throttling row was amber on one ring of the newest 73 operations at 267 ms, with 0.56 % throttled.
-    /// Kept hours of the 30 days before passed 250 ms in 108 of 514 (21 %, median 90 ms), so the line flapped on one sample;
-    /// it is held now: amber only when the two newest kept hours both pass it, and the line stays 250 (ADR-102, the addendum
-    /// "a red is earned", on Cosmos latency). The Throttled readout no longer turns amber for latency.
+    /// 30 December: the row was amber on two kept hours over 250 ms that read the same rolling ring of the newest two
+    /// hundred operations twice, 31 to 51 point reads in it, so its p95 was the second or third slowest call: 297 and
+    /// 285 ms were one read each. The line stays 250 and judges one p95 over the site's newest hundred point
+    /// operations, so five slow calls in a hundred stay green and six turn it amber, and under a hundred it is not
+    /// judged (ADR-102, the addendum "a red is earned", on Cosmos latency, and its addendum on one sample of a hundred).
     /// </summary>
     [Theory]
-    [InlineData("267", "251", "warning")]
-    [InlineData("267", "240", "good")]
-    [InlineData("90", "267", "good")]
-    public void Cosmos_latency_is_amber_only_when_the_two_newest_kept_hours_both_pass_the_line(string newest, string before, string tone)
+    [InlineData(100, 5, "good")]
+    [InlineData(100, 6, "warning")]
+    [InlineData(99, 99, "good")]
+    public void Cosmos_latency_is_one_p95_over_the_site_s_newest_hundred_point_operations(int points, int slow, string tone)
     {
-        var store = new Dictionary<string, string?> { ["store_operations"] = "73", ["gave_up_429"] = "0", ["throughput"] = "1000" };
-        var inputs = Held("ru_per_s", 4, new Dictionary<string, string?>(store) { ["point_p95_ms"] = newest }, new Dictionary<string, double?> { ["throttled"] = 56, ["requests"] = 10_000 });
-        inputs = inputs with { Hours = [new ResourceHour(Now.AddHours(-2), "x", "tenant", new Dictionary<string, string?>(store) { ["point_p95_ms"] = before }, []), .. inputs.Hours] };
-        var card = CosmosCard.View(inputs);
+        StoreOperation Op(int i) => new(Now.AddSeconds(-i), "catalogue", StoreOperationKind.PointRead, "", [], "pinned", 1, 1, i < slow ? 390 : 39, "200", null, null);
+        var sample = Enumerable.Range(0, points).Select(Op).ToList();
+        var facts = new Dictionary<string, string?>(CosmosStoreFacts.StoreFacts(sample, sample)) { ["throughput"] = "1000" };
+        var card = CosmosCard.View(Held("ru_per_s", 4, facts, new Dictionary<string, double?> { ["throttled"] = 56, ["requests"] = 10_000 }));
 
-        Assert.Equal(tone, card.Rows.Single(r => r.Key == "throttling").Tone);
+        var row = card.Rows.Single(r => r.Key == "throttling");
+        Assert.Equal(tone, row.Tone);
         Assert.Equal("info", card.Readout.Lines.Single(l => l.Label == "Throttled").Tone);
-        Assert.Equal(251d, CosmosCard.HeldP95(267, 251));
-        Assert.Null(CosmosCard.HeldP95(267, null));
+        Assert.Equal(points == 100 ? (slow > 5 ? "390" : "39") : null, facts["point_p95_ms"]);
+        // An amber set by latency alone names the latency line, never the 429 share's that the rules table lists first for the row.
+        var evidence = CardEvidence.Attach(card, "cosmosdb").Rows.Single(r => r.Key == "throttling").Detail.Where(line => line.Text.StartsWith("Needs ", StringComparison.Ordinal)).ToList();
+        Assert.Equal(tone == "warning" ? 1 : 0, evidence.Count);
+        Assert.All(evidence, line => Assert.Contains("one p95 over the site's newest 100 point operations", line.Text, StringComparison.Ordinal));
+        // A sample longer than the line reads is cut to the newest hundred.
+        var more = Enumerable.Range(0, 150).Select(Op).ToList();
+        Assert.Equal("100", CosmosStoreFacts.StoreFacts(more, more)["point_sample"]);
     }
 
     [Fact]

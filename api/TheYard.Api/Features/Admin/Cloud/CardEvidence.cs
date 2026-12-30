@@ -16,7 +16,7 @@ public static class CardEvidence
     /// <param name="key">The card's key on the rail.</param>
     public static CloudReport Attach(CloudReport view, string key)
     {
-        string read = TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeMilliseconds(view.AsOfMs), Central).ToString("HH:mm", CultureInfo.InvariantCulture);
+        string read = ReadAt(DateTimeOffset.FromUnixTimeMilliseconds(view.AsOfMs));
         return view with
         {
             // A dial's evidence goes in its own field, drawn under the ring where it wraps: the absolute is one line inside the
@@ -47,6 +47,10 @@ public static class CardEvidence
     /// <summary>A lead dial's part in the rules table: its name before the comma, so "Media drive, 20 TB" is "Media drive" whatever size it reads.</summary>
     /// <param name="name">The dial's name.</param>
     public static string LeadPart(string name) => name.Split(',')[0].Trim();
+
+    /// <summary>When a card was read, as its evidence says it: "HH:mm", Central time.</summary>
+    /// <param name="at">The card's reading.</param>
+    public static string ReadAt(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, Central).ToString("HH:mm", CultureInfo.InvariantCulture);
 
     /// <summary>The evidence: the action, where the line comes from and when the card was read, Central time.</summary>
     /// <param name="rule">The part's rule.</param>

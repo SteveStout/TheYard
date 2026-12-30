@@ -203,6 +203,7 @@ public sealed class CosmosLogStore(CosmosStore store) : ILogStore
             .WithParameter("@site", site);
 
         int most = Math.Clamp(take, 1, 500);
+        double charge = 0;
         var entries = new List<string>();
         using (var feed = _container.GetItemQueryIterator<RingRow>(
             With("SELECT TOP @take c.entry, c.at" + Where + " ORDER BY c.at DESC").WithParameter("@take", most),
@@ -212,6 +213,7 @@ public sealed class CosmosLogStore(CosmosStore store) : ILogStore
             {
                 var page = await feed.ReadNextAsync(cancellation);
                 Count(page.RequestCharge);
+                charge += page.RequestCharge;
                 entries.AddRange(page.Where(row => row.Entry is not null).Select(row => row.Entry!.Value.GetRawText()));
             }
         }
@@ -223,11 +225,12 @@ public sealed class CosmosLogStore(CosmosStore store) : ILogStore
             {
                 var page = await feed.ReadNextAsync(cancellation);
                 Count(page.RequestCharge);
+                charge += page.RequestCharge;
                 total += page.Sum();
             }
         }
 
-        return new KeptRingPage(entries.Take(most).ToList(), total);
+        return new KeptRingPage(entries.Take(most).ToList(), total, Math.Round(charge, 2));
     }
 
     private sealed class RingRow
