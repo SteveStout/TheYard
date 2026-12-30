@@ -194,10 +194,14 @@ export function queryOf(place: FactoryPlace): string {
   return params.toString();
 }
 
-/** The API's address for a place: the history's window, and the lane a lane page names. */
-export function factoryUrl(place: Pick<FactoryPlace, 'window' | 'lane'>): string {
+/**
+ * The API's address for a place: the history's window, and the lane a lane page names. The In progress tag's read asks
+ * for the busy part, the reading with no cards and no days, since every page makes it.
+ */
+export function factoryUrl(place: Pick<FactoryPlace, 'window' | 'lane'>, busy = false): string {
   const params = new URLSearchParams({ window: place.window });
   if (place.lane !== null) params.set('lane', place.lane);
+  if (busy) params.set('part', 'busy');
   return `/api/factory?${params}`;
 }
 
@@ -221,15 +225,20 @@ export function factoryAnswerFrom(value: unknown): FactoryAnswer | null {
  * One read of the factory, in the background so the working lock never shows for it; null on anything but a 200.
  * @param place the window and the lane the page shows
  * @param signal cancels the read when the page closes
+ * @param busy the In progress tag's read, with no cards and no days
  */
 export async function readFactory(
   place: Pick<FactoryPlace, 'window' | 'lane'>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  busy = false
 ): Promise<FactoryAnswer | null> {
   try {
-    const response = await counted(() => fetch(factoryUrl(place), { signal, cache: 'no-store' }), {
-      background: true,
-    });
+    const response = await counted(
+      () => fetch(factoryUrl(place, busy), { signal, cache: 'no-store' }),
+      {
+        background: true,
+      }
+    );
     const answer = response.ok ? factoryAnswerFrom(await response.json()) : null;
     return answer === null ? null : { ...answer, received_ms: Date.now() };
   } catch {

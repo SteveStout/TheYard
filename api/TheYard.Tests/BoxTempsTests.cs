@@ -6,8 +6,9 @@ namespace TheYard.Tests;
 /// <summary>
 /// The box's temperatures on dials and in the chart (ADR: The box reports itself, the addendum "the temperatures on dials
 /// and in the chart"): each GPU's temperature kept by its UUID role and dropped when stale; the processor's dial against its
-/// sensor's own mark and each GPU's against the guard's 75 and 80, in degrees; the thirty-day high; the colour held fifteen
-/// minutes; the words before a reading; a lit dial's action; and the three panels after the loads.
+/// sensor's own critical mark (its high mark when it states none) and each GPU's against 75 and the maker's limit, 88 on an
+/// RTX 2080, in degrees; the thirty-day high; the colour held fifteen minutes; the words before a reading; a lit dial's
+/// action; and the three panels after the loads.
 /// </summary>
 public sealed class BoxTempsTests
 {
@@ -36,7 +37,7 @@ public sealed class BoxTempsTests
 
     private static IReadOnlyList<double?> Minutes(int count, double value) => [.. Enumerable.Repeat<double?>(value, count)];
 
-    /// <summary>The sample's package sensor at a temperature, its high mark 86.</summary>
+    /// <summary>The sample's package sensor at a temperature, its high mark 86 and its critical mark 100, as the box's i9-9900K states them.</summary>
     private static BoxSnapshot Hot(double now) => BoxSamples.Snapshot() with { Temps = [new("coretemp Package id 0", now, 86, 100)] };
 
     [Fact]
@@ -62,11 +63,16 @@ public sealed class BoxTempsTests
         var cpu = report.TempDials[0];
         var unmarked = BoxSamples.Snapshot() with { Temps = [new("coretemp Package id 0", 99, null, null)] };
         var hotNoMark = View(unmarked, Inputs(unmarked, Minutes(15, 99))).TempDials[0];
+        var highOnly = BoxSamples.Snapshot() with { Temps = [new("coretemp Package id 0", 41, 86, null)] };
+        var onHigh = View(highOnly, Inputs(highOnly, Minutes(15, 41))).TempDials[0];
 
         Assert.Equal(["CPU temperature", "Hot GPU (bottom)", "Steady GPU (top)"], report.TempDials.Select(dial => dial.Name));
         Assert.Equal(["cpu", "gpu-hot", "gpu-steady"], report.TempDials.Select(dial => dial.Key));
-        Assert.Equal((41d, "41 °C", 72d, 82d, "°C"), (cpu.Percent!.Value, cpu.Big, cpu.Amber!.Value, cpu.Red!.Value, cpu.Unit));
-        Assert.Equal(("good", BoxTemps.CpuWhy, BoxTemps.CpuSource), (cpu.Tone, cpu.Evidence, cpu.Source));
+        // The sample's sensor states high 82 and critical 100: the critical mark is the max, amber ten under it.
+        Assert.Equal((41d, "41 °C", 90d, 100d, "°C"), (cpu.Percent!.Value, cpu.Big, cpu.Amber!.Value, cpu.Red!.Value, cpu.Unit));
+        Assert.Equal(("good", "Max is the sensor's own critical mark; amber is 10 °C under it.", BoxTemps.CpuSource), (cpu.Tone, cpu.Evidence, cpu.Source));
+        Assert.Equal("/sys/class/hwmon, the package sensor and its own critical mark, in the box's snapshot", cpu.Source);
+        Assert.Equal((76d, 86d, "Max is the sensor's own high mark; amber is 10 °C under it."), (onHigh.Amber!.Value, onHigh.Red!.Value, onHigh.Evidence));
         Assert.Null(cpu.P95);
         Assert.Equal((99d, (double?)null, (double?)null, "good"), (hotNoMark.Percent!.Value, hotNoMark.Amber, hotNoMark.Red, hotNoMark.Tone));
         Assert.All(report.TempDials, dial => Assert.Equal("°C", dial.Unit));
@@ -74,16 +80,34 @@ public sealed class BoxTempsTests
     }
 
     [Fact]
-    public void Each_gpu_dial_reads_the_guard_s_lines_seventy_five_and_eighty()
+    public void Each_gpu_dial_reads_amber_seventy_five_and_nvidias_eighty_eight()
     {
         var report = View(BoxSamples.Snapshot(), Inputs(BoxSamples.Snapshot(), Minutes(15, 41)));
         var (hot, steady) = (report.TempDials[1], report.TempDials[2]);
+        var other = BoxSamples.Snapshot() with { Gpus = [.. BoxSamples.Snapshot().Gpus.Select(gpu => gpu with { Name = "NVIDIA GeForce RTX 4090" })] };
+        var unknown = View(other, Inputs(other, Minutes(15, 41))).TempDials[1];
 
-        Assert.Equal(("34 °C", 75d, 80d), (hot.Big, hot.Amber!.Value, hot.Red!.Value));
-        Assert.Equal(("36 °C", 75d, 80d), (steady.Big, steady.Amber!.Value, steady.Red!.Value));
-        Assert.All(new[] { hot, steady }, dial => Assert.Equal((BoxTemps.GpuWhy, BoxTemps.GpuSource), (dial.Evidence, dial.Source)));
+        Assert.Equal(("34 °C", 75d, 88d), (hot.Big, hot.Amber!.Value, hot.Red!.Value));
+        Assert.Equal(("36 °C", 75d, 88d), (steady.Big, steady.Amber!.Value, steady.Red!.Value));
+        Assert.All(new[] { hot, steady }, dial => Assert.Equal(("Max is NVIDIA's 88 °C limit for the card; the GPU guard steps in at 80 °C.", BoxTemps.GpuSource), (dial.Evidence, dial.Source)));
+        // A card with no typed limit runs to its own slowdown mark.
+        Assert.Equal((75d, 97d, "Max is the driver's slowdown mark, 97 °C; the GPU guard steps in at 80 °C."), (unknown.Amber!.Value, unknown.Red!.Value, unknown.Evidence));
         // The GPUs' kept minutes carry their own readings at 34 and 36, fifteen of them: under every line.
         Assert.All(new[] { hot, steady }, dial => Assert.Equal("good", dial.Tone));
+    }
+
+    [Theory]
+    [InlineData("NVIDIA GeForce RTX 2080", 97d, 88d)]
+    [InlineData("NVIDIA GeForce RTX 2080 SUPER", 97d, 88d)]
+    [InlineData("NVIDIA GeForce RTX 4090", 90d, 90d)]
+    [InlineData("NVIDIA GeForce RTX 4090", null, null)]
+    public void A_card_s_max_is_its_maker_s_limit_by_name_else_its_slowdown_mark(string name, double? slowdown, double? max)
+    {
+        var card = BoxSamples.Snapshot().Gpus[0] with { Name = name, SlowdownTemp = slowdown };
+
+        Assert.Equal(max, BoxGpuRules.MaxOf(card));
+        Assert.Equal(name.Contains("2080", StringComparison.Ordinal) ? 88d : null, BoxGpuRules.Limit(name));
+        Assert.Equal(max is { } m ? (75d, m) : null, BoxTemps.GpuLines(card));
     }
 
     [Fact]
@@ -105,9 +129,11 @@ public sealed class BoxTempsTests
         var snapshot = Hot(80);
         string Tone(IReadOnlyList<double?> minutes) => View(snapshot, Inputs(snapshot, minutes)).TempDials[0].Tone;
 
-        Assert.NotEqual("warning", Tone([60, .. Minutes(14, 80)]));
-        Assert.Equal("warning", Tone(Minutes(15, 80)));
-        Assert.Equal("alarm", Tone(Minutes(15, 90)));
+        Assert.NotEqual("warning", Tone([60, .. Minutes(14, 92)]));
+        Assert.Equal("warning", Tone(Minutes(15, 92)));
+        Assert.Equal("alarm", Tone(Minutes(15, 100)));
+        // 76 °C under the 100 °C mark is fine: the card read amber there on 12/29 against the 86 °C high mark.
+        Assert.Equal("good", View(Hot(76), Inputs(Hot(76), Minutes(15, 76))).TempDials[0].Tone);
         Assert.Equal("info", Tone(Minutes(14, 50)));
         Assert.Equal("good", View(Hot(50), Inputs(Hot(50), Minutes(15, 50))).TempDials[0].Tone);
     }
@@ -115,14 +141,14 @@ public sealed class BoxTempsTests
     [Fact]
     public void A_lit_dial_carries_its_action_and_its_line_and_lifts_the_card()
     {
-        var snapshot = Hot(90);
-        var report = View(snapshot, Inputs(snapshot, Minutes(15, 90)));
+        var snapshot = Hot(100);
+        var report = View(snapshot, Inputs(snapshot, Minutes(15, 100)));
         var cpu = report.TempDials[0];
 
         Assert.Equal("alarm", cpu.Tone);
-        Assert.StartsWith("Needs Steve: the fans or the load (the line: ADR-127; 10 °C under the package sensor's own high mark; held 15 min; read ", cpu.Evidence, StringComparison.Ordinal);
+        Assert.StartsWith("Needs Steve: the fans or the load (the line: ADR-127; 10 °C under the package sensor's own critical mark; held 15 min; read ", cpu.Evidence, StringComparison.Ordinal);
         Assert.Equal("red", report.Tone);
-        Assert.Equal(BoxTemps.GpuWhy, report.TempDials[1].Evidence);
+        Assert.Equal("Max is NVIDIA's 88 °C limit for the card; the GPU guard steps in at 80 °C.", report.TempDials[1].Evidence);
     }
 
     [Fact]
@@ -135,7 +161,8 @@ public sealed class BoxTempsTests
         Assert.All(report.TempDials, dial => Assert.Equal(("not read", "info", (double?)null), (dial.Big, dial.Tone, dial.Percent)));
         Assert.All(report.TempDials, dial => Assert.Equal("Not read: waiting for the box's first snapshot", dial.Evidence));
         Assert.Equal(("30-day high 91°", (double?)null, (double?)null), (cpu.Absolute, cpu.Amber, cpu.Red));
-        Assert.Equal(("not reported yet", 75d, 80d), (hot.Absolute, hot.Amber!.Value, hot.Red!.Value));
+        // No card read, so no limit is known and the dial draws no lines.
+        Assert.Equal(("not reported yet", (double?)null, (double?)null), (hot.Absolute, hot.Amber, hot.Red));
         var panels = report.Chart.Series.Where(series => series.Hook?.StartsWith("temp-chart-", StringComparison.Ordinal) == true).ToList();
         Assert.Equal(["history starts with the box's first snapshot", "history starts with the next kept minute", "history starts with the next kept minute"], panels.Select(series => series.Empty));
         Assert.Equal(((double?)null, (double?)null), (panels[0].Amber, panels[0].Red));
@@ -150,7 +177,9 @@ public sealed class BoxTempsTests
 
         Assert.Equal(("not read", "info", "Not read: no sensor read"), (report.TempDials[0].Big, report.TempDials[0].Tone, report.TempDials[0].Evidence));
         Assert.Equal(("not read", "info", "Not read: the card's newest reading is over 2 min old"), (report.TempDials[1].Big, report.TempDials[1].Tone, report.TempDials[1].Evidence));
-        Assert.Equal(("36 °C", BoxTemps.GpuWhy), (report.TempDials[2].Big, report.TempDials[2].Evidence));
+        Assert.Equal(("36 °C", "Max is NVIDIA's 88 °C limit for the card; the GPU guard steps in at 80 °C."), (report.TempDials[2].Big, report.TempDials[2].Evidence));
+        // A stale card still names its limit on its panel and its dial.
+        Assert.Equal((75d, 88d), (report.TempDials[1].Amber!.Value, report.TempDials[1].Red!.Value));
     }
 
     [Fact]
@@ -167,11 +196,11 @@ public sealed class BoxTempsTests
         Assert.Equal(["temp-chart-cpu", "temp-chart-gpu-hot", "temp-chart-gpu-steady"], temps.Select(series => series.Hook));
         Assert.Equal(["first", "third", "fourth"], temps.Select(series => series.Shade));
         Assert.All(temps, series => Assert.Equal((false, "°C"), (series.Marks, series.Unit)));
-        Assert.Equal(new[] { (76d, 86d), (75d, 80d), (75d, 80d) }, temps.Select(series => (series.Amber!.Value, series.Red!.Value)));
+        Assert.Equal(new[] { (90d, 100d), (75d, 88d), (75d, 88d) }, temps.Select(series => (series.Amber!.Value, series.Red!.Value)));
         Assert.Equal(67d, temps[0].Points.Single().Value);
         Assert.All(report.Chart.Series.Except(temps), series => Assert.Equal(((string?)null, (string?)null), (series.Unit, series.Shade)));
         var legend = report.Chart.Legend.Split(" · ");
-        Assert.Equal("temperatures in °C on a 0 to 100 scale; max is the processor's own sensor mark and the GPU guard's trip", legend[^3]);
+        Assert.Equal("temperatures in °C on a 0 to 100 scale; max is the processor's own critical mark and NVIDIA's limit for each card", legend[^3]);
         Assert.Equal("amber 70 %", legend[^2]);
     }
 }

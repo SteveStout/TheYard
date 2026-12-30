@@ -155,14 +155,17 @@ public sealed class ReadFactoryHandler(IFactoryReader keeper, IFactoryLedger led
         var (reading, lanes) = await keeper.CurrentAsync(now, cancellation);
         var (ships, reds, seeds) = ledger.Read();
         var input = new FactoryInput(reading, lanes, ships, reds, seeds);
-        return new FactoryAnswer(FactoryBoard.Build(input, query.Window ?? "7d", now), query.Lane is null ? null : FactoryBoard.Lane(input, query.Lane, now));
+        var view = FactoryBoard.Build(input, query.Window ?? "7d", now);
+        // The In progress tag's read carries the count, the clock and the strip's words, never the history's cards and days.
+        return new FactoryAnswer(query.Busy ? view with { Cards = [], Days = [] } : view, query.Lane is null ? null : FactoryBoard.Lane(input, query.Lane, now));
     }
 }
 
 /// <summary>The page's read.</summary>
 /// <param name="Window">7d, 30d or all; anything else reads 7d.</param>
 /// <param name="Lane">A lane's key or a listed version; null for none.</param>
-public sealed record ReadFactoryQuery(string? Window, string? Lane);
+/// <param name="Busy">True for the In progress tag's read: the reading with no cards and no days, which only the factory page draws.</param>
+public sealed record ReadFactoryQuery(string? Window, string? Lane, bool Busy = false);
 
 /// <summary>The page's reading and the lane asked for.</summary>
 /// <param name="View">The reading.</param>

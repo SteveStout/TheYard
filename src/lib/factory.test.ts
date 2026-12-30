@@ -39,6 +39,8 @@ describe('the factory address', () => {
     expect(factoryUrl({ window: 'all', lane: 'abc123' })).toBe(
       '/api/factory?window=all&lane=abc123'
     );
+    // The In progress tag's read, which every page makes, asks for the busy part alone.
+    expect(factoryUrl({ window: '7d', lane: null }, true)).toBe('/api/factory?window=7d&part=busy');
   });
 
   it('keeps only its own parts of an address, and opens no inventory under the factory', () => {
