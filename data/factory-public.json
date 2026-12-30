@@ -1,6 +1,8 @@
 {
   "versions": [
-    { "version": "1.0.5.429", "commit": "35cfd15", "title": "The software factory page", "area": "Design", "note": "One page for the factory: the lane building now, every listed version as a card, a History tab and a page a lane." },
+    { "version": "1.0.5.431", "commit": "3cdf6c6", "title": "The factory lists its own first versions", "area": "Design", "note": "The factory page and the privacy rule before it are listed again by title; a lane that landed twice had kept only its newest." },
+    { "version": "1.0.5.430", "commit": "2ea922d", "title": "The factory's role door keeps its look", "area": "Design", "note": "The Talk about a role door had a class named undefined; it now carries the other doors' style, and a browser check finds no such class." },
+    { "version": "1.0.5.429", "commit": "35cfd15", "title": "The software factory page", "area": "Design", "note": "One page for the factory: the lane building now, four figures, every listed version as a card, a History tab and a page a lane." },
     { "version": "1.0.5.427", "commit": "bd7f2b2", "title": "A lane is private until it is marked public", "area": "Docs", "note": "The usage card stops naming lanes, and a lane stays off every public page until its header gives it a title." },
     { "version": "1.0.5.424", "commit": "f7e000a", "title": "Every-page check waits for late views", "area": "Tests" },
     { "version": "1.0.5.422", "commit": "1239619", "title": "Blog route speed budget", "area": "Speed", "note": "The blog loads faster. Other pages now load their own code only when someone opens them.", "metric": { "unit": "bytes", "before": 153336, "after": 143475 } },
