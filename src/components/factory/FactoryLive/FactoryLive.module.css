@@ -1,0 +1,125 @@
+/**
+ * Does:      Lays out the factory's Live tab: one column at the page's width, the tab row with the phone's Filter and
+ *            sort button, the how-line, the four figures, the cards, the unlisted line; and the phone's order, the
+ *            cards straight after the band and the figures, the unlisted line and Keep going after them.
+ * Does not:  Lay out the cards' grid (InventoryGrid.module.css does) or style a card (VehicleCard.module.css does).
+ * Used by:   FactoryLive.tsx.
+ */
+.live {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  container-type: inline-size;
+}
+
+.tabRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.filterButton {
+  display: none;
+  padding: 10px var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-bg);
+  color: var(--color-teal-deep);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.filterButton:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.how {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+}
+
+.how a {
+  color: var(--color-teal-deep);
+  font-weight: var(--weight-semibold);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+}
+
+.stat {
+  padding: var(--space-3) var(--space-4);
+}
+
+.stat b {
+  display: block;
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+  color: var(--color-teal-deep);
+}
+
+.stat span {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.cards {
+  margin: 0;
+}
+
+.none {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.unlisted {
+  margin: 0;
+  padding: 14px 18px;
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+}
+
+@media (max-width: 767.98px) {
+  .live {
+    gap: var(--space-3);
+  }
+
+  .filterButton {
+    display: block;
+  }
+
+  .how {
+    order: 1;
+  }
+
+  .stats {
+    order: 5;
+    gap: 6px;
+  }
+
+  .stat {
+    padding: var(--space-2);
+  }
+
+  .stat b {
+    font-size: var(--text-xl);
+  }
+
+  .stat span {
+    display: block;
+    font-size: var(--chart-text-xs);
+    line-height: 1.25;
+  }
+
+  .unlisted,
+  .live > section[data-mock='factory-keep'] {
+    order: 6;
+  }
+}

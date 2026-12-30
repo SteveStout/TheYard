@@ -1,0 +1,55 @@
+/**
+ * Does:      Styles what a lane's page adds to the vehicle page's layout: the column it stands in, the What changed
+ *            card, and its before and after bars (the old figure in the gold trim, the new in the deep teal).
+ * Does not:  Lay out the page (VehicleDetail.module.css does) or the panel (BidPanel.module.css does).
+ * Used by:   FactoryLane.tsx.
+ */
+.lane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.card {
+  padding: 18px var(--space-5);
+}
+
+.card p {
+  margin: 0 0 var(--space-2);
+  line-height: 1.55;
+}
+
+.card a {
+  color: var(--color-teal-deep);
+  font-weight: var(--weight-semibold);
+}
+
+.cardTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  color: var(--color-heading);
+}
+
+.measure {
+  display: grid;
+  grid-template-columns: 70px 1fr 120px;
+  align-items: center;
+  gap: 10px;
+  margin: var(--space-2) 0;
+  font-size: var(--text-sm);
+}
+
+.measure span {
+  height: 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-teal-deep);
+}
+
+.measure span.old {
+  background: var(--color-gold);
+}
+
+.measure em {
+  font-style: normal;
+  text-align: right;
+}

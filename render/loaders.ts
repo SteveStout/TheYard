@@ -1,7 +1,7 @@
 /**
  * Does:      Reads from the API what an address needs drawn before it is drawn: who is signed in, the build, the first page
  *            of the list, the vehicle, the document, the author document for About Steven, the review route's live lot, the
- *            blog's list and the post it shows in full. One loader per view, all at once, each under one deadline.
+ *            blog's list and the post it shows in full, and the software factory's reading for its page and the home strip. One loader per view, all at once, each under one deadline.
  * Does not:  Draw anything, read a store, or reach anything but the API's public reads; a read that fails or runs past the
  *            deadline is left to the browser, which asks for it as it always did.
  * Used by:   render.ts, render.test.ts.
@@ -18,6 +18,7 @@ import { PULSE_URL } from '../src/lib/pulse';
 import { RECOMMENDATIONS_URL } from '../src/lib/recommendations';
 import { TESTS_SUMMARY_URL } from '../src/lib/landingProof';
 import { LOT_URL } from '../src/lib/reviewPath';
+import { factoryUrl, placeOf } from '../src/lib/factory';
 import { SELF_READ } from './page';
 import { fetchedFor, type BlogList, type BlogPost } from '../src/lib/blog';
 import { filterFromSearch, listPath } from '../src/lib/blogFilter';
@@ -100,7 +101,8 @@ export async function loadFirst(
     !first.blog &&
     !first.review &&
     !first.recommendations &&
-    !first.about;
+    !first.about &&
+    !first.factory;
 
   // The blog is drawn whole here, its list and the post it shows in full, so its first screen is in the page itself.
   // A post the address names is read beside the list; only the list's lead post has to wait for the list.
@@ -130,6 +132,7 @@ export async function loadFirst(
     blog,
     author,
     lot,
+    factory,
   ] = await Promise.all([
     // Nobody signed in sends no cookie, and needs no read to say so.
     cookie ? inTime(get<AccountWire>('/api/auth/me', signal)) : Promise.resolve(null),
@@ -163,6 +166,10 @@ export async function loadFirst(
     first.about ? inTime(get<string>(DOCS.author.url, signal)) : Promise.resolve(null),
     // The review route's third question shows a live lot from its first paint, never an empty tile (ADR-142).
     first.review ? inTime(get<unknown>(LOT_URL, signal)) : Promise.resolve(null),
+    // The factory's page and the home page's strip are drawn from the reading, so neither shows an empty card first.
+    landing || first.factory
+      ? inTime(get<unknown>(factoryUrl(placeOf(first.factory ? first.pageQuery : '')), signal))
+      : Promise.resolve(null),
   ]);
 
   const signedIn: Account = account ? toAccount(account) : SIGNED_OUT;
@@ -178,6 +185,7 @@ export async function loadFirst(
     recommendations,
     ...(landing || first.review || first.about ? { tests } : {}),
     ...(first.review ? { lot } : {}),
+    ...(landing || first.factory ? { factory } : {}),
     ...(blog ? { blog } : {}),
     ...(first.about ? { author: author ? await authorLaidOut(author) : null } : {}),
   };

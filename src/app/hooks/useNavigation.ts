@@ -1,6 +1,6 @@
 /**
- * Does:      Opens and closes each view (home, the blog, the review route, the recommendations, the inventory, a vehicle,
- *            Admin, Account, a document), moves focus to what opened, and says it to screen readers.
+ * Does:      Opens and closes each view (home, the blog, the review route, the recommendations, the software factory, the
+ *            inventory, a vehicle, Admin, Account, a document), moves focus to what opened, and says it to screen readers.
  * Does not:  Write the address bar itself (it asks useAddressBar.ts), fetch the list, or draw anything.
  * Used by:   App.tsx, Shell.tsx.
  */
@@ -15,6 +15,7 @@ import type { Address, BackTo } from './useAddressBar';
 import { useBlogNavigation } from './useBlogNavigation';
 import type { LoadState } from './useInventory';
 import { useReviewNavigation } from './useReviewNavigation';
+import { useFactoryNavigation } from './useFactoryNavigation';
 import { announcementOf, viewKeyOf } from '../viewNames';
 
 export type Navigation = ReturnType<typeof useNavigation>;
@@ -268,10 +269,12 @@ export function useNavigation(address: Address, loadState: LoadState) {
   };
   const blog = useBlogNavigation(address, closeForPage);
   const review = useReviewNavigation(address, closeForPage);
+  const factory = useFactoryNavigation(address, closeForPage);
 
   return {
     ...blog,
     ...review,
+    ...factory,
     announcement,
     backTo,
     goHome,

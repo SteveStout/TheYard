@@ -134,10 +134,18 @@ test('the home page is one unit at every width: shared edges, one gap, its heigh
         await bottomOf(page, 'landing-primary'),
         `${at}: the primary move`
       ).toBeLessThanOrEqual(height);
-    if (width === 390)
-      expect(proof.y, `${at}: the first proof tile starts on the first screen`).toBeLessThan(
-        height
-      );
+    // From the factory page on, the factory strip stands over Check my work on a phone (ADR: The software factory is
+    // a page of its own), so the first proof tile starts within the strip's height of the first screen, and the
+    // primary move starts by 800.
+    if (width === 390) {
+      const strip = (await page.locator('[data-mock="home-strip"]').boundingBox())!;
+      expect(
+        proof.y,
+        `${at}: the first proof tile starts within the strip of the first screen`
+      ).toBeLessThan(height + strip.height + 8);
+      const primaryTop = (await page.getByTestId('landing-primary').boundingBox())!.y;
+      expect(primaryTop, `${at}: the primary starts by 800`).toBeLessThanOrEqual(800);
+    }
   }
 });
 
@@ -442,7 +450,8 @@ for (const [width, height] of [
         Math.abs(book.x + book.width - (rowBox.x + rowBox.width)),
         'Talk on the right edge'
       ).toBeLessThanOrEqual(1);
-      expect(rowBox.height, 'two rows, not four').toBeLessThanOrEqual(110);
+      // The factory strip stands first in the row on a phone; the moves' two rows start at the primary.
+      expect(rowBox.y + rowBox.height - primary.y, 'two rows, not four').toBeLessThanOrEqual(110);
     }
     if (width === 1440) {
       // The four buttons share one line over the head's tiles (squaremoves1201; moves first since layout1222).

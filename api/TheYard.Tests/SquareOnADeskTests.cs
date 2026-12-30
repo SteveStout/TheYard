@@ -17,6 +17,7 @@ public class SquareOnADeskTests
         ["AboutPage.tsx"] = "'/?view=about'",
         ["BlogPage.tsx"] = "'/?view=blog'",
         ["StackPage.tsx"] = "'/?view=stack'",
+        ["FactoryPage.tsx"] = "'/?view=factory'",
         ["AdminPanel.tsx"] = "'/?view=admin'",
     };
 

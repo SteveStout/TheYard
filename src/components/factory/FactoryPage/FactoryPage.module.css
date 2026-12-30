@@ -1,0 +1,50 @@
+/**
+ * Does:      Lays out the factory's page: one column with the head over the tab, the screen-high hold while the first
+ *            reading is out, and the note and way back a key nobody listed gets.
+ * Does not:  Lay out a tab (FactoryLive.module.css and FactoryHistory.module.css do) or a lane (FactoryLane does).
+ * Used by:   FactoryPage.tsx.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.page > [data-mock='factory-head'] > * {
+  margin: 0;
+}
+
+.hold {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.note {
+  margin: 0;
+  padding: 14px 18px;
+  color: var(--color-text-muted);
+}
+
+.back {
+  padding: var(--pill-padding);
+  min-height: var(--pill-height);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-bg);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.back:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

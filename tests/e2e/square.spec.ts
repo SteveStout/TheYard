@@ -28,6 +28,7 @@ const PAGES: [string, string][] = [
   ['About', '/?view=about'],
   ['the blog list', '/?view=blog'],
   ['the stack', '/?view=stack'],
+  ['the software factory', '/?view=factory'],
   ['Admin', '/?view=admin'],
   ...POSTS.map((post): [string, string] => [
     `a post: ${post.title.slice(0, 24)}`,

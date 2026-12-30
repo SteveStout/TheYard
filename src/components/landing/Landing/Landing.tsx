@@ -91,6 +91,7 @@ const inPlace = (open: () => void) => (event: MouseEvent<HTMLAnchorElement>) => 
 export function Landing({
   accountLabel,
   onOpenInventory,
+  onOpenFactory,
   onOpenAccount,
   onOpenAdmin,
   onOpenDoc,
@@ -101,6 +102,8 @@ export function Landing({
 }: {
   accountLabel: string;
   onOpenInventory: () => void;
+  /** Opens the software factory (the strip under Check my work). */
+  onOpenFactory: () => void;
   onOpenAccount: () => void;
   onOpenAdmin: () => void;
   onOpenDoc: (key: DocKey) => void;
@@ -160,6 +163,7 @@ export function Landing({
           recommendations={recommendations}
           onOpenReview={onOpenReview}
           onOpenInventory={onOpenInventory}
+          onOpenFactory={onOpenFactory}
           onOpenBlog={onOpenBlog}
           onBook={() => setBooking(true)}
           titleLevel={covered ? 'h2' : 'h1'}

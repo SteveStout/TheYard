@@ -1,0 +1,106 @@
+/**
+ * Does:      Lays out the factory's History tab: a day card with its head and count, its rows in five columns at a
+ *            desk (time, version, title, CodeRabbit's word, the arrow) and wrapped on a phone, a stopped run's red
+ *            edge, and the quiet count lines.
+ * Does not:  Draw the glass (panels.css does) or a badge (FactoryBadge.module.css does).
+ * Used by:   FactoryHistory.tsx.
+ */
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.day {
+  margin: 0;
+  padding: var(--space-2) 18px var(--space-3);
+}
+
+.dayHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0 6px;
+  font-size: var(--text-lg);
+  color: var(--color-heading);
+}
+
+.dayHead small {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 80px 90px 1fr 190px 20px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--glass-border);
+  color: inherit;
+  font-size: var(--text-base);
+  text-decoration: none;
+}
+
+.row:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-inset);
+}
+
+.row b {
+  color: var(--color-teal-deep);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.title {
+  color: var(--color-teal-deep);
+  font-weight: var(--weight-semibold);
+}
+
+.stop {
+  padding-left: 10px;
+  box-shadow: inset 3px 0 0 var(--color-danger);
+}
+
+.stop .title,
+.stop b {
+  color: var(--color-danger);
+}
+
+.count {
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--glass-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 767.98px) {
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) 10px;
+  }
+
+  .row b {
+    margin-left: auto;
+  }
+
+  .title {
+    order: 3;
+    width: 100%;
+  }
+
+  .badge {
+    order: 4;
+  }
+
+  .go {
+    display: none;
+  }
+}

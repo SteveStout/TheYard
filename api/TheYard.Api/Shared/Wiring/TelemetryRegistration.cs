@@ -94,14 +94,14 @@ public static class TelemetryRegistration
     public const string CommandCategory = "Microsoft.EntityFrameworkCore.Database.Command";
 
     /// <summary>
-    /// Whether a request reaches the request telemetry: every request but the box's routes, every card's live route
+    /// Whether a request reaches the request telemetry: every request but the box's routes and the factory's, every card's live route
     /// (polled every few seconds while a card is open), and the site's own self-reads (the keep-warm loop and the
     /// nightly self-read, which carry the self-read tag), none of which is a visitor.
     /// </summary>
     /// <param name="path">The request's path.</param>
     /// <param name="userAgent">The request's user agent, empty when it sent none.</param>
     public static bool Traced(PathString path, string? userAgent = null) =>
-        !(path.HasValue && (path.Value!.StartsWith(RequestRecorder.BoxPrefix, StringComparison.Ordinal) || IsLive(path.Value)))
+        !(path.HasValue && (path.Value!.StartsWith(RequestRecorder.BoxPrefix, StringComparison.Ordinal) || path.Value is RequestRecorder.FactorySnapshot or RequestRecorder.FactoryRead || IsLive(path.Value)))
         && !(userAgent ?? "").Contains(Hits.SelfTag, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A live route: /api/admin/cloud/{key}/live or /api/admin/plan/live.</summary>

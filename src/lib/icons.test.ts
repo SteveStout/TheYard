@@ -47,6 +47,8 @@ const DRAWINGS = ['VehicleImage.tsx', 'Ring.tsx', 'LotTile.tsx', 'TickDisc.tsx',
  * watermark. Anything else a sheet strokes is on --icon-stroke.
  */
 const DRAWN_IN_CSS: Record<string, string[]> = {
+  // The factory card's picture of its area on a 320 by 180 grid, scaled with the card: a drawing, not an icon.
+  'FactoryArt.module.css': ['.stroke'],
   // The nightly card's strip of thirty days: a hollow cell is a day with no run. A drawing, not an icon.
   'CloudProcesses.module.css': ['.skip'],
   // The Admin charts: an axis, its unit, the readout's rule and box, a line; and

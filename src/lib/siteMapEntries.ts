@@ -190,6 +190,17 @@ export const SITE_MAP: { sections: readonly SiteSection[]; actions: readonly Sit
       inRail: true,
       onLanding: false,
     },
+    // Above Inventory: the software factory that builds the site, live from the home server (ADR: The software factory
+    // is a page of its own). The home page's strip is its door there, so it is no tile.
+    {
+      key: 'factory',
+      label: 'Factory',
+      icon: 'factory',
+      blurb:
+        'My software factory, built by AI: what it is building now and every version it shipped.',
+      inRail: true,
+      onLanding: false,
+    },
     {
       key: 'inventory',
       label: 'Inventory',

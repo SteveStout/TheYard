@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server.edge';
 import { describe, expect, it } from 'vitest';
 import { late, loadLateViews, loadLateViewsFor, StackPage } from './lateViews';
 
-/** The six views' code is transformed cold on the first fetch, which takes seconds on a busy machine. */
+/** The late views' code is transformed cold on the first fetch, which takes seconds on a busy machine. */
 const COLD = 60_000;
 
 describe('the views fetched apart', () => {
@@ -18,7 +18,7 @@ describe('the views fetched apart', () => {
       expect(loadLateViewsFor(search), search).toBeNull();
   });
 
-  // Before the test below fetches all six: a mount that starts before its code holds the screen and starts the fetch.
+  // Before the test below fetches them all: a mount that starts before its code holds the screen and starts the fetch.
   it(
     'hold a screen high while on their way, and the next mount draws the view itself',
     async () => {

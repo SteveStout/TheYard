@@ -1,0 +1,72 @@
+/**
+ * Does:      Styles a lane's stages: the card's padding and heading, a row a stage under a hairline, and the round
+ *            mark in its four states (done in the deep teal, now in the gold trim, stopped in the danger red, still to
+ *            come in the glass's hairline).
+ * Does not:  Draw the glass (panels.css does).
+ * Used by:   FactoryStages.tsx.
+ */
+.card {
+  padding: 18px var(--space-5);
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  color: var(--color-heading);
+}
+
+.stages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stages li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.stages li:last-child {
+  border-bottom: 0;
+}
+
+.stages i {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--glass-border);
+  border-radius: 50%;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-style: normal;
+  font-weight: var(--weight-bold);
+}
+
+.stages small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.done i {
+  border-color: var(--color-teal-deep);
+  background: var(--color-teal-deep);
+  color: var(--color-on-accent);
+}
+
+.now i {
+  border-color: var(--color-gold);
+  background: var(--color-gold-pale);
+  color: var(--color-gold-bar-dark);
+}
+
+.stop i {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}

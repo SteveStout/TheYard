@@ -1,15 +1,16 @@
 /**
  * Does:      Reads the address the page opened on into the views it names: the filters, the sort, the vehicle, the Admin
- *            card, the document, the blog, the review route, About Steven and the reset token.
+ *            card, the document, the blog, the review route, About Steven, the software factory and the reset token.
  * Does not:  Keep any of them or write the address bar (useAddressBar.ts does both).
  * Used by:   App.tsx, mount.tsx, lateViews.tsx, useAddressBar.ts, loaders.ts, render.ts, heads.ts, pageAnswer.ts,
- *            firstAddress.test.ts, pageAnswer.test.ts, viewAddress.test.ts.
+ *            firstAddress.test.ts, pageAnswer.test.ts, viewAddress.test.ts, factory.test.ts.
  */
 import { filtersFromSearchParams, opensInventory } from '../lib/inventory';
 import { cardFromAddress, pinFromAddress } from '../lib/workbench';
 import { docKeyForSlug } from '../library/addresses';
 import { FILTER_PARTS } from '../lib/blogFilter';
 import { viewSearch } from '../lib/viewAddress';
+import { FACTORY_PARTS } from '../lib/factory';
 
 // #region first-address
 /**
@@ -50,6 +51,8 @@ export function readFirstAddress(search: string) {
     recommendations: params.get('view') === 'recommendations',
     /** The stack page, ?view=stack (ADR: The stack has a page of its own). */
     stack: params.get('view') === 'stack',
+    /** The software factory, ?view=factory, its History tab and a lane's page (ADR: The software factory is a page of its own). */
+    factory: params.get('view') === 'factory',
     /** About Steven, ?view=about, and the window's old address, ?doc=author, which lands on it. */
     about: aboutAsked(params),
     /** The Admin card an address names (?view=admin&card=timing&pin=errors), resolved once. */
@@ -68,12 +71,20 @@ export function aboutAsked(params: URLSearchParams): boolean {
 
 /**
  * The open page's own parts of the address, as a query: on the blog its list filter and a post's slide, on the review
- * route the first screen it was sent for (ADR: The review route gives a reason before it asks); "" anywhere else.
+ * route the first screen it was sent for (ADR: The review route gives a reason before it asks), on the factory its tab,
+ * window and lane; "" anywhere else.
  */
 export function pageQueryFrom(params: URLSearchParams): string {
   const own = new URLSearchParams();
   const view = params.get('view');
-  const parts = view === 'blog' ? [...FILTER_PARTS, 'slide'] : view === 'review' ? ['for'] : [];
+  const parts =
+    view === 'blog'
+      ? [...FILTER_PARTS, 'slide']
+      : view === 'review'
+        ? ['for']
+        : view === 'factory'
+          ? FACTORY_PARTS
+          : [];
   for (const part of parts) {
     const value = params.get(part);
     if (value !== null && value !== '') own.set(part, value);
@@ -83,10 +94,12 @@ export function pageQueryFrom(params: URLSearchParams): string {
 
 /**
  * The inventory's part of an address: all of it, but nothing on the blog's page, whose q and sort are the blog's own
- * (?view=blog&q=onion&sort=read), so a blog address never filters the vehicles or opens the inventory under the blog.
+ * (?view=blog&q=onion&sort=read), so a blog address never filters the vehicles or opens the inventory under the blog;
+ * nor on the factory's, whose parts are its own too.
  */
 export function inventoryPart(params: URLSearchParams): URLSearchParams {
-  return params.get('view') === 'blog' ? new URLSearchParams() : params;
+  const view = params.get('view');
+  return view === 'blog' || view === 'factory' ? new URLSearchParams() : params;
 }
 
 /** The post a ?view=blog&post= address names, when its slug is one; null otherwise. */

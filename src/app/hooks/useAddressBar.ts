@@ -2,7 +2,8 @@
  * Does:      Holds the open view (the page, the vehicle, the Admin card, the document, the filters and sort)
  *            and keeps the address bar in step with it, both ways: the first-load reads, deep links, Back and Forward.
  * Does not:  Decide when a view opens (useNavigation.ts does), fetch the vehicle list, or draw anything.
- * Used by:   App.tsx, useNavigation.ts, useBlogNavigation.ts, useReviewNavigation.ts, useInventory.ts, useOpenVehicle.ts.
+ * Used by:   App.tsx, useNavigation.ts, useBlogNavigation.ts, useReviewNavigation.ts, useFactoryNavigation.ts, useInventory.ts,
+ *            useOpenVehicle.ts.
  */
 import { useEffect, useRef, useState } from 'react';
 import { fetchVehicleById } from '../../lib/data';
@@ -73,14 +74,16 @@ export function useAddressBar() {
   const [blogPost, setBlogPost] = useState<string | null>(first.blogPost);
   /** The open page's own parts of the address (the blog's filter or slide, the review's screen), never q and sort. */
   const [pageQuery, setPageQuery] = useState(first.pageQuery);
-  /** The review route, the recommendations, the stack and About Steven (?view=review, ...); one close for all. */
+  /** The review route, the recommendations, the stack, About Steven and the factory (?view=review, ...); one close for all. */
   const [reviewOpen, setReviewOpen] = useState(first.review);
   const [recommendationsOpen, setRecommendationsOpen] = useState(first.recommendations);
   const [stackOpen, setStackOpen] = useState(first.stack);
   const [aboutOpen, setAboutOpen] = useState(first.about);
-  const page = pageOf(blogOpen, reviewOpen, recommendationsOpen, stackOpen, aboutOpen);
+  const [factoryOpen, setFactoryOpen] = useState(first.factory);
+  const page = pageOf(blogOpen, reviewOpen, recommendationsOpen, stackOpen, aboutOpen, factoryOpen);
   const pageSetters = [setBlogOpen, setReviewOpen, setRecommendationsOpen, setStackOpen];
-  const closePages = () => [...pageSetters, setAboutOpen].forEach((set) => set(false));
+  const closePages = () =>
+    [...pageSetters, setAboutOpen, setFactoryOpen].forEach((set) => set(false));
 
   // #region url-mirror
   // Mirror the current view into the address bar: the filter GET parameters
@@ -96,7 +99,9 @@ export function useAddressBar() {
     // address with one in it opens the inventory (opensInventory).
     const onLanding = !inventoryOpen && !selectedVehicle && !adminOpen && !accountOpen && !page;
     const params =
-      onLanding || page === 'blog' ? new URLSearchParams() : filtersToSearchParams(filters, sort);
+      onLanding || page === 'blog' || page === 'factory'
+        ? new URLSearchParams()
+        : filtersToSearchParams(filters, sort);
     if (selectedVehicle) params.set('vehicle', selectedVehicle.id);
     const listOnly = inventoryOpen && !selectedVehicle && !adminOpen && !accountOpen;
     if (listOnly && !opensInventory(params)) params.set('view', 'inventory');
@@ -109,7 +114,7 @@ export function useAddressBar() {
     if (accountOpen) params.set('view', 'account');
     if (page) params.set('view', page);
     if (page === 'blog' && blogPost !== null) params.set('post', blogPost);
-    if (page === 'blog' || page === 'review')
+    if (page === 'blog' || page === 'review' || page === 'factory')
       new URLSearchParams(pageQuery).forEach((v, k) => params.set(k, v));
     if (openDocKey) params.set('doc', docSlug(openDocKey));
     const query = params.toString();
@@ -181,6 +186,7 @@ export function useAddressBar() {
       setReviewOpen(params.get('view') === 'review');
       setRecommendationsOpen(params.get('view') === 'recommendations');
       setStackOpen(params.get('view') === 'stack');
+      setFactoryOpen(params.get('view') === 'factory');
       setAboutOpen(aboutAsked(params));
       setInventoryOpen(opensInventory(inventoryPart(params)));
       setOpenDocKey(aboutAsked(params) ? null : docKeyForSlug(params.get('doc')));
@@ -263,6 +269,8 @@ export function useAddressBar() {
     setReviewOpen,
     recommendationsOpen,
     stackOpen,
+    factoryOpen,
+    setFactoryOpen,
     aboutOpen,
     setAboutOpen,
     page,

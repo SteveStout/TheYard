@@ -52,6 +52,8 @@ export type SideNavProps = {
   onOpenBlog: () => void;
   /** NEW POST while the newest post is under a week old, else null. */
   blogBadge: string | null;
+  /** The software factory: whether it is the view (its row, above Inventory, reads as current), and its open. */
+  factory: { current: boolean; open: () => void };
   /** The inventory list is the view: the Inventory row reads as current. */
   inventoryOpen: boolean;
   /** Opens the inventory list. */
@@ -196,6 +198,7 @@ function NavContent({
   blogOpen,
   onOpenBlog,
   blogBadge,
+  factory,
   inventoryOpen,
   onOpenInventory,
   adminOpen,
@@ -278,6 +281,7 @@ function NavContent({
             home: { current: homeOpen, open: onHome },
             review: { current: reviewOpen, open: onOpenReview },
             blog: { current: blogOpen, open: onOpenBlog },
+            factory,
             inventory: { current: inventoryOpen, open: onOpenInventory },
             account: { current: accountOpen, open: onOpenAccount },
             admin: { current: adminOpen, open: onOpenAdmin },

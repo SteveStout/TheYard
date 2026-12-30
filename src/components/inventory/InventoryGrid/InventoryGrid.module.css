@@ -1,7 +1,7 @@
 /**
  * Does:      Lays out the inventory grid by its container's width, and the empty state when no vehicle matches.
  * Does not:  Style a card (VehicleCard.module.css does).
- * Used by:   InventoryGrid.tsx.
+ * Used by:   InventoryGrid.tsx, FactoryLive.tsx.
  */
 .grid {
   list-style: none;

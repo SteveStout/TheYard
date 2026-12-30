@@ -1,0 +1,44 @@
+/**
+ * Does:      Lays out the factory's Keep going row: its heading across the top, then three doors three across at a
+ *            desk and one column on a phone, each the shared glass with the accent's words.
+ * Does not:  Draw the glass (panels.css does).
+ * Used by:   FactoryKeep.tsx.
+ */
+.keep {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: var(--space-2);
+}
+
+.title {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--color-heading);
+}
+
+.door {
+  padding: var(--space-4) 18px;
+  color: var(--color-teal-deep);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.door:hover {
+  color: var(--color-accent);
+}
+
+.door:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (max-width: 767.98px) {
+  .keep {
+    grid-template-columns: 1fr;
+  }
+}

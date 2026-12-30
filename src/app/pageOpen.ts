@@ -1,13 +1,13 @@
 /**
  * Does:      Names the pages that cover the rest of the app (the blog, the review route, the recommendations, the stack,
- *            About Steven), says which one is open, and says whether the view on screen is a landing view: one of the
+ *            About Steven, the software factory), says which one is open, and says whether the view on screen is a landing view: one of the
  *            six a recruiter link opens, which share the review route's shell (ADR-142, the addendum on the landing views).
  * Does not:  Keep the open flags (useAddressBar.ts does), close anything, or draw the shell (Shell.tsx does).
  * Used by:   useAddressBar.ts, firstAddress.test.ts, pageOpen.test.ts.
  */
 
 /** A page that covers the rest of the app. */
-export type PageKey = 'blog' | 'review' | 'recommendations' | 'stack' | 'about';
+export type PageKey = 'blog' | 'review' | 'recommendations' | 'stack' | 'about' | 'factory';
 
 /** The page open, or null when none is: one at a time, in this order if the flags ever disagree. */
 export const pageOf = (
@@ -15,7 +15,8 @@ export const pageOf = (
   review: boolean,
   recommendations: boolean,
   stack = false,
-  about = false
+  about = false,
+  factory = false
 ): PageKey | null =>
   blog
     ? 'blog'
@@ -27,7 +28,9 @@ export const pageOf = (
           ? 'stack'
           : about
             ? 'about'
-            : null;
+            : factory
+              ? 'factory'
+              : null;
 
 /** The pages that are landing views: with home, the six a recruiter link opens. The stack is a page, not a landing. */
 export const LANDING_PAGES: readonly PageKey[] = ['review', 'about', 'blog', 'recommendations'];

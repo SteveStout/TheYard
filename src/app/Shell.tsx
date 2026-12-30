@@ -47,6 +47,8 @@ export function Shell({
     accountOpen: boolean;
     blogOpen: boolean;
     reviewOpen: boolean;
+    /** The software factory is the view: its row, above Inventory, reads as current. */
+    factoryOpen: boolean;
     /** One of the six views a recruiter link opens: the review route's band and box (ADR-142). */
     landingOpen: boolean;
     openDocKey: DocKey | null;
@@ -88,6 +90,7 @@ export function Shell({
         blogOpen={views.blogOpen}
         onOpenBlog={() => go.openBlog()}
         blogBadge={blogNew ? 'NEW POST' : null}
+        factory={{ current: views.factoryOpen, open: () => go.openFactory() }}
         inventoryOpen={views.listShowing}
         onOpenInventory={go.openInventory}
         adminOpen={views.adminOpen}

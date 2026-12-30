@@ -26,6 +26,7 @@ readers=(
   CodeRabbitRuleTests # coderabbit-findings.json
   DocsColdReadTests # test-results.json, copied, and the marks it counts from it
   DocsSayWhatRunsTests # README.md
+  FactoryLedgerTests # coderabbit-findings.json, test-results.json, gate-reds.json, through FactoryLedgerFile
   GateRedsTests # gate-reds.json
   PublicFaceTests # test-results.json, README.md, BUILT-WITH-AI.md, og.svg, og.png
   PublicSurfaceTests # README.md
