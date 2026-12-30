@@ -149,6 +149,8 @@ test('at a desk the Live tab draws the band, the figures, six cards three across
   expect(await noSidewaysScroll(page)).toBeLessThanOrEqual(0);
   // No percent and no countdown anywhere on the page: stages only.
   await expect(page.locator('main')).not.toContainText('%');
+  // Every class a component names is one its sheet holds: none reads "undefined".
+  await expect(page.locator('main [class*="undefined"]')).toHaveCount(0);
 });
 
 test('the filters search by version and title, and a card opens its version page', async ({
