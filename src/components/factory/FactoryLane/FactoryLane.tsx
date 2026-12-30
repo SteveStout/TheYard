@@ -3,7 +3,8 @@
  *            the factory, the title and its line, then the panel (its stage, a ring of the four stages, how long it
  *            has run or the version it shipped, its readings and Talk about a role) beside the content (the picture
  *            while it builds, or what changed with its before and after bars and the commit; then the stages), and
- *            the gate's card. The panel comes first on a phone. A key nobody listed is a page that says so. A lane that
+ *            the gate's card with the way to the Gates tab. A shipped lane's page opens with the gate report card of the
+ *            version it is titled for (ADR: The factory page leads with the gates). The panel comes first on a phone. A key nobody listed is a page that says so. A lane that
  *            shipped more than one version lists each, newest first, under its own title; a lane that ended shows how
  *            long it ran, never a clock still running.
  * Does not:  Read the API (FactoryPage does), word anything (factoryWords.ts does), or link into the changelog.
@@ -30,6 +31,8 @@ import page from '../../vehicle/VehicleDetail/VehicleDetail.module.css';
 import { FactoryBadge } from '../FactoryBadge';
 import { FactoryMedia } from '../FactoryMedia';
 import { FactoryStages } from '../FactoryStages';
+import { ReleaseReport } from '../ReleaseCard';
+import release from '../FactoryRelease/FactoryRelease.module.css';
 import styles from './FactoryLane.module.css';
 
 /** The public repository a known commit links into. */
@@ -123,6 +126,7 @@ export function FactoryLane({
   quiet,
   onBack,
   onBook,
+  onMove,
 }: {
   entry: FactoryEntry;
   view: FactoryView;
@@ -130,6 +134,7 @@ export function FactoryLane({
   quiet: boolean;
   onBack: () => void;
   onBook: () => void;
+  onMove: (query: string) => void;
 }) {
   const shipped = entry.state === 'live';
   const ended = entry.state === 'ended';
@@ -137,6 +142,10 @@ export function FactoryLane({
   const done = stagesDone(entry);
   const clockMs = quiet && view.reading_at ? Date.parse(view.reading_at) : now;
   const review = reviewBadge(entry.review);
+  // The card is the version whose own title is the page's, else the lane's newest.
+  const reported = shipped
+    ? (versions.find((each) => each.title === entry.title)?.version ?? entry.version)
+    : null;
   const rows: [string, string][] = shipped
     ? [
         ['Stage', 'Live'],
@@ -241,11 +250,26 @@ export function FactoryLane({
               <h2 className={page.sectionTitle} data-mock="lane-gate">
                 The gate
               </h2>
-              <p className={page.dealershipMeta}>{gate}</p>
+              <p className={page.dealershipMeta}>
+                {gate}{' '}
+                <a
+                  className={release.gateLink}
+                  href="/?view=factory&tab=gates"
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
+                      return;
+                    event.preventDefault();
+                    onMove('tab=gates');
+                  }}
+                >
+                  What each gate checks and has stopped →
+                </a>
+              </p>
             </section>
           </div>
         </aside>
         <div className={page.content}>
+          {reported && <ReleaseReport version={reported} nowMs={now} />}
           {shipped ? (
             <Changed entry={entry} />
           ) : (

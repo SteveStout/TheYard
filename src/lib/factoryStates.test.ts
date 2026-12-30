@@ -260,7 +260,7 @@ describe('the home strip in every state', () => {
 
   it('says it is building while a lane runs and the server reports', () => {
     expect(stripWords(view({ running: [entry()] }))).toEqual({
-      rest: '. It is building this site right now.',
+      rest: '.',
       go: 'Watch →',
     });
   });
@@ -349,7 +349,7 @@ describe('the address and the answer at their edges', () => {
   it('reads every window, and writes the Live tab, which shows the week, as the bare address', () => {
     for (const window of ['7d', '30d', 'all'] as const) {
       expect(placeOf(`tab=history&window=${window}`).window).toBe(window);
-      expect(queryOf({ tab: 'live', window, lane: null })).toBe('');
+      expect(queryOf({ tab: 'live', window, lane: null, release: null, run: null })).toBe('');
     }
   });
 

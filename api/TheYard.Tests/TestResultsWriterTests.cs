@@ -100,4 +100,23 @@ public sealed class TestResultsWriterTests : IDisposable
         JsonElement root = Write("480");
         Assert.Equal(480, root.GetProperty("gateSeconds").GetInt32());
     }
+
+    /// <summary>The feed names each red's lane; the record that ships keeps the run, the version and the jobs, never the lane.</summary>
+    [Fact]
+    public void The_reds_it_writes_name_no_lane()
+    {
+        if (NoNode())
+        {
+            return;
+        }
+        File.WriteAllText(Path.Combine(_root, "raw", "feed.json"), """
+            {"runId":7,"reds":[{"run":6,"version":"1.0.0.9","lane":"example1230","sha":"abcdef12","at":"2026-12-30T06:00:00Z","came":"failure","failed":["dotnet"]}]}
+            """);
+
+        JsonElement red = Write("480").GetProperty("reds")[0];
+        Assert.Equal(6, red.GetProperty("run").GetInt64());
+        Assert.Equal("dotnet", red.GetProperty("failed")[0].GetString());
+        Assert.False(red.TryGetProperty("lane", out _), red.GetRawText());
+        Assert.DoesNotContain("example1230", File.ReadAllText(Path.Combine(_root, "data", "test-results.json")), StringComparison.Ordinal);
+    }
 }

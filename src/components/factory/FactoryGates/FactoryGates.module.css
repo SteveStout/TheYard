@@ -1,0 +1,59 @@
+/**
+ * Does:      Lays out the Gates tab: one column of its sections at the page's one rhythm, the four figures four across
+ *            on a desk and two by two on a phone, each the same height, and the hold while the read is out.
+ * Does not:  Draw a section (each component's own sheet does) or the glass (panels.css does).
+ * Used by:   FactoryGates.tsx.
+ */
+.gates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.figure {
+  padding: var(--space-3) var(--space-4);
+}
+
+.figure b {
+  display: block;
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+  color: var(--color-teal-deep);
+}
+
+.figure span {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.hold {
+  min-height: 60vh;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 639.98px) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .figure {
+    padding: var(--space-2);
+  }
+
+  .figure b {
+    font-size: var(--text-xl);
+  }
+
+  .figure span {
+    display: block;
+    line-height: 1.25;
+  }
+}

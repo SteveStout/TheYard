@@ -154,7 +154,7 @@ describe('the factory in words', () => {
   it('says on the home strip that it is building, else what shipped last', () => {
     expect(stripWords(null)).toBeNull();
     expect(stripWords(view({ running: [entry()] }))).toEqual({
-      rest: '. It is building this site right now.',
+      rest: '.',
       go: 'Watch →',
     });
     const last = entry({ state: 'live', version: '1.0.5.424', landed_at: '2026-12-29T20:56:00Z' });

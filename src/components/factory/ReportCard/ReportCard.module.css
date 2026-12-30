@@ -1,0 +1,164 @@
+/**
+ * Does:      Lays out a gate report card: the title, its chips (passed in the success tint, a warning in the warning
+ *            tint, stopped in the danger tint), the summary, a line a check under a hairline with its round mark (passed
+ *            filled in the success green, failed in the danger red, a warning on the warning tint, carried, no reading
+ *            and not in place yet dashed), its name and note, its value and its seconds in two right columns; on a phone
+ *            the seconds stand under the name.
+ * Does not:  Draw the glass (panels.css does).
+ * Used by:   ReportCard.tsx.
+ */
+.report {
+  padding: var(--space-4) 22px;
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+  color: var(--color-teal-deep);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.chip {
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.chip[data-tone='ok'] {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.chip[data-tone='warn'] {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.chip[data-tone='red'] {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.summary {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.summary a {
+  font-weight: var(--weight-bold);
+  color: var(--color-teal-deep);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--glass-border);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto 92px;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height-lg);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px dashed var(--color-border-strong);
+  border-radius: 50%;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+}
+
+.row[data-mark='ok'] .mark {
+  border: 2px solid var(--color-success);
+  background: var(--color-success);
+  color: var(--palette-white);
+}
+
+.row[data-mark='red'] .mark {
+  border: 2px solid var(--color-danger);
+  background: var(--color-danger);
+  color: var(--palette-white);
+}
+
+.row[data-mark='warn'] .mark {
+  border: 2px solid var(--color-warning-soft);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.name {
+  font-size: var(--text-md);
+}
+
+.name small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.value,
+.seconds {
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+.seconds {
+  color: var(--color-text-muted);
+}
+
+.row[data-mark='red'] .value {
+  color: var(--color-danger);
+  font-weight: var(--weight-bold);
+}
+
+.row[data-mark='warn'] .value {
+  color: var(--color-warning);
+  font-weight: var(--weight-bold);
+}
+
+@media (max-width: 639.98px) {
+  .report {
+    padding: var(--space-3);
+  }
+
+  .row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+
+  .mark {
+    grid-row: 1 / span 2;
+  }
+
+  .value {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .seconds {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: var(--text-xs);
+    text-align: left;
+  }
+}

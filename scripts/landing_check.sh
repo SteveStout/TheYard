@@ -27,6 +27,8 @@ readers=(
   DocsColdReadTests # test-results.json, copied, and the marks it counts from it
   DocsSayWhatRunsTests # README.md
   FactoryLedgerTests # coderabbit-findings.json, test-results.json, gate-reds.json, through FactoryLedgerFile
+  FactoryReleasesTests # gate-cards.json, gate-reds.json, coderabbit-findings.json, quality-history.json, through the releases route
+  GateCardsTests # gate-cards.json
   GateRedsTests # gate-reds.json
   PublicFaceTests # test-results.json, README.md, BUILT-WITH-AI.md, og.svg, og.png
   PublicSurfaceTests # README.md
@@ -69,6 +71,7 @@ readers=(
 #   DiagramPageTests: test-results.json only as a link's text
 #   DockerBuildInputsTests: the Dockerfile's list of what the image copies
 #   FillVersionScriptTests: planted files in a throwaway repository
+#   GateLedgerFileTests: plants its own gates, cards, reds, findings and history in a throwaway folder
 #   HealOutsideTests: README.md in a planted list of changed files
 #   MachineFreeWorkflowsTests: promote.sh's text
 #   PrSizeScriptTests: planted files in a throwaway repository

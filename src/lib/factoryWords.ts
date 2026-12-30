@@ -265,8 +265,7 @@ export function stoppedDayLine(n: number): string {
 /** The home strip's words after its fixed start, and its link's: building now, else the last listed version. */
 export function stripWords(view: FactoryView | null): { rest: string; go: string } | null {
   if (view === null) return null;
-  if (view.running.length > 0 && !view.quiet)
-    return { rest: '. It is building this site right now.', go: 'Watch →' };
+  if (view.running.length > 0 && !view.quiet) return { rest: '.', go: 'Watch →' };
   const last = view.last_listed;
   if (last?.version && last.landed_at)
     return {

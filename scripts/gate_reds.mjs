@@ -1,7 +1,9 @@
 /**
  * Does:      Keeps data/gate-reds.json, every gate run that stopped a version from shipping, newest first. Folds in
  *            the gate feed's reds (scripts/gate_feed.sh) that ended in failure, each once by its run id, with the jobs
- *            that failed less the gate's own verdict job, which fails whenever any of them does.
+ *            that failed less the gate's own verdict job, which fails whenever any of them does. A new row names no
+ *            lane: the run, the version and the time are public proof, the lane is not (ADR: The factory page leads
+ *            with the gates); rows written before keep what they hold, since no history is rewritten.
  * Does not:  Read gh or fail a promote: a feed it cannot read, or one with no reds, leaves the file as it is. A
  *            cancelled run is not a red the gate caught, so it is never written.
  * Used by:   scripts/promote.sh, after gate_feed.sh and before the commit; GateRedsScriptTests.
@@ -40,7 +42,6 @@ const added = reds
   .map((red) => ({
     run: red.run,
     version: red.version,
-    lane: red.lane ?? null,
     sha: red.sha,
     at: red.at,
     failed: (red.failed ?? []).filter((job) => job !== 'gate'),

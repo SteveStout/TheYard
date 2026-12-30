@@ -48,3 +48,10 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
+.lede {
+  max-width: 700px;
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--color-text);
+}

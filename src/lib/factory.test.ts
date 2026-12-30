@@ -15,23 +15,52 @@ import { pageQueryFrom, readFirstAddress } from '../app/firstAddress';
 
 describe('the factory address', () => {
   it('reads the tab, the window and the lane, and falls back to the Live tab of 7 days', () => {
-    expect(placeOf('')).toEqual({ tab: 'live', window: '7d', lane: null });
+    expect(placeOf('')).toEqual({
+      tab: 'live',
+      window: '7d',
+      lane: null,
+      release: null,
+      run: null,
+    });
     expect(placeOf('?tab=history&window=30d')).toEqual({
       tab: 'history',
       window: '30d',
       lane: null,
+      release: null,
+      run: null,
     });
-    expect(placeOf('window=forever&tab=nope')).toEqual({ tab: 'live', window: '7d', lane: null });
+    expect(placeOf('tab=gates').tab).toBe('gates');
+    expect(placeOf('release=1.0.5.429').release).toBe('1.0.5.429');
+    expect(placeOf('release=1.0.5').release).toBeNull();
+    expect(placeOf('run=52686692456').run).toBe('52686692456');
+    expect(placeOf('run=12a').run).toBeNull();
+    expect(placeOf('window=forever&tab=nope')).toEqual({
+      tab: 'live',
+      window: '7d',
+      lane: null,
+      release: null,
+      run: null,
+    });
     expect(placeOf('lane=1.0.5.422').lane).toBe('1.0.5.422');
     expect(placeOf('lane=832b13a0ab3b').lane).toBe('832b13a0ab3b');
     expect(placeOf('lane=<script>').lane).toBeNull();
   });
 
   it('writes a place back as the shortest address, and a lane alone', () => {
-    expect(queryOf({ tab: 'live', window: '7d', lane: null })).toBe('');
-    expect(queryOf({ tab: 'history', window: '7d', lane: null })).toBe('tab=history');
-    expect(queryOf({ tab: 'history', window: 'all', lane: null })).toBe('tab=history&window=all');
-    expect(queryOf({ tab: 'history', window: 'all', lane: 'abc123' })).toBe('lane=abc123');
+    expect(queryOf({ tab: 'live', window: '7d', lane: null, release: null, run: null })).toBe('');
+    expect(queryOf({ tab: 'history', window: '7d', lane: null, release: null, run: null })).toBe(
+      'tab=history'
+    );
+    const none = { lane: null, release: null, run: null };
+    expect(queryOf({ tab: 'history', window: 'all', ...none })).toBe('tab=history&window=all');
+    expect(queryOf({ tab: 'history', window: 'all', ...none, lane: 'abc123' })).toBe('lane=abc123');
+    expect(queryOf({ tab: 'gates', window: '7d', ...none })).toBe('tab=gates');
+    expect(queryOf({ tab: 'live', window: '7d', ...none, release: '1.0.5.429' })).toBe(
+      'release=1.0.5.429'
+    );
+    expect(queryOf({ tab: 'live', window: '7d', ...none, run: '52686692456' })).toBe(
+      'run=52686692456'
+    );
   });
 
   it('asks the API for the window and the lane', () => {

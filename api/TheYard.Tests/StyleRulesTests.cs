@@ -445,6 +445,8 @@ public class StyleRulesTests
         ["src/components/factory/FactoryBand/FactoryBand.module.css"] = "the band's mark for the stage a lane is in now: its gold top rule and its words in the bar's dark tone, about 6 to 1 on white, as the factory page's mock draws them",
         ["src/components/factory/FactoryStages/FactoryStages.module.css"] = "the ring round the stage a lane is in now, on the pale gold, with its number in the bar's dark tone, as the factory page's mock draws it",
         ["src/components/factory/FactoryLane/FactoryLane.module.css"] = "the before bar of a lane's What changed, a mark beside its figure and never its words, as the factory page's mock draws it",
+        ["src/components/factory/GateLine/GateLine.module.css"] = "the AI writes station's badge on the gate line, light gold with its gold ring and its letters in the deep teal, never words on white, as the gate line's mock draws it",
+        ["src/components/factory/GateCharts/GateCharts.module.css"] = "the rate limited part of CodeRabbit's weekly bars and its chip in the key, a series and never words, as the Gates tab's mock draws it",
         ["src/components/landing/FactoryStrip/FactoryStrip.module.css"] = "the home strip's Watch link in the light gold on the dark live panel, never on a light ground, as the factory page's mock draws it",
         ["src/components/shared/WorkingLock/WorkingLock.module.css"] = "the sweep round the working lock's ring and its glow, never its words, as look D of the approved mock draws it",
     };

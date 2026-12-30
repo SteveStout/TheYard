@@ -195,6 +195,7 @@ public static class DocumentationCatalog
         ["adr-a-lane-is-private-until-it-is-marked-public"] = "docs/decisions/ADR-162-a-lane-is-private-until-it-is-marked-public.md",
         ["adr-the-software-factory-is-a-page-of-its-own"] = "docs/decisions/ADR-163-the-software-factory-is-a-page-of-its-own.md",
         ["adr-a-public-signed-proof-for-each-release"] = "docs/decisions/ADR-164-a-public-signed-proof-for-each-release.md",
+        ["adr-the-factory-page-leads-with-the-gates"] = "docs/decisions/ADR-@ADR@-the-factory-page-leads-with-the-gates.md",
         ["incidents"] = "docs/incidents/INCIDENTS.md",
         ["inc-001-the-share-that-billed-for-looking"] = "docs/incidents/INC-001-the-share-that-billed-for-looking.md",
         ["style-guide"] = "docs/style/STYLE-GUIDE.md",
