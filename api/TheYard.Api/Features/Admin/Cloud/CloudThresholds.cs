@@ -210,7 +210,7 @@ public static class CloudThresholds
     /// <summary>The nightly picker's boards dial: amber when a tenth of the boards did not answer the newest scan, red at a quarter (ADR-125).</summary>
     public static readonly (double Amber, double Red) PickerSilentBoards = (10, 25);
 
-    /// <summary>The box: a temperature reads amber this many degrees under its sensor's own high mark, and red at the mark. The GPUs' row reads the box's own lines instead (BoxGpuRules).</summary>
+    /// <summary>The box: a temperature reads amber this many degrees under its sensor's own critical mark (its high mark when it states no critical one), and red at the mark. A GPU reads amber at 75 °C and red at the maker's limit for the card instead (BoxGpuRules).</summary>
     public const double BoxTemperatureUnder = 10;
 }
 // #endregion cloud-thresholds

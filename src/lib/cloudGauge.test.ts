@@ -32,18 +32,18 @@ describe('the dial as the approved canvas draws it', () => {
 
   it('names a temperature’s lines in degrees, its red line max, with no p95 and no per cent sign', () => {
     const labels = gaugeLabels(
-      { amber: 76, red: 86, p95: null, low: null, unit: '°C' },
+      { amber: 90, red: 100, p95: null, low: null, unit: '°C' },
       170,
       100,
       64,
       190
     );
-    expect(labels.map((l) => l.text)).toEqual(['amber 76°', 'max 86°']);
+    expect(labels.map((l) => l.text)).toEqual(['amber 90°', 'max 100°']);
     expect(labels.map((l) => l.key)).toEqual(['amber', 'red']);
     // With no unit the words are today's.
     expect(
-      gaugeLabels({ amber: 76, red: 86, p95: 20 }, 170, 100, 64, 190).map((l) => l.text)
-    ).toEqual(['amber 76 %', 'red 86 %', 'p95 20 %']);
+      gaugeLabels({ amber: 90, red: 100, p95: 20 }, 170, 100, 64, 190).map((l) => l.text)
+    ).toEqual(['amber 90 %', 'red 100 %', 'p95 20 %']);
   });
 
   it('pushes two labels on one side apart, so amber 70 and the 95th at 75 never touch', () => {

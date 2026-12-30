@@ -56,7 +56,7 @@ public static class BoxCard
             ResourceView.Dial(inputs, "memory", "Memory", 100, CloudThresholds.BoxMemory, value => snapshot is null ? BoxSource.Waiting : $"{BoxWords.Bytes(snapshot.Memory.UsedB)} of {BoxWords.Bytes(snapshot.Memory.TotalB)}", percentReading: true),
         };
         var chart = ResourceView.Chart(inputs, "Processor, memory, the GPUs, the temperatures and the disks", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxCpu.Red,
-            $"each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · temperatures in °C on a 0 to 100 scale; max is the processor's own sensor mark and the GPU guard's trip · amber {CloudThresholds.BoxCpu.Amber} % · red {CloudThresholds.BoxCpu.Red} %",
+            $"each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · temperatures in °C on a 0 to 100 scale; max is the processor's own critical mark and NVIDIA's limit for each card · amber {CloudThresholds.BoxCpu.Amber} % · red {CloudThresholds.BoxCpu.Red} %",
             firstLines: CloudThresholds.BoxCpu, secondLines: CloudThresholds.BoxMemory);
         var report = new CloudReport(
             inputs.Window, PlanView.Windows, inputs.Availability.Available && (inputs.LastHour.Count > 0 || inputs.Hours.Count > 0 || snapshot is not null),
