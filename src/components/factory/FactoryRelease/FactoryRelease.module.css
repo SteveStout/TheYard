@@ -1,0 +1,90 @@
+/**
+ * Does:      Lays out a release's page and a stopped run's page, which share it: one column under Back to the factory,
+ *            the hold while the read is out, the note a version or run nobody keeps gets, the panel's word in the
+ *            success tone for a release and the danger tone for a stop, the large Nothing a stopped run shipped, and the
+ *            gate card's link to the Gates tab.
+ * Does not:  Lay out the vehicle page's head, columns or panel (VehicleDetail and BidPanel's sheets do).
+ * Used by:   FactoryRelease.tsx, FactoryStopped.tsx, FactoryLane.tsx.
+ */
+.release {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.release > button {
+  align-self: flex-start;
+}
+
+.hold {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.note {
+  margin: 0;
+  padding: 14px 18px;
+  color: var(--color-text-muted);
+}
+
+.passed {
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.stopped {
+  color: var(--color-danger);
+}
+
+.shipped {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--readout-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.nothing {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--text-4xl);
+  font-weight: var(--weight-bold);
+  color: var(--color-danger);
+}
+
+.next {
+  padding: var(--space-4) 22px;
+}
+
+.next h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+  color: var(--color-teal-deep);
+}
+
+.next p {
+  margin: 0;
+}
+
+.next a {
+  font-weight: var(--weight-bold);
+  color: var(--color-teal-deep);
+}
+
+.gateLink {
+  font-weight: var(--weight-bold);
+  color: var(--color-teal-deep);
+}

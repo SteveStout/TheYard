@@ -1,0 +1,85 @@
+/**
+ * Does:      Lays out the latest stopped runs: a row a run under a hairline with the danger tone's rule down its left,
+ *            its time muted, its version bold and what stopped it in the danger tone, the arrow at its end; on a phone
+ *            the words wrap under the time and version.
+ * Does not:  Draw the glass (panels.css does).
+ * Used by:   StopList.tsx.
+ */
+.stops {
+  padding: var(--space-4) 22px;
+}
+
+.title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xl);
+  color: var(--color-teal-deep);
+}
+
+.note {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 3px solid var(--color-danger);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 200px 100px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--glass-border);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.row:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.at {
+  color: var(--color-text-muted);
+}
+
+.row b {
+  color: var(--color-teal-deep);
+}
+
+.said {
+  font-weight: var(--weight-semibold);
+  color: var(--color-danger);
+}
+
+.go {
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 639.98px) {
+  .stops {
+    padding: var(--space-3);
+  }
+
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) 16px;
+    gap: 2px var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .said {
+    grid-column: 1 / 3;
+  }
+
+  .go {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}

@@ -314,7 +314,9 @@ const lines = [
   `  "runId": ${JSON.stringify(feed.runId ?? null)},`,
   `  "pushedAt": ${JSON.stringify(feed.pushedAt ?? null)},`,
   `  "changedLines": ${JSON.stringify(feed.changedLines ?? null)},`,
-  `  "reds": ${JSON.stringify(feed.reds ?? [])},`,
+  // The gate's reds without the lane each branch named: the record ships in the public repository, and a lane's
+  // name is private (ADR: The factory page leads with the gates).
+  `  "reds": ${JSON.stringify((feed.reds ?? []).map((red) => Object.fromEntries(Object.entries(red).filter(([name]) => name !== 'lane'))))},`,
   `  "checks": ${JSON.stringify(checks)},`,
   `  "code": ${JSON.stringify(code)},`,
   `  "history": ${JSON.stringify(history)},`,

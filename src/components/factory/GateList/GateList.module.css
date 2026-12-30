@@ -1,0 +1,133 @@
+/**
+ * Does:      Lays out the Gates tab's gate list: a row a gate under a hairline, the mark in a deep teal circle, what it
+ *            checks, its stops (red when it stopped any), what it said about the latest release (ticked only on a
+ *            reading that passed), and its record's link, in five columns on a desk and stacked on a phone.
+ * Does not:  Draw the glass (panels.css does).
+ * Used by:   GateList.tsx.
+ */
+.list {
+  padding: var(--space-4) 22px;
+}
+
+.title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xl);
+  color: var(--color-teal-deep);
+}
+
+.note {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.rows {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--glass-border);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 140px 190px 80px;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--color-teal-deep);
+  color: var(--palette-white);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.what b {
+  color: var(--color-teal-deep);
+  font-size: var(--text-md);
+}
+
+.what p {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.stops b {
+  display: block;
+  font-size: var(--text-xl);
+  color: var(--color-text);
+}
+
+.stops b[data-red='true'] {
+  color: var(--color-danger);
+}
+
+.stops small,
+.latest small {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.latest b {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.latest[data-mark='ok'] b {
+  color: var(--color-success);
+}
+
+.latest[data-mark='warn'] b,
+.latest[data-mark='red'] b {
+  color: var(--color-warning);
+}
+
+.record {
+  justify-self: end;
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-teal-deep);
+}
+
+@media (max-width: 639.98px) {
+  .list {
+    padding: var(--space-3);
+  }
+
+  .row {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    align-items: start;
+  }
+
+  .stops,
+  .latest,
+  .record {
+    grid-column: 2;
+  }
+
+  .stops b {
+    display: inline;
+  }
+
+  .latest b {
+    display: inline;
+  }
+
+  .record {
+    min-height: var(--touch-target);
+    display: flex;
+    align-items: center;
+  }
+}

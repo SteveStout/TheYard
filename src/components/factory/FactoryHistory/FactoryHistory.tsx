@@ -6,7 +6,13 @@
  * Does not:  Read the API (FactoryPage does) or link into the changelog: a row opens the version's own page.
  * Used by:   FactoryPage.
  */
-import type { FactoryDay, FactoryPlace, FactoryRow, FactoryView } from '../../../lib/factory';
+import {
+  factoryTabs,
+  type FactoryDay,
+  type FactoryPlace,
+  type FactoryRow,
+  type FactoryView,
+} from '../../../lib/factory';
 import {
   clockOf,
   dayCount,
@@ -90,10 +96,7 @@ export function FactoryHistory({
       <FactoryTabs
         label="The factory's views"
         mock="factory-tabs"
-        tabs={[
-          { label: 'Live', query: '', current: false },
-          { label: 'History', query: 'tab=history', current: true },
-        ]}
+        tabs={factoryTabs('history')}
         onMove={moves.onMove}
       />
       <FactoryTabs

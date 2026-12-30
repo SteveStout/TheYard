@@ -1,0 +1,44 @@
+{
+  "about": "Every station between a written prompt and the live site, one row a gate, in the order the factory page draws them (ADR: The factory page leads with the gates). A row names what the gate checks, where its result comes from (the gate.yml jobs and verdict keys it owns, after landing, or not logged), its place on the Live tab's station line and on the Gates tab, its decision record, the first version that had it where the repository proves one, the version it retired, and the lines it owns on a release's report card. Adding a gate is its check in gate.yml, one row here and its decision record; GatesFileTests fails, naming the item, while gate.yml runs a job or verdict key no row owns or a row names one gate.yml does not run. notGates names the jobs and keys of gate.yml that check nothing of their own, each with why.",
+  "gates": [
+    { "id": "ai", "name": "AI writes", "checks": "Claude writes the code and its tests from a written prompt, in a sandbox on my home server.", "from": { "kind": "none", "jobs": [], "keys": [] }, "reading": "author", "line": 1, "tab": null, "record": "adr-coding-lanes-run-in-a-sandbox-on-wickedawsome", "since": "", "retired": "", "items": [] },
+    { "id": "preflight", "name": "Preflight on my server", "checks": "Runs before any push: placeholders, format, lint, types and the ratchet. A red preflight is never pushed.", "from": { "kind": "not logged", "jobs": [], "keys": [] }, "reading": "none", "line": null, "tab": 0, "record": "adr-one-traffic-cop-for-main", "since": "", "retired": "", "items": [] },
+    { "id": "cop", "name": "Traffic cop", "checks": "One version at a time gets a number, so two AI sessions cannot race to the same release.", "from": { "kind": "job", "jobs": ["cop"], "keys": [] }, "reading": "cop", "line": 2, "tab": 1, "record": "adr-one-traffic-cop-for-main", "since": "1.0.5.99", "retired": "", "items": [] },
+    { "id": "dotnet", "name": ".NET", "checks": "Warnings are errors, dotnet format, the SQL projects, the Functions' tests and every .NET test, the architecture rules among them.", "from": { "kind": "verdict", "jobs": ["dotnet"], "keys": ["format", "sqlproj", "functions", "server", "xunit", "warnings"] }, "reading": "tests", "count": ["xunit-sqlite"], "unit": "tests", "line": 3, "tab": 2, "record": "adr-rules", "since": "", "retired": "", "items": [
+      { "at": 1, "name": ".NET format", "note": "build warnings are errors", "checks": ["dotnet format"] },
+      { "at": 2, "name": "SQL projects", "note": "", "checks": ["The SQL project"] },
+      { "at": 3, "name": "Functions' tests", "note": "", "checks": ["The job hunt Function's tests"] },
+      { "at": 4, "name": ".NET tests", "note": "on SQLite", "suite": "xunit-sqlite" }
+    ] },
+    { "id": "cosmos", "name": "Cosmos DB", "checks": "The store tests every run. The full .NET suite again and the store's browser specs on the Cosmos DB emulator when a change touches what they read.", "from": { "kind": "verdict", "jobs": ["cosmos"], "keys": ["live", "oncosmos", "browser_cosmos"] }, "reading": "tests", "count": ["xunit-live", "xunit-cosmos", "browser-cosmos"], "unit": "tests", "line": 4, "tab": 3, "record": "adr-five-minute-gate", "since": "", "retired": "", "items": [
+      { "at": 5, "name": "Store tests", "note": "on the Cosmos DB emulator", "suite": "xunit-live" },
+      { "at": 6, "name": ".NET tests again", "note": "on the Cosmos DB emulator", "suite": "xunit-cosmos" },
+      { "at": 10, "name": "Browser tests again", "note": "on Cosmos DB", "suite": "browser-cosmos" }
+    ] },
+    { "id": "node", "name": "Front end", "checks": "Build, Prettier, oxlint, TypeScript, the Vitest tests with a coverage floor, no em dashes, the deploy image.", "from": { "kind": "verdict", "jobs": ["node"], "keys": ["prettier", "lint", "tsc", "vitest", "coverage", "emdash", "image", "healoutside"] }, "reading": "tests", "count": ["vitest"], "unit": "tests", "aside": "lint, types", "line": 5, "tab": 4, "record": "adr-rules", "since": "", "retired": "", "items": [
+      { "at": 7, "name": "Format, lint and types", "note": "Prettier, oxlint, TypeScript", "checks": ["Prettier", "oxlint", "TypeScript"] },
+      { "at": 8, "name": "Front end tests", "note": "Vitest, with a coverage floor", "suite": "vitest" }
+    ] },
+    { "id": "browser", "name": "Browser", "checks": "The browser specs drive the real pages, split in two halves.", "from": { "kind": "verdict", "jobs": ["browser"], "keys": ["browser"] }, "reading": "tests", "count": ["browser-sqlite"], "unit": "specs", "line": 6, "tab": 5, "record": "adr-five-minute-gate", "since": "", "retired": "", "items": [
+      { "at": 9, "name": "Browser tests", "note": "real pages on SQLite", "suite": "browser-sqlite" }
+    ] },
+    { "id": "ratchet", "name": "Quality ratchet", "checks": "15 numbers about the code. None may get worse than the last version, whoever or whatever wrote it.", "from": { "kind": "verdict", "jobs": [], "keys": ["quality"] }, "reading": "ratchet", "stops": "counted under Front end", "line": 7, "tab": 6, "record": "adr-the-numbers-that-may-only-fall", "since": "1.0.4.115", "retired": "", "items": [
+      { "at": 11, "name": "Quality ratchet", "note": "15 numbers about the code", "ratchet": true }
+    ] },
+    { "id": "coderabbit", "name": "CodeRabbit", "checks": "A second AI reads the diff. A critical finding holds the version. Major and minor ones advise.", "from": { "kind": "job", "jobs": ["coderabbit"], "keys": [] }, "reading": "review", "line": 8, "tab": 7, "record": "adr-coderabbit-one-rung-at-a-time", "since": "1.0.4.176", "retired": "", "items": [
+      { "at": 12, "name": "CodeRabbit", "note": "a second AI reads the diff", "review": true }
+    ] },
+    { "id": "shed", "name": "The Shed", "checks": "The sample app that ships beside the site keeps its own tests.", "from": { "kind": "job", "jobs": ["shed"], "keys": [] }, "reading": "landed", "line": null, "tab": 8, "record": "adr-live-samples", "since": "", "retired": "", "items": [] },
+    { "id": "promote", "name": "Promote", "checks": "Moves main. Refuses if the last release is red after going live, unless this version is the fix, or if a critical finding is open.", "from": { "kind": "job", "jobs": ["promote"], "keys": [] }, "reading": "landed", "line": null, "tab": 9, "record": "adr-the-gate-runs-where-the-memory-is", "since": "", "retired": "", "items": [] },
+    { "id": "site", "name": "Site check", "checks": "After it ships, both site names are read and CI on main holds coverage at 90% of lines and 75% of branches. A red here holds the next version. Lighthouse reports only.", "from": { "kind": "after landing", "jobs": [], "keys": [] }, "reading": "pages", "stops": "counted under Promote", "line": 9, "tab": 10, "record": "adr-the-gate-runs-where-the-memory-is", "since": "", "retired": "", "items": [
+      { "at": 13, "name": "Coverage, after landing", "note": "floor 90% lines, 75% branches", "coverage": true }
+    ] }
+  ],
+  "notGates": [
+    { "job": "gate", "why": "folds every check job's reports and judges their keys, each key owned by its gate's row" },
+    { "key": "fold", "why": "the fold's own result: red when a check job left no reports, which its gate's row already shows as a failed job" },
+    { "job": "said", "why": "posts the run's status on the commit; it checks nothing" },
+    { "job": "deploy", "why": "rolls the SQL site once promote has moved main" },
+    { "job": "deploy-render", "why": "rolls the Cosmos DB site once promote has moved main" }
+  ]
+}

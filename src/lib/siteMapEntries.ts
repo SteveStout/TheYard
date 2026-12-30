@@ -197,7 +197,7 @@ export const SITE_MAP: { sections: readonly SiteSection[]; actions: readonly Sit
       label: 'Factory',
       icon: 'factory',
       blurb:
-        'My software factory, built by AI: what it is building now and every version it shipped.',
+        'Every gate a version passes before it ships, what each one stopped, what is building now and every version it shipped.',
       inRail: true,
       onLanding: false,
     },

@@ -86,3 +86,7 @@ The In progress tag beside every link to the factory (ADR: The software factory 
 ## Addendum, 2026-12-30 (1.0.5.436): a run's commits are the ones the cop answered after it started
 
 "A run is the lane and the time it started" was not enough by itself. The agent lists a lane's ready refs while it runs, and a ref an earlier try of the same lane left behind (a red one is never deleted) was taken as the rerun's own, so a rerun read stopped on a gate it never ran. From this version a ready commit belongs to a run only when the cop's newest status on it was written at or after the run started; one the cop has not answered yet counts as waiting at the gate until it does. Agent 9. `FactoryAgentTests` holds it, with made-up names.
+
+## Addendum, 2026-12-30 (1.0.5.441): a release's version, time and results are public
+
+Decision 2's "its stopped runs and versions show as one count a day, with no time" stopped being true for releases and stops with this version. ADR: The factory page leads with the gates makes the version, the time, the check results and the gate run id public for every release and every stopped run, private lanes' included, because proof of each release is the point of that page. A private lane's name, title and note stay private, and nothing else about it leaves the box. New rows of data/gate-reds.json and the reds of data/test-results.json name no lane from this version; older rows keep what they hold. `FactoryReleasesTests`, `GateCardsTests`, `GateRedsTests` and `TestResultsWriterTests` hold it.

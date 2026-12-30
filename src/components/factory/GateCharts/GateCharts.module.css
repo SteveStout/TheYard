@@ -1,0 +1,125 @@
+/**
+ * Does:      Lays out the Gates tab's two charts, side by side and the same height on a desk, one over the other on a
+ *            phone: a bar a week standing on one baseline with its count over it, stops in the danger tone, CodeRabbit's
+ *            reviewed part in the accent, its rate limited part in the gold trim and its not in time part in the mark's
+ *            rule, the first and last week under the bars.
+ * Does not:  Draw the glass (panels.css does).
+ * Used by:   GateCharts.tsx.
+ */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) 22px;
+}
+
+.title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xl);
+  color: var(--color-teal-deep);
+}
+
+.note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.bars {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 170px;
+  margin-top: var(--space-2);
+}
+
+.week {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+}
+
+.week small {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.week i,
+.stack {
+  display: block;
+}
+
+.stop {
+  background: var(--color-danger);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.stack i {
+  flex-basis: 0;
+}
+
+.reviewed {
+  background: var(--color-accent);
+}
+
+.limited {
+  background: var(--color-gold);
+}
+
+.late {
+  background: var(--color-mark-track);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 2px;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 1023.98px) {
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639.98px) {
+  .chart {
+    padding: var(--space-3);
+  }
+
+  .bars {
+    gap: 3px;
+  }
+}

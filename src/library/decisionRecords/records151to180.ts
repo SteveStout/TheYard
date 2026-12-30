@@ -108,4 +108,11 @@ export const RECORDS_151_TO_180 = {
     kind: 'adr',
     number: '164',
   },
+  adrTheFactoryPageLeadsWithTheGates: {
+    title: 'ADR: The factory page leads with the gates',
+    menuLabel: 'ADR: The factory page leads with the gates',
+    url: '/api/docs/adr-the-factory-page-leads-with-the-gates',
+    kind: 'adr',
+    number: '165',
+  },
 } as const satisfies Record<string, RecordEntry>;

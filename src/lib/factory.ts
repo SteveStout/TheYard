@@ -1,6 +1,7 @@
 /**
  * Does:      The software factory page's reading as /api/factory answers it (ADR: The software factory is a page of its
- *            own), the address's own parts of the page (?tab=history, ?lane=<key>, ?window=30d), and the one read.
+ *            own), the address's own parts of the page (?tab=history or gates, ?lane=<key>, ?window=30d, ?release=<version>,
+ *            ?run=<id>), and the one read.
  * Does not:  Word anything (factoryWords.ts does), filter the cards (factoryFilter.ts does), poll (useFactory.ts does)
  *            or decide what is listed: the server does, and a lane nobody marked public is only ever a count.
  *            Whether the reading is fresh, judged on the server's clock (its as_of, plus the time since the answer arrived),
@@ -153,14 +154,40 @@ export function unlistedAtWork(view: FactoryView): number {
 export const FACTORY_WINDOWS = ['7d', '30d', 'all'] as const;
 export type FactoryWindow = (typeof FACTORY_WINDOWS)[number];
 
-/** The page's own parts of an address: which tab, which window, which lane. */
-export type FactoryPlace = { tab: 'live' | 'history'; window: FactoryWindow; lane: string | null };
+/**
+ * The page's own parts of an address: which tab, which window, which lane, and the release or stopped run a page of
+ * its own draws (ADR: The factory page leads with the gates).
+ */
+export type FactoryPlace = {
+  tab: 'live' | 'history' | 'gates';
+  window: FactoryWindow;
+  lane: string | null;
+  release: string | null;
+  run: string | null;
+};
+
+/** The three tabs, each a link to its own address, the one shown marked. */
+export function factoryTabs(
+  current: FactoryPlace['tab']
+): { label: string; query: string; current: boolean }[] {
+  return [
+    { label: 'Live', query: '', current: current === 'live' },
+    { label: 'History', query: 'tab=history', current: current === 'history' },
+    { label: 'Gates', query: 'tab=gates', current: current === 'gates' },
+  ];
+}
 
 /** The address parts the factory keeps, in the order it writes them (firstAddress.ts keeps only these). */
-export const FACTORY_PARTS = ['tab', 'window', 'lane'] as const;
+export const FACTORY_PARTS = ['tab', 'window', 'lane', 'release', 'run'] as const;
 
 /** A lane key, or a version number standing in for one: letters, digits and dots, nothing else. */
 const LANE_KEY = /^[0-9a-z.]{1,40}$/;
+
+/** A release: four numbers. */
+const RELEASE = /^\d{1,4}\.\d{1,4}\.\d{1,4}\.\d{1,5}$/;
+
+/** A gate run's id: digits only. */
+const RUN = /^\d{1,20}$/;
 
 /**
  * The factory's place from the page's own part of the address.
@@ -170,12 +197,17 @@ export function placeOf(query: string): FactoryPlace {
   const params = new URLSearchParams(query.replace(/^\?/, ''));
   const window = params.get('window');
   const lane = params.get('lane');
+  const release = params.get('release');
+  const run = params.get('run');
+  const tab = params.get('tab');
   return {
-    tab: params.get('tab') === 'history' ? 'history' : 'live',
+    tab: tab === 'history' || tab === 'gates' ? tab : 'live',
     window: (FACTORY_WINDOWS as readonly string[]).includes(window ?? '')
       ? (window as FactoryWindow)
       : '7d',
     lane: lane !== null && LANE_KEY.test(lane) ? lane : null,
+    release: release !== null && RELEASE.test(release) ? release : null,
+    run: run !== null && RUN.test(run) ? run : null,
   };
 }
 
@@ -189,6 +221,9 @@ export function queryOf(place: FactoryPlace): string {
     params.set('lane', place.lane);
     return params.toString();
   }
+  if (place.release !== null) return `release=${place.release}`;
+  if (place.run !== null) return `run=${place.run}`;
+  if (place.tab === 'gates') return 'tab=gates';
   if (place.tab === 'history') params.set('tab', 'history');
   if (place.tab === 'history' && place.window !== '7d') params.set('window', place.window);
   return params.toString();

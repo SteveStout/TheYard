@@ -7,7 +7,7 @@
  * Used by:   FactoryPage.
  */
 import { useState, type MouseEvent } from 'react';
-import type { FactoryView } from '../../../lib/factory';
+import { factoryTabs, type FactoryView } from '../../../lib/factory';
 import {
   emptyLine,
   filterFactory,
@@ -71,10 +71,7 @@ export function FactoryLive({
         <FactoryTabs
           label="The factory's views"
           mock="factory-tabs"
-          tabs={[
-            { label: 'Live', query: '', current: true },
-            { label: 'History', query: 'tab=history', current: false },
-          ]}
+          tabs={factoryTabs('live')}
           onMove={moves.onMove}
         />
         <button

@@ -34,6 +34,11 @@ COPY data/coderabbit-findings.json ./data/coderabbit-findings.json
 # landing's line (release-facts, G5's data).
 COPY data/test-results.json ./data/test-results.json
 COPY data/gate-reds.json ./data/gate-reds.json
+# The gates the factory page's station line draws its names from, read at build time (src/lib/gates.ts), and every
+# release's gate card, which promote writes beside the record, so the build stage holds the files the page and the
+# API read about the gate (ADR: The factory page leads with the gates).
+COPY data/gates.json ./data/gates.json
+COPY data/gate-cards.json ./data/gate-cards.json
 # Vite copies everything in public/ to the root of the built site untouched, so
 # this is where robots.txt, sitemap.xml and the link preview image come from.
 # It is easy to leave out, and leaving it out fails in the one place nobody

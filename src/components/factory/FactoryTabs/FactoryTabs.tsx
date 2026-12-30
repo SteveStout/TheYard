@@ -1,9 +1,9 @@
 /**
- * Does:      Draws a row of the factory's tabs as the site's segmented pill: Live and History, or the history's
+ * Does:      Draws a row of the factory's tabs as the site's segmented pill: Live, History and Gates, or the history's
  *            7 days, 30 days and All. Each is a link to its own address, so it can be opened in a new tab or sent;
  *            a plain click moves the page in place.
  * Does not:  Know where each leads (its caller hands the addresses in) or keep the choice (the address does).
- * Used by:   FactoryLive, FactoryHistory.
+ * Used by:   FactoryLive, FactoryHistory, FactoryGates.
  */
 import styles from './FactoryTabs.module.css';
 
