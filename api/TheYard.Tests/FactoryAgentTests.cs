@@ -159,6 +159,36 @@ public sealed class FactoryAgentTests
         Assert.Equal([new string('d', 40)], found[3].EnumerateArray().Select(sha => sha.GetString()));
     }
 
+    [Fact]
+    public void A_rerun_takes_no_commit_the_cop_answered_before_it_started()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        string output = Python(FakeGate + "\n" + """
+            old, new = "a" * 40, "b" * 40
+            refs[f"ready/example1230-{old[:8]}"] = old
+            cops[old] = [{"context": "cop", "description": "red gate: browser", "created_at": "2026-12-30T08:50:00Z", "target_url": "https://example.invalid/actions/runs/8"}]
+            started = "2026-12-30T15:39:24.209741+00:00"
+            gate.ask(gate.branches("example1230", started))
+            before = gate.read("example1230", started)
+            refs[f"ready/example1230-{new[:8]}"] = new
+            cops[new] = [{"context": "cop", "description": "landed as 1.0.5.50, main bbbbbbbb", "created_at": "2026-12-30T16:40:00Z", "target_url": "https://example.invalid/actions/runs/9"}]
+            t[0] += 60
+            gate.ask(gate.branches("example1230", started))
+            after = gate.read("example1230", started)
+            print(json.dumps([before["state"], before["runs"], after["state"], after["runs"], after["versions"]]))
+            """);
+        using var row = JsonDocument.Parse(output);
+        var found = row.RootElement;
+        Assert.Equal("building", found[0].GetString());
+        Assert.Equal(0, found[1].GetArrayLength());
+        Assert.Equal("live", found[2].GetString());
+        Assert.Equal([9], found[3].EnumerateArray().Select(run => run.GetInt32()));
+        Assert.Equal("1.0.5.50", found[4][0].GetProperty("version").GetString());
+    }
+
     /// <summary>Runs Python code beside the agent and gives back what it printed.</summary>
     private static string Python(string code)
     {

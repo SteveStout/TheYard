@@ -82,3 +82,7 @@ From this version every `Scope: theyard` queue item carries `Public:`, `Public_a
 ## Addendum, 2026-12-30 (1.0.5.434): the In progress tag reads the count alone
 
 The In progress tag beside every link to the factory (ADR: The software factory is a page of its own, the addendum on In progress) reads `theyard_running` and nothing else, so a private lane building this site lights it as a public one does, and says no more about itself than the count already does.
+
+## Addendum, @DATE@ (@VER@): a run's commits are the ones the cop answered after it started
+
+"A run is the lane and the time it started" was not enough by itself. The agent lists a lane's ready refs while it runs, and a ref an earlier try of the same lane left behind (a red one is never deleted) was taken as the rerun's own, so a rerun read stopped on a gate it never ran. From this version a ready commit belongs to a run only when the cop's newest status on it was written at or after the run started; one the cop has not answered yet counts as waiting at the gate until it does. Agent 9. `FactoryAgentTests` holds it, with made-up names.

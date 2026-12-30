@@ -15,7 +15,7 @@ Public line sends nothing about itself but a count, and a public lane sends a fi
 """
 import datetime, hashlib, http.client, json, os, re, signal, socket, subprocess, sys, time, urllib.parse, urllib.request
 
-VERSION = "8"
+VERSION = "9"
 TICK, SNAPSHOT_EVERY, KEEP_SNAPSHOTS, GPU_EVERY = 2.0, 30, 60, 5
 BACKOFF = [2, 4, 8, 16, 32, 60]
 CONFIG = os.path.expanduser("~/.config/theyard")
@@ -344,6 +344,12 @@ def settled(found):
     """True once the cop has said landed or stopped: nothing more will change, so it is never asked again."""
     return bool(found and (found.get("landed") or found.get("stopped")))
 
+def this_run(found, started):
+    """False for a commit the cop answered before the run started: a ref an earlier try left behind is not this run's."""
+    at = (found or {}).get("at") or ""
+    iso = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d")
+    return not (iso.match(at) and iso.match(started or "") and at[:19] < started[:19])
+
 class Gate:
     """
     The ready commits of each public lane run and what the cop said of each, kept on this box only. One status request
@@ -416,7 +422,7 @@ class Gate:
 
     def read(self, lane, started, finished_at=None):
         """The run's gate state from the cache: building with no ready commit, gate, stopped, or live; and every version it landed."""
-        said = [self.cache.get(sha) or {} for sha in self.branches(lane, started, finished_at)]
+        said = [found for found in (self.cache.get(sha) or {} for sha in self.branches(lane, started, finished_at)) if this_run(found, started)]
         runs = sorted({s["run"] for s in said if s.get("run")})
         landed = sorted((s for s in said if s.get("landed")), key=lambda s: s.get("at") or "")
         versions = list({s["version"]: {"version": s["version"], "commit": s.get("commit")} for s in landed}.values())[-20:]
