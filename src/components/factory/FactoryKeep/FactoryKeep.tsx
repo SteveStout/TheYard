@@ -46,7 +46,7 @@ export function FactoryKeep({
       >
         How the gate decides →
       </a>
-      <button type="button" className={`op-glass ${styles.door} ${styles.ask}`} onClick={onBook}>
+      <button type="button" className={`op-glass ${styles.door}`} onClick={onBook}>
         Talk about a role →
       </button>
     </section>
