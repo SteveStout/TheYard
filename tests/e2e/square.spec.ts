@@ -6,7 +6,8 @@ import { answerBlog, made } from './blogFake';
  * Square on a desk (ADR: Square on a desk): from 1280 every page that opens with the shared page head ends its two
  * columns on one line (a head with no side is one column), read from the page head itself so the next page that uses
  * it is held too; the blog's posts run
- * the page's full width under them, so does a post, and a post's panel fills its column. The blog's keywords stand
+ * the page's full width under them, so does a post, its text a reading column with its slides beside it, and a post's
+ * panel fills its column. The blog's keywords stand
  * folded at a desk too, and a post's Start here takes the side's spare height with its picks spread. Nothing
  * scrolls sideways. A phone keeps its own order, held by hooks.spec.ts and the design checks.
  */
@@ -178,6 +179,26 @@ for (const width of WIDTHS) {
       );
       await expect(panel.locator('[data-mock="all-posts"]')).toBeVisible();
       await expect(panel.locator('[data-mock="slides-open"]')).toHaveText('View the 6 slides');
+    });
+
+    test('a post: the card at the full width, its text a 600 px column and its slides beside it', async ({
+      page,
+    }) => {
+      await openTheYard(page, `/?view=blog&post=${ONE_LINE.slug}`);
+      await expect(page.locator('[data-mock="post-slides"]')).toBeVisible();
+      expect(await edges(page, '[data-testid="blog-post"]')).toEqual(
+        await edges(page, '[data-testid="blog-page"]')
+      );
+      const read = (await page.locator('[data-mock="post-read"]').boundingBox())!;
+      const text = (await page.locator('[data-mock="post-text"]').boundingBox())!;
+      const slides = (await page.locator('[data-mock="post-slides"]').boundingBox())!;
+      expect(text.width, 'the text column is held to 600 px').toBeLessThanOrEqual(601);
+      expect(Math.abs(text.x - read.x), 'the text starts on the card edge').toBeLessThanOrEqual(1);
+      expect(slides.x, 'the slides stand beside the text').toBeGreaterThan(text.x + text.width);
+      expect(Math.abs(slides.y - text.y), 'the slides start on the text line').toBeLessThanOrEqual(
+        1
+      );
+      expect(read.x + read.width - (slides.x + slides.width)).toBeLessThanOrEqual(21);
     });
 
     test("a post: the panel's rows share its height and reach the pills, no hole over them", async ({

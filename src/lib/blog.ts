@@ -6,7 +6,7 @@
  * Does not:  Draw anything (components/blog does), read the text's marks (blogBody.ts does), word the Admin card's
  *            sources and pictures (blogStats.ts does, so the blog's own pages do not carry them) or decide where a read
  *            came from (the API does, from what is sent).
- * Used by:   BlogPostCard, BlogMini, BlogFilters, SlideViewer, BlogCard, useBlogPosts, useBlogList, useBlogPost,
+ * Used by:   BlogPostCard, PostSlides, BlogMini, BlogFilters, SlideViewer, BlogCard, useBlogPosts, useBlogList, useBlogPost,
  *            useBlogReport, blogReads.ts, blogFilter.ts, blogHead.ts, AboutWrite.
  */
 import { linkCode } from './links';

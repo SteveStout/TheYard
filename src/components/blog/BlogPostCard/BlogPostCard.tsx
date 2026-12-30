@@ -4,26 +4,22 @@
  *            h1 when the post is open on its own address) to the post's own address (a plain click opens it in place
  *            where the page says how, a modified click keeps the browser's meaning), where a search matched, "From the work" when a review route case
  *            card names the post, its topics and keywords, the body drawn
- *            on save and clamped with "see more", the slides as a strip of thumbnails that open the slide viewer, the
+ *            on save on a soft white backing and clamped with "see more", the slides (PostSlides; from 1280, a post open in
+ *            full keeps its text to a reading column and sets its slides beside it), the
  *            reads and the week's reads each from 100 up (no row under that), and three actions (comment on LinkedIn, read the code, copy the link). Reports the read and what the
  *            reader does, a link in the body as a click that names its host.
  * Does not:  Fetch the post (BlogPage hands it over), draw the body's Markdown (the API drew it on save) or keep anything
  *            about the reader (useBlogReport.ts sends, the API keeps).
  * Used by:   BlogPage.tsx.
  */
-import { useEffect, useRef, useState } from 'react';
-import {
-  markLinkRows,
-  postDate,
-  READS_SHOWN_FROM,
-  thumbSrcSet,
-  type BlogPost,
-} from '../../../lib/blog';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { markLinkRows, postDate, READS_SHOWN_FROM, type BlogPost } from '../../../lib/blog';
 import { matchLine, minutesLine, type FilterLabels } from '../../../lib/blogFilter';
 import { useBlogReport } from '../../../hooks/useBlogReport';
 import { fromTheWork } from '../../../lib/reviewCases';
 import { AUTHOR_PHOTO } from '../../../lib/authorCard';
 import { BlogTags, Marked } from '../BlogTags';
+import { PostSlides } from '../PostSlides';
 import { PostTitleLink } from '../PostTitleLink';
 import { SlideViewer } from '../SlideViewer';
 import styles from './BlogPostCard.module.css';
@@ -34,12 +30,6 @@ const AUTHOR = {
   headline:
     'Staff .NET Engineer | AI-Assisted Development with Quality Gates | 12 Years Full Stack .NET, 7 Fully Remote',
 };
-
-/** The strip's thumbnail width in CSS pixels; the 320 px thumbnail covers it twice over. */
-const THUMB_WIDTH = 150;
-
-/** The width a strip slide's picture is drawn at inside its 1 px border, which the browser picks a cut for. */
-const THUMB_SIZES = '148px';
 
 /** The address a copied link carries: the post on the blog, with no tagged code, and a slide when one is named. */
 export function postAddress(slug: string, slide?: number): string {
@@ -72,7 +62,6 @@ export function BlogPostCard({
   onOpen?: (slug: string) => void;
 }) {
   const card = useRef<HTMLElement>(null);
-  const strip = useRef<HTMLOListElement>(null);
   const send = useBlogReport(post.slug, card);
   const [unclamped, setUnclamped] = useState(open);
   const [copied, setCopied] = useState(false);
@@ -81,23 +70,12 @@ export function BlogPostCard({
   // A post a case card names leads back to that card (reviewCases.ts); none does yet, so nothing is drawn today.
   const work = fromTheWork(post.slug, '');
 
+  // From 1280 a post drawn in full keeps its text to a reading column and sets its slides beside it.
+  const beside = unclamped && post.images.length > 0;
+
   // #region slides-seen
-  // Each slide counts once, when most of it has been in the strip's view, or when the viewer shows it.
-  useEffect(() => {
-    const list = strip.current;
-    if (!list || typeof IntersectionObserver === 'undefined') return;
-    const watch = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const position = (entry.target as HTMLElement).dataset.position;
-          if (entry.isIntersecting && position) send('slide', position);
-        }
-      },
-      { root: list, threshold: 0.6 }
-    );
-    list.querySelectorAll('li').forEach((each) => watch.observe(each));
-    return () => watch.disconnect();
-  }, [send, post.images.length]);
+  // Each slide counts once, when most of it has been in the strip's view (PostSlides), or when the viewer shows it.
+  const seen = useCallback((position: string) => send('slide', position), [send]);
   useEffect(() => {
     if (viewing >= 0) send('slide', String(post.images[viewing].position));
   }, [send, viewing, post.images]);
@@ -168,85 +146,44 @@ export function BlogPostCard({
         onKeyword={onKeyword}
       />
 
-      {/* The body was drawn to HTML on save from the post's own Markdown, every piece of its text escaped and only an
-          http or https address let through as a link (BlogBodyHtml); a click on a link is a way out of the post. */}
       <div
-        className={unclamped ? styles.body : `${styles.body} ${styles.clamped}`}
-        data-testid="blog-post-body"
-        onClick={(event) => {
-          const link = (event.target as HTMLElement).closest('a');
-          if (!link) return;
-          try {
-            send('click', `body:${new URL(link.href).host}`);
-          } catch {
-            // Not an address the browser can read: the link still opens, and nothing is kept about it.
-          }
-        }}
-        dangerouslySetInnerHTML={{ __html: markLinkRows(post.body_html) }}
-      />
-      {!unclamped && (
-        <button
-          type="button"
-          className={styles.more}
-          onClick={() => {
-            setUnclamped(true);
-            send('more', '1');
-          }}
-        >
-          …see more
-        </button>
-      )}
-
-      {post.images.length > 0 && (
-        <section className={styles.slides} aria-label={`The slides (${post.images.length})`}>
-          <div className={styles.slidesHead}>
-            <h3>The slides ({post.images.length})</h3>
+        className={beside ? `${styles.read} ${styles.beside}` : styles.read}
+        data-mock="post-read"
+      >
+        <div className={styles.text} data-mock="post-text">
+          {/* The body was drawn to HTML on save from the post's own Markdown, every piece of its text escaped and only an
+              http or https address let through as a link (BlogBodyHtml); a click on a link is a way out of the post. */}
+          <div
+            className={unclamped ? styles.body : `${styles.body} ${styles.clamped}`}
+            data-testid="blog-post-body"
+            onClick={(event) => {
+              const link = (event.target as HTMLElement).closest('a');
+              if (!link) return;
+              try {
+                send('click', `body:${new URL(link.href).host}`);
+              } catch {
+                // Not an address the browser can read: the link still opens, and nothing is kept about it.
+              }
+            }}
+            dangerouslySetInnerHTML={{ __html: markLinkRows(post.body_html) }}
+          />
+          {!unclamped && (
             <button
               type="button"
-              className={styles.viewAll}
-              onClick={() => openSlides(post.images[0].position)}
-              data-testid="slides-view-all"
+              className={styles.more}
+              onClick={() => {
+                setUnclamped(true);
+                send('more', '1');
+              }}
             >
-              View all slides
+              …see more
             </button>
-          </div>
-          {/* A strip wider than the card scrolls sideways, so it takes the keyboard's focus and names itself:
-              a reader without a mouse can scroll it with the arrow keys (axe, scrollable-region-focusable). */}
-          <ol
-            ref={strip}
-            className={styles.strip}
-            tabIndex={0}
-            aria-label={`The slides, ${post.images.length} of them, scroll sideways`}
-            data-testid="blog-slides-strip"
-          >
-            {post.images.map((image, index) => (
-              <li key={image.position} data-position={image.position} className={styles.slide}>
-                <button
-                  type="button"
-                  className={styles.thumb}
-                  onClick={() => openSlides(image.position)}
-                  aria-label={`Open slide ${index + 1} of ${post.images.length}: ${image.alt_text}`}
-                >
-                  <img
-                    src={image.thumb_url}
-                    srcSet={thumbSrcSet(image.thumb_url) || undefined}
-                    sizes={THUMB_SIZES}
-                    alt=""
-                    width={THUMB_WIDTH}
-                    height={Math.round((THUMB_WIDTH * image.height) / Math.max(image.width, 1))}
-                    loading={index === 0 ? 'eager' : 'lazy'}
-                    fetchPriority={index === 0 ? 'high' : 'auto'}
-                    decoding="async"
-                  />
-                  <span className={styles.number} aria-hidden="true">
-                    {index + 1}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+          )}
+        </div>
+        {post.images.length > 0 && (
+          <PostSlides images={post.images} beside={beside} onOpen={openSlides} onSeen={seen} />
+        )}
+      </div>
 
       {/* A small count reads as nobody came, so each is drawn from READS_SHOWN_FROM up, and the row only with one. */}
       {(post.reads >= READS_SHOWN_FROM || post.reads7d >= READS_SHOWN_FROM) && (

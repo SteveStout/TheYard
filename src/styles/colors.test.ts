@@ -42,12 +42,13 @@ describe('the tone words on the Admin tab', () => {
 // actually uses, so a palette change that fails AA fails the build instead of
 // shipping (ADR-016).
 describe('the site palette (ADR-016)', () => {
-  it('body, muted and heading text clear AA on white and on the page ground', () => {
+  it('body, muted, heading and reading text clear AA on white and on the page ground', () => {
     // The ground's darkest stop too, since the ribbons (ADR: The glass look, the addendum on the ribbon ground).
     for (const ground of ['color-surface', 'color-bg', 'color-ground-left']) {
       expect(contrast(token('color-text'), token(ground))).toBeGreaterThanOrEqual(4.5);
       expect(contrast(token('color-text-muted'), token(ground))).toBeGreaterThanOrEqual(4.5);
       expect(contrast(token('color-heading'), token(ground))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token('color-text-read'), token(ground))).toBeGreaterThanOrEqual(4.5);
     }
   });
 
