@@ -1,8 +1,8 @@
 /**
  * Does:      Styles the In progress tag: the live dot with the vehicle page's pulse, stilled for a reader who asked for
  *            less motion; on the dark strip in the live green made for it, kept hidden but in place while nothing is at
- *            work; in a rail row as a small green pill at the row's end, as NEW POST is gold; and on a collapsed rail
- *            as a dot on the icon's corner that takes no room.
+ *            work from 390 wide and taking no room narrower; in a rail row as a small green pill at the row's end, as
+ *            NEW POST is gold; and on a collapsed rail as a dot on the icon's corner that takes no room.
  * Does not:  Lay out the strip or the row (FactoryStrip.module.css and SideNav.module.css do).
  * Used by:   FactoryBusy.tsx.
  */
@@ -60,6 +60,13 @@
   top: -14px;
   left: -5px;
   box-shadow: 0 0 0 2px var(--color-sheet-bg);
+}
+
+/* The home strip's slot is its container: under 358 px wide is a phone under 390. */
+@container (max-width: 357.98px) {
+  .strip[data-on='false'] {
+    display: none;
+  }
 }
 
 @keyframes pulse {

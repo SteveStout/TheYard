@@ -1,12 +1,14 @@
 /**
  * Does:      Lays out the home page's factory strip on the dark live panel: one line with the words and the gold link
  *            at its end, the row's full width under the four moves from 640 and the first thing in it on a phone,
- *            where the words after the first line wait.
+ *            where the words after the first line wait; under 390 wide (a slot under 358, read by a container
+ *            query), while the In progress tag shows, the gold link keeps only its arrow so the strip stays one line.
  * Does not:  Paint the dark panel (sales.css's .op-live-panel does).
  * Used by:   FactoryStrip.tsx.
  */
 .slot {
   grid-column: 1 / -1;
+  container-type: inline-size;
 }
 
 .strip {
@@ -50,6 +52,13 @@
   }
 
   .long {
+    display: none;
+  }
+}
+
+/* The slot is the screen less 32 px of page edges: 358 px wide is a 390 px phone. */
+@container (max-width: 357.98px) {
+  .go[data-busy='true'] .goWords {
     display: none;
   }
 }
