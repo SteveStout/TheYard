@@ -223,6 +223,28 @@ public sealed class RemoteWordsTests
     }
 
     [Fact]
+    public async Task An_address_that_needs_its_query_is_never_read_as_another_posting_on_its_path()
+    {
+        const string Adp = "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=c1&jobId=111";
+        const string Careers = "https://example.com/careers/?gh_jid=222";
+        const string Embed = "https://job-boards.greenhouse.io/embed/job_app?for=acme&token=333";
+        var share = new MemoryShare().Put(RoleArrangement.CandidatesFile(Today), "Source\tUrl\tRemote\n"
+            + "x\thttps://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=c2&jobId=999\tremote\n"
+            + "x\thttps://example.com/careers/?gh_jid=888\tremote\n"
+            + "x\t" + Embed + "\tremote\n");
+        var texts = new FitLineTests.Texts(new Dictionary<string, string>(), new Dictionary<string, string> { [Careers] = "Hybrid" });
+        var leads = new[] { Adp, Careers, Embed }.Select(u => Lead("A-v6", null, b => b.PostingUrl = u)).ToList();
+
+        var read = await RoleArrangement.ReadAsync(share, texts, leads, Today, CancellationToken.None);
+
+        Assert.Equal([RoleRead.Unknown, new RoleRead(false, "posting field: Hybrid"), new RoleRead(true, "candidates Remote cell (nightly/jobs-candidates-2026-10-24.tsv)")], read.Select(l => l.Arrangement));
+        Assert.Equal([Adp, Careers], texts.StancesAsked);
+        Assert.False(RoleArrangement.ByPath(Adp));
+        Assert.True(RoleArrangement.ByPath(Embed));
+        Assert.True(RoleArrangement.ByPath(Url));
+    }
+
+    [Fact]
     public async Task A_lead_handed_in_with_a_read_keeps_it()
     {
         var read = await RoleArrangement.ReadAsync(Share(candidates: "not remote: Austin, TX"), null, [Lead("A-v6", Remote)], Today, CancellationToken.None);
