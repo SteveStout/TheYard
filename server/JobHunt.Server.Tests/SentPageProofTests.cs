@@ -115,4 +115,21 @@ public sealed class SentPageProofTests
         var (_, _, sent) = await RunAsync(Page, dry: true);
         Assert.Equal(0, sent.Reads);
     }
+
+    /// <summary>
+    /// The page shows its newest 10 cards and loads the rest only as it scrolls; it has no Load more button. Every read
+    /// from 12/20 to 12/31 tried to scroll, was refused (`computer` was not on its list), and returned 10 cards, so a
+    /// morning of 13 sends never reached its first three, the paired touches the lane works first, and they stood UNVERIFIED.
+    /// </summary>
+    [Fact]
+    public void The_sent_page_read_may_scroll_past_the_first_ten_cards_and_still_fill_nothing()
+    {
+        IReadOnlyList<string> arguments = ClaudeArguments.SentPage(new LaneConfig(), "/mnt/j");
+        IEnumerable<string> allowed = arguments.Take(arguments.ToList().IndexOf("--disallowedTools"));
+
+        Assert.Contains("mcp__claude-in-chrome__computer", allowed);
+        Assert.DoesNotContain("mcp__claude-in-chrome__form_input", allowed);
+        Assert.Contains("scroll down to load more cards", arguments[1], StringComparison.Ordinal);
+        Assert.Contains("type nothing and send nothing", arguments[1], StringComparison.Ordinal);
+    }
 }

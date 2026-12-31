@@ -44,10 +44,9 @@ public static partial class OutreachArms
         Match mark = Mark().Match(application[6]);
         int? score = mark.Success && int.TryParse(mark.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : null;
         int? tier = mark.Success ? int.Parse(mark.Groups[2].Value, CultureInfo.InvariantCulture) : null;
-        Match posting = Posting().Match(application[6]);
-        string key = posting.Success ? $"{posting.Groups[1].Value}/{posting.Groups[2].Value}" : application[2].Trim();
+        string key = PostingKey(application[6]) ?? application[2].Trim();
         var touches = rows.Where(row => row.Length >= 7 && Paired().Match(row[6]) is { Success: true } paired
-                && string.Equals(paired.Groups[1].Value, key, StringComparison.OrdinalIgnoreCase) && Verified(row[6]))
+                && string.Equals(Folded(paired.Groups[1].Value), key, StringComparison.OrdinalIgnoreCase) && Verified(row[6]))
             .Select(row => (Day: Day(row[4]), Row: row))
             .Where(touch => touch.Day is not null)
             .Select(touch => new Touch(touch.Day!.Value, At(touch.Day.Value, touch.Row[6]), Count(touch.Row[0])))
@@ -144,8 +143,30 @@ public static partial class OutreachArms
     [GeneratedRegex(@"\| PAIRED:(\S+)")]
     private static partial Regex Paired();
 
-    [GeneratedRegex(@"(?:https?://)?((?:job-boards|boards)\.greenhouse\.io|jobs\.ashbyhq\.com|jobs\.lever\.co)/([\w.-]+/(?:jobs/)?[\w-]+)", RegexOptions.IgnoreCase)]
+    /// <summary>
+    /// The posting a row's Notes name, as the PAIRED mark writes it: a Greenhouse embed form
+    /// (embed/job_app?for=&lt;board&gt;&amp;token=&lt;job&gt;) is &lt;board&gt;/jobs/&lt;job&gt;, and boards.greenhouse.io is
+    /// job-boards.greenhouse.io, the one posting on either host (server Pairing.SamePosting). Null when none is named.
+    /// </summary>
+    private static string? PostingKey(string notes)
+    {
+        Match embed = Embed().Match(notes);
+        if (embed.Success)
+        {
+            return $"job-boards.greenhouse.io/{embed.Groups[1].Value}/jobs/{embed.Groups[2].Value}";
+        }
+        Match posting = Posting().Match(notes);
+        return posting.Success ? Folded($"{posting.Groups[1].Value}/{posting.Groups[2].Value}") : null;
+    }
+
+    private static string Folded(string posting) =>
+        posting.StartsWith("boards.greenhouse.io/", StringComparison.OrdinalIgnoreCase) ? "job-" + posting : posting;
+
+    [GeneratedRegex(@"(?:https?://)?((?:job-boards|boards)\.greenhouse\.io|jobs\.ashbyhq\.com|jobs\.lever\.co)/(?!embed/)([\w.-]+/(?:jobs/)?[\w-]+)", RegexOptions.IgnoreCase)]
     private static partial Regex Posting();
+
+    [GeneratedRegex(@"(?:job-boards|boards)\.greenhouse\.io/embed/job_app(?:/confirmation)?\?(?=\S*?\bfor=([\w-]+))(?=\S*?\btoken=(\d+))", RegexOptions.IgnoreCase)]
+    private static partial Regex Embed();
 
     [GeneratedRegex(@"^\s*(?:CAMPAIGN )?EMAIL SENT\b", RegexOptions.IgnoreCase)]
     private static partial Regex EmailSentOpening();
