@@ -59,24 +59,7 @@ public static class FreshPostings
     /// address: the second reading a READY row's arrangement gets (PostingArrangement). An empty cell gives no entry.
     /// </summary>
     /// <param name="tsv">The candidates file's text.</param>
-    public static IReadOnlyDictionary<string, int> Arrangements(string tsv)
-    {
-        var groups = new Dictionary<string, int>(StringComparer.Ordinal);
-        string[] lines = tsv.Replace("\r", string.Empty).Split('\n');
-        if (Columns(lines) is not ({ } header, { } column) || !column.TryGetValue("Url", out int url) || !column.TryGetValue("Remote", out int remote))
-        {
-            return groups;
-        }
-        for (int i = header + 1; i < lines.Length && !lines[i].StartsWith('#'); i++)
-        {
-            string[] cells = lines[i].Split('\t');
-            if (cells.Length > Math.Max(url, remote) && cells[url].Trim().Length > 0 && cells[remote].Trim().Length > 0)
-            {
-                groups.TryAdd(ApplySkips.Key(cells[url]), WorkArrangement.Group(cells[remote].Trim()));
-            }
-        }
-        return groups;
-    }
+    public static IReadOnlyDictionary<string, int> Arrangements(string tsv) => ArrangementRead.Candidates(tsv);
 
     private static (int? Header, Dictionary<string, int>? Column) Columns(string[] lines)
     {

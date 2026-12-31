@@ -368,9 +368,18 @@ public sealed class FitLineTests
     }
 
     /// <summary>The posting texts by URL, as SqlPostingTexts answers them.</summary>
-    internal sealed class Texts(IReadOnlyDictionary<string, string> texts) : IPostingTexts
+    internal sealed class Texts(IReadOnlyDictionary<string, string> texts, IReadOnlyDictionary<string, string>? stances = null) : IPostingTexts
     {
+        /// <summary>Every link asked for a stance, in order.</summary>
+        public List<string> StancesAsked { get; } = [];
+
         public Task<IReadOnlyDictionary<string, string>> TextsAsync(IReadOnlyCollection<string> urls, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<string, string>>(texts.Where(t => urls.Contains(t.Key)).ToDictionary(t => t.Key, t => t.Value));
+
+        public Task<IReadOnlyDictionary<string, string>> StancesAsync(IReadOnlyCollection<string> urls, CancellationToken ct)
+        {
+            StancesAsked.AddRange(urls);
+            return Task.FromResult<IReadOnlyDictionary<string, string>>((stances ?? new Dictionary<string, string>()).Where(t => urls.Contains(t.Key)).ToDictionary(t => t.Key, t => t.Value));
+        }
     }
 }

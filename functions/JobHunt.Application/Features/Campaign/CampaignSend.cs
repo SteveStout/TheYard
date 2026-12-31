@@ -92,7 +92,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         int already = logged.Count(e => e.CentralDay == today && !(cold && e.Touch == 2));
         int? dayOfOn = shadow ? null : (await log.OnDaysAsync(ct)).Count(day => day < today) + 1;
         int left = CampaignRules.Left(already, dayOfOn);
-        var open = await leads.OpenAsync(ct);
+        var open = await RoleArrangement.ReadAsync(store, Postings, await leads.OpenAsync(ct), today, ct);
         var ledger = new List<string>();
         if (left == 0 && !cold)
         {

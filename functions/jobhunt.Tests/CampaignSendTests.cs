@@ -837,6 +837,8 @@ internal sealed class LeadRecordBuilder
     public string? AskFor1 { get; set; }
     public string? AskFor2 { get; set; }
     public string? ProofKey { get; set; }
+    // Every older test pins the remote wording ("Remote {RoleTitle}"), so its role reads remote; RemoteWordsTests sets its own read, null included.
+    public RoleRead? Arrangement { get; set; } = RemoteWordsTests.Remote;
 
     public LeadRecord Build() => new()
     {
@@ -867,5 +869,6 @@ internal sealed class LeadRecordBuilder
         AskFor1 = AskFor1,
         AskFor2 = AskFor2,
         ProofKey = ProofKey,
+        Arrangement = Arrangement,
     };
 }

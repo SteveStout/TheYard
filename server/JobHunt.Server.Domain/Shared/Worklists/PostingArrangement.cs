@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace JobHunt.Server.Domain.Shared.Worklists;
 
 /// <summary>
@@ -11,27 +9,20 @@ namespace JobHunt.Server.Domain.Shared.Worklists;
 /// decided, the RULE 76 note ("remote ask in the first human reply") read as remote on onsite rows (ADR-125, the
 /// addendum on the apply order).
 /// </summary>
-public static partial class PostingArrangement
+public static class PostingArrangement
 {
     /// <summary>The token's words, as the jobs lane writes them.</summary>
-    public const string RemoteToken = "ARR:remote";
+    public const string RemoteToken = ArrangementRead.RemoteToken;
 
     /// <summary>The St. Louis-area hybrid token.</summary>
-    public const string StLouisToken = "ARR:stl";
+    public const string StLouisToken = ArrangementRead.StLouisToken;
 
     /// <summary>Every other US hybrid or onsite role.</summary>
-    public const string OtherToken = "ARR:other";
+    public const string OtherToken = ArrangementRead.OtherToken;
 
     /// <summary>The group the Notes' ARR: token names, or null when they carry none.</summary>
     /// <param name="notes">A READY row's Notes.</param>
-    public static int? Token(string notes) => TokenWord().Match(notes) is { Success: true } m
-        ? m.Groups["v"].Value.ToLowerInvariant() switch
-        {
-            "remote" => WorkArrangement.Remote,
-            "stl" => WorkArrangement.StLouis,
-            _ => WorkArrangement.Other,
-        }
-        : null;
+    public static int? Token(string notes) => ArrangementRead.Token(notes);
 
     /// <summary>The posting with its arrangement decided and its Remote flag set from it (true only for the first group).</summary>
     /// <param name="posting">The posting as its reader left it.</param>
@@ -43,7 +34,4 @@ public static partial class PostingArrangement
             ?? ApplyBoards.NotesArrangement(posting.Notes);
         return group is null ? posting with { Remote = null } : posting with { Arrangement = group, Remote = group == WorkArrangement.Remote };
     }
-
-    [GeneratedRegex(@"\bARR:(?<v>remote|stl|other)\b", RegexOptions.IgnoreCase)]
-    private static partial Regex TokenWord();
 }

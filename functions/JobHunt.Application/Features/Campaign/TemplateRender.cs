@@ -86,14 +86,31 @@ public sealed record CampaignTemplate(string Id, string Version, string Text)
         if (lead.Track == 'A' && PostedFeed.IsPosted(lead.CreatedBy))
         {
             bool leader = PostedFeed.IsLeader(lead.CreatedBy);
-            return lead.AppliedAt is null
+            return Arranged(lead, lead.AppliedAt is null
                 ? All.Single(t => t.Id == PostedId && t.Version == PostedVersion(leader))
-                : All.Single(t => t.Id == "A" && t.Version == (leader ? LeaderVersion : CurrentFor('A')));
+                : All.Single(t => t.Id == "A" && t.Version == (leader ? LeaderVersion : CurrentFor('A'))));
         }
-        return lead.Track == 'A' && TrackAFeed.IsLeadersRun(lead.CreatedBy) ? All.Single(t => t.Id == "A" && t.Version == LeaderVersion)
+        return lead.Track == 'A' && TrackAFeed.IsLeadersRun(lead.CreatedBy) ? Arranged(lead, All.Single(t => t.Id == "A" && t.Version == LeaderVersion))
             : lead.Track != 'A' && AuditSplit.IsAudit(lead.Company.Key) ? Audit
-            : For(lead.Track);
+            : Arranged(lead, For(lead.Track));
     }
+
+    /// <summary>
+    /// Each role template that puts "Remote" before the title, and its sibling for a role no reading calls fully remote
+    /// (ADR-118, the addendum "Remote only for a remote role"; RULE 76 amendment B): the same words with "Remote " gone
+    /// from the subject and the first line, and Steve's line "I am targeting fully remote roles." on its own paragraph
+    /// directly above the one ask.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> NotRemote = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["A-v6"] = "v8", ["A-v7"] = "v9", ["P-v5"] = "v7", ["P-v6"] = "v8",
+    };
+
+    /// <summary>The template as chosen for a remote role, or its not-remote sibling when the lead's role does not read fully remote (unknown is not remote).</summary>
+    private static CampaignTemplate Arranged(LeadRecord lead, CampaignTemplate template) =>
+        lead.Arrangement?.Remote != true && NotRemote.TryGetValue(template.Id + "-" + template.Version, out string? version)
+            ? All.Single(t => t.Id == template.Id && t.Version == version)
+            : template;
 
     private static List<CampaignTemplate> Load()
     {

@@ -228,6 +228,9 @@ public sealed record LeadRecord
     /// <summary>The posting the lead was named for, whose stored text the fit line's phrases are read against.</summary>
     public string? PostingUrl { get; init; }
 
+    /// <summary>The role's arrangement as the send read it this pass (RoleArrangement), never stored; null reads as unknown, not remote.</summary>
+    public RoleRead? Arrangement { get; init; }
+
     /// <summary>The first phrase the posting asks for, as the lead run read it.</summary>
     public string? AskFor1 { get; init; }
 

@@ -108,6 +108,23 @@ public sealed class DaySevenTests
         Assert.Equal("Re: Remote Staff Software Engineer at Acme Dental", email.Subject);
     }
 
+    [Theory]
+    [InlineData("A", "v8")]
+    [InlineData("A", "v9")]
+    [InlineData("P", "v7")]
+    [InlineData("P", "v8")]
+    public void A_first_email_with_no_Remote_word_still_gets_its_day_7_follow_up(string template, string version)
+    {
+        var lead = Lead();
+        var first = First(lead, template, version) with { Subject = $"{lead.RoleTitle} at {lead.CompanyName}" };
+
+        var (verdict, email, _) = Check(lead, [first]);
+
+        Assert.True(verdict.Allowed, verdict.Reason);
+        Assert.Equal("Pat, following up on the Staff Software Engineer role. Have you already filled it?\n\nSteve\n", email!.Text);
+        Assert.Equal("Re: Staff Software Engineer at Acme Dental", email.Subject);
+    }
+
     [Fact]
     public void The_day_before_it_is_held_not_due()
     {
