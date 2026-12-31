@@ -37,6 +37,32 @@ public sealed class OutreachArmsTests
         Assert.Equal((OutreachArms.Only, null, null, false), (tag.OutreachArm, tag.PairedAt, tag.PairedTrackerCount, tag.PairedLate));
     }
 
+    /// <summary>
+    /// The apply lane can send a Greenhouse posting through its embed form, and the application row then names
+    /// embed/job_app?for=&lt;board&gt;&amp;token=&lt;job&gt; while the paired invite's mark names &lt;board&gt;/jobs/&lt;job&gt;,
+    /// the one posting; Greenhouse serves a posting on boards.greenhouse.io and job-boards.greenhouse.io alike.
+    /// </summary>
+    [Theory]
+    [InlineData("https://job-boards.greenhouse.io/embed/job_app?for=exampleco&token=8000000003. Confirmation URL https://job-boards.greenhouse.io/embed/job_app/confirmation?for=exampleco.", "job-boards.greenhouse.io/exampleco/jobs/8000000003")]
+    [InlineData("https://boards.greenhouse.io/exampleco/jobs/8000000003.", "job-boards.greenhouse.io/exampleco/jobs/8000000003")]
+    [InlineData("https://job-boards.greenhouse.io/exampleco/jobs/8000000003.", "boards.greenhouse.io/exampleco/jobs/8000000003")]
+    public void A_paired_touch_on_the_same_greenhouse_posting_under_another_address_is_applied_plus_manager(string page, string posting)
+    {
+        string[] application = ["5000", "NA", "Example Co", "Greenhouse", "12/31/2026", "", $"APPLICATION SUBMITTED by Claude (server6am) 06:14 Central. Verified. Page {page} | MATCH:9 T1"];
+        OutreachTag tag = OutreachArms.Derive(application, [application, Touch("12/31/2026", "Verified on the sent page (the lane's card read and Pending)", posting: posting)]);
+
+        Assert.Equal((OutreachArms.Plus, 4170), (tag.OutreachArm, tag.PairedTrackerCount));
+    }
+
+    [Fact]
+    public void An_embed_form_for_another_job_on_the_board_stays_applied_only()
+    {
+        string[] application = ["5000", "NA", "Example Co", "Greenhouse", "12/31/2026", "", "APPLICATION SUBMITTED by Claude (server6am) 06:14 Central. Verified. Page https://job-boards.greenhouse.io/embed/job_app?for=exampleco&token=8000000004. | MATCH:9 T1"];
+        OutreachTag tag = OutreachArms.Derive(application, [application, Touch("12/31/2026", "Verified on the sent page", posting: "job-boards.greenhouse.io/exampleco/jobs/8000000003")]);
+
+        Assert.Equal(OutreachArms.Only, tag.OutreachArm);
+    }
+
     [Fact]
     public void A_later_day_touch_is_late_and_stays_applied_only()
     {

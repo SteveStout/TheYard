@@ -36,6 +36,8 @@ public static class ClaudeArguments
 
     private static readonly string[] Acting = ["computer", "form_input"];
 
+    private static readonly string[] Scrolling = [.. Reading, "computer"];
+
     private static readonly string[] FeedReads =
     [
         "PRIORITY-BOARD.md", "Job_Hunt_Tracker.csv", "inbox/tracker-inbox/**", "staging/apply-*/OUTREACH-DRAFTS.md", "MANAGER-DIRECT-LANE.md",
@@ -109,19 +111,16 @@ public static class ClaudeArguments
             $"Read({Rooted(share)}/nightly/{RunSlot.Doc(Lane.Invites)})",
             $"Read({Rooted(share)}/systemRules.md)",
         };
-        arguments.AddRange(Reading.Select(tool => Chrome + tool));
-        if (!dry)
-        {
-            arguments.Add(Chrome + "computer");
-        }
+        arguments.AddRange((dry ? Reading : Scrolling).Select(tool => Chrome + tool));
         arguments.Add("--disallowedTools");
         arguments.AddRange(Refused);
         return arguments;
     }
 
     /// <summary>
-    /// The argument list for the sent-page read after a live invites run: the cards on LinkedIn's sent-invitations page,
-    /// one row each, read only, so a claimed invite is proven by its person's name on a Pending card.
+    /// The argument list for the sent-page read after a live invites run (SentPageCheck): the cards on LinkedIn's sent-invitations
+    /// page, one row each, read only, so a claimed invite is proven by its person's name on a Pending card. The page loads past
+    /// its newest 10 cards only as it scrolls, so the read gets `computer`, as the recount does, and no form tool.
     /// </summary>
     /// <param name="config">The invites lane's settings.</param>
     /// <param name="share">The share's real path.</param>
@@ -129,7 +128,7 @@ public static class ClaudeArguments
     {
         var arguments = new List<string>
         {
-            "-p", $"Read {share}/systemRules.md, then open https://www.linkedin.com/mynetwork/invitation-manager/sent/ in the local Linux Chrome and read its cards top to bottom, stopping at the first card older than 1 week. Click nothing but the page's Load more, at most 3 times; type nothing and send nothing. Return one row per card: row numbered from 1, outcome \"skipped\", reason the card's age as shown, person the card's name exactly as shown, title its headline, profile_url its profile link, and evidence with pending true when the card shows Withdraw and every other evidence field null. live_invite_count is the number of cards. A sign-in page, a checkpoint, a CAPTCHA or a restriction is that stop_condition with nothing clicked; a page that stops answering is browser_down. JOBHUNT={share}.",
+            "-p", $"Read {share}/systemRules.md, then open https://www.linkedin.com/mynetwork/invitation-manager/sent/ in the local Linux Chrome and read its cards top to bottom, stopping at the first card older than 1 week. The page shows 10 cards at first: scroll down to load more cards until one older than 1 week shows or no more load. Click nothing but the page's Load more, at most 3 times; type nothing and send nothing. Return one row per card: row numbered from 1, outcome \"skipped\", reason the card's age as shown, person the card's name exactly as shown, title its headline, profile_url its profile link, and evidence with pending true when the card shows Withdraw and every other evidence field null. live_invite_count is the number of cards. A sign-in page, a checkpoint, a CAPTCHA or a restriction is that stop_condition with nothing clicked; a page that stops answering is browser_down. JOBHUNT={share}.",
             "--model", config.Model,
             "--effort", config.Effort,
             "--max-turns", RecountTurns,
@@ -142,7 +141,7 @@ public static class ClaudeArguments
             "--allowedTools",
             $"Read({Rooted(share)}/systemRules.md)",
         };
-        arguments.AddRange(Reading.Select(tool => Chrome + tool));
+        arguments.AddRange(Scrolling.Select(tool => Chrome + tool));
         arguments.Add("--disallowedTools");
         arguments.AddRange(Refused);
         return arguments;
