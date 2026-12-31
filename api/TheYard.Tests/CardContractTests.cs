@@ -114,7 +114,8 @@ public sealed class CardContractTests(WebApplicationFactory<Program> factory) : 
         // A temperature dial (the box's) names its rule and its source at every tone; lit, its evidence is its action and its line.
         Assert.All(view.TempDials, dial => Assert.True(CardEvidence.Rule(key, dial.Name) is not null && dial.Source is not null, dial.Name));
         Assert.All(view.TempDials.Where(dial => Lit(dial.Tone)), dial => Assert.True(dial.Evidence?.StartsWith("Needs ", StringComparison.Ordinal) == true && dial.Evidence.Contains("(the line: ", StringComparison.Ordinal), dial.Name));
-        Assert.All(view.Dials.Where(dial => Lit(dial.Tone)), dial => Assert.True(dial.Absolute.Contains("Needs ", StringComparison.Ordinal) || dial.Evidence?.StartsWith("Needs ", StringComparison.Ordinal) == true, dial.Name));
+        // A dial that says its own sentence keeps it in front, and the rule's action follows it (ADR-102, the addendum on a dial's own words).
+        Assert.All(view.Dials.Where(dial => Lit(dial.Tone)), dial => Assert.True(dial.Absolute.Contains("Needs ", StringComparison.Ordinal) || dial.Evidence?.Contains("Needs ", StringComparison.Ordinal) == true, dial.Name));
         Assert.All(view.Rows.Where(row => Lit(row.Tone)), row => Assert.Contains(row.Detail, line => line.Text.StartsWith("Needs ", StringComparison.Ordinal)));
         Assert.All(view.Readout.Lines.Where(line => Lit(line.Tone)), line => Assert.Contains("Needs ", line.Value, StringComparison.Ordinal));
     }
@@ -132,7 +133,46 @@ public sealed class CardContractTests(WebApplicationFactory<Program> factory) : 
         var view = CardEvidence.Attach(complete, key);
 
         Assert.Equal(complete.Dials.Select(dial => dial.Absolute), view.Dials.Select(dial => dial.Absolute));
-        Assert.All(view.Dials.Where(dial => dial.Evidence is not null), dial => Assert.Contains("(the line: ", dial.Evidence, StringComparison.Ordinal));
+        // A lit dial with a rule carries the rule's line, after its own sentence when it has one; an unlit dial may say its own sentence.
+        Assert.All(view.Dials.Where(dial => dial.Tone is "warning" or "alarm" && CardEvidence.Rule(key, dial.Name) is not null && !dial.Absolute.Contains("Needs ", StringComparison.Ordinal)),
+            dial => Assert.Contains("(the line: ", dial.Evidence, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The line inside a ring is at most 22 characters in every state, nothing read, quiet and loud (ADR-102, the addendum on
+    /// a dial's own words): longer, the arc strikes it at 390; the rest of what a dial says is its evidence under the ring.
+    /// A figure counts as six characters at most ("44,294"), because the loud fixture's ten million a minute is no reading a
+    /// card meets. The Cosmos DB card is left to its own lane's change.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Keys))]
+    public void The_line_inside_every_ring_is_22_characters_at_most_read_or_not(string key)
+    {
+        if (key == "cosmosdb")
+        {
+            return;
+        }
+        var card = Card(key);
+        var views = new[] { Quiet(card, 0), Quiet(card, 15), Loud(card) }
+            .Select(inputs => CardEvidence.Attach(CardFrame.Complete(card.View(inputs) with { ReadAgeSeconds = 30 }, card.SpecSource, card.Hourly), key));
+        static int Width(string line) => System.Text.RegularExpressions.Regex.Replace(line, @"\d[\d,.]{6,}", "000000").Length;
+
+        Assert.All(views.SelectMany(view => view.Dials.Concat(view.TempDials)), dial => Assert.True(Width(dial.Absolute) <= 22, $"{key}: {dial.Name} prints \"{dial.Absolute}\" in its ring"));
+    }
+
+    /// <summary>
+    /// No dial types a line past the ring's end to mean "never" (ADR-102, the addendum on a dial's own words): a dial with no
+    /// line sends none, and one in degrees is read on its own scale, not a percent.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Keys))]
+    public void No_dial_draws_a_line_past_the_end_of_its_ring(string key)
+    {
+        var card = Card(key);
+        var views = new[] { Quiet(card, 0), Quiet(card, 15), Loud(card) }.Select(inputs => CardFrame.Complete(card.View(inputs) with { ReadAgeSeconds = 30 }, card.SpecSource, card.Hourly));
+
+        Assert.All(views.SelectMany(view => view.Dials).Where(dial => dial.Unit is null), dial =>
+            Assert.True(dial.Amber is null or <= 100 && dial.Red is null or <= 100, $"{key}: {dial.Name} draws amber {dial.Amber} and red {dial.Red}"));
     }
 
     /// <summary>Every part a rule names is a dial, a row or a readout line its card draws, so a renamed part is red here and not a rule that silently stops applying.</summary>

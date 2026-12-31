@@ -1,5 +1,5 @@
 // The nightly picker's card (ADR-125, the addendum on the picker's card): the 2 o'clock hour's pick and the 1 AM board
-// scan before it. The dials are the night's leads that passed the gates and the boards that did not answer; the rows say
+// scan before it. The dials are the count of leads that passed the gates, of everything judged, and the boards that did not answer; the rows say
 // whether each ran, what the picker read and why postings were blocked, and what it cost. Counts only: never a company,
 // a title or a lead.
 using System.Globalization;
@@ -12,9 +12,6 @@ public static class PickerCard
 {
     /// <summary>How long after a night's run the next one is overdue: a day and the hour it may run late in.</summary>
     public static readonly TimeSpan Due = TimeSpan.FromHours(25);
-
-    /// <summary>The leads dial: a share that passed is news, not a fault, so it never goes amber.</summary>
-    public static readonly (double Amber, double Red) PassedLevels = (1000, 1001);
 
     private static readonly IReadOnlyDictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -39,9 +36,10 @@ public static class PickerCard
         double? silent = boards is > 0 && answered is { } a ? PrintedNumber.Round(100 * (boards.Value - a) / boards.Value, 1) : null;
         var dials = new[]
         {
-            new CloudDial("Leads that passed the gates", ResourceView.Share(passed, leads), ResourceView.Number(passed), leads is null ? "not read" : $"of {ResourceView.Number(leads)} alert leads, the newest night", PassedLevels.Amber, PassedLevels.Red, null, null, passed is null ? "info" : "good"),
-            new CloudDial("Boards that did not answer", silent, silent is null ? "not read" : $"{ResourceView.Number(boards - answered)}", boards is null ? "not read" : $"of {ResourceView.Number(boards)} boards, the newest scan", CloudThresholds.PickerSilentBoards.Amber, CloudThresholds.PickerSilentBoards.Red, null, null,
-                silent is null ? "info" : silent >= CloudThresholds.PickerSilentBoards.Red ? "alarm" : silent >= CloudThresholds.PickerSilentBoards.Amber ? "warning" : "good"),
+            // A count, not a share: 91 passed is of everything judged, and a ring that small says nothing.
+            new CloudDial("Leads that passed the gates", null, ResourceView.Number(passed), passed is null ? "not read yet" : "passed the gates", null, null, null, null, passed is null ? "info" : "good", Judged(inputs)),
+            new CloudDial("Boards that did not answer", silent, silent is null ? "not read" : $"{ResourceView.Number(boards - answered)}", boards is null ? "not read" : $"of {ResourceView.Number(boards)} boards", CloudThresholds.PickerSilentBoards.Amber, CloudThresholds.PickerSilentBoards.Red, null, null,
+                silent is null ? "info" : silent >= CloudThresholds.PickerSilentBoards.Red ? "alarm" : silent >= CloudThresholds.PickerSilentBoards.Amber ? "warning" : "good", boards is null ? null : "On the newest 1 AM scan."),
         };
         var rows = new List<CloudRow> { Run(inputs, "pick", "Did the 2 AM pick run?", "pick"), Supply(inputs), Run(inputs, "scan", "Did the 1 AM board scan run?", "board scan"), CostRow(inputs) };
         var readout = new CloudReadout(
@@ -65,11 +63,45 @@ public static class PickerCard
             "Azure Functions, the 1 AM board scan and the 2 o'clock pick, once a night",
             null,
             dials,
-            [ResourceView.Spark(inputs, "passed", "Passed, the kept hours", leads), ResourceView.Spark(inputs, "answered", "Boards answered, the kept hours", boards)],
+            [ResourceView.CountSpark(inputs, "passed", "Passed, the kept hours"), ResourceView.Spark(inputs, "answered", "Boards answered, the kept hours", boards)],
             ResourceView.Chart(inputs, "Leads and passed, each read", ("leads", "leads", null, true), ("passed", "passed", null, true), 0, "leads teal · passed gold · the newest night's counts, read an hour apart"),
             rows,
-            readout);
+            readout)
+        {
+            // The first dial is a count with no ring, so the rail keeps its figure.
+            RailFigures = passed is null ? [] : [ResourceView.Number(passed)],
+        };
         return CardFrame.Sourced(report, Sources);
+    }
+
+    /// <summary>
+    /// What the passed count is of, as a sentence: "Of 22,964 judged on the newest night: 22,952 postings from 331 boards
+    /// and 23 alert leads. 78 confirmed by the feeds." Judged is passed and failed; a part not read is left out, and with
+    /// nothing read the sentence says so.
+    /// </summary>
+    /// <param name="inputs">The kept minutes.</param>
+    public static string? Judged(ResourceCardInputs inputs)
+    {
+        double? Read(string reading) => ResourceView.Now(inputs, reading);
+        if (Read("passed") is not { } passed)
+        {
+            return "Not read: no picker line in the workspace yet.";
+        }
+        string N(double value) => value.ToString("N0", CultureInfo.InvariantCulture);
+        var parts = new List<string>();
+        if (Read("pick_postings") is { } postings)
+        {
+            parts.Add(Read("pick_boards") is { } from ? $"{N(postings)} postings from {N(from)} boards" : $"{N(postings)} postings");
+        }
+        if (Read("leads") is { } leads)
+        {
+            parts.Add($"{N(leads)} alert leads");
+        }
+        string what = parts.Count == 0 ? "" : $": {string.Join(" and ", parts)}";
+        string judged = Read("failed") is { } failed ? $"Of {N(passed + failed)} judged on the newest night{what}." : parts.Count == 0 ? "" : $"Judged on the newest night{what}.";
+        string confirmed = Read("confirmed") is { } c ? $"{N(c)} confirmed by the feeds." : "";
+        string sentence = $"{judged} {confirmed}".Trim();
+        return sentence.Length == 0 ? null : sentence;
     }
 
     /// <summary>Did a night's run happen: when, how long, what it said; red when it failed, amber past a day and an hour.</summary>
@@ -98,7 +130,10 @@ public static class PickerCard
             return new CloudRow("supply", "What did it read?", "not read yet", [new("the supply line", null)], "info");
         }
         string? blocked = facts.GetValueOrDefault("blocked");
-        string answer = $"{leads} alert leads, {facts.GetValueOrDefault("passed")} passed, {facts.GetValueOrDefault("confirmed")} confirmed by the feeds, {facts.GetValueOrDefault("failed")} failed";
+        string N(string key) => PickerSource.Number(facts.GetValueOrDefault(key)) is { } value ? value.ToString("N0", CultureInfo.InvariantCulture) : "?";
+        double? judged = PickerSource.Number(facts.GetValueOrDefault("passed")) + PickerSource.Number(facts.GetValueOrDefault("failed"));
+        string postings = facts.GetValueOrDefault("pick_postings") is { Length: > 0 } ? $"{N("pick_postings")} postings from {N("pick_boards")} boards and " : "";
+        string answer = $"{N("passed")} passed of {(judged is { } j ? j.ToString("N0", CultureInfo.InvariantCulture) : "?")} judged: {postings}{N("leads")} alert leads; {N("confirmed")} confirmed by the feeds; {N("failed")} failed";
         return string.IsNullOrEmpty(blocked)
             ? new CloudRow("supply", "What did it read?", answer, [new("the boards' own postings and the alert leads", null)], "good")
             : new CloudRow("supply", "What did it read?", answer, [new($"postings blocked: {blocked}, so the night rests on the alert leads alone; the postings tables are published by a laptop file (NIGHTJOBS-DONE handoff item 1)", null)], "warning");

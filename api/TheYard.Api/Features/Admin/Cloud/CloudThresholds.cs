@@ -43,7 +43,7 @@ public static class CloudThresholds
     /// <summary>Application Insights: what sampling dropped, amber at 50 per cent and red at 90.</summary>
     public static readonly (double Amber, double Red) InsightsDropped = (50, 90);
 
-    /// <summary>Communication Services: sends this hour of the free sender's 100, amber at 60 and red at 85.</summary>
+    /// <summary>Communication Services: sends this hour of the sender's hourly limit (10 for the Azure-managed sender, Microsoft's service limits), amber at 60 and red at 85.</summary>
     public static readonly (double Amber, double Red) MailSends = (60, 85);
 
     /// <summary>Communication Services: bounces of the delivery outcomes, amber at 5 per cent and red at 10, read on the window rather than held.</summary>

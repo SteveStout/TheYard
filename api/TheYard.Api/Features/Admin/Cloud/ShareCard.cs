@@ -65,9 +65,10 @@ public static class ShareCard
         string txTone = TransactionsTone(txShare, walking.Tone);
         var dials = new[]
         {
-            new CloudDial("Transactions, last 60 minutes", txShare, ResourceView.Number(thisHour), line is { } l ? $"of {l.ToString("N0", CultureInfo.InvariantCulture)}, the alert's line" : "the alert's line is not read",
-                CloudThresholds.ShareTransactions.Amber, CloudThresholds.ShareTransactions.Red, ResourceView.Share(p95, line), ResourceView.Share(hourly.Count == 0 ? null : hourly.Max(h => h.Value), line), txTone),
-            ResourceView.Dial(inputs, "used_gb", "Used of the quota", quotaGb, CloudThresholds.ShareQuota, v => v is { } g ? $"of {Words(quotaGb, "0")} GB · {PlanView.Percent(ResourceView.Share(g, quotaGb))}" : "not read", hourly: true)
+            new CloudDial("Transactions, last 60 minutes", txShare, ResourceView.Number(thisHour), line is { } l ? $"of {l.ToString("N0", CultureInfo.InvariantCulture)}" : "not read",
+                CloudThresholds.ShareTransactions.Amber, CloudThresholds.ShareTransactions.Red, ResourceView.Share(p95, line), ResourceView.Share(hourly.Count == 0 ? null : hourly.Max(h => h.Value), line), txTone,
+                ShareDialWords.Transactions(thisHour, line, ShareDialWords.ListingsNow(inputs), txTone)),
+            ResourceView.Dial(inputs, "used_gb", "Used of the quota", quotaGb, CloudThresholds.ShareQuota, v => v is { } g && quotaGb is not null ? $"of {Words(quotaGb, "0")} GB · {PlanView.Percent(ResourceView.Share(g, quotaGb))}" : quotaGb is null ? "quota not read" : "not read", hourly: true)
                 with { Big = usedGb is { } u ? $"{u.ToString("0.#", CultureInfo.InvariantCulture)} GB" : "not read" },
         };
         double perMinute = line is { } limit ? limit / 60 : 0;
@@ -160,7 +161,7 @@ public static class ShareCard
     public static CloudRow Walking(ResourceCardInputs inputs, double? alertLine, IReadOnlyDictionary<string, double> auth)
     {
         var listings = Series.Decode(ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("listings_hourly"));
-        double? now = ResourceView.HourSum(inputs, "listings") ?? (listings.Count > 0 ? listings[^1].Value : null);
+        double? now = ShareDialWords.ListingsNow(inputs);
         if (now is null)
         {
             return new CloudRow("walking", "Is anything walking it?", "not read yet", [new("listings this hour against the week's median busy hour", null)], "info");

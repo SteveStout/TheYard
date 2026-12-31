@@ -111,8 +111,9 @@ public sealed record CloudLink(string Text, string? Href);
 /// <param name="P95">The thirty-day 95th, in percent; null when not enough is kept.</param>
 /// <param name="Peak">The thirty-day peak, in percent; null when not enough is kept.</param>
 /// <param name="Tone">good, info, warning or alarm.</param>
-/// <param name="Evidence">On a dial at warning or alarm, its action and where its line comes from, drawn under the ring where it
-/// wraps; null on a dial that is not lit or has no rule. Never folded into <paramref name="Absolute"/>, which is one line in the ring.</param>
+/// <param name="Evidence">The dial's one sentence under the ring, where it wraps: what it reads against, or why it is not read;
+/// lit, its own sentence followed by its action and where its line comes from. Null on a dial with nothing to add. Never folded
+/// into <paramref name="Absolute"/>, which is one line in the ring of at most 22 characters.</param>
 public sealed record CloudDial(string Name, double? Percent, string Big, string Absolute, double? Amber, double? Red, double? P95, double? Peak, [property: Description("good, info, warning or alarm")] string Tone, string? Evidence = null)
 {
     /// <summary>A lead dial's key, which its page hooks are named for ("root", "media"); null on a card's two dials.</summary>
@@ -126,12 +127,22 @@ public sealed record CloudDial(string Name, double? Percent, string Big, string 
 
     /// <summary>The unit the reading, its lines and its peak are in when they are not percent: "°C" on a temperature dial; null means percent.</summary>
     public string? Unit { get; init; }
+
+    /// <summary>The amber line in the dial's own words, printed in place of "amber N %" ("cap 10", "amber 1 GB", "amber &lt;50 %"); the tick stays at <see cref="Amber"/>. Null means today's words.</summary>
+    public string? AmberText { get; init; }
+
+    /// <summary>The red line in the dial's own words, printed in place of "red N %" ("red 1.8 GB", "red 4x", "red &lt;20 %"); the tick stays at <see cref="Red"/>. Null means today's words.</summary>
+    public string? RedText { get; init; }
 }
 
 /// <summary>One sixty-minute sparkline.</summary>
 /// <param name="Name">Its label: "CPU, 60 min".</param>
-/// <param name="Values">The minutes' readings in percent, oldest first; null where nothing was read.</param>
-public sealed record CloudSpark(string Name, IReadOnlyList<double?> Values);
+/// <param name="Values">The minutes' readings in percent, oldest first, or in counts on a <see cref="Count"/> spark; null where nothing was read.</param>
+public sealed record CloudSpark(string Name, IReadOnlyList<double?> Values)
+{
+    /// <summary>True when the values are counts, not percents: the page prints the newest as a whole number and scales the line to the highest value.</summary>
+    public bool Count { get; init; }
+}
 
 /// <summary>The window's chart: two series in percent, the marks on it, and the line it is read against.</summary>
 /// <param name="Title">"CPU and memory, 30 days".</param>

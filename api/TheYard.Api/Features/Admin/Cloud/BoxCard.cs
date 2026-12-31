@@ -17,6 +17,9 @@ public static class BoxCard
     /// <summary>The card's title, and the rail row's name.</summary>
     public const string Title = "WickedAwsome";
 
+    /// <summary>A dial's sentence before the box's first snapshot.</summary>
+    private const string Unread = "Not read: " + BoxSource.Waiting + ".";
+
     /// <summary>The levels the processor's dial is held against: none it can reach, so its tone is never amber or red.</summary>
     private static readonly (double Amber, double Red) Unlit = (double.PositiveInfinity, double.PositiveInfinity);
 
@@ -53,11 +56,13 @@ public static class BoxCard
         IReadOnlyList<BoxDriveReading> drives = snapshot is null ? BoxDrives.Waiting(BoxSource.Waiting) : [BoxDrives.Root(snapshot, lowADay), BoxDrives.Media(snapshot)];
         // Each temperature read once; its dial and its panel print this reading.
         var temps = BoxTemps.Read(snapshot, inputs.Now);
+        var memory = ResourceView.Dial(inputs, "memory", "Memory", 100, CloudThresholds.BoxMemory, value => snapshot is null ? "not read yet" : $"{BoxWords.Bytes(snapshot.Memory.UsedB)} of {BoxWords.Bytes(snapshot.Memory.TotalB)}", percentReading: true);
         var dials = new[]
         {
             // The processor's load has no line (CloudThresholds.BoxCpu): the dial prints it, draws no mark and is never lit.
-            ResourceView.Dial(inputs, "cpu", "Processor, all cores", 100, Unlit, value => snapshot is null ? BoxSource.Waiting : $"load {snapshot.Loadavg.FirstOrDefault():0.00}", percentReading: true) with { Amber = CloudThresholds.BoxCpu.Amber, Red = CloudThresholds.BoxCpu.Red },
-            ResourceView.Dial(inputs, "memory", "Memory", 100, CloudThresholds.BoxMemory, value => snapshot is null ? BoxSource.Waiting : $"{BoxWords.Bytes(snapshot.Memory.UsedB)} of {BoxWords.Bytes(snapshot.Memory.TotalB)}", percentReading: true),
+            // Before the first snapshot the ring says "not read yet" and why goes under it, as the temperature dials do.
+            ResourceView.Dial(inputs, "cpu", "Processor, all cores", 100, Unlit, value => snapshot is null ? "not read yet" : $"load {snapshot.Loadavg.FirstOrDefault():0.00}", percentReading: true) with { Amber = CloudThresholds.BoxCpu.Amber, Red = CloudThresholds.BoxCpu.Red, Evidence = snapshot is null ? Unread : null },
+            snapshot is null ? memory with { Evidence = Unread } : memory,
         };
         var chart = ResourceView.Chart(inputs, "Processor, memory, the GPUs, the temperatures and the disks", ("cpu", "cpu", 100, true), ("memory", "memory", 100, true), CloudThresholds.BoxMemory.Red,
             $"each GPU's load by its role, from the minutes the box kept · each point the bucket's mean, its peak beside it · temperatures in °C on a 0 to 100 scale; amber at the processor's own high mark and max at its critical mark, NVIDIA's limit for each card · processor load has no line: the box converts media and 100 % is its work, so these are the memory's · amber {CloudThresholds.BoxMemory.Amber} % · red {CloudThresholds.BoxMemory.Red} %",

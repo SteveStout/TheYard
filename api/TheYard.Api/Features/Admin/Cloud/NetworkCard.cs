@@ -17,12 +17,6 @@ public static class NetworkCard
     /// <summary>The states a row can be in, in the order the card says them; the Function's ConversationState.</summary>
     public static readonly IReadOnlyList<string> States = ["Open", "Drafted", "Quiet", "Stopped", "Closed"];
 
-    /// <summary>The week dial: a busy week is good news, so it never goes amber.</summary>
-    public static readonly (double Amber, double Red) WeekLevels = (1000, 1001);
-
-    /// <summary>The drafts dial: amber at a full Monday still waiting, never red.</summary>
-    public static readonly (double Amber, double Red) DraftLevels = (100, 101);
-
     private static readonly IReadOnlyDictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["logging"] = "the card schema's Network view, conversations by the week they started · the Function's run history in Application Insights, the newest pass",
@@ -63,9 +57,13 @@ public static class NetworkCard
         double? drafted = ResourceView.Now(inputs, "drafted");
         var dials = new[]
         {
+            // A busy week is good news, so the week's count draws no line; the drafts dial's one mark is the Monday's cap at
+            // the ring's end (ADR-102, the addendum on a dial's own words).
             new CloudDial("Started this week", average > 0 ? 100.0 * thisWeek / average : null, ResourceView.Latest(inputs) is null ? "not read" : thisWeek.ToString(CultureInfo.InvariantCulture),
-                $"against {average.ToString("0.#", CultureInfo.InvariantCulture)} a week over the four before", WeekLevels.Amber, WeekLevels.Red, null, null, "good"),
-            new CloudDial("Drafts waiting", ResourceView.Share(drafted, MondayCap), ResourceView.Number(drafted), $"of at most {MondayCap} a Monday, under Follow-up/Ready", DraftLevels.Amber, DraftLevels.Red, null, null, drafted is null ? "info" : "good"),
+                "this week", null, null, null, null, "good",
+                ResourceView.Latest(inputs) is null ? "Not read: no hour kept yet." : $"Against {average.ToString("0.#", CultureInfo.InvariantCulture)} a week over the four weeks before. A count, with no line of its own."),
+            new CloudDial("Drafts waiting", ResourceView.Share(drafted, MondayCap), ResourceView.Number(drafted), $"of {MondayCap} a Monday", 100, null, null, null, drafted is null ? "info" : "good",
+                $"Drafts under Follow-up/Ready; at most {MondayCap} are written a Monday.") { AmberText = $"cap {MondayCap}" },
         };
         var rows = new List<CloudRow> { Logging(inputs, weeks, monday, mode), FollowUps(inputs), Reconnects(inputs), Silences(inputs), CostRow(inputs) };
         var readout = new CloudReadout(

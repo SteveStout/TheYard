@@ -79,20 +79,36 @@ public static class BlobCard
     /// <param name="bytes">The month's egress in bytes.</param>
     public static CloudDial EgressDial(double? bytes) =>
         new("Blob total egress this month", null, bytes is { } e ? $"{(e / 1e9).ToString("0.##", CultureInfo.InvariantCulture)} GB" : "not read",
-            "the blob service's, traffic inside Azure included, so not the billable figure · not graded on this card", null, null, null, null, "info");
+            "this month", null, null, null, null, "info",
+            "The blob service's own count, traffic inside Azure included, so not the billable figure. Not graded on this card.");
+
+    /// <summary>
+    /// The pictures against the site's own lines, which are not a quota: the ring runs to the red line, so both lines sit
+    /// where they are and are named in bytes ("amber 1 GB", "red 1.8 GB"); the tone is the card's, on the same lines.
+    /// </summary>
+    /// <param name="pictures">The blog container's bytes; null with no container yet.</param>
+    /// <param name="count">How many pictures it holds.</param>
+    /// <param name="lines">The lines from configuration.</param>
+    /// <param name="tone">The tone the card judged.</param>
+    public static CloudDial PicturesDial(double? pictures, double? count, BlobLines lines, string tone) =>
+        new("The blog's pictures", ResourceView.Share(pictures, lines.PicturesRedBytes), pictures is { } p ? Bytes(p) : "none yet",
+            pictures is null ? "no container yet" : $"{count:N0} pictures",
+            PrintedNumber.Round(100 * lines.PicturesAmberBytes / lines.PicturesRedBytes, 1), 100, null, null, tone,
+            pictures is null ? "Not read: no blog container yet; the pictures land with the blog's pictures lane."
+                : $"The site's own lines, not a quota: amber at {Bytes(lines.PicturesAmberBytes)}, red at {Bytes(lines.PicturesRedBytes)}.")
+        {
+            AmberText = $"amber {Bytes(lines.PicturesAmberBytes)}",
+            RedText = $"red {Bytes(lines.PicturesRedBytes)}",
+        };
 
     public static CloudReport View(ResourceCardInputs inputs, BlobLines lines)
     {
         double? pictures = Number(ResourceView.Fact(inputs, "pictures_bytes", ""));
         double? pictureCount = Number(ResourceView.Fact(inputs, "pictures_count", ""));
-        double? share = ResourceView.Share(pictures, lines.PicturesAmberBytes);
-        double redShare = 100 * lines.PicturesRedBytes / lines.PicturesAmberBytes;
         string picturesTone = pictures is not { } b ? "info" : b >= lines.PicturesRedBytes ? "alarm" : b >= lines.PicturesAmberBytes ? "warning" : "good";
         var dials = new[]
         {
-            new CloudDial("The blog's pictures", share, pictures is { } p ? Bytes(p) : "none yet",
-                pictures is null ? "no blog container yet; the pictures land with the blog's pictures lane" : $"{pictureCount:N0} pictures · of the {Bytes(lines.PicturesAmberBytes)} line, not a quota · red {Bytes(lines.PicturesRedBytes)}",
-                100, redShare, null, null, picturesTone),
+            PicturesDial(pictures, pictureCount, lines, picturesTone),
             // The blob service's egress this month, shown and not graded.
             EgressDial(Number(ResourceView.Fact(inputs, "egress_month_bytes", ""))),
         };

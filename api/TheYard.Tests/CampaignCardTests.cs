@@ -17,9 +17,9 @@ public sealed class CampaignCardTests
     // 10:00 CDT on Sunday 25 October 2026.
     private static readonly DateTimeOffset Ten = new(2026, 10, 25, 15, 0, 0, TimeSpan.Zero);
 
-    private static ResourceCardInputs Inputs(IReadOnlyDictionary<string, string?>? facts, double sent = 0, double written = 0, double bounced = 0)
+    private static ResourceCardInputs Inputs(IReadOnlyDictionary<string, string?>? facts, double sent = 0, double written = 0, double bounced = 0, double? first = null, double? follow = null)
     {
-        var values = new Dictionary<string, double?> { ["sent_today"] = sent, ["written_today"] = written, ["bounced_today"] = bounced, ["replies_today"] = 0 };
+        var values = new Dictionary<string, double?> { ["sent_today"] = sent, ["written_today"] = written, ["bounced_today"] = bounced, ["replies_today"] = 0, ["first_today"] = first, ["followups_today"] = follow };
         var lastHour = Enumerable.Range(0, 60).Select(i => new ResourceMinute(Ten.AddMinutes(i - 60), values, "test")).ToList();
         var bucket = new ResourceBucket(Ten.AddMinutes(-5), 5, values, values, values, "test");
         IReadOnlyList<ResourceHour> hours = facts is null ? [] : [new ResourceHour(Ten.AddHours(-1), "/subscriptions/s/resourceGroups/RG-THEYARD-SS/providers/Microsoft.Sql/servers/sql-theyard-ss-westus3/databases/sqldb-jobhunt-ss", null, facts, [])];
@@ -88,15 +88,99 @@ public sealed class CampaignCardTests
     }
 
     [Fact]
-    public void On_it_counts_sends_and_the_reply_rate_over_thirty_days()
+    public void On_it_counts_first_emails_against_the_cap_and_the_reply_rate_over_thirty_days()
     {
-        var card = CampaignCard.View(Inputs(Facts("on", "2026-10-23,3,0,0,1;2026-10-24,5,0,0,1;2026-10-25,10,0,0,0"), sent: 10));
+        var card = CampaignCard.View(Inputs(Facts("on", "2026-10-23,3,0,0,1;2026-10-24,5,0,0,1;2026-10-25,10,0,0,0"), sent: 10, first: 10, follow: 0));
 
-        Assert.Equal(("Sent today", "10 of 10"), (card.Dials[0].Name, card.Dials[0].Big));
+        Assert.Equal(("First emails today", "10 of 10", 100d), (card.Dials[0].Name, card.Dials[0].Big, card.Dials[0].Percent!.Value));
         Assert.Equal(("2 of 18 sent", "11 %"), (card.Dials[1].Absolute.Replace(" replies", "", StringComparison.Ordinal), card.Dials[1].Big));
-        Assert.Equal("10 sent today", card.Rows[0].Answer);
+        Assert.Equal("10 first emails and 0 cold follow-ups sent today", card.Rows[0].Answer);
         Assert.Equal("2 replies in 30 days", card.Rows[2].Answer);
         Assert.Equal(["Template", "Weekday", "Proof", "Replies of sent"], card.Rows[2].Table.Columns);
+    }
+
+    [Fact]
+    public void The_twelve_twenty_nine_send_reads_eight_first_emails_on_the_ring_and_nine_cold_follow_ups_under_it()
+    {
+        var facts = Facts("on", "2026-10-25,17,0,0,0");
+        facts["sent_days"] = "2026-10-24,10,0;2026-10-25,8,9";
+        var card = CampaignCard.View(Inputs(facts, sent: 17, first: 8, follow: 9));
+        var dial = card.Dials[0];
+
+        Assert.Equal(("First emails today", "8 of 10", 80d, "the daily cap"), (dial.Name, dial.Big, dial.Percent!.Value, dial.Absolute));
+        Assert.Equal((100d, "cap 10", (double?)null, (string?)null), (dial.Amber!.Value, dial.AmberText, dial.Red, dial.RedText));
+        Assert.Equal("9 cold follow-ups also went today, outside the cap. 17 emails in all.", dial.Evidence);
+        Assert.Equal(((double?)null, (double?)null), (card.Dials[1].Amber, card.Dials[1].Red));
+        Assert.Equal("8 first emails and 9 cold follow-ups sent today", card.Rows[0].Answer);
+        Assert.Contains("at most 10 first emails, cold follow-ups outside the cap", card.Rows[0].Detail[0].Text, StringComparison.Ordinal);
+        Assert.Equal(["First emails, 60 min", "Bounces, 60 min", "Replies, 60 min"], card.Sparks.Select(spark => spark.Name));
+        Assert.Equal([false, true, true], card.Sparks.Select(spark => spark.Count));
+        Assert.Equal(80d, card.Sparks[0].Values[^1]);
+        Assert.Equal("First emails", card.Chart.Series[0].Name);
+        Assert.Equal(80d, card.Chart.Series[0].Points[^1].Value);
+        Assert.StartsWith("teal first emails · green written in shadow · red the daily cap of ten first emails; cold follow-ups are outside the cap and are not drawn · each red mark", card.Chart.Legend, StringComparison.Ordinal);
+        Assert.Equal("10 first emails a day; cold follow-ups are outside it; 3, 5 and 10 on the first three days of on", card.Readout.Lines.Single(l => l.Label == "The cap").Value);
+        Assert.Equal("8 of 10", CardFrame.Complete(card, "the campaign database").Headline);
+    }
+
+    [Fact]
+    public void Before_the_split_is_read_the_ring_shows_no_share_and_never_the_whole_day_over_the_cap()
+    {
+        var card = CampaignCard.View(Inputs(Facts("on", "2026-10-25,17,0,0,0"), sent: 17));
+        var dial = card.Dials[0];
+
+        Assert.Equal(("First emails today", "17 sent", (double?)null, "split not read yet"), (dial.Name, dial.Big, dial.Percent, dial.Absolute));
+        Assert.Equal(((double?)null, (double?)null), (dial.Amber, dial.Red));
+        Assert.Equal("First emails and cold follow-ups are counted apart by the Function; its answer is read within the hour. Cold follow-ups are outside the cap of 10.", dial.Evidence);
+        Assert.Equal("17 sent today", card.Rows[0].Answer);
+        Assert.Equal("Sent", card.Chart.Series[0].Name);
+        Assert.StartsWith("teal every email sent, cold follow-ups included · green written in shadow · red the daily cap of ten first emails", card.Chart.Legend, StringComparison.Ordinal);
+        Assert.Equal("17 sent", CardFrame.Complete(card, "the campaign database").Headline);
+        // A split that does not add up to the day's count (the minutes after the send) is no split.
+        Assert.Equal("17 sent", CampaignCard.View(Inputs(Facts("on", "2026-10-25,17,0,0,0"), sent: 17, first: 8, follow: 0)).Dials[0].Big);
+    }
+
+    [Fact]
+    public void With_no_cold_follow_ups_the_sentence_says_they_are_outside_the_cap_and_shadow_keeps_its_own_dial()
+    {
+        var none = CampaignCard.View(Inputs(Facts("on", "2026-10-25,6,0,0,0"), sent: 6, first: 6, follow: 0)).Dials[0];
+        var one = CampaignCard.View(Inputs(Facts("on", "2026-10-25,7,0,0,0"), sent: 7, first: 6, follow: 1)).Dials[0];
+        var shadow = CampaignCard.View(Inputs(Facts("shadow", "2026-10-25,0,6,0,0"), written: 6, first: 6, follow: 0)).Dials[0];
+
+        Assert.Equal(("6 of 10", "No cold follow-ups went today; they are outside the cap."), (none.Big, none.Evidence));
+        Assert.Equal("1 cold follow-up also went today, outside the cap. 7 emails in all.", one.Evidence);
+        Assert.Equal(("Written today, in shadow", "6 of 10", "cap 10", (double?)null), (shadow.Name, shadow.Big, shadow.AmberText, shadow.Red));
+    }
+
+    [Theory]
+    [InlineData("on", "true", true)]
+    [InlineData("on", "false", false)]
+    [InlineData("shadow", "true", false)]
+    [InlineData(null, null, false)]
+    public void Cold_mail_every_day_reads_a_listed_day_as_any_other_day_and_the_next_send_as_the_next_eight_oclock(string? cold, string? everyDay, bool goes)
+    {
+        var facts = Facts("on", "2026-10-24,10,0,0,0");
+        facts["no_email_today"] = "true";
+        facts["next_email_day"] = "2026-10-28";
+        facts["cold_followup"] = cold;
+        facts["cold_every_day"] = everyDay;
+        var card = CampaignCard.View(Inputs(facts, sent: 0));
+        string next = card.Readout.Lines.Single(l => l.Label == "Next send").Value;
+        string listed = card.Readout.Lines.Single(l => l.Label == "No-email day").Value;
+
+        if (goes)
+        {
+            Assert.NotEqual("Held: no-email day", card.Rows[0].Answer);
+            Assert.Contains("today is listed in J:\\dispatch\\NO-EMAIL-DAYS.txt; cold email still goes · counting from", card.Rows[0].Detail[0].Text, StringComparison.Ordinal);
+            Assert.Equal("Mon 26 Oct, 8:00 AM Central; cold email goes every day", next);
+            Assert.Equal("today, listed; cold email still goes", listed);
+        }
+        else
+        {
+            Assert.Equal("Held: no-email day", card.Rows[0].Answer);
+            Assert.Equal("Wed 28 Oct, 8:00 AM Central", next);
+            Assert.Equal("today, listed", listed);
+        }
     }
 
     [Fact]

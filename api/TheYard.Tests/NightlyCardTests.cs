@@ -134,7 +134,7 @@ public sealed partial class NightlyCardTests
     {
         var view = NightlyCard.View(Month(3, facts: new Dictionary<string, string?> { [NightlySource.RoleFact] = NightlySource.RoleMissing }), Names, FunctionPath, [Run("100", 3, "success")]);
         const string NoRole = "not read: no role on RG-TEST-NIGHTLY";
-        Assert.All(view.Dials, dial => Assert.Equal(NoRole, dial.Absolute));
+        Assert.All(view.Dials, dial => Assert.Equal(("not read: no role", "Not read: no role on RG-TEST-NIGHTLY."), (dial.Absolute, dial.Evidence)));
         Assert.All(view.Dials, dial => Assert.Null(dial.Percent));
         Assert.Equal(NoRole, view.Rows.Single(r => r.Key == "firing").Answer);
         Assert.Equal(NoRole, view.Readout.Lines.Single(l => l.Label == "Last fired").Value);

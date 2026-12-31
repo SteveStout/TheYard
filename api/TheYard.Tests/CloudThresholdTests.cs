@@ -273,7 +273,7 @@ public class CloudThresholdTests
         Assert.Null(view.Resource!.Href);
         // With no allowance read from Netlify the credits are not judged: no typed allowance stands in for it.
         var unread = EdgeCard.View(Held("credits", 270), configured: true, "theyard-edge", new DateOnly(2026, 10, 30)).Dials[0];
-        Assert.Equal(("info", "270, allowance not read"), (unread.Tone, unread.Absolute));
+        Assert.Equal(("info", "270", "allowance not read"), (unread.Tone, unread.Big, unread.Absolute));
         Assert.StartsWith("until Oct 30", view.Rows.Single(r => r.Key == "needed").Answer, StringComparison.Ordinal);
         // A token that answers but cannot see the site is a sentence too, as the first live roll found.
         var unseen = EdgeCard.View(Held("credits", 0, new Dictionary<string, string?> { ["token"] = "set", ["site"] = "the token sees 0 sites and none is theyard-edge" }), configured: true, "theyard-edge", new DateOnly(2026, 10, 30));

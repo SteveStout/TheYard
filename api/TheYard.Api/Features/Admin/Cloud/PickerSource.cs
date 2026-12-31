@@ -16,7 +16,7 @@ namespace TheYard.Api.Features.Admin.Cloud;
 public sealed partial class PickerSource(AzureMetrics azure, string workspaceId, string role)
 {
     /// <summary>The readings a kept minute holds: the newest night's counts.</summary>
-    public static IReadOnlyList<string> Readings { get; } = ["leads", "passed", "confirmed", "failed", "boards", "answered", "postings"];
+    public static IReadOnlyList<string> Readings { get; } = ["leads", "passed", "confirmed", "failed", "boards", "answered", "postings", "pick_postings", "pick_boards"];
 
     /// <summary>The newest picker line and BoardScan line, each with its firing's seconds and whether it succeeded.</summary>
     public const string Kusto = """
@@ -95,7 +95,8 @@ public sealed partial class PickerSource(AzureMetrics azure, string workspaceId,
     }
 
     /// <summary>
-    /// The counts the two lines carry: the picker's leads, passed, confirmed and failed, its postings and boards, why the
+    /// The counts the two lines carry: the picker's leads, passed, confirmed and failed, the postings it scanned and the
+    /// boards they came from (pick_postings, pick_boards), why the
     /// postings were blocked and the dispatch's status; the scan's boards, answered and postings.
     /// </summary>
     public static IEnumerable<(string Key, string? Value)> Counts(string? pick, string? scan)
@@ -108,6 +109,9 @@ public sealed partial class PickerSource(AzureMetrics azure, string workspaceId,
         yield return ("blocked", Blocked().Match(p).Groups[1].Value);
         yield return ("dispatch", Dispatch().Match(p).Groups[1].Value);
         yield return ("pick_failed", p.Contains("FAILED:", StringComparison.Ordinal) ? "yes" : null);
+        var scanned = PickPostings().Match(p);
+        yield return ("pick_postings", scanned.Groups[1].Value);
+        yield return ("pick_boards", scanned.Groups[2].Value);
         var boards = ScanBoards().Match(s);
         yield return ("boards", boards.Groups[1].Value);
         yield return ("answered", boards.Groups[2].Value);
@@ -120,6 +124,9 @@ public sealed partial class PickerSource(AzureMetrics azure, string workspaceId,
 
     [GeneratedRegex(@"(\d+) alert leads")]
     private static partial Regex PickLeads();
+
+    [GeneratedRegex(@"scanned (\d+) postings from (\d+) boards")]
+    private static partial Regex PickPostings();
 
     [GeneratedRegex(@"(\d+) passed the gates")]
     private static partial Regex Passed();

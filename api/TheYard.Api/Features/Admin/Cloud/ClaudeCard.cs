@@ -124,23 +124,30 @@ public static class ClaudeCard
         long today = Today(records, inputs.Now);
         var dials = new[]
         {
-            // The figure is a ratio, never a percentage: over 100 in green reads as a limit crossed on the rail beside it.
-            new CloudDial("Today against the 7-day average", share, Ratio(share),
-                average is { } a ? $"{Tokens(today)} tokens out today, a {Tokens((long)a)} average" : "no runs in the seven days before today",
-                CloudThresholds.ClaudeDay.Amber, CloudThresholds.ClaudeDay.Red, null, null, Tone(share, CloudThresholds.ClaudeDay)),
+            // The figure is a ratio, never a percentage, and the ring runs to 4x so both lines sit where they are (ADR-102, the
+            // addendum on a dial's own words); the tone's rule is the share's own, on CloudThresholds.ClaudeDay.
+            new CloudDial("Today against the 7-day average", share is { } s ? s / 4 : null, share is { } x ? $"{(x / 100).ToString("0.0", CultureInfo.InvariantCulture)}x" : "not read",
+                average is null ? "no week yet" : "the 7-day average",
+                CloudThresholds.ClaudeDay.Amber / 4, CloudThresholds.ClaudeDay.Red / 4, null, null, Tone(share, CloudThresholds.ClaudeDay),
+                average is { } a ? $"{Tokens(today)} tokens out today against a {Tokens((long)a)} average a day." : "Not read: no runs in the seven days before today.")
+            {
+                AmberText = $"amber {CloudThresholds.ClaudeDay.Amber / 100:0}x",
+                RedText = $"red {CloudThresholds.ClaudeDay.Red / 100:0}x",
+            },
             // Every card draws two dials (the e2e cloud.spec holds the frame to it). The plan's week would be the second, but a
-            // dial that only ever says "not read" is not a reading, so until the plan endpoint reads this one is today's run count.
+            // dial that only ever says "not read" is not a reading, so until the plan endpoint reads this one is today's run
+            // count, a count with no line of its own.
             new CloudDial("Runs today", null, RunsToday(records, inputs.Now).ToString("N0", CultureInfo.InvariantCulture),
-                $"since the Central day began, dry runs left out · the plan's week takes this dial when its endpoint is read ({PlanUnread})",
-                CloudThresholds.ClaudePlanWeek.Amber, CloudThresholds.ClaudePlanWeek.Red, null, null, "info"),
+                "runs today", null, null, null, null, "info",
+                $"Since the Central day began, dry runs left out. The plan's week takes this dial when its endpoint is read ({PlanUnread}).")
         };
         var week = Days(inputs.Now - TimeSpan.FromDays(6), inputs.Now);
         IReadOnlyList<double?> PerDay(Func<IEnumerable<UsageRecord>, double> measure) =>
             [.. week.Select(day => (double?)measure(records.Where(record => !record.Dry && NightlySlots.StartOfCentralDay(record.At) == day)))];
         var sparks = new[]
         {
-            new CloudSpark("Tokens out, 7 days", PerDay(day => day.Sum(record => record.TokensOut))),
-            new CloudSpark("Runs, 7 days", PerDay(day => day.Count())),
+            new CloudSpark("Tokens out, 7 days", PerDay(day => day.Sum(record => record.TokensOut))) { Count = true },
+            new CloudSpark("Runs, 7 days", PerDay(day => day.Count())) { Count = true },
         };
         var chart = new CloudChart("Tokens a day, by lane", LaneSeries(window, Days(inputs.Now - inputs.Length, inputs.Now)), [], 100,
             "one line a lane, in the order the lanes first appear · each day's tokens out as a share of the busiest lane-day in the window · dry runs left out",
@@ -176,6 +183,10 @@ public static class ClaudeCard
             sparks,
             chart,
             ClaudeRows.Rows(window, runs.Where(run => run.At >= inputs.Now - inputs.Length).ToList(), repo, records, inputs.Now),
-            readout);
+            readout)
+        {
+            // The rail keeps the ratio in words, "1.6x the week", now that the dial's figure is the bare ratio.
+            RailFigures = [Ratio(share)],
+        };
     }
 }

@@ -86,6 +86,24 @@ public static class NightlyRows
             new(CameTo(run), null),
         ])]);
 
+    /// <summary>
+    /// The free grant dial's sentence under its ring (ADR-102, the addendum on a dial's own words): the GB-s used against
+    /// Azure's free grant for Flex Consumption, what the Function's line of the bill is, the amber line in dollars past the
+    /// free amount, and the month's pace.
+    /// </summary>
+    /// <param name="gbSeconds">The GB-s used this month.</param>
+    /// <param name="dollars">The month to date the cost row prints; null when the bill names none.</param>
+    /// <param name="pace">The pace in words, as MonthPace.Words gives it.</param>
+    public static string GrantWords(double gbSeconds, double? dollars, string pace)
+    {
+        string used = gbSeconds.ToString("N0", CultureInfo.InvariantCulture), grant = CloudThresholds.FreeGrantGbSeconds.ToString("N0", CultureInfo.InvariantCulture);
+        string first = gbSeconds >= CloudThresholds.FreeGrantGbSeconds
+            ? $"{used} GB-s used: past Azure's free grant for Flex Consumption, {grant} a month."
+            : $"{used} GB-s used of Azure's free grant for Flex Consumption, {grant} a month.";
+        string bill = dollars is null ? "The Function's own line is not on the bill yet" : $"The Function's own line of the bill is {Dollars(dollars)} this month";
+        return $"{first} {bill}; amber at {Dollars(CloudThresholds.CostPastFreeDollars)} past the free amount. {char.ToUpperInvariant(pace[0])}{pace[1..]}.";
+    }
+
     /// <summary>A month to date as the card prints it.</summary>
     /// <param name="dollars">The bill's figure; null when the bill does not name it yet.</param>
     public static string Dollars(double? dollars) => dollars is { } d ? "$" + d.ToString("0.00", CultureInfo.InvariantCulture) : "not on the bill yet";

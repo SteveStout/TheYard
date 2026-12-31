@@ -69,6 +69,9 @@ export type DialMarks = {
   key?: string | null;
   low?: number | null;
   unit?: string | null;
+  /** A line in the dial's own words ("cap 10", "amber <50 %"), printed in place of "amber N %"; null means those. */
+  amber_text?: string | null;
+  red_text?: string | null;
 };
 
 /**

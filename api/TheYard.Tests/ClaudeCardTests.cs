@@ -73,11 +73,15 @@ public sealed class ClaudeCardTests
         Assert.Equal(ClaudeCard.PlanUnread, view.Rows.Single(row => row.Key == "plan").Answer);
         // The second dial is today's run count until the plan endpoint is read; the plan row still says it is not read.
         Assert.Equal(2, view.Dials.Count);
-        Assert.EndsWith("x the week", view.Dials[0].Big, StringComparison.Ordinal);
+        Assert.Matches(@"^\d+\.\dx$", view.Dials[0].Big);
+        Assert.EndsWith("x the week", Assert.Single(view.RailFigures), StringComparison.Ordinal);
         Assert.Equal("Runs today", view.Dials[1].Name);
         Assert.Null(view.Dials[1].Percent);
         Assert.Equal(ClaudeCard.RunsToday(source.Records, Inputs(minutes).Now).ToString("N0", CultureInfo.InvariantCulture), view.Dials[1].Big);
-        Assert.Contains(ClaudeCard.PlanUnread, view.Dials[1].Absolute, StringComparison.Ordinal);
+        Assert.Equal("runs today", view.Dials[1].Absolute);
+        Assert.Equal((null, null), (view.Dials[1].Amber, view.Dials[1].Red));
+        Assert.Contains(ClaudeCard.PlanUnread, view.Dials[1].Evidence, StringComparison.Ordinal);
+        Assert.All(view.Sparks, spark => Assert.True(spark.Count, spark.Name));
         Assert.Contains("API-equivalent", view.Readout.Footnote, StringComparison.Ordinal);
     }
 
@@ -196,6 +200,27 @@ public sealed class ClaudeCardTests
         string wire = JsonSerializer.Serialize(view);
         Assert.DoesNotContain("nightly/2026", wire, StringComparison.Ordinal);
         Assert.DoesNotContain("DONE", wire, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The first dial's ring runs to 4x (ADR-102, the addendum on a dial's own words): 1x a quarter round, 2x on the amber
+    /// line at half, 4x at the ring's end; the tone is the share's own rule.
+    /// </summary>
+    [Theory]
+    [InlineData(1.0, 25.0, "1.0x", "good")]
+    [InlineData(2.0, 50.0, "2.0x", "warning")]
+    [InlineData(4.0, 100.0, "4.0x", "alarm")]
+    public async Task Today_against_the_week_runs_its_ring_to_four_times_with_both_lines_in_their_own_words(double times, double percent, string big, string tone)
+    {
+        var week = Enumerable.Range(15, 7).Select(day => Doc(day, 8, 0, "bookkeeping", "claude-opus-5-5", 540, 1, 1, 1, 1_000, 1m)).ToList();
+        var today = Doc(22, 6, 0, "bookkeeping", "claude-opus-5-5", 540, 1, 1, 1, (long)(1_000 * times), 1m, run: "today");
+        var (card, _, minutes) = await Catalogued([.. week, today]);
+        var dial = card.View(Inputs(minutes)).Dials[0];
+
+        Assert.Equal((percent, big, tone), (dial.Percent, dial.Big, dial.Tone));
+        Assert.Equal((50.0, 100.0, "amber 2x", "red 4x"), (dial.Amber, dial.Red, dial.AmberText, dial.RedText));
+        Assert.Equal("the 7-day average", dial.Absolute);
+        Assert.StartsWith($"{(long)(1_000 * times):N0} tokens out today against a 1,000 average a day.", dial.Evidence, StringComparison.Ordinal);
     }
 
     [Theory]

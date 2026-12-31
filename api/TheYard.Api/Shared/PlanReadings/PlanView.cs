@@ -36,14 +36,18 @@ public static class PlanView
         double? cores = hour?.Cores, memoryGb = hour?.MemoryGb;
         var cpuTone = PlanThresholds.ToneOf(lastHour.Select(m => m.CpuPercent).ToList(), PlanThresholds.Cpu);
         var memoryTone = PlanThresholds.ToneOf(lastHour.Select(m => m.MemoryPercent).ToList(), PlanThresholds.Memory);
+        string cpuArc = CloudTones.Dial(newest?.CpuPercent, PlanThresholds.Cpu, cpuTone), memoryArc = CloudTones.Dial(newest?.MemoryPercent, PlanThresholds.Memory, memoryTone);
+        // The memory dial's ring line is the reading; what the apps hold of it is its sentence under the ring, and a dark arc
+        // says why after it (ADR-102, the addendum on a dial's own words).
+        string? memoryWords = string.Join(' ', new[] { AppsShare(lastHour), CloudTones.DarkWords(newest?.MemoryPercent, PlanThresholds.Memory, memoryArc) ?? "" }.Where(part => part.Length > 0)) is { Length: > 0 } said ? said : null;
         var dials = new List<CloudDial>
         {
             new("CPU, right now", newest?.CpuPercent, Percent(newest?.CpuPercent),
                 newest?.CpuPercent is { } cpu && cores is { } c ? $"{(cpu / 100 * c).ToString("0.00", CultureInfo.InvariantCulture)} of {c} vCPU" : "size not read yet",
-                PlanThresholds.Cpu.Amber, PlanThresholds.Cpu.Red, month.CpuP95, month.CpuPeak, CloudTones.Dial(newest?.CpuPercent, PlanThresholds.Cpu, cpuTone)),
+                PlanThresholds.Cpu.Amber, PlanThresholds.Cpu.Red, month.CpuP95, month.CpuPeak, cpuArc, CloudTones.DarkWords(newest?.CpuPercent, PlanThresholds.Cpu, cpuArc)),
             new("Memory, right now", newest?.MemoryPercent, Percent(newest?.MemoryPercent),
-                newest?.MemoryPercent is { } mem && memoryGb is { } g ? $"{(mem / 100 * g).ToString("0.00", CultureInfo.InvariantCulture)} of {g} GB{AppsShare(lastHour)}" : "size not read yet",
-                PlanThresholds.Memory.Amber, PlanThresholds.Memory.Red, month.MemoryP95, month.MemoryPeak, CloudTones.Dial(newest?.MemoryPercent, PlanThresholds.Memory, memoryTone)),
+                newest?.MemoryPercent is { } mem && memoryGb is { } g ? $"{(mem / 100 * g).ToString("0.00", CultureInfo.InvariantCulture)} of {g} GB" : "size not read yet",
+                PlanThresholds.Memory.Amber, PlanThresholds.Memory.Red, month.MemoryP95, month.MemoryPeak, memoryArc, memoryWords),
         };
 
         var marks = Deploys(buckets)
@@ -123,12 +127,12 @@ public static class PlanView
             : $"https://portal.azure.com/#@{tenant}/resource{(resourceId.StartsWith('/') ? "" : "/")}{resourceId}";
 
     /// <summary>
-    /// The apps' own share of the memory in use, after the plan's total on the memory dial: " · the apps 0.70 GB of it",
-    /// or nothing when an app's working set was not read. The rest is the platform and the file cache, derived on the
+    /// The apps' own share of the memory in use, the memory dial's sentence under its ring: "The apps hold 0.70 GB of it,
+    /// the rest is the platform.", or nothing when an app's working set was not read. The rest is the platform and the file cache, derived on the
     /// apps table, so the dial's percentage is never read as what the apps hold.
     /// </summary>
     public static string AppsShare(IReadOnlyList<PlanMinute> lastHour) =>
-        PlanChildren.AppsMb(lastHour) is { } mb ? $" · the apps {(mb / 1024).ToString("0.00", CultureInfo.InvariantCulture)} GB of it, the rest the platform" : "";
+        PlanChildren.AppsMb(lastHour) is { } mb ? $"The apps hold {(mb / 1024).ToString("0.00", CultureInfo.InvariantCulture)} GB of it, the rest is the platform." : "";
 
     /// <summary>A percentage the way the card prints it.</summary>
     public static string Percent(double? value) => value is { } v ? $"{v.ToString("0", CultureInfo.InvariantCulture)} %" : "not read";

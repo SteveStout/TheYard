@@ -204,9 +204,12 @@ describe('the legend says only what is not on the chart', () => {
     expect(legendRest(planChart().legend).map((c) => c.text)).toEqual(['kept since Tue 20']);
     expect(
       legendRest(
-        'teal sent · green written in shadow · red the daily cap of ten · each red mark is a day whose emails drew replies'
+        'teal first emails · green written in shadow · red the daily cap of ten first emails; cold follow-ups are outside the cap and are not drawn · each red mark is a day whose emails drew replies'
       ).map((c) => c.text)
-    ).toEqual(['red the daily cap of ten', 'each red mark is a day whose emails drew replies']);
+    ).toEqual([
+      'red the daily cap of ten first emails; cold follow-ups are outside the cap and are not drawn',
+      'each red mark is a day whose emails drew replies',
+    ]);
   });
 
   it('names no series by a colour word, and gives a level a sample of its dashed line', () => {

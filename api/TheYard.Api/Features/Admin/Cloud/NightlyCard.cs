@@ -151,11 +151,20 @@ public static class NightlyCard
         double? grantPace = MonthPace.Projected(grantShare, inputs.Now, roleMissing ? null : ResourceView.Share(GbSecondsLastDay(inputs), CloudThresholds.FreeGrantGbSeconds));
         var dials = new[]
         {
+            // Low is bad here, so the lines are named for the side they light ("amber <95 %").
             new CloudDial("Runs on time, 30 days", onTime, PlanView.Percent(onTime),
-                roleMissing ? noRole : tally.Due == 0 ? "no slot kept yet" : $"{tally.OnTime} of {tally.Due} slots", 100 - Misses.Amber, 100 - Misses.Red, null, null, CloudTones.Of(missTone)),
+                roleMissing ? "not read: no role" : tally.Due == 0 ? "no slot kept yet" : $"{tally.OnTime} of {tally.Due} slots", 100 - Misses.Amber, 100 - Misses.Red, null, null, CloudTones.Of(missTone),
+                roleMissing ? $"Not read: {noRole[10..]}." : null)
+            {
+                AmberText = $"amber <{100 - Misses.Amber:0} %",
+                RedText = $"red <{100 - Misses.Red:0} %",
+            },
             new CloudDial("Free grant used, this month", grantShare, PlanView.Percent(grantShare),
-                roleMissing ? noRole : gbSeconds is { } gb ? $"{gb.ToString("N0", CultureInfo.InvariantCulture)} of {CloudThresholds.FreeGrantGbSeconds:N0} GB-s · {MonthPace.Words(grantPace, "{0:0} %", rated: GbSecondsLastDay(inputs) is not null)}" : NightlyRows.NoMinutes(inputs), null, null, null, null,
-                gbSeconds is null ? "info" : PastTheGrant(grade.Item1, grantShare)),
+                roleMissing ? "not read: no role" : gbSeconds is null ? "not read: none kept" : $"of {CloudThresholds.FreeGrantGbSeconds:N0} GB-s", null, null, null, null,
+                gbSeconds is null ? "info" : PastTheGrant(grade.Item1, grantShare),
+                roleMissing ? $"Not read: {noRole[10..]}." : gbSeconds is { } gb
+                    ? NightlyRows.GrantWords(gb, NightlyRows.CostTotal(inputs), MonthPace.Words(grantPace, "{0:0} %", rated: GbSecondsLastDay(inputs) is not null))
+                    : $"Not read: {NightlyRows.NoMinutes(inputs)[10..]}."),
         };
         var next = NightlySlots.Next(inputs.Now);
         string? lastFired = ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("last_fired");
@@ -193,7 +202,7 @@ public static class NightlyCard
             ResourceView.Fact(inputs, "spec", "FLEX CONSUMPTION · NOT READ"),
             ResourceView.Resource(inputs) is { Href: not null } read ? read : new CloudLink(names.Function, "https://portal.azure.com/#resource" + functionPath),
             dials,
-            [ResourceView.Spark(inputs, "executions", "Firings, 60 min", 1), ResourceView.Spark(inputs, "units_mbms", "Units, 60 min", Limit(inputs))],
+            [ResourceView.CountSpark(inputs, "executions", "Firings, 60 min"), ResourceView.Spark(inputs, "units_mbms", "Units, 60 min", Limit(inputs))],
             chart with { Series = [FiringSeries(inputs), GrantSeries(inputs)], Bands = Bands(inputs) },
             NightlyRows.Rows(inputs, names, tally, missTone, runs, roleMissing, grade.Item2),
             readout)

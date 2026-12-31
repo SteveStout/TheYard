@@ -11083,6 +11083,31 @@
       "critical_at": [],
       "fixed": null,
       "answered_as_wrong": null
+    },
+    {
+      "version": "1.0.5.449",
+      "pr": 621,
+      "sha": "fda74141",
+      "level": 0,
+      "at": "2026-12-31T03:13:27Z",
+      "waited_seconds": 532,
+      "review_seconds": 565,
+      "conclusion": "success",
+      "reviewed": "full",
+      "actionable": 0,
+      "findings": {
+        "critical": 0,
+        "major": 0,
+        "minor": 8,
+        "trivial": 0,
+        "nitpick": 0
+      },
+      "critical_at": [],
+      "fixed": null,
+      "answered_as_wrong": null,
+      "prs": [
+        621
+      ]
     }
   ]
 }

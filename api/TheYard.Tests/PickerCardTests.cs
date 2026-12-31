@@ -64,11 +64,39 @@ public sealed class PickerCardTests
         Assert.Equal(("good", "yes, Sat 7 Nov 01:01, 62 s"), (Row(report, "scan").Tone, Row(report, "scan").Answer));
         Assert.Equal("143 of 145 boards answered, 12009 postings", Row(report, "scan").Detail[0].Text);
         Assert.Equal("warning", Row(report, "supply").Tone);
-        Assert.Equal("30 alert leads, 20 passed, 0 confirmed by the feeds, 10 failed", Row(report, "supply").Answer);
+        Assert.Equal("20 passed of 30 judged: 0 postings from 0 boards and 30 alert leads; 0 confirmed by the feeds; 10 failed", Row(report, "supply").Answer);
         Assert.StartsWith("postings blocked: no_postings", Row(report, "supply").Detail[0].Text, StringComparison.Ordinal);
-        Assert.Equal(66.67, report.Dials[0].Percent);
+        Assert.Null(report.Dials[0].Percent);
         Assert.Equal(1.4, report.Dials[1].Percent);
         Assert.Equal("good", report.Dials[1].Tone);
+    }
+
+    [Fact]
+    public void The_twelve_twenty_nine_night_reads_ninety_one_passed_as_a_count_of_everything_judged()
+    {
+        const string night = "jobs: nightly/jobs-candidates-2026-12-29.tsv: scanned 22952 postings from 331 boards, 23 alert leads; 91 passed the gates; 78 confirmed by the feeds; tracker sql, 22873 failed | dispatch jobs 204";
+        const string scan = "board scan: 332 boards, 331 answered, 22952 postings, 62 s";
+        var rows = Rows(pick: night).Select(row => row["Kind"] == "scan" ? new Dictionary<string, string?>(row) { ["Line"] = scan } : row).ToList();
+        var report = CardFrame.Complete(PickerCard.View(Inputs(PickerSource.Facts(rows))), "the workspace");
+        var (passed, boards) = (report.Dials[0], report.Dials[1]);
+
+        Assert.Equal(("91", (double?)null, "passed the gates", (double?)null, (double?)null), (passed.Big, passed.Percent, passed.Absolute, passed.Amber, passed.Red));
+        Assert.Equal("Of 22,964 judged on the newest night: 22,952 postings from 331 boards and 23 alert leads. 78 confirmed by the feeds.", passed.Evidence);
+        Assert.Equal(("of 332 boards", "On the newest 1 AM scan.", 10d, 25d), (boards.Absolute, boards.Evidence, boards.Amber!.Value, boards.Red!.Value));
+        Assert.Equal("91 passed of 22,964 judged: 22,952 postings from 331 boards and 23 alert leads; 78 confirmed by the feeds; 22,873 failed", Row(report, "supply").Answer);
+        Assert.Equal("91", report.Headline);
+        Assert.True(report.Sparks[0].Count);
+        Assert.Equal(91d, report.Sparks[0].Values[^1]);
+    }
+
+    [Fact]
+    public void A_part_of_the_night_not_read_is_left_out_of_the_sentence()
+    {
+        const string bare = "jobs: nightly/jobs-candidates-2026-12-29.tsv: 23 alert leads; 91 passed the gates | dispatch jobs 204";
+        var report = PickerCard.View(Inputs(PickerSource.Facts(Rows(pick: bare))));
+
+        Assert.Equal("Judged on the newest night: 23 alert leads.", report.Dials[0].Evidence);
+        Assert.Equal("Not read: no picker line in the workspace yet.", PickerCard.View(Inputs(null)).Dials[0].Evidence);
     }
 
     [Fact]

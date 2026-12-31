@@ -2,8 +2,9 @@
  * Does:      Gives a dial the geometry the owner approved on the canvas "Admin card chart redesign": an open ring of
  *            three quarters from seven o'clock to five, the arc, each threshold named on the dial by a leader line
  *            from its tick to its words outside the ring ("amber 60 %", "red 80 %", "p95 18 %"; on a dial in degrees
- *            "amber 86°" and "max 100°") with labels on one side pushed apart, and the one quiet line on how a dial's
- *            colour is held.
+ *            "amber 86°" and "max 100°"; or the dial's own words, "cap 10", "amber <50 %") with labels on one side
+ *            pushed apart, the one quiet line on how a dial's colour is held, and a sparkline's newest figure and
+ *            scale (a count as a whole number on its own highest value, a percent on 0 to 100).
  * Does not:  Draw the dial (CloudDial.tsx does) or decide its tone or levels (the server does). The summary column's
  *            full ring stays in src/lib/cloud.ts. No React in here.
  * Used by:   src/components/admin/CloudDial/CloudDial.tsx, src/components/admin/CardShell/CardShell.tsx.
@@ -66,7 +67,7 @@ export const LABEL_GAP = 15;
  * inside the drawing.
  */
 export function gaugeLabels(
-  dial: Pick<CloudDial, 'amber' | 'red' | 'p95' | 'low' | 'unit'>,
+  dial: Pick<CloudDial, 'amber' | 'red' | 'p95' | 'low' | 'unit' | 'amber_text' | 'red_text'>,
   cx: number,
   cy: number,
   r: number,
@@ -77,12 +78,17 @@ export function gaugeLabels(
   const of = (value: string) => (unit ? `${value}°` : `${value} %`);
   // A dial read against no limit has no marks to draw.
   const wanted: { key: GaugeLabel['key']; text: string; percent: number }[] = [];
+  // A line in the dial's own words ("cap 10", "red 1.8 GB", "amber <50 %") is printed as it is; its tick stays put.
   if (dial.amber !== null)
-    wanted.push({ key: 'amber', text: `amber ${of(level(dial.amber))}`, percent: dial.amber });
+    wanted.push({
+      key: 'amber',
+      text: dial.amber_text ?? `amber ${of(level(dial.amber))}`,
+      percent: dial.amber,
+    });
   if (dial.red !== null)
     wanted.push({
       key: 'red',
-      text: `${unit ? 'max' : 'red'} ${of(level(dial.red))}`,
+      text: dial.red_text ?? `${unit ? 'max' : 'red'} ${of(level(dial.red))}`,
       percent: dial.red,
     });
   // A low line (the space keeper's, on the box's "/") is one amber tick of its own, named for what it is.
@@ -132,8 +138,31 @@ export function holdLine(thresholds: { label: string; tone: string }[]): string 
   return minutes == null ? '' : `a dial changes colour only after ${minutes} min past its line`;
 }
 
-/** A sixty-minute sparkline as the wire sends it. */
-type Spark = { name: string; values: (number | null)[] };
+/** A sixty-minute sparkline as the wire sends it: percents, or counts when it says so. */
+type Spark = { name: string; values: (number | null)[]; count?: boolean };
+
+/**
+ * A sparkline's newest figure on its title line: a count as a whole number with thousands separators ("3,120,217"), a
+ * percent as "42 %"; nothing when no minute was read.
+ */
+export function sparkFigure(newest: number | null, count: boolean | undefined): string {
+  if (newest === null) return '';
+  return count === true ? Math.round(newest).toLocaleString('en-US') : `${Math.round(newest)} %`;
+}
+
+/**
+ * Where a value sits on its sparkline, 0 at the floor and 1 at the top: a percent on 0 to 100, a count on 0 to the
+ * highest value in the spark, so a count draws its shape and never a flat line at the top.
+ */
+export function sparkLevel(
+  value: number,
+  values: (number | null)[],
+  count: boolean | undefined
+): number {
+  if (count !== true) return Math.max(0, Math.min(100, value)) / 100;
+  const top = Math.max(0, ...values.map((v) => v ?? 0));
+  return top <= 0 ? 0 : Math.max(0, Math.min(top, value)) / top;
+}
 
 /** A name's subject, the words before its comma, in lower case: "CPU, 60 min" is "cpu". */
 function subject(name: string): string {
@@ -145,10 +174,10 @@ function subject(name: string): string {
  * "Sampling, 60 h" under "Sampling kept"), so a panel never puts another reading's hour under a dial. Every sparkline
  * that is no dial's own is kept, in its order, for the row under the dials: none is dropped.
  */
-export function sparksFor(
+export function sparksFor<S extends Spark>(
   dials: { name: string }[],
-  sparks: Spark[]
-): { byDial: (Spark | undefined)[]; rest: Spark[] } {
+  sparks: S[]
+): { byDial: (S | undefined)[]; rest: S[] } {
   const used = new Set<number>();
   const byDial = dials.map((dial) => {
     const own = subject(dial.name);

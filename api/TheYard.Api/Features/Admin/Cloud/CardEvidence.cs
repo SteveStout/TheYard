@@ -1,6 +1,6 @@
 // The evidence line on every part that reads amber or red (ADR: One frame for every resource, the addendum "a red is
 // earned", on the evidence lines): the action and where its line comes from, read from CardRules, in the slot the part
-// already has. Words only; a part whose card wrote its own "Needs ..." line keeps it.
+// already has, after a dial's own sentence when it has one. Words only; a part whose card wrote its own "Needs ..." line keeps it.
 using System.Globalization;
 
 namespace TheYard.Api.Features.Admin.Cloud;
@@ -21,8 +21,9 @@ public static class CardEvidence
         {
             // A dial's evidence goes in its own field, drawn under the ring where it wraps: the absolute is one line inside the
             // ring, and folded into it the words ran past the ring and across the card beside it.
-            Dials = [.. view.Dials.Select(dial => Lit(dial.Tone) && !dial.Absolute.Contains(Needs, StringComparison.Ordinal) && Rule(key, dial.Name) is { } rule
-                ? dial with { Evidence = Words(rule, read) } : dial)],
+            // A dial that says its own sentence keeps it in front, and the rule's words follow it.
+            Dials = [.. view.Dials.Select(dial => Lit(dial.Tone) && !dial.Absolute.Contains(Needs, StringComparison.Ordinal) && !(dial.Evidence?.Contains(Needs, StringComparison.Ordinal) ?? false) && Rule(key, dial.Name) is { } rule
+                ? dial with { Evidence = dial.Evidence is { Length: > 0 } own ? $"{own} {Words(rule, read)}" : Words(rule, read) } : dial)],
             // A temperature dial (the box's) the same way: its own sentence while it is fine, its action and line when lit.
             TempDials = [.. view.TempDials.Select(dial => Lit(dial.Tone) && Rule(key, dial.Name) is { } rule ? dial with { Evidence = Words(rule, read) } : dial)],
             // A lead dial (the box's disks) carries its evidence at every tone, green included: its own words, then its line.

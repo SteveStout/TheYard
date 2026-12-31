@@ -35,7 +35,7 @@ public sealed class InsightsCapTests
         var card = InsightsCard.View(Inputs("the component"));
 
         Assert.Equal("Ingested today, this component", card.Dials[0].Name);
-        Assert.Equal("0.021 of 0.1 GB cap", card.Dials[0].Absolute);
+        Assert.Equal("0.021 of 0.1 GB", card.Dials[0].Absolute);
         Assert.Equal("good", card.Dials[0].Tone);
         Assert.Equal("yes", card.Rows.Single(row => row.Key == "cap").Answer);
         Assert.Equal("0.021 GB", card.Readout.Lines.Single(line => line.Label == "Today, this component").Value);
@@ -48,7 +48,7 @@ public sealed class InsightsCapTests
         var card = InsightsCard.View(Inputs("the workspace"));
 
         Assert.Equal("Ingested today", card.Dials[0].Name);
-        Assert.Equal("0.173 of 0.1 GB cap", card.Dials[0].Absolute);
+        Assert.Equal("0.173 of 0.1 GB", card.Dials[0].Absolute);
         Assert.Equal("alarm", card.Dials[0].Tone);
         Assert.Equal(("close: today is 173 % of it", "alarm"), (card.Rows.Single(row => row.Key == "cap").Answer, card.Rows.Single(row => row.Key == "cap").Tone));
     }

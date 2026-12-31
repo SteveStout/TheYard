@@ -102,14 +102,15 @@ public static class CardFrame
         foreach (var dial in dials)
         {
             string name = dial.Name.Split(',')[0].Trim();
-            // A dial read against no limit has no marks, so it has no chips either.
+            // A dial read against no limit has no marks, so it has no chips either; a line in the dial's own words ("cap 10",
+            // "amber <50 %") is named on its chip in the same words.
             if (dial.Amber is { } amber)
             {
-                chips.Add(new CloudChip($"{name} amber {amber:0.##} %", "amber"));
+                chips.Add(new CloudChip($"{name} {dial.AmberText ?? $"amber {amber:0.##} %"}", "amber"));
             }
             if (dial.Red is { } red)
             {
-                chips.Add(new CloudChip($"{name} red {red:0.##} %", "red"));
+                chips.Add(new CloudChip($"{name} {dial.RedText ?? $"red {red:0.##} %"}", "red"));
             }
         }
         if (held)

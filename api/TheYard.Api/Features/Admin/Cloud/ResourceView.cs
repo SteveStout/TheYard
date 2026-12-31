@@ -32,7 +32,8 @@ public static class ResourceView
         var (p95, peak) = ResourceFolding.Spread(inputs.Month, reading);
         double? toShare(double? v) => percentReading ? v : Share(v, limit);
         var sustained = Tone(Hour(inputs, reading).Select(toShare).ToList(), levels, hourly);
-        return new CloudDial(name, share, PlanView.Percent(share), absolute(now), levels.Amber, levels.Red, toShare(p95), toShare(peak), CloudTones.Dial(share, levels, sustained));
+        string tone = CloudTones.Dial(share, levels, sustained);
+        return new CloudDial(name, share, PlanView.Percent(share), absolute(now), levels.Amber, levels.Red, toShare(p95), toShare(peak), tone, CloudTones.DarkWords(share, levels, tone));
     }
 
     // #region hourly-tone
@@ -56,6 +57,10 @@ public static class ResourceView
     /// <summary>A reading's sixty minutes as a sparkline, scaled to its limit.</summary>
     public static CloudSpark Spark(ResourceCardInputs inputs, string reading, string name, double? limit, bool percentReading = false) =>
         new(name, Hour(inputs, reading).Select(v => percentReading ? v : Share(v, limit)).ToList());
+
+    /// <summary>A reading's sixty minutes as counts, not shares: the page prints the newest as a whole number and scales the line to the highest.</summary>
+    public static CloudSpark CountSpark(ResourceCardInputs inputs, string reading, string name) =>
+        new(name, Hour(inputs, reading)) { Count = true };
 
     /// <summary>
     /// The window's chart of two readings as shares of their limits, with deploys and the hours' events marked. Each
