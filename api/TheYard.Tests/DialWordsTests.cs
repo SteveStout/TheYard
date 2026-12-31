@@ -31,7 +31,7 @@ public sealed class DialWordsTests
     [Fact]
     public void The_share_s_transactions_dial_names_the_line_that_lit_it()
     {
-        Assert.Equal("Amber also at 7,000 folder listings an hour; the ring counts every transaction against the alert's 150,000.", ShareDialWords.Transactions(44_294, 150_000, 4_632, "info"));
+        Assert.Equal("Amber also when folder listings pass 7,000 an hour; the ring counts every transaction against the alert's 150,000.", ShareDialWords.Transactions(44_294, 150_000, 4_632, "info"));
         Assert.Equal("Amber: 7,201 folder listings this hour, over the 7,000 line; the ring counts every transaction against the alert's 150,000.", ShareDialWords.Transactions(44_294, 150_000, 7_201, "warning"));
         Assert.Equal("Red: 151,000 transactions this hour, at or over the alert's 150,000.", ShareDialWords.Transactions(151_000, 150_000, 7_201, "alarm"));
         Assert.Equal("Not read: the alert's line is not read.", ShareDialWords.Transactions(44_294, null, 7_201, "info"));

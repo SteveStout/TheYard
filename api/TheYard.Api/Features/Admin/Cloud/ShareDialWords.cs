@@ -28,7 +28,7 @@ public static class ShareDialWords
         {
             "alarm" => $"Red: {ResourceView.Number(thisHour)} transactions this hour, at or over the alert's {of}.",
             "warning" => $"Amber: {ResourceView.Number(listings)} folder listings this hour, over the {cap} line; the ring counts every transaction against the alert's {of}.",
-            _ => $"Amber also at {cap} folder listings an hour; the ring counts every transaction against the alert's {of}.",
+            _ => $"Amber also when folder listings pass {cap} an hour; the ring counts every transaction against the alert's {of}.",
         };
     }
 
