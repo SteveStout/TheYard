@@ -269,3 +269,7 @@ What stopped being true in the addendum on a lane a down browser stopped: that t
 
 What stopped being true: that the machine lanes link the Function's files named above and no others. The 6 AM apply list now orders its rows by RULE 76 check 2's three groups, the same groups the night's picker ranks by (ADR-125, the addendum on the apply order), so the groups are one file with two readers. `WorkArrangement.cs` now crosses from the Function's Domain beside `SeniorMix.cs`, `JobsGates.Arrangement` reads it, and `ModularMonolithTests` names it.
 
+## Addendum, 2026-12-30 (1.0.5.447): one more linked file, for the arrangement's two readings
+
+What stopped being true: that the machine lanes link the Function's files named above and no others. The campaign's email now reads a role's arrangement the way the 6 AM apply list does (ADR-118, the addendum "Remote only for a remote role"), so the ARR: token, the picker's Remote column and the posting address's key are one file with two readers. `ArrangementRead.cs` crosses from the Function's Domain beside `WorkArrangement.cs`; the server's `PostingArrangement.Token`, `FreshPostings.Arrangements` and `ApplySkips.Key` call it and keep their names, and `ModularMonolithTests` names it.
+

@@ -21,6 +21,7 @@
     <Compile Include="..\..\functions\JobHunt.Domain\Shared\Postings\PostingLevel.cs" Link="Linked\PostingLevel.cs" />
     <Compile Include="..\..\functions\JobHunt.Domain\Shared\Postings\SeniorMix.cs" Link="Linked\SeniorMix.cs" />
     <Compile Include="..\..\functions\JobHunt.Domain\Shared\Postings\WorkArrangement.cs" Link="Linked\WorkArrangement.cs" />
+    <Compile Include="..\..\functions\JobHunt.Domain\Shared\Postings\ArrangementRead.cs" Link="Linked\ArrangementRead.cs" />
     <Compile Include="..\..\functions\JobHunt.Domain\Shared\Pay\PayFloor.cs" Link="Linked\PayFloor.cs" />
   </ItemGroup>
   <ItemGroup>

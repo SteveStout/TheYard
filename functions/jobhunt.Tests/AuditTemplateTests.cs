@@ -164,7 +164,8 @@ public sealed class AuditTemplateTests
         };
         var now = CampaignTemplate.All.ToDictionary(t => t.Id + "-" + t.Version, t => Sha(t.Text), StringComparer.Ordinal);
         Assert.All(pinned, p => Assert.Equal(p.Value, now.GetValueOrDefault(p.Key)));
-        Assert.Equal(["C-v1"], now.Keys.Except(pinned.Keys));
+        // C v1, and the four not-remote siblings of the role templates (RemoteWordsTests holds their words).
+        Assert.Equal(["A-v8", "A-v9", "C-v1", "P-v7", "P-v8"], now.Keys.Except(pinned.Keys).Order(StringComparer.Ordinal));
     }
 
     private static string Sha(string text) =>

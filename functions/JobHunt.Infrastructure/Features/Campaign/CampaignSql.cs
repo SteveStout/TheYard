@@ -229,6 +229,13 @@ internal static class CampaignSql
         WHERE p.[Url] IN (SELECT [value] FROM STRING_SPLIT(@urls, NCHAR(10)))
         """;
 
+    // The stored workplace read of each posting asked for, the newest seen first, for the email's arrangement (RoleArrangement).
+    internal const string PostingStances = """
+        SELECT p.[Url], p.[RemoteStance] FROM [jobhunt].[Postings] p
+        WHERE p.[Url] IN (SELECT [value] FROM STRING_SPLIT(@urls, NCHAR(10)))
+        ORDER BY p.[LastSeenAt] DESC
+        """;
+
     // The sequence pass replaces every row (SequenceTouch is rebuilt from the tracker and EmailsSent each time).
     internal const string ClearSequence = """
         DELETE s FROM [campaign].[SequenceTouch] s

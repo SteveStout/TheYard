@@ -31,8 +31,8 @@ public sealed record FollowUps(CampaignMode Mode, IReadOnlyList<LoggedEmail> Log
 /// </summary>
 public static partial class DaySeven
 {
-    /// <summary>The templates whose first email named a role: A v2 to v5, P v1 to v4.</summary>
-    public static readonly IReadOnlySet<string> RoleTemplates = new HashSet<string>(StringComparer.Ordinal) { "A-v2", "A-v3", "P-v1", "P-v2", "A-v4", "A-v5", "P-v3", "P-v4", "A-v6", "A-v7", "P-v5", "P-v6" };
+    /// <summary>The templates whose first email named a role: A v2 to v9, P v1 to v8 (A v8, A v9, P v7 and P v8 name it with no "Remote").</summary>
+    public static readonly IReadOnlySet<string> RoleTemplates = new HashSet<string>(StringComparer.Ordinal) { "A-v2", "A-v3", "P-v1", "P-v2", "A-v4", "A-v5", "P-v3", "P-v4", "A-v6", "A-v7", "P-v5", "P-v6", "A-v8", "A-v9", "P-v7", "P-v8" };
 
     /// <summary>The marker the 06:00 program ends a LinkedIn Day 7 follow-up's tracker row on: that touch is the follow-up.</summary>
     public const string LinkedInMark = "| SEQUENCE: day 7";

@@ -80,5 +80,24 @@ public sealed class SqlLeaderBook(string connectionString) : ILeaderBook, IPosti
         return texts;
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<string, string>> StancesAsync(IReadOnlyCollection<string> urls, CancellationToken ct)
+    {
+        var stances = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (urls.Count == 0)
+        {
+            return stances;
+        }
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync(ct);
+        await using var command = SqlCommands.Build(connection, CampaignSql.PostingStances, ("@urls", string.Join('\n', urls)));
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            stances.TryAdd(reader.GetString(0), reader.GetString(1));
+        }
+        return stances;
+    }
+
     private static string? Text(SqlDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
 }

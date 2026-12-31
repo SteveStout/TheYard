@@ -55,11 +55,14 @@ public interface ILeaderBook : ITrackABook
     Task<string?> PostingUrlAsync(string domain, string roleTitle, CancellationToken ct);
 }
 
-/// <summary>The stored text of postings, by their links, for the fit line's phrases (FitLine).</summary>
+/// <summary>The stored postings, by their links: their text for the fit line's phrases (FitLine), and their workplace read (RoleArrangement).</summary>
 public interface IPostingTexts
 {
     /// <summary>The newest stored description of each posting whose link is given; a link with none is left out.</summary>
     Task<IReadOnlyDictionary<string, string>> TextsAsync(IReadOnlyCollection<string> urls, CancellationToken ct);
+
+    /// <summary>The RemoteStance the board scan stored for each posting whose link is given (Remote, Hybrid, Onsite, Unknown); a link with none is left out.</summary>
+    Task<IReadOnlyDictionary<string, string>> StancesAsync(IReadOnlyCollection<string> urls, CancellationToken ct);
 }
 
 /// <summary>
