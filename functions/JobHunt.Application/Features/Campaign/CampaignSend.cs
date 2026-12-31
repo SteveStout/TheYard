@@ -89,7 +89,7 @@ public sealed class CampaignSend(ILeadStore leads, IEmailLog log, IMailSender ma
         var taken = cold ? await new LinkCodes(store).TakenAsync(ct) : [];
         var blanks = cold && await store.ExistsAsync(ColdFollowUp.BlanksPath, ct) ? ColdFollowUp.Blanks(TrackerCsvText.Decode(await store.ReadAsync(ColdFollowUp.BlanksPath, ct))) : new Dictionary<string, ColdBlanks>();
         var followUps = new FollowUps(FollowUpMode, logged, [.. all.Where(e => !e.Shadow)]) { Cold = ColdFollowUps.Mode, Blanks = blanks, Mint = () => RefCodes.New(taken) };
-        int already = logged.Count(e => e.CentralDay == today && !(cold && e.Touch == 2));
+        int already = logged.Count(e => e.CentralDay == today && CampaignRules.Capped(e.Touch, ColdFollowUps.Mode));
         int? dayOfOn = shadow ? null : (await log.OnDaysAsync(ct)).Count(day => day < today) + 1;
         int left = CampaignRules.Left(already, dayOfOn);
         var open = await RoleArrangement.ReadAsync(store, Postings, await leads.OpenAsync(ct), today, ct);

@@ -46,3 +46,30 @@ describe('a temperature dial', () => {
     expect(markup).toContain('Peak over 30 days: 91 %');
   });
 });
+
+describe('a dial that names its lines in its own words', () => {
+  it('prints them on the ring and in the label read aloud, and draws no mark where it has no line', () => {
+    const cap: Dial = {
+      ...temp,
+      name: 'First emails today',
+      percent: 80,
+      big: '8 of 10',
+      absolute: 'the daily cap',
+      amber: 100,
+      red: null,
+      peak: null,
+      unit: null,
+      amber_text: 'cap 10',
+      evidence: '9 cold follow-ups also went today, outside the cap. 17 emails in all.',
+    };
+    const markup = renderToStaticMarkup(createElement(CloudDial, { dial: cap, testId: 'x' }));
+    expect(markup).toContain('>cap 10<');
+    expect(markup).not.toContain('amber 100');
+    expect(markup).toContain('aria-label="First emails today: 8 of 10, the daily cap; cap 10"');
+    expect(markup).toContain('9 cold follow-ups also went today');
+    const bare = renderToStaticMarkup(
+      createElement(CloudDial, { dial: { ...cap, amber: null, amber_text: null }, testId: 'y' })
+    );
+    expect(bare).not.toContain('data-testid="dial-threshold"');
+  });
+});

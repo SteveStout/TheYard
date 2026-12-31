@@ -217,6 +217,8 @@ public sealed partial class TemplateTests
         Assert.Contains("metric: 'Egress'", meters, StringComparison.Ordinal);
         Assert.Contains("metric: 'OnDemandFunctionExecutionCount'", meters, StringComparison.Ordinal);
         Assert.Contains("'SendMail'", meters, StringComparison.Ordinal);
+        // The mail rule fires at half the Azure-managed sender's 10 an hour (Microsoft's service limits), the figure the site's mail card divides by.
+        Assert.Contains("param emailSendsPerHour int = 5\n", meters.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.Contains("metric: 'BytesSent'", meters, StringComparison.Ordinal);
         Assert.Contains("Usage | where", meters, StringComparison.Ordinal);
         Assert.Contains("actionGroupId: alertGroup.id", meters, StringComparison.Ordinal);

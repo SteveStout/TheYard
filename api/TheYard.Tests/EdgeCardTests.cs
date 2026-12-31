@@ -201,7 +201,7 @@ public sealed class EdgeCardTests
         noPeriod.Remove(EdgeCredits.PeriodEndFact);
 
         var unread = EdgeCard.View(Day(Friday, 407, 425, noAllowance), true, "theyard-edge", retires: null);
-        Assert.Equal(("info", "425, allowance not read", (double?)null), (unread.Dials[0].Tone, unread.Dials[0].Absolute, unread.Dials[0].Percent));
+        Assert.Equal(("info", "425", "allowance not read", (double?)null), (unread.Dials[0].Tone, unread.Dials[0].Big, unread.Dials[0].Absolute, unread.Dials[0].Percent));
         Assert.Equal("info", unread.Rows.Single(r => r.Key == "credits").Tone);
         Assert.Equal("PERSONAL PLAN · ALLOWANCE NOT READ", unread.Spec);
         Assert.Equal(("info", "period not read, so not judged"), (EdgeCredits.Of(Day(Friday, 407, 425, noPeriod)).Tone, EdgeCredits.Of(Day(Friday, 407, 425, noPeriod)).Pace));

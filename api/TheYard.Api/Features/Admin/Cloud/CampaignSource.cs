@@ -1,8 +1,10 @@
 // What the campaign card reads (ADR-118, Decision 6): the campaign database's card schema, counts only, once a
 // minute for today's figures and once an hour for the days, the leads and the Sunday table; the campaign's
 // switch from the Function's health route, the same read the nightly card makes, and from the same answer whether
-// today is a no-email day and the next send's day (the mail gate's own reading of its file). Nothing here opens a file on
-// the share, and nothing here can read a name: the site's database user may select from the card schema alone.
+// today is a no-email day and the next send's day (the mail gate's own reading of its file), the cold follow-up switches
+// and each day's sends inside and outside the cap. When today's total differs from the split the route last gave, the
+// route is read again, at most once every five minutes, so the split follows the 8 AM send within minutes. Nothing here
+// opens a file on the share, and nothing here can read a name: the site's database user may select from the card schema alone.
 using System.Globalization;
 using TheYard.Application.Features.Admin.Cloud;
 
@@ -18,8 +20,13 @@ public sealed class CampaignSource(ICampaignCounts counts, Func<CancellationToke
     /// <summary>The campaign's database, its name on the bill.</summary>
     public string Database => database;
 
-    /// <summary>The readings kept a minute: today's sent, written, bounced and answered.</summary>
-    public static readonly IReadOnlyList<string> Readings = ["sent_today", "written_today", "bounced_today", "replies_today"];
+    /// <summary>The readings kept a minute: today's sent, written, bounced and answered, and today's sends inside and outside the cap.</summary>
+    public static readonly IReadOnlyList<string> Readings = ["sent_today", "written_today", "bounced_today", "replies_today", "first_today", "followups_today"];
+
+    /// <summary>How long after a read of the route another may be made for the split to catch up with today's total.</summary>
+    public static readonly TimeSpan SplitAgain = TimeSpan.FromMinutes(5);
+
+    private Split? _split;
 
     /// <summary>The minute: today's four counts, or none when the database did not answer.</summary>
     /// <param name="from">Unused: the counts are today's, read whole.</param>
@@ -34,13 +41,45 @@ public sealed class CampaignSource(ICampaignCounts counts, Func<CancellationToke
             return [];
         }
         var today = Today(read, to);
+        int sent = today?.Sent ?? 0;
+        var day = DateOnly.FromDateTime(TheYard.Domain.Features.Admin.NightlySlots.Local(to));
+        var split = _split is { } held ? SplitOf(held.SentDays, day) : null;
+        if (split is not { } known || known.Capped + known.Outside != sent)
+        {
+            if (_split is null || to - _split.At >= SplitAgain)
+            {
+                var answer = await health(cancellation);
+                _split = new Split(answer?.SentDays, to);
+                split = SplitOf(answer?.SentDays, day);
+            }
+        }
+        bool agrees = split is { } found && found.Capped + found.Outside == sent;
         return [new ResourceMinute(to, new Dictionary<string, double?>
         {
-            ["sent_today"] = today?.Sent ?? 0,
+            ["sent_today"] = sent,
             ["written_today"] = today?.Shadow ?? 0,
             ["bounced_today"] = today?.Bounced ?? 0,
             ["replies_today"] = today?.Replies ?? 0,
+            // Today's split only while it adds up to today's total: the minutes after the send read no split, never a stale one.
+            ["first_today"] = agrees ? split!.Value.Capped : null,
+            ["followups_today"] = agrees ? split!.Value.Outside : null,
         }, version)];
+    }
+
+    /// <summary>A day's sends inside and outside the cap from the route's sent_days fact; a day the fact does not list sent none, and no fact is no split.</summary>
+    /// <param name="fact">"yyyy-MM-dd,capped,outside;...", or null.</param>
+    /// <param name="day">The Central day.</param>
+    public static (int Capped, int Outside)? SplitOf(string? fact, DateOnly day)
+    {
+        if (fact is null)
+        {
+            return null;
+        }
+        string key = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var row = fact.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(r => r.Split(',')).FirstOrDefault(c => c.Length == 3 && c[0] == key);
+        return row is null ? (0, 0)
+            : int.TryParse(row[1], NumberStyles.None, CultureInfo.InvariantCulture, out int capped) && int.TryParse(row[2], NumberStyles.None, CultureInfo.InvariantCulture, out int outside) ? (capped, outside)
+            : null;
     }
 
     /// <summary>The hour: the days, the leads, the Sunday table, the switch and the no-email day, each a fact; a read that fails is the card's note.</summary>
@@ -83,8 +122,19 @@ public sealed class CampaignSource(ICampaignCounts counts, Func<CancellationToke
         // A health route that did not answer leaves both null, and the card reads a silent morning as it always has.
         facts["no_email_today"] = answer?.NoEmailToday;
         facts["next_email_day"] = answer?.NextEmailDay;
+        // The split's switches and days; an older Function that does not say leaves them null, and the card reads its whole count.
+        facts["cold_followup"] = answer?.ColdFollowUp;
+        facts["cold_every_day"] = answer?.ColdEveryDay;
+        facts["sent_days"] = answer?.SentDays;
+        if (answer is not null)
+        {
+            _split = new Split(answer.SentDays, hour);
+        }
         return new ResourceHour(hour, id, tenant, facts, []);
     }
+
+    /// <summary>The route's newest sent_days and when it was read.</summary>
+    private sealed record Split(string? SentDays, DateTimeOffset At);
 
     private static CampaignDay? Today(CampaignCountsRead read, DateTimeOffset at)
     {

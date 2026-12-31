@@ -48,7 +48,7 @@ export type CloudReport = LeadParts & {
   spec: string | null;
   resource: CloudLink | null;
   dials: CloudDial[];
-  sparks: { name: string; values: (number | null)[] }[];
+  sparks: { name: string; values: (number | null)[]; count?: boolean }[];
   /** The card's one tone. */
   tone: CardTone;
   /** Where the spec line was read: "ARM sku · this process". */

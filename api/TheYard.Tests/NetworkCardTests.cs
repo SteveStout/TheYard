@@ -58,8 +58,12 @@ public sealed class NetworkCardTests
         var card = NetworkCard.View(Inputs(Facts("shadow"), drafted: 5));
         Assert.Equal("The network log", card.Title);
         Assert.Equal("3", card.Dials[0].Big);
-        Assert.Equal("against 4 a week over the four before", card.Dials[0].Absolute);
+        Assert.Equal("this week", card.Dials[0].Absolute);
+        Assert.Equal("Against 4 a week over the four weeks before. A count, with no line of its own.", card.Dials[0].Evidence);
+        Assert.Equal((null, null), (card.Dials[0].Amber, card.Dials[0].Red));
         Assert.Equal("5", card.Dials[1].Big);
+        Assert.Equal(("of 15 a Monday", 100d, null, "cap 15"), (card.Dials[1].Absolute, card.Dials[1].Amber, card.Dials[1].Red, card.Dials[1].AmberText));
+        Assert.Equal("Drafts under Follow-up/Ready; at most 15 are written a Monday.", card.Dials[1].Evidence);
         var logging = card.Rows.Single(r => r.Key == "logging");
         Assert.Equal("3 started this week", logging.Answer);
         Assert.Equal("good", logging.Tone);

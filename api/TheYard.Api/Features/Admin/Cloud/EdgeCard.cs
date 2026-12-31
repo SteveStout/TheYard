@@ -65,9 +65,16 @@ public static class EdgeCard
         var dials = new[]
         {
             // No marks on the used share: the grade is on the projection, and the card's own chips say so.
-            new CloudDial("Credits, this cycle", creditShare, PlanView.Percent(creditShare), grade.OfAllowance, null, null, ResourceView.Share(creditP95, allowance), ResourceView.Share(creditPeak, allowance), grade.Tone,
+            // With no allowance read the count is the figure and the ring line says what is missing (22 characters at most).
+            new CloudDial("Credits, this cycle", creditShare, grade is { Allowance: null, Used: { } counted } ? counted.ToString("N0", CultureInfo.InvariantCulture) : PlanView.Percent(creditShare),
+                grade is { Allowance: null, Used: not null } ? "allowance not read" : grade.OfAllowance, null, null, ResourceView.Share(creditP95, allowance), ResourceView.Share(creditPeak, allowance), grade.Tone,
                 $"{(grade.Projected is null ? "Not judged: " : "Graded ")}{grade.Pace} (the line: {CardRules.Earned}, on the edge's 7-day rate)"),
-            ResourceView.Dial(inputs, "cache_hit", "Cache hits", 100, (100 - Misses.Amber, 100 - Misses.Red), v => v is { } h ? $"{h.ToString("0", CultureInfo.InvariantCulture)} % of {sampledCount} cacheable" : "not sampled yet", percentReading: true, hourly: true) with { Percent = hit, Big = PlanView.Percent(hit), Absolute = hit is { } dialShare ? $"{dialShare.ToString("0", CultureInfo.InvariantCulture)} % of {sampledCount} cacheable" : "not sampled yet", Tone = CloudTones.Of(missTone) },
+            ResourceView.Dial(inputs, "cache_hit", "Cache hits", 100, (100 - Misses.Amber, 100 - Misses.Red), v => v is { } h ? $"of {sampledCount} cacheable" : "not sampled yet", percentReading: true, hourly: true) with
+            {
+                // Low is bad here, so the lines are named for the side they light; the percent is the big figure, printed once.
+                Percent = hit, Big = PlanView.Percent(hit), Absolute = hit is null ? "not sampled yet" : $"of {sampledCount} cacheable", Tone = CloudTones.Of(missTone),
+                AmberText = $"amber <{100 - Misses.Amber:0} %", RedText = $"red <{100 - Misses.Red:0} %",
+            },
         };
         string? cert = ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("cert_expires");
         bool certSoon = DateTimeOffset.TryParse(cert, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var expires) && expires - inputs.Now < TimeSpan.FromDays(14);

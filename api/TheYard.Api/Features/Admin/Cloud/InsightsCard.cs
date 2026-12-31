@@ -56,10 +56,18 @@ public static class InsightsCard
         double? lastDay = ResourceView.Now(inputs, "ingest_day_gb");
         double? monthPace = MonthPace.Projected(month, inputs.Now, lastDay), runRate = MonthPace.RunRate(lastDay, inputs.Now);
         var (costTone, costWords) = CostRow(inputs, month, monthPace, lastDay);
+        var ingested = ResourceView.Dial(inputs, capped, own ? "Ingested today, this component" : "Ingested today", cap, Ingestion, v => v is { } g ? cap is { } c ? $"{g.ToString("0.000", CultureInfo.InvariantCulture)} of {c.ToString("0.###", CultureInfo.InvariantCulture)} GB" : $"{g.ToString("0.000", CultureInfo.InvariantCulture)} GB, no cap" : "not read", hourly: true);
         var dials = new[]
         {
-            ResourceView.Dial(inputs, capped, own ? "Ingested today, this component" : "Ingested today", cap, Ingestion, v => v is { } g ? $"{g.ToString("0.000", CultureInfo.InvariantCulture)} of {(cap is { } c ? c.ToString("0.###", CultureInfo.InvariantCulture) + " GB cap" : "no cap")}" : "not read", hourly: true),
-            ResourceView.Dial(inputs, "sampling", "Sampling kept", 100, (100 - Dropped.Amber, 100 - Dropped.Red), v => v is { } s ? $"{s.ToString("0", CultureInfo.InvariantCulture)} % of requests kept" : "no requests in the hour", percentReading: true, hourly: true) with { Tone = CloudTones.Of(droppedTone) },
+            today is not null && cap is not null ? ingested with { Evidence = $"Of the daily cap the component states.{(ingested.Evidence is { } dark ? " " + dark : "")}" } : ingested,
+            // Low is bad here, so the lines are named for the side they light ("amber <50 %").
+            ResourceView.Dial(inputs, "sampling", "Sampling kept", 100, (100 - Dropped.Amber, 100 - Dropped.Red), v => v is not null ? "of requests kept" : "no requests", percentReading: true, hourly: true) with
+            {
+                Tone = CloudTones.Of(droppedTone),
+                AmberText = $"amber <{100 - Dropped.Amber:0} %",
+                RedText = $"red <{100 - Dropped.Red:0} %",
+                Evidence = sampling is null ? "Not read: no requests in the hour." : null,
+            },
         };
         var marks = inputs.Buckets.Where(b => b.Sums.GetValueOrDefault("capped") is > 0)
             .Select(b => new CloudMark(b.At.ToUnixTimeMilliseconds(), "event", "The daily cap stopped collection"));

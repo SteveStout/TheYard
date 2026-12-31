@@ -31,7 +31,7 @@ import type { Fetched } from '../shared/types';
 import { CardState } from '../shared/CardState';
 import { REFRESH_MS } from '../shared/common';
 import cardStyles from '../shared/card.module.css';
-import { holdLine, sparksFor } from '../../../lib/cloudGauge';
+import { holdLine, sparkFigure, sparkLevel, sparksFor } from '../../../lib/cloudGauge';
 import { CardLegend } from '../CardLegend';
 import { CloudDial } from '../CloudDial';
 import { CloudChart } from '../CloudChart';
@@ -41,14 +41,16 @@ import { CloudProcesses, CloudWhat } from '../CloudProcesses';
 import areas from '../shared/cardAreas.module.css';
 import styles from './CardShell.module.css';
 
+type SparkLine = { name: string; values: (number | null)[]; count?: boolean };
+
 /** One sixty-minute hairline in a bordered box, oldest on the left, in its dial's tone, with the newest figure on its title line. */
-function Spark({ name, values, tone }: { name: string; values: (number | null)[]; tone: string }) {
+function Spark({ name, values, tone, count }: SparkLine & { tone: string }) {
   const width = 100;
   const height = 30;
   const path = linePath(
     values.map((value, i) => ({
       x: values.length < 2 ? 0 : (i / (values.length - 1)) * width,
-      y: value === null ? null : 3 + (height - 6) * (1 - Math.max(0, Math.min(100, value)) / 100),
+      y: value === null ? null : 3 + (height - 6) * (1 - sparkLevel(value, values, count)),
     }))
   );
   const newest = newestValue(values);
@@ -56,7 +58,7 @@ function Spark({ name, values, tone }: { name: string; values: (number | null)[]
     <div className={styles.spark} data-tone={tone} data-testid="cloud-spark">
       <span className={styles.sparkName}>
         <span>{name}</span>
-        <span className={styles.sparkNow}>{newest === null ? '' : `${Math.round(newest)} %`}</span>
+        <span className={styles.sparkNow}>{sparkFigure(newest, count)}</span>
       </span>
       <svg
         viewBox={`0 0 ${width} ${height}`}
@@ -85,7 +87,7 @@ function DialPanel({
   dial: Dial;
   testId: string;
   hold: string;
-  spark: { name: string; values: (number | null)[] } | undefined;
+  spark: SparkLine | undefined;
   mock?: string;
 }) {
   return (
@@ -93,7 +95,7 @@ function DialPanel({
       <h3 className={styles.dialName}>{dial.name}</h3>
       <CloudDial dial={dial} testId={testId} />
       {hold !== '' && <p className={styles.hold}>{hold}</p>}
-      {spark !== undefined && <Spark name={spark.name} values={spark.values} tone={dial.tone} />}
+      {spark !== undefined && <Spark {...spark} tone={dial.tone} />}
     </div>
   );
 }
@@ -253,7 +255,7 @@ export function CardShell({
           {sparks.rest.length > 0 && (
             <div className={styles.sparks}>
               {sparks.rest.map((spark) => (
-                <Spark key={spark.name} name={spark.name} values={spark.values} tone="info" />
+                <Spark key={spark.name} {...spark} tone="info" />
               ))}
             </div>
           )}

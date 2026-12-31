@@ -1,9 +1,10 @@
-// The email campaign's card (ADR-118, Decision 6; the review, F14): sends today against the cap and the 30-day
-// reply rate on the dials; sends, bounces and replies for sixty minutes; sends a day for thirty days with the
-// replies marked; whether it is sending, whether the leads are flowing, whether anyone is answering and what it
+// The email campaign's card (ADR-118, Decision 6; the review, F14): first emails today against the cap, the cold
+// follow-ups beside it (CampaignFirstEmails), and the 30-day reply rate on the dials; first emails, bounces and replies
+// for sixty minutes; first emails a day for thirty days with the replies marked; whether it is sending, whether the leads are flowing, whether anyone is answering and what it
 // costs; and the Sunday table, the last four weeks by template, weekday, track and proof key. Counts and ages
 // only: never a name, a company, an address, a subject or a code. Every count names the day it counts from. A day
-// J:\dispatch\NO-EMAIL-DAYS.txt lists is a hold, not a silent morning, and only when the Function's health route says so.
+// J:\dispatch\NO-EMAIL-DAYS.txt lists is a hold, not a silent morning, and only when the Function's health route says so
+// and cold mail does not go every day.
 using System.Globalization;
 
 namespace TheYard.Api.Features.Admin.Cloud;
@@ -11,17 +12,11 @@ namespace TheYard.Api.Features.Admin.Cloud;
 /// <summary>The email campaign's card.</summary>
 public static class CampaignCard
 {
-    /// <summary>The most emails a Central day carries; the Function's CampaignRules.DailyCap, held equal by CampaignCardTests.</summary>
+    /// <summary>The most first emails a Central day carries, cold follow-ups outside it; the Function's CampaignRules.DailyCap, held equal by CampaignCardTests.</summary>
     public const int DailyCap = 10;
 
     /// <summary>The bounces in one Central day that hold the campaign in shadow; the Function's BounceTrip.Bounces.</summary>
     public const int Trip = 2;
-
-    /// <summary>The sends dial: amber at the cap, never red, since the code cannot pass it.</summary>
-    public static readonly (double Amber, double Red) SendsLevels = (100, 101);
-
-    /// <summary>The reply-rate dial: a high rate is good news, so it never goes amber.</summary>
-    public static readonly (double Amber, double Red) ReplyLevels = (101, 102);
 
     private static readonly IReadOnlyDictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -61,26 +56,28 @@ public static class CampaignCard
         var today = DateOnly.FromDateTime(NightlySlots.Local(inputs.Now));
         string mode = ResourceView.Fact(inputs, "switch", "not read");
         bool shadow = mode != "on";
-        double? sentToday = ResourceView.Now(inputs, shadow ? "written_today" : "sent_today");
+        var (sentToday, split) = CampaignFirstEmails.Today(inputs);
+        bool coldEveryDay = CampaignFirstEmails.ColdEveryDay(inputs);
         var month = days.Where(d => today.DayNumber - d.Day.DayNumber is >= 0 and < 30).ToList();
         int sent30 = month.Sum(d => d.Sent), replies30 = month.Sum(d => d.Replies);
         var dials = new[]
         {
-            new CloudDial(shadow ? "Written today, in shadow" : "Sent today", ResourceView.Share(sentToday, DailyCap), sentToday is { } n ? $"{ResourceView.Number(n)} of {DailyCap}" : ResourceView.Number(sentToday),
-                "the daily cap", SendsLevels.Amber, SendsLevels.Red, null, null, sentToday is null ? "info" : "good"),
+            CampaignFirstEmails.Dial(shadow, ResourceView.Now(inputs, "written_today"), sentToday, split),
+            // A high reply rate is good news, so the dial has no line.
             new CloudDial("Reply rate, 30 days", sent30 == 0 ? null : 100.0 * replies30 / sent30, Rate(replies30, sent30),
-                $"{replies30} replies of {sent30} sent", ReplyLevels.Amber, ReplyLevels.Red, null, null, "good"),
+                $"{replies30} replies of {sent30} sent", null, null, null, null, "good"),
         };
-        var rows = new List<CloudRow> { Sending(inputs, days, today, mode), Leads(inputs, today), Answering(inputs, days, today), CostRow(inputs) };
+        var rows = new List<CloudRow> { Sending(inputs, days, today, mode, shadow ? null : split), Leads(inputs, today), Answering(inputs, days, today), CostRow(inputs) };
         var readout = new CloudReadout(
             "The campaign, now",
             ResourceView.Uptime(inputs),
             $"read, {CloudTones.WindowWords(inputs.Window)}",
             [
                 new("The switch", mode, mode == "on" ? "good" : "info"),
-                new("The cap", $"{DailyCap} a day; 3, 5 and 10 on the first three days of on", "info"),
-                new("Next send", Next(inputs.Now, ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("next_email_day")), "info"),
-                new("No-email day", NoEmailToday(inputs, today) switch { true => "today, listed", false => "not today", null => "not read" }, "info"),
+                new("The cap", $"{DailyCap} first emails a day; cold follow-ups are outside it; 3, 5 and 10 on the first three days of on", "info"),
+                // With cold mail every day, every email the campaign sends is cold mail, which the gate lets through on a listed day.
+                new("Next send", coldEveryDay ? $"{Next(inputs.Now)}; cold email goes every day" : Next(inputs.Now, ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("next_email_day")), "info"),
+                new("No-email day", NoEmailToday(inputs, today) switch { true => coldEveryDay ? "today, listed; cold email still goes" : "today, listed", false => "not today", null => "not read" }, "info"),
                 new("The database", $"{ResourceView.Fact(inputs, "database")}, Basic", "info"),
                 new("The finder", "none: public pages only, each address with the page it came from", "info"),
                 new("Last bounce", When(ResourceView.Fact(inputs, "last_bounce", "")) ?? "none", "info"),
@@ -96,15 +93,19 @@ public static class CampaignCard
             "Azure Functions, 8 AM Central, seven days a week · Azure SQL Basic",
             ResourceView.Resource(inputs),
             dials,
-            [Spark(inputs, shadow ? "written_today" : "sent_today", shadow ? "Written, 60 min" : "Sent, 60 min"), Spark(inputs, "bounced_today", "Bounces, 60 min"), Spark(inputs, "replies_today", "Replies, 60 min")],
-            Chart(days, today),
+            [Spark(inputs, shadow ? "written_today" : "first_today", shadow ? "Written, 60 min" : "First emails, 60 min"), ResourceView.CountSpark(inputs, "bounced_today", "Bounces, 60 min"), ResourceView.CountSpark(inputs, "replies_today", "Replies, 60 min")],
+            CampaignFirstEmails.Chart(days, CampaignFirstEmails.Days(ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("sent_days")), today),
             rows,
-            readout);
+            readout)
+        {
+            // Before the split is read the dial shows no share, so the rail keeps the day's count as its figure.
+            RailFigures = !shadow && sentToday is not null && split is null ? [dials[0].Big] : [],
+        };
         return CardFrame.Sourced(report, Sources);
     }
 
-    /// <summary>Is it sending: today's count, the switch, and the day the count runs from.</summary>
-    public static CloudRow Sending(ResourceCardInputs inputs, IReadOnlyList<(DateOnly Day, int Sent, int Shadow, int Bounced, int Replies)> days, DateOnly today, string mode)
+    /// <summary>Is it sending: today's count (first emails and cold follow-ups apart once the Function's split is read), the switch, and the day the count runs from.</summary>
+    public static CloudRow Sending(ResourceCardInputs inputs, IReadOnlyList<(DateOnly Day, int Sent, int Shadow, int Bounced, int Replies)> days, DateOnly today, string mode, (int First, int FollowUps)? split = null)
     {
         if (ResourceView.Latest(inputs) is null)
         {
@@ -117,7 +118,10 @@ public static class CampaignCard
         string atPass = AtPass(inputs, today) ?? mode;
         // A listed day (ADR-118, the addendum of noemailcard1127): the gate holds every send, so no send is the plan, not a
         // silence. Only the health route's "true", kept this Central day, says so; false, unread or stale reads as before.
-        if (mode == "on" && day.Sent == 0 && bounces < Trip && NoEmailToday(inputs, today) == true)
+        // With cold mail every day the gate holds nothing the campaign sends, so a listed day reads as any other day.
+        bool coldEveryDay = CampaignFirstEmails.ColdEveryDay(inputs);
+        bool listed = NoEmailToday(inputs, today) == true;
+        if (mode == "on" && day.Sent == 0 && bounces < Trip && listed && !coldEveryDay)
         {
             return new CloudRow("sending", "Is it sending?", "Held: no-email day",
                 [new($"the switch is {mode} · today is listed in J:\\dispatch\\NO-EMAIL-DAYS.txt, so the gate holds every send · next send {Next(inputs.Now, ResourceView.Latest(inputs)?.Facts.GetValueOrDefault("next_email_day"))}", null)], "info");
@@ -130,12 +134,13 @@ public static class CampaignCard
         // A red answer says what made it red; the sent count alone beside an alarm would read as a good morning.
         string answer = bounces >= Trip ? $"{bounces} bounces today, {day.Sent} sent"
             : lateWithNone ? $"none sent by 9 AM, {ready} ready"
-            : mode == "on" ? $"{day.Sent} sent today" : mode is "shadow" ? $"Shadow: {day.Shadow} written today" : $"Off ({mode})";
+            : mode == "on" ? split is { } apart ? $"{apart.First} first emails and {apart.FollowUps} cold follow-ups sent today" : $"{day.Sent} sent today"
+            : mode is "shadow" ? $"Shadow: {day.Shadow} written today" : $"Off ({mode})";
         string why = bounces >= Trip ? $" · {bounces} bounces today: held in shadow until a person clears campaign/switch.log"
             : lateWithNone ? $" · none sent by 9 AM with {ready} ready"
             : past9 ? $" · the switch was {atPass} at the 8 AM pass; the first sends come at the next one" : "";
         return new CloudRow("sending", "Is it sending?", answer,
-            [new($"the switch is {mode} · at 8 AM Central, seven days a week, at most {DailyCap} · counting from {from ?? "the first email, not yet written"}{why}", null)], tone);
+            [new($"the switch is {mode} · at 8 AM Central, seven days a week, at most {DailyCap} first emails, cold follow-ups outside the cap{(listed && coldEveryDay ? " · today is listed in J:\\dispatch\\NO-EMAIL-DAYS.txt; cold email still goes" : "")} · counting from {from ?? "the first email, not yet written"}{why}", null)], tone);
     }
 
     /// <summary>What the switch read at the day's 8 o'clock pass: the newest hour kept that Central day before eight; null when none was kept.</summary>
@@ -194,20 +199,6 @@ public static class CampaignCard
         new("cost", "Is it costing anything?", "nothing of its own this month",
             [new((inputs.CostMonth is { } dollars ? $"shares the site's Basic database, already on the bill (${dollars.ToString("0.00", CultureInfo.InvariantCulture)} this month on the Azure SQL card)" : "shares the site's Basic database, already on the bill on the Azure SQL card")
                 + " · the Function's runs inside its free grant (the nightly card) · Gmail at ten a day, inside its free limit · no finder, no key, no account", null)], "info");
-
-    /// <summary>Emails a day for thirty days against the cap, the replies marked.</summary>
-    private static CloudChart Chart(IReadOnlyList<(DateOnly Day, int Sent, int Shadow, int Bounced, int Replies)> days, DateOnly today)
-    {
-        var window = Enumerable.Range(0, 30).Select(i => today.AddDays(i - 29)).ToList();
-        long Ms(DateOnly day) => new DateTimeOffset(day.ToDateTime(new TimeOnly(13, 0)), TimeSpan.Zero).ToUnixTimeMilliseconds();
-        var byDay = days.ToDictionary(d => d.Day);
-        var sent = window.Select(d => new CloudPoint(Ms(d), byDay.TryGetValue(d, out var r) ? 100.0 * r.Sent / DailyCap : 0)).ToList();
-        var written = window.Select(d => new CloudPoint(Ms(d), byDay.TryGetValue(d, out var r) ? 100.0 * r.Shadow / DailyCap : 0)).ToList();
-        var marks = window.Where(d => byDay.TryGetValue(d, out var r) && r.Replies > 0).Select(d => new CloudMark(Ms(d), "count", $"{byDay[d].Replies} replies to the {d:ddd d MMM} emails")).ToList();
-        return new CloudChart("Emails a day, last 30 days", [new("Sent", sent) { Red = 100 }, new("Written in shadow", written) { Red = 100 }], marks, 100,
-            "teal sent · green written in shadow · red the daily cap of ten · each red mark is a day whose emails drew replies; weekends count like weekdays (Steve's ruling, seven days a week)",
-            Ms(window[0]));
-    }
 
     private static CloudSpark Spark(ResourceCardInputs inputs, string reading, string name) => ResourceView.Spark(inputs, reading, name, DailyCap);
 

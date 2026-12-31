@@ -6,6 +6,8 @@ import {
   gaugeArc,
   gaugeLabels,
   holdLine,
+  sparkFigure,
+  sparkLevel,
   sparksFor,
 } from './cloudGauge';
 
@@ -103,5 +105,61 @@ describe('which hour sits under which dial', () => {
     );
     expect(plan.byDial.map((s) => s?.name)).toEqual(['CPU, 60 min', 'Sampling, 60 h']);
     expect(plan.rest).toEqual([]);
+  });
+});
+
+describe('a line in the dial’s own words', () => {
+  it('prints the words in place of the percent and keeps the tick where the line is', () => {
+    const own = gaugeLabels(
+      { amber: 55.6, red: 100, p95: null, amber_text: 'amber 1 GB', red_text: 'red 1.8 GB' },
+      170,
+      100,
+      64,
+      190
+    );
+    const plain = gaugeLabels({ amber: 55.6, red: 100, p95: null }, 170, 100, 64, 190);
+    expect(own.map((l) => l.text)).toEqual(['amber 1 GB', 'red 1.8 GB']);
+    expect(own.map((l) => l.tick)).toEqual(plain.map((l) => l.tick));
+    expect(
+      gaugeLabels(
+        { amber: 50, red: 20, p95: null, amber_text: 'amber <50 %', red_text: 'red <20 %' },
+        170,
+        100,
+        64,
+        190
+      ).map((l) => l.text)
+    ).toEqual(['amber <50 %', 'red <20 %']);
+  });
+
+  it('draws one mark for a cap and none for a dial with no line', () => {
+    expect(
+      gaugeLabels(
+        { amber: 100, red: null, p95: null, amber_text: 'cap 10' },
+        170,
+        100,
+        64,
+        190
+      ).map((l) => [l.key, l.text])
+    ).toEqual([['amber', 'cap 10']]);
+    expect(gaugeLabels({ amber: null, red: null, p95: null }, 170, 100, 64, 190)).toEqual([]);
+  });
+});
+
+describe('a sparkline of counts', () => {
+  it('prints a count as a whole number with separators and a percent with its sign', () => {
+    expect(sparkFigure(3120217, true)).toBe('3,120,217');
+    expect(sparkFigure(91.4, true)).toBe('91');
+    expect(sparkFigure(42.4, false)).toBe('42 %');
+    expect(sparkFigure(42.4, undefined)).toBe('42 %');
+    expect(sparkFigure(null, true)).toBe('');
+  });
+
+  it('scales a count to the highest value in the spark from a floor of 0, and a percent to 100', () => {
+    const counts = [null, 1_000_000, 3_000_000, 1_500_000];
+    expect(sparkLevel(3_000_000, counts, true)).toBe(1);
+    expect(sparkLevel(1_500_000, counts, true)).toBe(0.5);
+    expect(sparkLevel(0, [0, 0], true)).toBe(0);
+    expect(sparkLevel(3_000_000, counts, false)).toBe(1);
+    expect(sparkLevel(40, [40], false)).toBe(0.4);
   });
 });

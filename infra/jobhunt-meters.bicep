@@ -20,8 +20,8 @@ param blobEgressPerHour int = 2000000000
 @description('Function executions in an hour: the timers and the merger peaked near 210.')
 param functionExecutionsPerHour int = 1000
 
-@description('Emails sent in an hour: the free sender stops at 100.')
-param emailSendsPerHour int = 50
+@description('Emails sent in an hour: the Azure-managed sender stops at 10 in 60 minutes and 5 a minute (Microsoft\'s service limits for Communication Services email).')
+param emailSendsPerHour int = 5
 
 @description('Bytes the web plan sent in an hour: a quiet week peaked near 125 MB.')
 param planBytesSentPerHour int = 1000000000
@@ -112,7 +112,7 @@ var meters = [
         ]
       }
     ]
-    what: 'More than ${emailSendsPerHour} emails sent by acs-theyard-ss in an hour: half the free sender\'s limit.'
+    what: 'More than ${emailSendsPerHour} emails sent by acs-theyard-ss in an hour: half the Azure-managed sender\'s limit of 10 an hour.'
   }
   {
     name: 'alert-theyard-bytes-sent'

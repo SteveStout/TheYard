@@ -15,8 +15,10 @@ namespace JobHunt.Functions;
 /// <summary>
 /// Answers whether the tracker merger is keeping up, in counts and ages only (how many lane files wait, how many
 /// past five and ten minutes, how old merge.log is), the switches by name, and whether today is a no-email day with
-/// the day of the next campaign send the gate lets through, and the watch's newest W19 reading, for the Admin tab's cards;
-/// the two files it reads are dispatch/NO-EMAIL-DAYS.txt, with the mail gate's own reader, and dispatch/watch/function-code.tsv.
+/// the day of the next campaign send the gate lets through, the watch's newest W19 reading, and the campaign's cold
+/// follow-up switches with each recent day's sends inside and outside the cap, for the Admin tab's cards; the files it reads
+/// are dispatch/NO-EMAIL-DAYS.txt, with the mail gate's own reader, dispatch/SWITCHES.md, with the send pass's own reader,
+/// and dispatch/watch/function-code.tsv.
 /// </summary>
 // #endregion summary
 /// <remarks>
@@ -26,7 +28,9 @@ namespace JobHunt.Functions;
 /// shows the public, and it lists two folders and reads no file but dispatch/NO-EMAIL-DAYS.txt, whose dates it answers
 /// as two fields only (no_email_today, next_email_day) so the campaign card holds on a listed day, and the watch's W19
 /// line (function_code: its word, the two commits and the read time), so the card shows the code the Function runs
-/// beside main's functions code. It also names the
+/// beside main's functions code. The campaign card's split is cold_followup and cold_every_day, as the send pass reads
+/// them, and sent_days, counted from the campaign database's real sends by CampaignRules.Capped, the rule the pass's own
+/// cap keeps; a count that fails leaves sent_days out and the rest stands. It sends nothing and changes no switch. It also names the
 /// commit the running build was published from, so a deploy can prove the new code is the code answering
 /// rather than only that the publish step exited zero, which a warm instance of the old build would also
 /// let it believe (ADR-098).
@@ -42,11 +46,14 @@ public sealed class MergerWatch(IMergeStore store, TimeProvider time, ILogger<Me
         MergerHealth health;
         (bool? Today, string? Next) mail;
         JsonObject? code;
+        CampaignSplit campaign;
         try
         {
             health = await MergerHealth.ReadAsync(store, time.GetUtcNow(), ct);
             mail = await MailDaysAsync(store, time.GetUtcNow(), ct);
             code = await CodeAsync(store, ct);
+            string? sql = Environment.GetEnvironmentVariable("CAMPAIGN_SQL");
+            campaign = await CampaignAsync(store, string.IsNullOrWhiteSpace(sql) ? null : new SqlCampaignStore(sql).SinceAsync, time.GetUtcNow(), ct);
             run.Count("waiting", health.Waiting).Count("past_5", health.WaitingOver5).Count("past_10", health.WaitingOver10);
             if (health.LogAgeSeconds is { } age)
             {
@@ -73,7 +80,7 @@ public sealed class MergerWatch(IMergeStore store, TimeProvider time, ILogger<Me
         var response = request.CreateResponse(HttpStatusCode.OK);
         response.Headers.Add("Content-Type", "application/json; charset=utf-8");
         response.Headers.Add("Cache-Control", "no-store");
-        await response.WriteStringAsync(Answer(health, mail, code).ToJsonString(), ct);
+        await response.WriteStringAsync(Answer(health, mail, code, campaign).ToJsonString(), ct);
         return response;
     }
 
@@ -81,7 +88,8 @@ public sealed class MergerWatch(IMergeStore store, TimeProvider time, ILogger<Me
     /// <param name="health">The merger's counts and ages.</param>
     /// <param name="mail">Whether today is listed and the next send's day, from <see cref="MailDaysAsync"/>.</param>
     /// <param name="code">The watch's newest W19 reading, from <see cref="CodeAsync"/>; null when there is none.</param>
-    public static JsonObject Answer(MergerHealth health, (bool? Today, string? Next) mail, JsonObject? code = null)
+    /// <param name="campaign">The cold follow-up switches and the sent days, from <see cref="CampaignAsync"/>; null leaves the three fields out.</param>
+    public static JsonObject Answer(MergerHealth health, (bool? Today, string? Next) mail, JsonObject? code = null, CampaignSplit? campaign = null)
     {
         var answer = JsonSerializer.SerializeToNode(health)!.AsObject();
         answer["switches"] = JsonSerializer.SerializeToNode(Switches());
@@ -92,7 +100,49 @@ public sealed class MergerWatch(IMergeStore store, TimeProvider time, ILogger<Me
         answer["no_email_today"] = mail.Today;
         answer["next_email_day"] = mail.Next;
         answer["function_code"] = code;
+        if (campaign is not null)
+        {
+            answer["cold_followup"] = campaign.ColdFollowUp;
+            answer["cold_every_day"] = campaign.ColdEveryDay;
+            if (campaign.Days is { } days)
+            {
+                answer["sent_days"] = new JsonArray([.. days.Select(day => (JsonNode)new JsonObject
+                {
+                    ["day"] = day.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    ["capped"] = day.Capped,
+                    ["outside_cap"] = day.OutsideCap,
+                })]);
+            }
+        }
         return answer;
+    }
+
+    /// <summary>
+    /// The campaign card's split: COLDFOLLOWUP and COLD_EVERY_DAY read from the share as the send pass reads them
+    /// (ShareSwitchFile, ColdFollowUp), and the last sixty days' real sends inside and outside the cap (SentDays). A count
+    /// that fails, or no database, leaves the days null; the switches stand.
+    /// </summary>
+    /// <param name="share">The job-hunt folder.</param>
+    /// <param name="since">The campaign's send log, read from a Central day on; null when CAMPAIGN_SQL is not set.</param>
+    /// <param name="now">The moment, UTC.</param>
+    /// <param name="ct">Stops the read.</param>
+    public static async Task<CampaignSplit> CampaignAsync(IShareReader share, Func<DateOnly, CancellationToken, Task<IReadOnlyList<LoggedEmail>>>? since, DateTimeOffset now, CancellationToken ct)
+    {
+        var (switches, _) = await ShareSwitchFile.ReadAsync(share, ct);
+        string mode = ColdFollowUp.Mode(switches);
+        IReadOnlyList<SentDay>? days = null;
+        if (since is not null)
+        {
+            try
+            {
+                days = await SentDays.ReadAsync(since, mode, DateOnly.FromDateTime(CentralClock.Local(now)), ct);
+            }
+            catch (Exception ex) when (!Cancelled(ex, ct))
+            {
+                days = null;
+            }
+        }
+        return new CampaignSplit(mode, ColdFollowUp.EveryDay(switches), days);
     }
 
     /// <summary>
@@ -172,3 +222,9 @@ public sealed class MergerWatch(IMergeStore store, TimeProvider time, ILogger<Me
     /// <param name="ct">The invocation's cancellation, which the host signals when it drains the instance or times the run out.</param>
     public static bool Cancelled(Exception ex, CancellationToken ct) => ex is OperationCanceledException && ct.IsCancellationRequested;
 }
+
+/// <summary>The campaign's split as the health route answers it.</summary>
+/// <param name="ColdFollowUp">COLDFOLLOWUP: on, shadow or off.</param>
+/// <param name="ColdEveryDay">COLD_EVERY_DAY: whether cold mail goes on a listed day.</param>
+/// <param name="Days">The last sixty days' sends inside and outside the cap; null when the count failed or no database is set.</param>
+public sealed record CampaignSplit(string ColdFollowUp, bool ColdEveryDay, IReadOnlyList<SentDay>? Days);

@@ -54,7 +54,11 @@ public sealed partial class StorageCardTests
         var card = ShareCard.View(Inputs(perMinute, ShareFacts()));
 
         Assert.Equal(tone, card.Dials[0].Tone);
-        Assert.Contains("of 20,000, the alert's line", card.Dials[0].Absolute, StringComparison.Ordinal);
+        Assert.Equal("of 20,000", card.Dials[0].Absolute);
+        Assert.EndsWith(tone == "alarm" ? "at or over the alert's 20,000." : "the ring counts every transaction against the alert's 20,000.", card.Dials[0].Evidence, StringComparison.Ordinal);
+        // Lit, the dial keeps its own sentence in front and the rule's action and line follow it.
+        var lit = CardEvidence.Attach(card, "share").Dials[0];
+        Assert.True(tone != "alarm" || (lit.Evidence!.StartsWith("Red: ", StringComparison.Ordinal) && lit.Evidence.Contains(" Needs ", StringComparison.Ordinal) && lit.Evidence.Contains("(the line: ", StringComparison.Ordinal)), lit.Evidence);
         Assert.Equal("The job-hunt share", card.Title);
     }
 
@@ -76,7 +80,7 @@ public sealed partial class StorageCardTests
         Assert.Equal("not on the bill yet", empty.Rows[1].Answer);
         Assert.Equal("not read yet", empty.Rows[2].Answer);
         Assert.Equal("not read yet", empty.Rows[0].Answer);
-        Assert.Equal("the alert's line is not read", empty.Dials[0].Absolute);
+        Assert.Equal(("not read", "Not read: the alert's line is not read."), (empty.Dials[0].Absolute, empty.Dials[0].Evidence));
     }
 
     [Fact]
@@ -144,6 +148,25 @@ public sealed partial class StorageCardTests
     }
 
     /// <summary>
+    /// The pictures' ring runs to the red line (ADR-102, the addendum on a dial's own words): both lines sit where they are,
+    /// named in bytes, and the tone's rule does not move: 0.5 GB is fine, 1 GB amber, 1.8 GB red.
+    /// </summary>
+    [Theory]
+    [InlineData(0.5, 27.8, "good")]
+    [InlineData(1.0, 55.6, "warning")]
+    [InlineData(1.8, 100.0, "alarm")]
+    public void The_pictures_ring_runs_to_the_red_line_and_names_both_lines_in_bytes(double gb, double percent, string tone)
+    {
+        var card = BlobCard.View(Inputs(1, new Dictionary<string, string?> { ["public_access"] = "none", ["pictures_bytes"] = (gb * 1e9).ToString(System.Globalization.CultureInfo.InvariantCulture), ["pictures_count"] = "1304" }), new BlobLines(1e9, 1.8e9));
+        var dial = card.Dials[0];
+
+        Assert.Equal(percent, dial.Percent!.Value, 1);
+        Assert.Equal((55.6, 100.0, "amber 1 GB", "red 1.8 GB"), (dial.Amber, dial.Red, dial.AmberText, dial.RedText));
+        Assert.Equal(("1,304 pictures", tone), (dial.Absolute, dial.Tone));
+        Assert.StartsWith("The site's own lines, not a quota: amber at 1 GB, red at 1.8 GB.", dial.Evidence, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Azure's Egress counts every byte out, traffic inside Azure included, and only internet egress is billed against
     /// the free 100 GB, so on 18 November the dial read 154.65 GB as 154 % "of the free 100 GB a month" for a number that
     /// is not the billable one. It is total egress now, read against no limit: no share, no marks, no chips, no 100 GB.
@@ -157,8 +180,9 @@ public sealed partial class StorageCardTests
         Assert.Equal(("Blob total egress this month", "154.65 GB"), (dial.Name, dial.Big));
         Assert.Equal((null, null, null), (dial.Percent, dial.Amber, dial.Red));
         Assert.Equal("info", dial.Tone);
-        Assert.Contains("traffic inside Azure included, so not the billable figure", dial.Absolute, StringComparison.Ordinal);
-        Assert.DoesNotContain("100 GB", dial.Absolute, StringComparison.Ordinal);
+        Assert.Equal("this month", dial.Absolute);
+        Assert.Equal("The blob service's own count, traffic inside Azure included, so not the billable figure. Not graded on this card.", dial.Evidence);
+        Assert.DoesNotContain("100 GB", dial.Evidence, StringComparison.Ordinal);
         Assert.DoesNotContain(TheYard.Application.Shared.Cards.CardFrame.Chips(card.Dials, held: false), chip => chip.Label.StartsWith("Blob total egress", StringComparison.Ordinal));
         var line = card.Readout.Lines.Single(l => l.Label == "Blob total egress this month");
         Assert.Equal("154.65 GB, the blob service's, traffic inside Azure included", line.Value);

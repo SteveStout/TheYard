@@ -77,11 +77,13 @@ public static class RegistryCard
         var dials = new[]
         {
             new CloudDial("Images an anonymous pull reads", publicShare, count == 0 ? "not read" : $"{open} of {count}",
-                "a roll pulls with no credential, so an image GitHub holds private cannot roll · red below all", 100, 100, null, null,
-                publicShare is not { } p ? "info" : p >= 100 ? "good" : "alarm"),
+                "public images", null, null, null, null,
+                publicShare is not { } p ? "info" : p >= 100 ? "good" : "alarm",
+                "A roll pulls with no credential, so an image GitHub holds private cannot roll. Red when fewer than all are read."),
             new CloudDial("Web apps on the newest tag", currentShare, apps == 0 ? "not read" : $"{current} of {apps}",
-                "each web app's image against the newest v tag on ghcr.io · information while a roll is under way", 100, 100, null, null,
-                currentShare is not { } c ? "info" : c >= 100 ? "good" : "info"),
+                "on the newest tag", null, null, null, null,
+                currentShare is not { } c ? "info" : c >= 100 ? "good" : "info",
+                "Each web app's image against the newest v tag on ghcr.io. Information while a roll is under way; never amber or red."),
         };
         var rows = new List<CloudRow> { Holds(inputs, images), Public(images), Same(images), Cost() };
         var readout = new CloudReadout(
@@ -107,7 +109,11 @@ public static class RegistryCard
             [],
             new CloudChart("Nothing it reports moves inside an hour", [], [], 100, "the registry is read hourly and keeps no minute", (inputs.Now - inputs.Length).ToUnixTimeMilliseconds()),
             rows,
-            readout), Sources);
+            readout)
+        {
+            // The dials draw no line, so the one rule is its own chip: an image a roll cannot pull is red.
+            Thresholds = [new CloudChip("Images red when fewer than all are public", "red")],
+        }, Sources);
     }
 
     /// <summary>One image as the hour's facts hold it.</summary>

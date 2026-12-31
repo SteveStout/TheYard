@@ -50,7 +50,8 @@ public class PlanViewTests
         Assert.Equal("https://portal.azure.com/#@tenant-1/resource" + Plan, report.Resource!.Href);
         Assert.Equal("23 %", report.Dials[0].Big);
         Assert.Equal("0.23 of 1 vCPU", report.Dials[0].Absolute);
-        Assert.Equal("0.70 of 1.75 GB · the apps 0.44 GB of it, the rest the platform", report.Dials[1].Absolute);
+        Assert.Equal("0.70 of 1.75 GB", report.Dials[1].Absolute);
+        Assert.StartsWith("The apps hold 0.44 GB of it, the rest is the platform.", report.Dials[1].Evidence, StringComparison.Ordinal);
         Assert.All(report.Rows, row => Assert.Contains(row.Tone, new[] { "good", "info" }));
         Assert.Equal("2 apps, running", report.Rows.Single(r => r.Key == "power").Answer);
         // The apps are a table, each name a link to its blade, and each described from Azure's own
