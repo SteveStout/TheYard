@@ -44,6 +44,15 @@ public static class RoleArrangement
         return tokens;
     }
 
+    /// <summary>
+    /// Whether the share's readings may name an address's posting: one with no query, or a Greenhouse embed form, whose
+    /// key keeps its for= and token= (ArrangementRead.Key). Any other address with a query (an ADP form's jobId=, a careers
+    /// page's gh_jid=) can share its path with another posting, so only the posting's own stored field reads it, by the
+    /// whole address: two postings never read as each other, and the one left unread is unknown, not remote.
+    /// </summary>
+    /// <param name="url">The lead's posting address.</param>
+    public static bool ByPath(string url) => url.IndexOfAny(['?', '#']) < 0 || ArrangementRead.Key(url).Contains("?for=", StringComparison.Ordinal);
+
     /// <summary>What the board scan's stored workplace field says, as a read; "Unknown" or anything else gives none.</summary>
     /// <param name="stance">The stored RemoteStance: Remote, Hybrid, Onsite or Unknown.</param>
     public static RoleRead? Stance(string? stance) => stance switch
@@ -70,24 +79,27 @@ public static class RoleArrangement
         {
             return open;
         }
-        var wanted = urls.Select(ArrangementRead.Key).ToHashSet(StringComparer.Ordinal);
+        var wanted = urls.Where(ByPath).Select(ArrangementRead.Key).ToHashSet(StringComparer.Ordinal);
         var reads = new Dictionary<string, RoleRead>(StringComparer.Ordinal);
         await ReadFilesAsync(store, today, wanted, reads, JobsFile, Tokens, "ARR token", ct);
         await ReadFilesAsync(store, today, wanted, reads, CandidatesFile, ArrangementRead.Candidates, "candidates Remote cell", ct);
-        var left = urls.Where(u => !reads.ContainsKey(ArrangementRead.Key(u))).ToList();
+        var left = urls.Where(u => !ByPath(u) || !reads.ContainsKey(ArrangementRead.Key(u))).ToList();
         if (postings is not null && left.Count > 0)
         {
             foreach (var (url, stance) in await postings.StancesAsync(left, ct))
             {
                 if (Stance(stance) is { } read)
                 {
-                    reads.TryAdd(ArrangementRead.Key(url), read);
+                    reads.TryAdd(Lookup(url), read);
                 }
             }
         }
         return [.. open.Select(l => l.Track == 'A' && l.Touches == 0 && l.PostingUrl is { Length: > 0 } url
-            ? l with { Arrangement = l.Arrangement ?? reads.GetValueOrDefault(ArrangementRead.Key(url), RoleRead.Unknown) } : l)];
+            ? l with { Arrangement = l.Arrangement ?? reads.GetValueOrDefault(Lookup(url), RoleRead.Unknown) } : l)];
     }
+
+    // A path-keyed address by its key; any other by its whole address, which no share reading is filed under.
+    private static string Lookup(string url) => ByPath(url) ? ArrangementRead.Key(url) : "url:" + url.Trim();
 
     private static async Task ReadFilesAsync(IShareReader store, DateOnly today, HashSet<string> wanted, Dictionary<string, RoleRead> reads,
         Func<DateOnly, string> file, Func<string, IReadOnlyDictionary<string, int>> parse, string source, CancellationToken ct)
