@@ -184,7 +184,7 @@ public sealed class ApplySkipsTests
     [InlineData("https://jobs.ashbyhq.com/M-KOPA/ebab596b-350b-45bc-8c53-7d1943fefaae", "ashby/m-kopa")]
     [InlineData("  https://jobs.lever.co/acme/1234/apply", "lever/acme")]
     [InlineData("https://www.linkedin.com/jobs/view/4491233145/", null)]
-    [InlineData("https://boards.greenhouse.io/embed/job_app?for=esri&token=1", null)]
+    [InlineData("https://boards.greenhouse.io/embed/job_app?for=esri&token=1", "greenhouse/esri")]
     [InlineData("https://www.esri.com/careers/5291772007", null)]
     public void A_posting_s_board_is_its_host_and_company_token(string link, string? board) => Assert.Equal(board, ApplySkips.Board(link));
 
