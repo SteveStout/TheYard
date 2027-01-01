@@ -67,26 +67,39 @@ public static partial class ApplySkips
 
     /// <summary>
     /// The company's board an address sits on, "greenhouse/esri", "lever/acme" or "ashby/1password", lower case and the
-    /// same for every Greenhouse host, EU included; null for any other address and for Greenhouse's embed pages, which name no company.
+    /// same for every Greenhouse host, EU included. A Greenhouse embed page (embed/job_app?for=&lt;company&gt;) sits on the board its
+    /// for= names, because a company that serves its forms that way serves every one of them that way, and one read as
+    /// no board was held by no skip of its other postings; an embed page with no for=, and any other address, is null.
     /// </summary>
     /// <param name="link">The address.</param>
     public static string? Board(string link)
     {
         Match match = BoardToken().Match(link.Trim());
-        if (!match.Success || match.Groups["token"].Value.Equals("embed", StringComparison.OrdinalIgnoreCase))
+        if (!match.Success)
         {
             return null;
         }
         string host = match.Groups["host"].Value.ToLowerInvariant();
         string board = host.Contains("greenhouse", StringComparison.Ordinal) ? "greenhouse" : host.Contains("lever", StringComparison.Ordinal) ? "lever" : "ashby";
-        return $"{board}/{match.Groups["token"].Value.ToLowerInvariant()}";
+        string token = match.Groups["token"].Value;
+        if (token.Equals("embed", StringComparison.OrdinalIgnoreCase))
+        {
+            Match named = EmbedFor().Match(link);
+            if (board != "greenhouse" || !named.Success)
+            {
+                return null;
+            }
+            token = named.Groups["for"].Value;
+        }
+        return $"{board}/{token.ToLowerInvariant()}";
     }
 
     /// <summary>
     /// The postings skipped for a question with no banked answer on or before the day standard-answers.md last changed:
     /// the answer may be banked now, so they come off the skip list that day rather than a week on. A posting skipped
     /// again after the change was read against the bank as it stands and stays off, or a company whose form the bank
-    /// still does not answer takes a row every morning.
+    /// still does not answer takes a row every morning. So does a posting on a board whose other form was skipped after
+    /// the change for the company's own reason (<see cref="Boards"/>): that form was the company's, read against the same bank.
     /// </summary>
     /// <param name="table">apply-skipped.tsv.</param>
     /// <param name="day">The Central day.</param>
@@ -94,8 +107,10 @@ public static partial class ApplySkips
     public static HashSet<string> Answered(string table, DateOnly day, DateOnly answersChanged)
     {
         var recent = Recent(table, day).Select(cells => (Key: Key(cells[0]), Written: DateOnly.ParseExact(cells[1], "yyyy-MM-dd", CultureInfo.InvariantCulture), Cells: cells)).ToList();
-        var readAgain = recent.Where(skip => skip.Written > answersChanged).Select(skip => skip.Key).ToHashSet(StringComparer.Ordinal);
-        return [.. recent.Where(skip => skip.Cells.Length >= 3 && Unbanked().IsMatch(skip.Cells[2]) && skip.Written <= answersChanged && !readAgain.Contains(skip.Key)).Select(skip => skip.Key)];
+        var after = recent.Where(skip => skip.Written > answersChanged).ToList();
+        var readAgain = after.Select(skip => skip.Key).ToHashSet(StringComparer.Ordinal);
+        var boardsAgain = after.Where(skip => skip.Cells.Length >= 3 && CompanyWide().IsMatch(skip.Cells[2])).Select(skip => Board(skip.Cells[0])).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        return [.. recent.Where(skip => skip.Cells.Length >= 3 && Unbanked().IsMatch(skip.Cells[2]) && skip.Written <= answersChanged && !readAgain.Contains(skip.Key) && !(Board(skip.Cells[0]) is { } board && boardsAgain.Contains(board))).Select(skip => skip.Key)];
     }
 
     private static IEnumerable<string[]> Recent(string table, DateOnly day) =>
@@ -124,6 +139,9 @@ public static partial class ApplySkips
 
     [GeneratedRegex(@"^https?://(?<host>job-boards(\.eu)?\.greenhouse\.io|boards(\.eu)?\.greenhouse\.io|jobs\.lever\.co|jobs\.ashbyhq\.com)/(?<token>[^/?#\s]+)", RegexOptions.IgnoreCase)]
     private static partial Regex BoardToken();
+
+    [GeneratedRegex(@"[?&]for=(?<for>[\w-]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex EmbedFor();
 
     [GeneratedRegex(@"browser|renderer|froze|frozen|timed? ?out|run ended|not opened|not reached|tab group|could not be (?:read|opened)", RegexOptions.IgnoreCase)]
     private static partial Regex Trouble();
